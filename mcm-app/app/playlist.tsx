@@ -12,17 +12,18 @@
  *    tal cual y se resuelve sin conexión en SelectedSongs contra el catálogo
  *    cacheado.
  *
- * En ambos casos redirige al stack del cancionero, donde `CategoriesScreen`
- * detecta el pending y navega automáticamente a "Seleccionadas".
+ * Va DIRECTA a «Tu selección» con el parámetro (`?p=`, `?coro=` o `?d=`),
+ * sobre las categorías del cantoral (`withAnchor`), igual que `app/cancion.tsx`.
+ * Antes dejaba un «pendiente» y saltaba a la portada del cantoral para que
+ * `CategoriesScreen` lo recogiera, pero eso solo pasaba al MONTARSE: si ya se
+ * había entrado al cantoral en esa sesión, se llegaba sin importar nada. `t`
+ * hace que el mismo enlace dos veces vuelva a importar (ver el pestillo de
+ * `SelectedSongsScreen`).
  */
 import { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import {
-  setPendingChoirImport,
-  setPendingCloudPlaylistCode,
-  setPendingOfflinePlaylist,
-} from '@/utils/pendingCloudPlaylist';
+import { cantoralHref } from '@/utils/eventRoutes';
 import { isValidCode } from '@/utils/playlistCodes';
 import { isChoirId } from '@/utils/choirIds';
 
@@ -43,13 +44,14 @@ export default function PlaylistDeepLink() {
   const choirId = typeof params.coro === 'string' ? params.coro : undefined;
 
   useEffect(() => {
-    if (offline) {
-      setPendingOfflinePlaylist(offline);
-    } else if (choirId && isChoirId(choirId)) {
-      setPendingChoirImport(choirId);
-    } else if (code && isValidCode(code)) {
-      setPendingCloudPlaylistCode(code);
-    }
+    const t = String(Date.now());
+    const target = offline
+      ? cantoralHref('SelectedSongs', { d: offline, t })
+      : choirId && isChoirId(choirId)
+        ? cantoralHref('SelectedSongs', { coro: choirId, t })
+        : code && isValidCode(code)
+          ? cantoralHref('SelectedSongs', { p: code, t })
+          : cantoralHref('Categories');
     // En web, también limpiamos el query string para que no se quede en la URL.
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       try {
@@ -58,7 +60,7 @@ export default function PlaylistDeepLink() {
         // ignore
       }
     }
-    router.replace('/(tabs)/cancionero' as any);
+    router.replace(target as never, { withAnchor: true });
   }, [code, offline, choirId]);
 
   return (
