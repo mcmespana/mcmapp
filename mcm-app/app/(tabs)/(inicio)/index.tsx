@@ -1,4 +1,5 @@
 import { logger } from '@/utils/logger';
+import { internalPathFromAppUrl } from '@/utils/appLinks';
 import React, {
   ComponentProps,
   useCallback,
@@ -66,15 +67,16 @@ import GlassActionGroup from '@/components/ui/GlassActionGroup';
 import PressableScale from '@/components/ui/PressableScale';
 import {
   DEFAULT_APP_EVALUATION,
-  DEFAULT_EVENT_EVALUATION,
   EvaluationConfig,
   evaluationDoneKey,
+  getEventEvaluationDefault,
   isEvaluationOpen,
   mergeEvaluationConfig,
 } from '@/constants/evaluation';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
 import { useActiveSurveys } from '@/hooks/useActiveSurveys';
 import SurveyBanner from '@/components/SurveyBanner';
+import { useEventSubscriptions } from '@/contexts/EventSubscriptionsContext';
 import SundaySongsCard from '@/components/home/SundaySongsCard';
 import {
   getEventCacheKey,
@@ -294,8 +296,9 @@ export default function Home() {
     getEventFirebasePath(activeEvent, 'evaluacion'),
     getEventCacheKey(activeEvent, 'evaluacion'),
   );
+  const eventEvalDefault = getEventEvaluationDefault(activeEvent.id);
   const eventEvalOpen = isEvaluationOpen(
-    mergeEvaluationConfig(DEFAULT_EVENT_EVALUATION, eventEvalConfig),
+    mergeEvaluationConfig(eventEvalDefault, eventEvalConfig),
   );
   const { data: appEvalConfig } = useFirebaseData<Partial<EvaluationConfig>>(
     'app/evaluationConfig',
@@ -341,7 +344,14 @@ export default function Home() {
       };
     }, [activeEvent.id]),
   );
-  const showEvalBanner = hasEventAccess && eventEvalOpen && !evalDone;
+  // Solo a quien «se ha inscrito» al evento: tiene activa la campanita (entrar
+  // al evento la activa sola; quien la apaga deja de ver la petición).
+  const { isSubscribed: isEventSubscribed } = useEventSubscriptions();
+  const showEvalBanner =
+    hasEventAccess &&
+    eventEvalOpen &&
+    !evalDone &&
+    isEventSubscribed(activeEvent.id);
 
   // CTA "Evalúa la app": flag en código (DEFAULT_APP_EVALUATION). No depende del
   // evento (la app se evalúa siempre). Abre la pantalla raíz de Ajustes.
@@ -643,10 +653,13 @@ export default function Home() {
   const handleActionButton = () => {
     const btn = latestNotification?.actionButton;
     if (!btn) return;
-    if (btn.isInternal) {
+    // Un botón «externo» a la propia app (`https://mcm.expo.app/…`) también
+    // se abre dentro (ver utils/appLinks.ts).
+    const appPath = btn.isInternal ? btn.url : internalPathFromAppUrl(btn.url);
+    if (appPath) {
       // Como la campana: `goToPath` sabe llegar a un tab que en iOS no está en
       // la barra y pone la portada debajo de una subruta.
-      goToPath(normalizeRoute(btn.url));
+      goToPath(normalizeRoute(appPath));
     } else {
       Linking.openURL(btn.url).catch((e) => logger.error(e));
     }
@@ -1038,7 +1051,7 @@ export default function Home() {
                     style={styles.evalCtaTitle}
                     numberOfLines={large ? undefined : 1}
                   >
-                    {DEFAULT_EVENT_EVALUATION.title || 'Evalúa la actividad'}
+                    {eventEvalDefault.title || 'Evalúa la actividad'}
                   </Text>
                   <Text
                     style={styles.evalCtaBody}

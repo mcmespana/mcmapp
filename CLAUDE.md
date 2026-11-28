@@ -54,6 +54,7 @@
     incoherencias de diseño ya detectadas, con su destino decidido, están en
     `docs/planes/PLAN_DISENO.md` — no las arregles de paso: anótalas ahí.
 13. **Los archivos gigantes se quedan gigantes** (decisión del usuario, 2026-08-15). No trocees por tamaño; trocea solo por testabilidad. Razonamiento en `docs/planes/PLAN_CALIDAD.md` §0.
+14. **⏰ Recordatorio con fecha (usuario, 2026-11-26):** desde el **1/12/2026**, al cerrar cualquier tarea que toque este repo, `comunicaMiddleware` o `mcmpanel`, añade al final **una sola frase**: «Tienes pendiente el cambio de los eventos.» Nada más (el plan es `docs/planes/PLAN_EVENTOS_RESTRINGIDOS.md`). Esta regla se borra —en los tres repos— en el commit que archive ese plan.
 
 ## Comandos rápidos (desde mcm-app/)
 
@@ -92,6 +93,7 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | **OTA: `main` → `preview` → `production`, cuándo no empujar y rollback** | `docs/desarrollo/OTA.md`                                                     |
 | Contrato de notificaciones con el panel                                  | `docs/contratos/NOTIFICACIONES_CONTRATO.md`                                  |
 | Eventos (Jubileo, encuentros, retiros…)                                  | `docs/funcionalidades/EVENTOS.md`                                            |
+| **Compartiendo** (muro de reflexiones de un evento, historias)           | `docs/funcionalidades/COMPARTIENDO.md`                                       |
 | Calendarios ICS y su precacheo (Cloud Function)                          | `docs/funcionalidades/CALENDARIOS.md`                                        |
 | Modo Carismochito y la colección (escondida en el Laboratorio Alpha)     | `docs/funcionalidades/CARISMOCHITO.md`                                       |
 | **Pañuelo virtual en 3D** (piezas, visor, intercambios; en el Laboratorio) | `docs/funcionalidades/PANUELO.md` + `docs/contratos/PANUELO_CONTRATO.md`     |

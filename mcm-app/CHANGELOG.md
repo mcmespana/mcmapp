@@ -4,6 +4,103 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-28 17:18 — Los enlaces de playlist llegan siempre a «Tu selección», y los de la propia app se abren dentro
+
+- **`/playlist?p=…` y `/coro?c=…`** (`app/playlist.tsx`, `app/coro.tsx`) van directos a «Tu selección» con el parámetro, sobre las categorías (`withAnchor`, como `app/cancion.tsx`). Antes dejaban un «pendiente» que `CategoriesScreen` solo leía al montarse: si ya se había entrado al cantoral en esa sesión, se llegaba sin importar nada y sin aviso.
+- **«Tu selección»** importa una vez **por enlace** (pestillo por `p`/`coro`/`c`/`d` + `t`), no una vez en la vida de la pantalla: un enlace nuevo con la pantalla ya abierta también importa.
+- **Enlaces a la propia app escritos como URL** (`https://mcm.expo.app/…`, `mcmapp://…`; `utils/appLinks.ts`): los botones «externos» de las notificaciones (detalle e Inicio) y los `[url=…]`/`[btn-primary=…]` de materiales y Profundiza navegan dentro de la app en vez de pasar por `Linking.openURL`. Así el panel puede mandar `https://mcm.expo.app/playlist?p=3751` como botón externo (no acepta `/playlist?…` como ruta interna).
+
+## 2026-11-28 20:30 — Evaluación del Congreso: preguntas abiertas en el Despierta y la pantalla ya no se queda cargando
+
+- **Ruta Curso Despierta** (`CONGRESO_MC_EVALUATION`): tras «¿ha valido la pena?» sale `dp_valio_porque` (por qué, obligatoria). El cierre opcional queda en `dp_participacion`, `dp_equipo_despierta` (al equipo del Despierta), `dp_equipo_mcm` (al equipo del MCM: logística, comidas, acogida, oraciones) y `dp_otra` (otros comentarios); `dp_mejora` desaparece. Esta ruta pasa a tener 10 preguntas; Pre-monitores sigue con 8. Seed del panel regenerado.
+- **Wizard**: la comprobación de «ya respondida» en Firebase tiene un tope de 5 s. Sin red no contestaba nunca y la pantalla se quedaba en el spinner.
+- Escalas de hasta 8 valores en una sola fila; la bienvenida no repite la duración si la intro ya la dice.
+
+## 2026-11-27 13:00 — Pañuelo: nace vacío y pregunta el color la primera vez
+
+- `firebase-seed/panuelo.json`: todas las piezas pasan de `grant: all` a `manual`; el pañuelo ya no se llena solo al abrir. (Si el nodo `panuelo` de Firebase existe, manda ese catálogo: hay que revisar ahí también los `grant`.)
+- Sin color de Comunica ni guardado, sale la hoja «¿De qué color es tu pañuelo?» (`PanueloFirstColorSheet`, `usePanueloStage`). No es cambio de etapa.
+
+## 2026-11-27 12:00 — Pañuelo: entrada desde Ajustes
+
+- Nueva fila «Mi pañuelo» en Ajustes, dentro de «Tu perfil en MCM» (`components/SettingsBottomSheet.tsx`). Abre `/panuelo`. Solo aparece si `usePanueloAvailable()` lo permite (misma palanca `global.panuelo`: hoy `alpha` → solo con el Laboratorio Alpha). Cuando se ponga `all`, saldrá a todo el mundo sin build ni OTA.
+
+## 2026-11-27 08:59 — Gestor de un evento: habitaciones, check-in más claro y ficha como la de Grupos
+
+- **Contrato** (copia de `comunicaMiddleware:src/contract-managed-events.ts`): `POST /v1/managed-events/:id/room` (habitación de una o varias; 422 `room_not_in_event`), `ManagedEventDetail.roomExtras` (lo puesto a mano en Comunica Tools, cuenta en la ocupación), `ManagedPerson.monitor` y `GET …/people/:pid/personal` (datos personales con documento, **nunca** en el móvil). `roomExtras` y `monitor` con valor por defecto en la app. Rutas nuevas en `ROUTES` (`managedRoom`, `managedPersonal`).
+- **Habitaciones** (`utils/comunica/rooms.ts`): orden natural por casa, planta y código; ocupación con los extras; selector en hoja (`gestor/RoomSheet`) con la última usada arriba, luego con hueco y, plegadas, las llenas; búsqueda por código o planta. Cambio por la cola (`checkin-room`, por tandas, sin cobertura también) con «Deshacer» en un aviso. Desde la etiqueta de cada fila, a varios a la vez, «Habitación al llegar» (preferencia del móvil, `useBoolPreference`) y la ficha.
+- **Pantalla nueva** `/comunica/gestion/[eventId]/habitaciones` (`gestor/RoomsScreen`): sin habitación primero, luego por casa y planta con su gente, lo puesto a mano y la ocupación.
+- **Check-in**: agrupar y los filtros raros pasan a la hoja «Filtros» (con número); chips de llegada sin «Con nota»; la habitación como etiqueta con el color de su ocupación, que se toca; nombres enteros.
+- **Ficha del inscrito** con las piezas de la de Grupos: en el evento (llegada, habitación con «Cambiar», nota) → a tener en cuenta → botones al tutor → contacto → **Monitor/a** desplegado (`monitorSummary`) → autorizaciones y datos personales plegados.
+- **Lista de eventos que gestionas**: los pasados, abajo y plegados.
+- `services/comunica/client.ts` pasa de 1.000 líneas: exento como el contrato (`WARNINGS.md` §3). Solo JS.
+
+## 2026-11-27 02:20 — Compartiendo rehecha: arreglo del «+», tarjeta en el hub, compositor e historias
+
+- **Fallo arreglado:** el «+» de arriba en Compartiendo no abría nada y apilaba otra copia idéntica de la pantalla a cada toque (navegaba a la misma ruta con `openFormNonce`; la copia nueva nacía con el nonce ya puesto). Ahora el layout pide el compositor con `requestReflexionComposer()` (`utils/reflexionesComposerRequests.ts`) y lo abre la pantalla **enfocada**, sin navegar. Guardarraíl: `__tests__/reflexionesComposerRequests.test.ts`. El «+» pasa a tinta neutra (el verde sobre el cristal claro no se veía).
+- **Hub del evento:** tarjeta «Compartiendo» bajo el héroe (`components/reflexiones/CompartiendoHubCard.tsx`): cuántas hay, la última frase, caras de quien ha escrito, «Escribir» (abre el muro con el compositor, param `openComposer: '1'`) y «Ver el muro». Respeta `hidden` del nodo. Antes al muro solo se llegaba desde las sub-pantallas.
+- **Pantalla nueva** (`app/screens/ReflexionesScreen.tsx` + `components/reflexiones/`): escenario con el degradado del evento (pulso del muro, últimas reflexiones rotando, personas, botón Historias), invitación a escribir con arranques, muro agrupado por días con **carteles** (frases cortas, fondo de color, letra grande) y **notas**. Sincroniza cada 20 s mientras se mira (solo `updatedAt`) y con pull-to-refresh; lo que llega nuevo entra con fundido.
+- **Compositor a pantalla completa:** se escribe sobre la propia tarjeta, con su color (seis tonos del logo), firma del perfil editable y día Hoy/Ayer/anteayer (sustituye al selector de fecha). El borrador no se pierde al cerrar; el error de red sale dentro.
+- **Historias:** las reflexiones a pantalla completa una tras otra (tocar para avanzar/volver, mantener para pausar), copiar y **compartir como imagen** 1080×1920 (`utils/reflexionCard.ts`, motor de tarjetas de Contigo, sin paquetes nuevos). Al final, «¿Y tú?» invita a escribir.
+- **Datos:** campo nuevo **opcional** `tono` en cada reflexión (clave de `REFLEXION_TONES`); las antiguas cogen uno estable por id. Sin el formulario de título (las antiguas lo siguen mostrando). Misma escritura atómica de antes. Modelo puro en `utils/reflexiones.ts`, tests en `reflexiones.test.ts`. Doc: `docs/funcionalidades/COMPARTIENDO.md`.
+- Trinquetes bajados (colores 113/245, `fontSize` 64/155): la paleta de doce hex sueltos de la pantalla vieja se va. Solo JS.
+
+## 2026-11-27 10:30 — Fix: secciones ocultas desde el panel seguían saliendo en el hub del evento
+
+- **Bug:** `useFirebaseData` ignoraba el flag `hidden` cuando el nodo no tenía `data` (sección creada en el panel solo con `hidden: true`, como Apps/Materiales sin contenido en el Congreso M+C). La tarjeta seguía visible. Ahora el flag se aplica aunque no haya datos. Test en `useFirebaseDataEdges.test.ts`.
+- Las secciones que se quieran ver tienen que tener `hidden` en `false` (o sin el campo) en `activities/<evento>/<sección>`.
+
+## 2026-11-26 23:15 — Reglas: nodo `/surveyReports` (informes públicos del panel)
+
+- **Firebase:** nodo nuevo `surveyReports/<slug>` que escribe el panel (pestaña «Informe» de Encuestas): una foto ya agregada de los resultados para enlaces públicos `/informe/<slug>` del panel. La app **no** lo usa. Reglas preparadas en `database.rules.json`: `$slug` legible por cualquiera, la raíz solo con `legacyPanelWrites` (no se lista). Tests en `databaseRules.test.ts`. Contrato: `mcmpanel/docs/INFORMES.md` y §10 de `ENCUESTAS_CONTRATO.md`.
+- El panel ya entiende `ratings`, `maxSelect`, `section` y `showIf`, y espeja las preguntas de evaluación que viven en código (Congreso M+C incluido). Sin cambios en la app.
+
+## 2026-11-26 16:02 — Comunica: «Eventos que gestionas» (check-in de un evento desde la app)
+
+- **Nuevo (plan 18, `docs/planes/area-nativa/18-gestor-de-evento.md`)**: quien Comunica Tools nombra **gestor/a** de un evento (`Me.managesEvents`, sin necesidad de papel de equipo) ve en la portada del área «Eventos que gestionas» y hace el **check-in**: todos los inscritos del evento (de cualquier delegación), sus fichas, notas y quién ha llegado. Se guarda en el mismo sitio que el check-in de Comunica Tools (Supabase, por comunicaMiddleware): **nada va al CRM** y no es la asistencia por días de «Pasar lista en un evento».
+- **Pantallas nuevas**: `comunica/gestion` (lista: hoy, próximos y pasados con «llegados/inscritos»), `comunica/gestion/[eventId]` (cifra grande con barra, buscador sin tildes y por trozos, agrupar por nombre, delegación, curso, papel o habitación, chips Todos/Faltan/Están/No vienen/Con nota, «Llega» con deshacer, marcar a varios) y `comunica/gestion/[eventId]/persona/[personId]` (llegada, nota, salud aparte, contacto de la persona y su familia, autorizaciones).
+- **Datos**: contrato copiado del middleware (`managedEvents`, `managedEvent`, `managedCheckins`, `managedCheckin`, `managedNote`, `managedPerson`, `managedHealth`); el evento y la ficha se guardan en el móvil, la salud nunca. Marcar y anotar van por la **cola** (kinds `checkin` y `checkin-note`, con la hora en que se marcó); con la pantalla abierta y la app delante, **sondeo cada 4,5 s** de `checkins?since=` para ver lo que marcan otros. Estas rutas no llevan la delegación de trabajo.
+- Servidor falso con un encuentro de ECE de ejemplo (gestionan `coordination` y `memberNoKids`) y mando `othersCheckIn`. La hoja de salud admite `eventId`. Iconos nuevos en `IconSymbol` (deshacer, nota, habitación, lista, check-in).
+
+## 2026-11-26 13:00 — Evaluación del Congreso M+C con dos rutas (Pre-monitores / Despierta)
+
+- **Evaluación propia del Congreso** (`CONGRESO_MC_EVALUATION`): 14 preguntas, cada persona ve 8 según conteste «¿En qué parte del Congreso has participado?». Pre-monitores: valoración 1-8, «con qué te quedas», «qué te ha faltado», formato preferido y MAT Consolación (verano de 2027). Despierta: expectativas 1-8, «¿valió la pena?» y hasta 3 momentos favoritos del horario. Las dos: aspectos prácticos y cierre opcional. Título «Evalúa el Congreso M+C».
+- **Wizard con tipos nuevos** (`EvalQuestion`): `showIf` (rutas condicionales), `section` (rótulo del bloque), `maxSelect` (tope en `multi`) y el tipo `ratings` (varias valoraciones de 1-5 estrellas en una pantalla, respuesta = objeto). Lógica pura y testeada en `constants/evaluation.ts` (`visibleQuestions`, `isQuestionAnswered`, `cleanAnswers`); también sirve a las encuestas genéricas. Contrato para el panel actualizado en `ENCUESTAS_CONTRATO.md` y copia de referencia en `firebase-seed/eventos/congresomc26-evaluacion.json`.
+- **Por evento:** `getEventEvaluationDefault(event.id)` (Home y pantalla); el resto de eventos conservan la genérica.
+- **Firebase:** `activities/congresomc26/evaluacion/data` lleva solo la programación (abre dom 29-nov 10:00, cierra mar 1-dic 00:00). Las preguntas salen del código: **necesita OTA a `production` antes del domingo 10:00.** Solo JS.
+
+## 2026-11-26 11:00 — Evaluación del Congreso: programada y solo para quien tiene la campanita
+
+- `DEFAULT_EVENT_EVALUATION` pasa a `status: 'scheduled'` con ventana: abre el dom 29-nov-2026 a las 10:00 y se oculta desde el mar 1-dic a las 00:00 (hora de Madrid). Lo que haya en `activities/<evento>/evaluacion/data` sigue mandando sobre esto.
+- El banner «Evalúa la actividad» de la Home solo sale si el evento tiene la campanita activa (`useEventSubscriptions().isSubscribed`). Entrar al evento la activa sola; quien la apaga no lo ve.
+
+## 2026-11-26 10:00 — Evaluación del evento: el botón ya no queda tapado por la barra
+
+- `EvaluationWizard` acepta `underTabBar`: la evaluación del evento (`EvaluacionScreen`, que vive dentro de un tab) sube el pie lo que ocupa la barra flotante. La evaluación de la app y las encuestas (ruta raíz, sin barra) no cambian. Solo JS.
+
+## 2026-11-25 00:50 — Versión 2.6.0: dependencias al día, build de tienda y onboarding
+
+- **`version` y `runtimeVersion` a 2.6.0** (`app.json`). Cambian módulos nativos, así que es build de tienda: las 2.5.x dejan de recibir OTA. Cuando la 2.6.0 esté aprobada en App Store y Play, subir la **versión mínima** del Panel a `2.6.0`. Commit con `[skip-ota]`.
+- **Dependencias:** todos los paquetes de Expo a lo último del SDK 58 (`expo` 58.0.26, `expo-router` 58.0.32, `expo-notifications` 58.1.9, `expo-web-browser` 58.1.0…), `react-native-safe-area-context` 5.11.1, `firebase` 13.4, `@tanstack/react-query` 5.108, `react-native-audio-api` 1.0.1, `react-native-nfc-manager` 4.3, `react-native-qrcode-svg`, `react-native-reorderable-list`, `tailwindcss` 4.3.5, `prettier` 3.10. **Se quedan a propósito:** `heroui-native` en 1.0.11 (la 1.1 rehace `BottomSheet` sobre un módulo nativo nuevo, `@lodev09/react-native-true-sheet`, y quita `Portal`/`Overlay`: son 10 pantallas que hay que migrar y probar en el móvil), y las mayores que el SDK 58 no admite o cambian la API (Google Sign-In 17, AsyncStorage 3, `expo-alternate-app-icons` 11, ESLint 10, Reanimated 4.8 / Worklets 0.14).
+- **Onboarding:**
+  - **«No soy del MCM»** en vez de «Otros» en «¿Quién eres?», con «Vienes a un encuentro, eres amigo del movimiento o solo quieres echar un vistazo»; el subtítulo dice «No hace falta ser del MCM». Por dentro sigue siendo `miembro` + `mcm-espana`.
+  - En teléfonos pequeños la **bienvenida cortaba el logo arriba** y en el paso de iniciar sesión **«Entrar sin iniciar sesión» se montaba sobre el botón de Apple**: las dos columnas hacen scroll si no caben (si caben, quedan igual).
+  - El «Continuar» de la localidad era rojo MIC con texto blanco (3,55:1, no llega a AA): ahora azul, como el resto de pasos.
+  - En web, el aviso «Añade esta app a tu pantalla de inicio» ya no sale durante el onboarding (tapaba el «Continuar»).
+
+## 2026-11-25 00:14 — Pantallas de evento: nada tapado arriba y repaso de accesibilidad
+
+- **iOS: Material, Comida y el visor web de Comida ya no salen cortados arriba.** El stack del evento pone `headerTransparent` en iOS (lo necesitan las pantallas con hero propio), y estas tres usan la barra de color con título sin reservar su altura: el título de cada página de Material quedaba debajo de la barra. La rama con título de `eventScreenOptions` fuerza `headerTransparent: false` en iOS. Su texto, además, sigue el tema (era `#1a1a1a` fijo: invisible en modo oscuro).
+- **iOS: el hub del evento abierto desde «Más» o «Eventos pasados»** reserva la altura de la cabecera transparente (`useHeaderHeight`): el logo y la campana quedaban bajo la barra.
+- **Los botones flotantes del evento (Compartiendo + Ajustes) ya no tapan la ✕ de la Evaluación** ni el «abrir fuera» del visor web: los layouts usan `EVENT_ACTION_SLUGS` (`utils/eventRoutes.ts`) en vez de todas las sub-pantallas. El icono «abrir fuera» era blanco fijo (invisible en iOS claro).
+- **Grupos: el «Atrás» del sistema sube un nivel** (grupo → categoría → Grupos) en vez de sacarte de la pantalla (`usePreventRemove`).
+- **Apps:** decía «Para el Jubileo» en cualquier evento; la fila era un botón con otro botón dentro (HTML inválido en web, error en rojo); la última app quedaba bajo la barra de pestañas.
+- **Contactos:** la caja de búsqueda es la de Grupos (`components/grupos/SearchBar`); el `SearchField` de heroui salía sin caja en web.
+- **Eventos pasados:** la cabecera es la de «Más» (heredaba la barra gris `#78909C` en Android y web) y el final del scroll respeta la barra flotante.
+- Hub: las tarjetas llevan un chevron (o «abrir fuera» si son un enlace) en vez de repetir su icono en pequeño; iconos de sección con `tintedGlyph`; campana de 44 pt con `PressableFeedback`.
+- Accesibilidad (pasada con las skills de `.agents/skills`): días del `DateSelector` con nombre y estado elegido, acordeón de Profundiza con `expanded`, botones de mapa de Visitas con rol; el temblor/latido del último día del Horario se para con «reducir movimiento» y cuando la pantalla no está a la vista.
+- Test guardarraíl: `__tests__/eventHeaderOverlap.test.ts`.
+
 ## 2026-11-22 09:16 — Onboarding: se puede saltar desde la bienvenida y la OTA ya no lo interrumpe
 
 - **La OTA espera al onboarding.** Una actualización que quedaba lista con alguien a mitad del onboarding recargaba la app con el «un momentín» y le borraba lo elegido (perfil, localidad): volvía a la bienvenida. Ahora `OTAContext` admite retenciones (`holdAutoApply` / hook `useHoldOTAAutoApply`): el onboarding retiene en cuanto se pasa de la bienvenida, y al terminarlo o saltarlo la OTA pendiente se aplica (`trigger: 'released'` en `utils/otaAutoApply.ts`, aunque ya no esté «recién abierta»; el cortafuegos anti-bucle sigue). En la bienvenida no se retiene: no hay nada que perder. **Ojo:** el primer arranque tras instalar ejecuta el JS de la build de tienda, así que esto solo cubre ese caso a partir de la **próxima build nativa**.

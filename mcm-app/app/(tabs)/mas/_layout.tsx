@@ -10,12 +10,13 @@ import { fotosHeaderOptions } from '@/app/screens/FotosScreen';
 import SettingsBottomSheet from '@/components/SettingsBottomSheet';
 import EventActionButtons from '@/components/EventActionButtons';
 import {
-  EVENT_SUB_SLUGS,
+  EVENT_ACTION_SLUGS,
   EVENT_SLUGS,
   MAS_BASE,
   eventHref,
   lastSegment,
 } from '@/utils/eventRoutes';
+import { requestReflexionComposer } from '@/utils/reflexionesComposerRequests';
 import {
   eventStackScreenOptions,
   renderEventScreens,
@@ -142,11 +143,27 @@ export default function MasLayout() {
             title: 'Eventos pasados',
             // No es una pantalla de evento: sin botones settings/reflexiones.
             headerRight: () => null,
+            // La misma cabecera que «Más», de la que cuelga (antes heredaba la
+            // barra gris #78909C del stack en Android y web, la única así).
+            ...transparentHeaderOptions(),
+            ...(Platform.OS === 'ios'
+              ? {}
+              : {
+                  headerStyle: {
+                    backgroundColor: themeColors(isDark).backgroundSunken,
+                  },
+                }),
+            headerTintColor: themeColors(isDark).headerTint,
+            headerTitleStyle: {
+              fontWeight: '700' as const,
+              fontSize: 17,
+              color: themeColors(isDark).headerTint,
+            },
           }}
         />
         {renderEventScreens({ includeHub: true, includeExtras: true })}
       </Stack>
-      {EVENT_SUB_SLUGS.includes(activeSlug) && (
+      {EVENT_ACTION_SLUGS.includes(activeSlug) && (
         <EventActionButtons
           onSettings={() => setSettingsVisible(true)}
           onCompartiendo={() =>
@@ -158,14 +175,18 @@ export default function MasLayout() {
           }
           showCompartiendo={activeSlug !== EVENT_SLUGS.Reflexiones}
           showAdd={activeSlug === EVENT_SLUGS.Reflexiones}
-          onAdd={() =>
+          // El «+» NO navega: avisa a la pantalla de Compartiendo que se
+          // está viendo para que abra su compositor. Navegar a la misma ruta
+          // apilaba otra copia idéntica a cada toque (el bucle de 2026-11).
+          onAdd={() => {
+            if (requestReflexionComposer()) return;
             router.push(
               eventHref(MAS_BASE, 'Reflexiones', {
                 eventId: activeEventId,
-                openFormNonce: Date.now(),
+                openComposer: '1',
               }) as never,
-            )
-          }
+            );
+          }}
         />
       )}
     </>

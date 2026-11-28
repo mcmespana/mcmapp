@@ -19,10 +19,20 @@ export default function WelcomePhase({
 }: {
   title?: string;
   intro?: string;
-  total: number;
+  /** Sin total (encuesta con rutas), solo se anuncia la duración. */
+  total?: number;
   accent: string;
   theme: (typeof Colors)['light'];
 }) {
+  // Si la intro ya dice lo que se tarda («Te llevará un par de minutos»), la
+  // línea de duración solo lo repetiría debajo.
+  const introSaysTime = /minuto/i.test(intro ?? '');
+  const meta =
+    total === undefined
+      ? introSaysTime
+        ? null
+        : 'Un par de minutos'
+      : `${total} ${total === 1 ? 'pregunta' : 'preguntas'} · 2 min`;
   return (
     <Animated.View
       key="welcome"
@@ -54,12 +64,14 @@ export default function WelcomePhase({
           {intro}
         </Animated.Text>
       ) : null}
-      <Animated.Text
-        entering={FadeInUp.delay(280).duration(420)}
-        style={[welcomeStyles.welcomeMeta, { color: theme.icon }]}
-      >
-        {total} {total === 1 ? 'pregunta' : 'preguntas'} · 2 min
-      </Animated.Text>
+      {meta ? (
+        <Animated.Text
+          entering={FadeInUp.delay(280).duration(420)}
+          style={[welcomeStyles.welcomeMeta, { color: theme.icon }]}
+        >
+          {meta}
+        </Animated.Text>
+      ) : null}
     </Animated.View>
   );
 }

@@ -1,15 +1,19 @@
 import React, { Suspense } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   useWindowDimensions,
   TouchableOpacity,
   Text,
 } from 'react-native';
+import { router } from 'expo-router';
 import colors, { themeColors, Colors } from '@/constants/colors';
 import { formatBBCodeToHtml } from '@/utils/formatText';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import useFontScale from '@/hooks/useFontScale';
 import { radii } from '@/constants/uiStyles';
+import { internalPathFromAppUrl } from '@/utils/appLinks';
+import { logger } from '@/utils/logger';
 
 /**
  * `react-native-render-html` se carga A DEMANDA. Con sus dependencias (ramda,
@@ -21,6 +25,24 @@ import { radii } from '@/constants/uiStyles';
  * el binario igual, pero no se evalúa al arrancar.
  */
 const RenderHTML = React.lazy(() => import('react-native-render-html'));
+
+/**
+ * Un `[url=…]` o `[btn-primary=…]` a la propia app
+ * (`https://mcm.expo.app/playlist?p=3751`) se abre DENTRO, por su ruta; el
+ * resto, en el navegador como siempre (ver utils/appLinks.ts).
+ */
+const renderersProps = {
+  a: {
+    onPress: (_event: unknown, href: string) => {
+      const appPath = internalPathFromAppUrl(href);
+      if (appPath) {
+        router.push(appPath as never, { withAnchor: true });
+        return;
+      }
+      Linking.openURL(href).catch((e) => logger.error(e));
+    },
+  },
+};
 
 interface FormattedContentProps {
   text: string;
@@ -282,6 +304,7 @@ export default function FormattedContent({
         defaultTextProps={{ selectable: true }}
         tagsStyles={dynamicTagsStyles as any}
         classesStyles={dynamicClassesStyles as any}
+        renderersProps={renderersProps}
         renderers={{
           span: ({ tnode }: { tnode: any }) => {
             const className = tnode.attributes?.class;

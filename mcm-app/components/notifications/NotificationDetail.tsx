@@ -1,4 +1,5 @@
 import { logger } from '@/utils/logger';
+import { internalPathFromAppUrl } from '@/utils/appLinks';
 import { capitalizeFirst } from '@/utils/textCase';
 import { View, StyleSheet, Text, Linking, ScrollView } from 'react-native';
 import { Image } from 'expo-image';
@@ -164,7 +165,13 @@ export default function NotificationDetail({
                 },
           ]}
           onPress={() => {
-            if (button.isInternal) navigateTo(button.url);
+            // Un botón «externo» que apunta a la propia app
+            // (`https://mcm.expo.app/playlist?p=…`) se abre dentro: el panel
+            // no deja poner esas rutas como internas (ver utils/appLinks.ts).
+            const appPath = button.isInternal
+              ? button.url
+              : internalPathFromAppUrl(button.url);
+            if (appPath) navigateTo(appPath);
             else Linking.openURL(button.url).catch(logger.error);
           }}
           accessibilityRole="button"

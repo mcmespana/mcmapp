@@ -10,12 +10,13 @@ import { EventBaseContext, EventIdContext } from '@/hooks/useCurrentEvent';
 import { useActiveMeta } from '@/contexts/ActiveEventContext';
 import { takePendingEventScreen } from '@/utils/eventNavigation';
 import {
-  EVENT_SUB_SLUGS,
+  EVENT_ACTION_SLUGS,
   EVENT_SLUGS,
   VISITAPAPA_BASE,
   eventHref,
   lastSegment,
 } from '@/utils/eventRoutes';
+import { requestReflexionComposer } from '@/utils/reflexionesComposerRequests';
 import {
   eventHubScreenOptions,
   eventStackScreenOptions,
@@ -126,7 +127,7 @@ export default function VisitaPapaLayout() {
           </Stack>
         </EventBaseContext.Provider>
       </EventIdContext.Provider>
-      {EVENT_SUB_SLUGS.includes(activeSlug) && (
+      {EVENT_ACTION_SLUGS.includes(activeSlug) && (
         <EventActionButtons
           onSettings={() => setSettingsVisible(true)}
           onCompartiendo={() =>
@@ -138,14 +139,18 @@ export default function VisitaPapaLayout() {
           }
           showCompartiendo={activeSlug !== EVENT_SLUGS.Reflexiones}
           showAdd={activeSlug === EVENT_SLUGS.Reflexiones}
-          onAdd={() =>
+          // El «+» NO navega: avisa a la pantalla de Compartiendo que se
+          // está viendo para que abra su compositor. Navegar a la misma ruta
+          // apilaba otra copia idéntica a cada toque (el bucle de 2026-11).
+          onAdd={() => {
+            if (requestReflexionComposer()) return;
             router.push(
               eventHref(VISITAPAPA_BASE, 'Reflexiones', {
                 eventId: EVENT_ID,
-                openFormNonce: Date.now(),
+                openComposer: '1',
               }) as never,
-            )
-          }
+            );
+          }}
         />
       )}
     </>
