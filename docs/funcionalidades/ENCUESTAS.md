@@ -181,15 +181,15 @@ suya y cualquier otro evento, la genérica. Programada: abre el **dom 29-nov-202
 10:00** y deja de salir el **mar 1-dic 00:00** (hora de Madrid), y solo se ofrece
 en la Home a quien tiene activa la campanita del evento.
 
-Flujo (14 preguntas; cada persona ve 8):
+Flujo (16 preguntas; Pre-monitores ve 8 y Curso Despierta, 10):
 
 | Bloque | `id` | Tipo | Ruta |
 | ------ | ---- | ---- | ---- |
 | Arranque | `curso` | `single` (`premonitores` \| `despierta`) | todas |
 | Pre-monitores | `pm_valoracion` (1-8), `pm_quedas`, `pm_falta`, `pm_formato` (`cortas`\|`profundas`\|`mixtas`\|`asi`), `pm_mat` (`si`\|`pensarlo`\|`no`\|`nosequees`) | scale / text / single | `curso = premonitores` |
-| Curso Despierta | `dp_expectativas` (1-8), `dp_valio` (sí/no), `dp_momentos` (hasta 3 charlas del horario) | scale / yesno / multi | `curso = despierta` |
+| Curso Despierta | `dp_expectativas` (1-8), `dp_valio` (sí/no), `dp_valio_porque` (por qué, abierta), `dp_momentos` (hasta 3 charlas del horario) | scale / yesno / text / multi | `curso = despierta` |
 | Aspectos prácticos | `practicos` → `lugar`, `albergue`, `almuerzos_meriendas`, `comidas_albergue`, `ambiente_grupo` (1-5 cada uno) | `ratings` | todas |
-| Cierre (opcional) | `pm_mejora` · `dp_participacion`, `dp_mejora`, `dp_otra` | text | por ruta |
+| Cierre (opcional) | `pm_mejora` · `dp_participacion`, `dp_equipo_despierta` (al equipo del Despierta), `dp_equipo_mcm` (al equipo del MCM: logística, comidas, acogida, oraciones), `dp_otra` (otros comentarios) | text | por ruta |
 
 Los `value` de `dp_momentos` son los nombres del horario del Curso Despierta
 (`activities/congresomc26/horario1`) en minúsculas y con guiones bajos. Las

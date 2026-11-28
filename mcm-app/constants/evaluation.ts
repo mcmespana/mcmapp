@@ -449,6 +449,15 @@ export const CONGRESO_MC_EVALUATION: EvaluationConfig = {
         '¿Consideras que ha valido la pena hacer un Curso Despierta como parte de la formación de monitores, dentro de un congreso de monitores?',
     },
     {
+      id: 'dp_valio_porque',
+      type: 'text',
+      section: 'Curso Despierta',
+      showIf: { questionId: 'curso', equals: 'despierta' },
+      label:
+        '¿Por qué? ¿Por qué crees que ha valido (o no) la pena hacer el Curso Despierta dentro del congreso de monitores?',
+      placeholder: 'Cuéntanos tus motivos…',
+    },
+    {
       id: 'dp_momentos',
       type: 'multi',
       section: 'Curso Despierta',
@@ -533,13 +542,24 @@ export const CONGRESO_MC_EVALUATION: EvaluationConfig = {
       placeholder: 'Tus ideas…',
     },
     {
-      id: 'dp_mejora',
+      id: 'dp_equipo_despierta',
       type: 'text',
       optional: true,
       section: 'Para terminar',
       showIf: { questionId: 'curso', equals: 'despierta' },
-      label: 'Sugerencias de mejora en general',
-      placeholder: 'Tus sugerencias, con cariño…',
+      label:
+        'Para el equipo del Despierta: ¿qué te ha gustado y qué mejorarías? Comentarios, sugerencias o propuestas',
+      placeholder: 'Lo que te ha gustado, lo que cambiarías…',
+    },
+    {
+      id: 'dp_equipo_mcm',
+      type: 'text',
+      optional: true,
+      section: 'Para terminar',
+      showIf: { questionId: 'curso', equals: 'despierta' },
+      label:
+        'Para el equipo del MCM que ha preparado la logística (comidas, acogida, oraciones…): ¿qué te ha gustado y qué mejorarías?',
+      placeholder: 'Lo que te ha gustado, lo que cambiarías…',
     },
     {
       id: 'dp_otra',
@@ -547,7 +567,7 @@ export const CONGRESO_MC_EVALUATION: EvaluationConfig = {
       optional: true,
       section: 'Para terminar',
       showIf: { questionId: 'curso', equals: 'despierta' },
-      label: '¿Algo más que quieras decirnos?',
+      label: 'Otros comentarios: ¿algo más que quieras decirnos?',
       placeholder: 'Cualquier otra cosa que quieras contarnos…',
     },
   ],

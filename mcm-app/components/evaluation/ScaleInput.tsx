@@ -29,9 +29,13 @@ export default function ScaleInput({
 }) {
   const steps = [];
   for (let i = min; i <= max; i++) steps.push(i);
+  // Hasta 8 valores caben en UNA fila a lo ancho (repartiendo el hueco): si se
+  // envuelven, el 7 y el 8 se quedaban solos en una segunda fila. Más de 8
+  // (p. ej. NPS 0..10) quedarían demasiado estrechos: esos sí envuelven.
+  const oneRow = steps.length <= 8;
   return (
     <View>
-      <View style={scaleStyles.row}>
+      <View style={[scaleStyles.row, oneRow && scaleStyles.rowSingle]}>
         {steps.map((n) => {
           const selected = value === n;
           return (
@@ -43,6 +47,7 @@ export default function ScaleInput({
               }}
               style={[
                 scaleStyles.cell,
+                oneRow && scaleStyles.cellFlex,
                 {
                   borderColor: selected ? accent : hexAlpha(theme.icon, '30'),
                   backgroundColor: selected ? accent : 'transparent',
@@ -79,6 +84,7 @@ export default function ScaleInput({
 
 const scaleStyles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  rowSingle: { flexWrap: 'nowrap', gap: 6 },
   cell: {
     minWidth: 44,
     height: 44,
@@ -88,6 +94,7 @@ const scaleStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  cellFlex: { flex: 1, minWidth: 0, paddingHorizontal: 0 },
   cellText: { fontSize: 16, fontWeight: '700' },
   labels: {
     flexDirection: 'row',
