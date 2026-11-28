@@ -159,6 +159,9 @@ Tipo: `EvalQuestion` (`constants/evaluation.ts`).
 | `placeholder` | string                    | `text`          | Texto guía del textarea. |
 | `min` / `max` | number                    | `scale`         | Por defecto 0 y 10. |
 | `minLabel` / `maxLabel` | string          | `scale`         | Etiquetas de los extremos. |
+| `display`     | `'buttons'`\|`'slider'`   | `scale`         | Cómo se pinta. `slider` = cifra gigante + pista arrastrable (para rangos amplios: **la edad, 12–60**). Solo UI: la respuesta es el mismo `number`. Una app sin soporte la pinta como botones, así que no rompe nada. |
+| `unit`        | string                    | `scale` slider  | Unidad bajo la cifra («años»). |
+| `step`        | number                    | `scale` slider  | Paso del slider (por defecto 1). |
 | `options`     | `{value,label}[]`         | `single`,`multi`| **Obligatorio** para esos tipos. `value` es lo que se guarda. |
 | `maxSelect`   | number                    | `multi`         | Tope de opciones marcables (la app no deja pasar de ahí). Sin tope si falta. |
 | `items`       | `{value,label}[]`         | `ratings`       | **Obligatorio**. Cada elemento se valora de 1 a 5 estrellas, todos en la misma pantalla. `value` es la clave en la respuesta. |
@@ -170,7 +173,7 @@ Tipo: `EvalQuestion` (`constants/evaluation.ts`).
 | `type`  | UI en la app                         | Valor en `answers[id]` |
 | ------- | ------------------------------------ | ---------------------- |
 | `stars` | 5 estrellas (1..5)                   | `number` 1..5 |
-| `scale` | botones `min`..`max` + etiquetas     | `number` (`0` es válido, p. ej. NPS) |
+| `scale` | botones `min`..`max` + etiquetas (o slider con `display: 'slider'`) | `number` (`0` es válido, p. ej. NPS) |
 | `text`  | textarea multilínea (máx. 1000)      | `string` (trim; vacío = no se guarda) |
 | `yesno` | botones Sí / No                      | `boolean` |
 | `single`| lista radio                          | `string` (== `option.value`) |
@@ -187,7 +190,8 @@ Tipo: `EvalQuestion` (`constants/evaluation.ts`).
 ### Validación de "obligatoria"
 
 - `stars`: contestada si valor > 0.
-- `scale`: contestada si hay número (incluido **0**).
+- `scale`: contestada si hay número (incluido **0**). En el slider, hasta que
+  no se toca no hay número: una edad obligatoria obliga a moverlo.
 - `text`: contestada si tras `trim()` no está vacía.
 - `multi`: contestada si hay ≥ 1 opción.
 - `yesno` / `single`: contestada si hay valor.

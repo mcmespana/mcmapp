@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-28 22:30 — Encuestas: slider para escalas amplias y la edad en la evaluación del Congreso
+
+- **Nuevo modo `display: 'slider'` para las preguntas `scale`** (`components/evaluation/SliderInput.tsx`, con `unit` y `step` opcionales): cifra gigante, pista arrastrable con degradado del color del evento, tic háptico por valor, globo mientras se arrastra, − / + para afinar y acciones de accesibilidad «adjustable». Hasta que se toca no cuenta como contestada. Una app sin este cambio pinta la escala como botones, así que el panel puede usarlo sin romper a nadie. Contrato en `ENCUESTAS_CONTRATO.md` §3.
+- **Evaluación del Congreso**: nueva pregunta obligatoria `edad` (12–60, slider, bloque «Sobre ti») justo después de `curso`, en las dos rutas. Seed del panel regenerado. Firebase sigue sin `questions`: manda el código, así que va con la OTA.
+
 ## 2026-11-28 20:30 — Evaluación del Congreso: preguntas abiertas en el Despierta y la pantalla ya no se queda cargando
 
 - **Ruta Curso Despierta** (`CONGRESO_MC_EVALUATION`): tras «¿ha valido la pena?» sale `dp_valio_porque` (por qué, obligatoria). El cierre opcional queda en `dp_participacion`, `dp_equipo_despierta` (al equipo del Despierta), `dp_equipo_mcm` (al equipo del MCM: logística, comidas, acogida, oraciones) y `dp_otra` (otros comentarios); `dp_mejora` desaparece. Esta ruta pasa a tener 10 preguntas; Pre-monitores sigue con 8. Seed del panel regenerado.
