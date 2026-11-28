@@ -27,6 +27,16 @@
         ]
       },
       {
+        "id": "edad",
+        "type": "scale",
+        "display": "slider",
+        "section": "Sobre ti",
+        "label": "¿Cuántos años tienes?",
+        "min": 12,
+        "max": 60,
+        "unit": "años"
+      },
+      {
         "id": "pm_valoracion",
         "type": "scale",
         "section": "Pre-monitores",

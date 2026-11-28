@@ -17,7 +17,9 @@ import type { MaterialIcons } from '@/components/ui/icons';
  *  - `stars`  → valoración 1..5 (estrellas).
  *  - `text`   → texto libre (multilínea).
  *  - `yesno`  → booleano (Sí / No).
- *  - `scale`  → escala numérica configurable (p. ej. NPS 0..10).
+ *  - `scale`  → escala numérica configurable (p. ej. NPS 0..10). Con
+ *               `display: 'slider'` se pinta como un slider con la cifra en
+ *               grande (para rangos amplios: la edad, de 12 a 60).
  *  - `single` → una opción de una lista (radio).
  *  - `multi`  → varias opciones de una lista (checkbox), con tope opcional
  *               (`maxSelect`).
@@ -82,6 +84,16 @@ export interface EvalQuestion {
   minLabel?: string;
   /** Etiqueta bajo el extremo derecho (p. ej. "Muy probable"). */
   maxLabel?: string;
+  /**
+   * Cómo se pinta la escala: botones (por defecto) o `slider`. Solo cambia la
+   * UI: la respuesta es el mismo número. Una versión de la app sin slider la
+   * enseña como botones (min..max), así que es seguro usarlo desde el panel.
+   */
+  display?: 'buttons' | 'slider';
+  /** Unidad bajo la cifra del slider («años»). */
+  unit?: string;
+  /** Paso del slider (por defecto 1). */
+  step?: number;
   // ── solo `single` / `multi` ──
   /** Opciones disponibles. */
   options?: EvalOption[];
@@ -349,6 +361,18 @@ export const CONGRESO_MC_EVALUATION: EvaluationConfig = {
         { value: 'premonitores', label: 'Formación de Pre-monitores' },
         { value: 'despierta', label: 'Curso Despierta' },
       ],
+    },
+
+    // ── 1b · Edad (las dos rutas) ──
+    {
+      id: 'edad',
+      type: 'scale',
+      display: 'slider',
+      section: 'Sobre ti',
+      label: '¿Cuántos años tienes?',
+      min: 12,
+      max: 60,
+      unit: 'años',
     },
 
     // ── 2a · Pre-monitores ──

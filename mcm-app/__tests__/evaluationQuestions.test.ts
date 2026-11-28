@@ -16,12 +16,17 @@ const ids = (qs: EvalQuestion[]) => qs.map((q) => q.id);
 
 describe('visibleQuestions (rutas con showIf)', () => {
   it('sin contestar solo se ve la pregunta de arranque y lo común', () => {
-    expect(ids(visibleQuestions(Q, {}))).toEqual(['curso', 'practicos']);
+    expect(ids(visibleQuestions(Q, {}))).toEqual([
+      'curso',
+      'edad',
+      'practicos',
+    ]);
   });
 
   it('ruta Pre-monitores', () => {
     expect(ids(visibleQuestions(Q, { curso: 'premonitores' }))).toEqual([
       'curso',
+      'edad',
       'pm_valoracion',
       'pm_quedas',
       'pm_falta',
@@ -35,6 +40,7 @@ describe('visibleQuestions (rutas con showIf)', () => {
   it('ruta Curso Despierta', () => {
     expect(ids(visibleQuestions(Q, { curso: 'despierta' }))).toEqual([
       'curso',
+      'edad',
       'dp_expectativas',
       'dp_valio',
       'dp_valio_porque',
@@ -200,5 +206,24 @@ describe('Evaluación del Congreso M+C (guardarraíl de la config)', () => {
     expect(getEventEvaluationDefault('visitapapa26')).toBe(
       DEFAULT_EVENT_EVALUATION,
     );
+  });
+});
+
+describe('pregunta de edad (slider)', () => {
+  const edad = Q.find((q) => q.id === 'edad')!;
+
+  it('es una escala 12–60 pintada como slider, en las dos rutas', () => {
+    expect(edad).toMatchObject({
+      type: 'scale',
+      display: 'slider',
+      min: 12,
+      max: 60,
+    });
+    expect(edad.showIf).toBeUndefined();
+  });
+
+  it('sin tocar el slider no cuenta como contestada', () => {
+    expect(isQuestionAnswered(edad, undefined)).toBe(false);
+    expect(isQuestionAnswered(edad, 12)).toBe(true);
   });
 });

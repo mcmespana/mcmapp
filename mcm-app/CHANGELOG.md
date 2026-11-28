@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-28 22:30 — Encuestas: slider para escalas amplias y la edad en la evaluación del Congreso
+
+- **Nuevo modo `display: 'slider'` para las preguntas `scale`** (`components/evaluation/SliderInput.tsx`, con `unit` y `step` opcionales): cifra gigante, pista arrastrable con degradado del color del evento, tic háptico por valor, globo mientras se arrastra, − / + para afinar y acciones de accesibilidad «adjustable». Hasta que se toca no cuenta como contestada. Una app sin este cambio pinta la escala como botones, así que el panel puede usarlo sin romper a nadie. Contrato en `ENCUESTAS_CONTRATO.md` §3.
+- **Evaluación del Congreso**: nueva pregunta obligatoria `edad` (12–60, slider, bloque «Sobre ti») justo después de `curso`, en las dos rutas. Seed del panel regenerado. Firebase sigue sin `questions`: manda el código, así que va con la OTA.
+
 ## 2026-11-28 17:18 — Los enlaces de playlist llegan siempre a «Tu selección», y los de la propia app se abren dentro
 
 - **`/playlist?p=…` y `/coro?c=…`** (`app/playlist.tsx`, `app/coro.tsx`) van directos a «Tu selección» con el parámetro, sobre las categorías (`withAnchor`, como `app/cancion.tsx`). Antes dejaban un «pendiente» que `CategoriesScreen` solo leía al montarse: si ya se había entrado al cantoral en esa sesión, se llegaba sin importar nada y sin aviso.

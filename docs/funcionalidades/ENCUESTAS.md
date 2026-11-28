@@ -181,11 +181,12 @@ suya y cualquier otro evento, la genérica. Programada: abre el **dom 29-nov-202
 10:00** y deja de salir el **mar 1-dic 00:00** (hora de Madrid), y solo se ofrece
 en la Home a quien tiene activa la campanita del evento.
 
-Flujo (16 preguntas; Pre-monitores ve 8 y Curso Despierta, 10):
+Flujo (17 preguntas; Pre-monitores ve 9 y Curso Despierta, 11):
 
 | Bloque | `id` | Tipo | Ruta |
 | ------ | ---- | ---- | ---- |
 | Arranque | `curso` | `single` (`premonitores` \| `despierta`) | todas |
+| Sobre ti | `edad` (12-60, slider) | `scale` con `display: 'slider'` | todas |
 | Pre-monitores | `pm_valoracion` (1-8), `pm_quedas`, `pm_falta`, `pm_formato` (`cortas`\|`profundas`\|`mixtas`\|`asi`), `pm_mat` (`si`\|`pensarlo`\|`no`\|`nosequees`) | scale / text / single | `curso = premonitores` |
 | Curso Despierta | `dp_expectativas` (1-8), `dp_valio` (sí/no), `dp_valio_porque` (por qué, abierta), `dp_momentos` (hasta 3 charlas del horario) | scale / yesno / text / multi | `curso = despierta` |
 | Aspectos prácticos | `practicos` → `lugar`, `albergue`, `almuerzos_meriendas`, `comidas_albergue`, `ambiente_grupo` (1-5 cada uno) | `ratings` | todas |
@@ -202,3 +203,12 @@ domingo 10:00**. No importes `firebase-seed/eventos/congresomc26-evaluacion.json
 mientras tanto: sus `questions` pisarían las del código y las apps sin la OTA no
 entienden `ratings` ni `showIf`. El seed es la referencia para el panel; un test
 (`__tests__/evaluationQuestions.test.ts`) comprueba que coincide con el código.
+
+**La edad** (`edad`) es una `scale` 12–60 con `display: 'slider'`
+(`components/evaluation/SliderInput.tsx`): cifra gigante con saltito, pista con
+degradado del color del evento, tic háptico por año, globo mientras se arrastra
+y botones − / + para afinar. Hasta que no se toca no cuenta como contestada. El
+panel la usa para **filtrar por franjas de edad** y comparar puntuaciones entre
+mayores y pequeños (Encuestas → Análisis). Cualquier encuesta puede llevar
+sliders: en el editor del panel, tipo «Escala» → «Slider», o el atajo
+«Edad (12–60)».

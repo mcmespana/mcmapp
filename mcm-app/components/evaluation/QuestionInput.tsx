@@ -7,6 +7,7 @@ import { hexAlpha } from '@/utils/colorUtils';
 import { h } from '@/utils/haptics';
 import type { EvalAnswerValue, EvalQuestion } from '@/constants/evaluation';
 import ScaleInput from './ScaleInput';
+import SliderInput from './SliderInput';
 import RatingsInput from './RatingsInput';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -104,7 +105,22 @@ export default function QuestionInput({
         </View>
       )}
 
-      {question.type === 'scale' && (
+      {question.type === 'scale' && question.display === 'slider' && (
+        <SliderInput
+          min={question.min ?? 0}
+          max={question.max ?? 10}
+          step={question.step}
+          unit={question.unit}
+          minLabel={question.minLabel}
+          maxLabel={question.maxLabel}
+          value={typeof value === 'number' ? value : null}
+          onChange={(n) => onAnswer(question.id, n)}
+          accent={accent}
+          theme={theme}
+        />
+      )}
+
+      {question.type === 'scale' && question.display !== 'slider' && (
         <ScaleInput
           min={question.min ?? 0}
           max={question.max ?? 10}
