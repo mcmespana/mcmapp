@@ -1125,16 +1125,29 @@ const SelectedSongsScreen: React.FC = () => {
   // En los tres casos se reemplaza la selección directamente y el toast deja
   // 10 s para deshacer: venir de un enlace y que te pregunten tres cosas antes
   // de enseñarte nada era el peor momento posible para un diálogo.
-  const autoImportAttempted = useRef(false);
+  //
+  // El pestillo es POR ENLACE, no «una vez en la vida de la pantalla»: si
+  // «Tu selección» ya estaba abierta y llega otro enlace (una notificación,
+  // un botón de materiales), la ruta trae params nuevos a la MISMA pantalla y
+  // hay que importarlos. `t` lo ponen los puentes (`app/playlist.tsx`,
+  // `app/coro.tsx`) para que el mismo enlace dos veces vuelva a importar.
+  const routeParams: any = (route?.params as any) || {};
+  const autoImportKey = [
+    routeParams.p ?? routeParams.code,
+    routeParams.coro,
+    routeParams.c,
+    routeParams.t,
+  ].join('|');
+  const autoImportAttempted = useRef<string | null>(null);
   useEffect(() => {
-    if (autoImportAttempted.current) return;
+    if (autoImportAttempted.current === autoImportKey) return;
     const params: any = (route?.params as any) || {};
     const playlistCode = params.p ?? params.code;
     const choirParam = params.coro;
     const liveKey = params.c;
 
     if (typeof playlistCode === 'string' && /^\d{4}$/.test(playlistCode)) {
-      autoImportAttempted.current = true;
+      autoImportAttempted.current = autoImportKey;
       void sharing.importByCode(playlistCode).catch((e: any) => {
         toast.show({
           variant: 'danger',
@@ -1142,7 +1155,7 @@ const SelectedSongsScreen: React.FC = () => {
         });
       });
     } else if (typeof choirParam === 'string' && isChoirId(choirParam)) {
-      autoImportAttempted.current = true;
+      autoImportAttempted.current = autoImportKey;
       void sharing.importLatestFromChoir(choirParam).catch((e: any) => {
         toast.show({
           variant: 'danger',
@@ -1150,11 +1163,11 @@ const SelectedSongsScreen: React.FC = () => {
         });
       });
     } else if (typeof liveKey === 'string' && liveKey) {
-      autoImportAttempted.current = true;
+      autoImportAttempted.current = autoImportKey;
       void handleJoinChoir(liveKey);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autoImportKey]);
 
   // Desde la cabecera del cantoral: «?hoja=coro» abre la hoja del coro (por
   // su inicio, en cuanto se haya leído el coro guardado) y «?hoja=elegir-coro»
@@ -1180,13 +1193,15 @@ const SelectedSongsScreen: React.FC = () => {
 
   // Auto-import de un QR offline (?d=<payload>). Esperamos a que el catálogo
   // esté cargado para poder resolver categoría+número → filename.
-  const offlineImportAttempted = useRef(false);
+  // Mismo pestillo por enlace que el auto-import de arriba.
+  const offlineImportKey = `${routeParams.d ?? ''}|${routeParams.t ?? ''}`;
+  const offlineImportAttempted = useRef<string | null>(null);
   useEffect(() => {
-    if (offlineImportAttempted.current) return;
+    if (offlineImportAttempted.current === offlineImportKey) return;
     const params: any = (route?.params as any) || {};
     const payload = params.d;
     if (typeof payload === 'string' && payload && allSongsData) {
-      offlineImportAttempted.current = true;
+      offlineImportAttempted.current = offlineImportKey;
       const { songs, missing } = decodeOfflinePlaylist(
         payload,
         offlineFilenameResolver,
@@ -1203,7 +1218,7 @@ const SelectedSongsScreen: React.FC = () => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allSongsData]);
+  }, [allSongsData, offlineImportKey]);
 
   // --- Reorden manual -------------------------------------------------------
 

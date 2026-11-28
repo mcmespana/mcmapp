@@ -33,6 +33,11 @@ export const ROUTE_LABELS: Record<
   '/(tabs)/contigo/oracion': { label: 'Oración', icon: 'brightness-3' },
   '/(tabs)/contigo/revision': { label: 'Revisión', icon: 'rate-review' },
   '/(tabs)/contigo/bookmarks': { label: 'Favoritos', icon: 'bookmark' },
+  '/(tabs)/contigo/resumen': { label: 'Tu año', icon: 'insights' },
+  '/(tabs)/contigo/recordatorios': {
+    label: 'Recordatorios',
+    icon: 'notifications-active',
+  },
   '/notifications': { label: 'Notificaciones', icon: 'notifications' },
 };
 
@@ -40,9 +45,26 @@ export function normalizeRoute(route: string): string {
   return normalizeNotificationRoute(route);
 }
 
+/**
+ * Rutas con parámetros (`/playlist?p=3751`): la etiqueta va por la ruta sin
+ * la query, que es la que dice adónde se llega.
+ */
+const ROUTE_LABELS_BY_PATH: Record<
+  string,
+  { label: string; icon: keyof typeof MaterialIcons.glyphMap }
+> = {
+  '/playlist': { label: 'las canciones', icon: 'queue-music' },
+  '/coro': { label: 'el coro', icon: 'groups' },
+};
+
 export function getRouteLabel(route: string) {
   const norm = normalizeRoute(route);
-  return ROUTE_LABELS[norm] ?? ROUTE_LABELS[route] ?? null;
+  return (
+    ROUTE_LABELS[norm] ??
+    ROUTE_LABELS[route] ??
+    ROUTE_LABELS_BY_PATH[norm.split('?')[0]] ??
+    null
+  );
 }
 
 /**
