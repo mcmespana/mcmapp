@@ -1,15 +1,15 @@
 /**
  * Pantalla "puente" del deep link `https://mcm.expo.app/coro?c=1234`.
  *
- * Toma el código `?c=` (o el coro `?coro=`) de la URL, lo persiste en una mini-cola in-memory
- * y redirige al stack del cancionero. Allí, `CategoriesScreen` detectará
- * el pending code y navegará automáticamente a "Seleccionadas" para
- * unirse al coro.
+ * Toma el código `?c=` (o el coro `?coro=`) de la URL y va DIRECTA a «Tu
+ * selección» con `?c=`, que se une a la sesión. Mismo motivo que
+ * `app/playlist.tsx`: el «pendiente» que recogía `CategoriesScreen` solo se
+ * leía al montarse el cantoral.
  */
 import { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { setPendingChoirCode } from '@/utils/pendingCloudPlaylist';
+import { cantoralHref } from '@/utils/eventRoutes';
 import { isSessionKey } from '@/services/choirSessionService';
 
 export default function ChoirDeepLink() {
@@ -30,9 +30,10 @@ export default function ChoirDeepLink() {
           : undefined;
 
   useEffect(() => {
-    if (code && isSessionKey(code)) {
-      setPendingChoirCode(code);
-    }
+    const target =
+      code && isSessionKey(code)
+        ? cantoralHref('SelectedSongs', { c: code, t: String(Date.now()) })
+        : cantoralHref('Categories');
     // En web, también limpiamos el query string para que no se quede en la URL.
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       try {
@@ -41,7 +42,7 @@ export default function ChoirDeepLink() {
         // ignore
       }
     }
-    router.replace('/(tabs)/cancionero' as any);
+    router.replace(target as never, { withAnchor: true });
   }, [code]);
 
   return (

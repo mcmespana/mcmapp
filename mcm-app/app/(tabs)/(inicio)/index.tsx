@@ -1,4 +1,5 @@
 import { logger } from '@/utils/logger';
+import { internalPathFromAppUrl } from '@/utils/appLinks';
 import React, {
   ComponentProps,
   useCallback,
@@ -652,10 +653,13 @@ export default function Home() {
   const handleActionButton = () => {
     const btn = latestNotification?.actionButton;
     if (!btn) return;
-    if (btn.isInternal) {
+    // Un botón «externo» a la propia app (`https://mcm.expo.app/…`) también
+    // se abre dentro (ver utils/appLinks.ts).
+    const appPath = btn.isInternal ? btn.url : internalPathFromAppUrl(btn.url);
+    if (appPath) {
       // Como la campana: `goToPath` sabe llegar a un tab que en iOS no está en
       // la barra y pone la portada debajo de una subruta.
-      goToPath(normalizeRoute(btn.url));
+      goToPath(normalizeRoute(appPath));
     } else {
       Linking.openURL(btn.url).catch((e) => logger.error(e));
     }

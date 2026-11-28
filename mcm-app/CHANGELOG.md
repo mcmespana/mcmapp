@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-28 17:18 — Los enlaces de playlist llegan siempre a «Tu selección», y los de la propia app se abren dentro
+
+- **`/playlist?p=…` y `/coro?c=…`** (`app/playlist.tsx`, `app/coro.tsx`) van directos a «Tu selección» con el parámetro, sobre las categorías (`withAnchor`, como `app/cancion.tsx`). Antes dejaban un «pendiente» que `CategoriesScreen` solo leía al montarse: si ya se había entrado al cantoral en esa sesión, se llegaba sin importar nada y sin aviso.
+- **«Tu selección»** importa una vez **por enlace** (pestillo por `p`/`coro`/`c`/`d` + `t`), no una vez en la vida de la pantalla: un enlace nuevo con la pantalla ya abierta también importa.
+- **Enlaces a la propia app escritos como URL** (`https://mcm.expo.app/…`, `mcmapp://…`; `utils/appLinks.ts`): los botones «externos» de las notificaciones (detalle e Inicio) y los `[url=…]`/`[btn-primary=…]` de materiales y Profundiza navegan dentro de la app en vez de pasar por `Linking.openURL`. Así el panel puede mandar `https://mcm.expo.app/playlist?p=3751` como botón externo (no acepta `/playlist?…` como ruta interna).
+
 ## 2026-11-28 20:30 — Evaluación del Congreso: preguntas abiertas en el Despierta y la pantalla ya no se queda cargando
 
 - **Ruta Curso Despierta** (`CONGRESO_MC_EVALUATION`): tras «¿ha valido la pena?» sale `dp_valio_porque` (por qué, obligatoria). El cierre opcional queda en `dp_participacion`, `dp_equipo_despierta` (al equipo del Despierta), `dp_equipo_mcm` (al equipo del MCM: logística, comidas, acogida, oraciones) y `dp_otra` (otros comentarios); `dp_mejora` desaparece. Esta ruta pasa a tener 10 preguntas; Pre-monitores sigue con 8. Seed del panel regenerado.
