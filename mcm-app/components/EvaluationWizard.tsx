@@ -43,6 +43,9 @@ import QuestionInput from '@/components/evaluation/QuestionInput';
 import SuccessPhase from '@/components/evaluation/SuccessPhase';
 import { createWizardStyles } from '@/components/evaluation/wizardStyles';
 
+/** Tope para comprobar en Firebase si ya se respondió (sin red no contesta). */
+const CHECK_SUBMITTED_TIMEOUT_MS = 5000;
+
 export type EvaluationAnswers = EvalAnswers;
 
 interface EvaluationWizardProps {
@@ -129,7 +132,17 @@ export default function EvaluationWizard({
           if (active) setAlreadyDone(true);
           return;
         }
-        const remote = checkSubmitted ? await checkSubmitted() : false;
+        // Sin red, la consulta a Firebase puede no responder nunca y la
+        // pantalla se quedaba en el spinner. Pasado el tope, se deja entrar:
+        // el reenvío lo frena igual la marca local al enviar.
+        const remote = checkSubmitted
+          ? await Promise.race([
+              checkSubmitted(),
+              new Promise<boolean>((resolve) =>
+                setTimeout(() => resolve(false), CHECK_SUBMITTED_TIMEOUT_MS),
+              ),
+            ])
+          : false;
         if (remote) await AsyncStorage.setItem(doneKey, '1');
         if (active) setAlreadyDone(remote);
       } catch {

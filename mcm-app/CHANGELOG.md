@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-28 20:30 — Evaluación del Congreso: preguntas abiertas en el Despierta y la pantalla ya no se queda cargando
+
+- **Ruta Curso Despierta** (`CONGRESO_MC_EVALUATION`): tras «¿ha valido la pena?» sale `dp_valio_porque` (por qué, obligatoria). El cierre opcional queda en `dp_participacion`, `dp_equipo_despierta` (al equipo del Despierta), `dp_equipo_mcm` (al equipo del MCM: logística, comidas, acogida, oraciones) y `dp_otra` (otros comentarios); `dp_mejora` desaparece. Esta ruta pasa a tener 10 preguntas; Pre-monitores sigue con 8. Seed del panel regenerado.
+- **Wizard**: la comprobación de «ya respondida» en Firebase tiene un tope de 5 s. Sin red no contestaba nunca y la pantalla se quedaba en el spinner.
+- Escalas de hasta 8 valores en una sola fila; la bienvenida no repite la duración si la intro ya la dice.
+
 ## 2026-11-27 13:00 — Pañuelo: nace vacío y pregunta el color la primera vez
 
 - `firebase-seed/panuelo.json`: todas las piezas pasan de `grant: all` a `manual`; el pañuelo ya no se llena solo al abrir. (Si el nodo `panuelo` de Firebase existe, manda ese catálogo: hay que revisar ahí también los `grant`.)
@@ -12,6 +18,7 @@
 ## 2026-11-27 12:00 — Pañuelo: entrada desde Ajustes
 
 - Nueva fila «Mi pañuelo» en Ajustes, dentro de «Tu perfil en MCM» (`components/SettingsBottomSheet.tsx`). Abre `/panuelo`. Solo aparece si `usePanueloAvailable()` lo permite (misma palanca `global.panuelo`: hoy `alpha` → solo con el Laboratorio Alpha). Cuando se ponga `all`, saldrá a todo el mundo sin build ni OTA.
+
 ## 2026-11-27 08:59 — Gestor de un evento: habitaciones, check-in más claro y ficha como la de Grupos
 
 - **Contrato** (copia de `comunicaMiddleware:src/contract-managed-events.ts`): `POST /v1/managed-events/:id/room` (habitación de una o varias; 422 `room_not_in_event`), `ManagedEventDetail.roomExtras` (lo puesto a mano en Comunica Tools, cuenta en la ocupación), `ManagedPerson.monitor` y `GET …/people/:pid/personal` (datos personales con documento, **nunca** en el móvil). `roomExtras` y `monitor` con valor por defecto en la app. Rutas nuevas en `ROUTES` (`managedRoom`, `managedPersonal`).

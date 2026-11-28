@@ -37,10 +37,12 @@ describe('visibleQuestions (rutas con showIf)', () => {
       'curso',
       'dp_expectativas',
       'dp_valio',
+      'dp_valio_porque',
       'dp_momentos',
       'practicos',
       'dp_participacion',
-      'dp_mejora',
+      'dp_equipo_despierta',
+      'dp_equipo_mcm',
       'dp_otra',
     ]);
   });
@@ -119,7 +121,7 @@ describe('cleanAnswers', () => {
       dp_valio: true,
       dp_momentos: ['dp_x'],
       practicos: { lugar: 5, albergue: 0 },
-      dp_mejora: '   ',
+      dp_equipo_mcm: '   ',
       dp_otra: ' gracias ',
       // restos de haber elegido antes la otra ruta:
       pm_valoracion: 3,
