@@ -88,6 +88,18 @@ rutas heredadas del Panel.
 | `/(tabs)/visitapapa`            | Visita del Papa (si activo) |
 | `/notifications`                | Centro de notificaciones |
 | `/wordle`                       | Wordle (dormido — no usar) |
+| `/(tabs)/contigo/resumen`       | Tu año en Contigo        |
+| `/(tabs)/contigo/recordatorios` | Recordatorios de Contigo |
+| `/playlist?p=<4 dígitos>`       | Importa esa playlist y abre «Tu selección» (botón «Ir a las canciones») |
+| `/playlist?coro=<choirId>`      | Importa la última playlist de ese coro |
+| `/coro?c=<código o choirId>`    | Se une a la sesión en vivo del coro |
+| `/cancion?f=<fichero>`          | Abre esa canción del cantoral |
+
+> **Rutas con parámetros (2026-11-28):** las cuatro últimas llevan query. La
+> app las navega tal cual. Además, desde la app de esa fecha, un botón
+> **externo** con `https://mcm.expo.app/<ruta>` se abre DENTRO de la app
+> (`utils/appLinks.ts`), así que el panel puede usar cualquiera de las dos
+> formas; la ruta interna es la que funciona también en versiones anteriores.
 
 > Ojo: la visibilidad de tabs como `contigo`, `visitapapa` o `cancionero` depende
 > del **perfil** del usuario (`/profileConfig`). Si una notificación apunta a una tab
