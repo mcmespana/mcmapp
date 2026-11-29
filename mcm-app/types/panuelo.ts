@@ -22,7 +22,22 @@ export const PANUELO_COLORS: readonly PanueloColor[] = [
 
 /** Qué clase de cosa es. Decide cómo se modela en 3D. */
 export type PanueloItemKind =
-  'chapa' | 'pin' | 'cinta' | 'parche' | 'medalla' | 'pulsera' | 'troncho';
+  | 'chapa'
+  | 'pin'
+  | 'cinta'
+  | 'parche'
+  | 'medalla'
+  | 'pulsera'
+  | 'troncho'
+  | 'llavero';
+
+/**
+ * Las tallas de un llavero. No son el `size` de la pieza (0,7–1,5): un
+ * llavero gigante se sale de esa escala.
+ * - `pequena`: el corcho mide lo que una chapa mediana.
+ * - `gigante`: el corcho mide lo que dos chapas grandes en fila.
+ */
+export type LlaveroTalla = 'pequena' | 'gigante';
 
 export type PanueloRarity = 'comun' | 'especial' | 'unica';
 
@@ -156,7 +171,29 @@ export interface TronchoLook {
   glb?: string;
 }
 
+/**
+ * Llavero de corcho: un óvalo con un grabado, colgando de un cordón trenzado
+ * con su casquillo y su anilla. Cuelga y se balancea, como una medalla.
+ */
+export interface LlaveroLook {
+  kind: 'llavero';
+  /** `pequena` (por defecto) o `gigante`: la elige el catálogo. */
+  talla?: LlaveroTalla;
+  /** Color del corcho. Por defecto, corcho claro. */
+  cork?: string;
+  /** Color del cordón. Por defecto, azul. */
+  cord?: string;
+  /**
+   * La cara grabada (URL con CORS abierto): el óvalo entero, con fondo
+   * transparente fuera de él. Sin ella, corcho liso.
+   */
+  image?: string;
+  /** Modelo `.glb` del llavero de verdad: «Verlo de cerca». */
+  glb?: string;
+}
+
 export type PanueloLook =
+  | LlaveroLook
   | ChapaLook
   | PinLook
   | CintaLook

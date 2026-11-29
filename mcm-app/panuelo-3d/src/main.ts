@@ -122,6 +122,7 @@ const ITEM_WEIGHT: Record<PanueloViewerItem['kind'], number> = {
   pulsera: 1,
   chapa: 1.3,
   medalla: 2.6,
+  llavero: 1.8,
   // No va cosido a la tela.
   troncho: 0,
 };

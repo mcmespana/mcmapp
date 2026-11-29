@@ -1069,6 +1069,165 @@ def cara_troquelada(pid, tintas, metal_hex=ORO, lado=512) -> Image.Image:
     col[..., 3] = (lab > 0) * 255
     return Image.fromarray(col, 'RGBA').resize((lado, lado), Image.LANCZOS)
 
+# ───────────────────────────── llavero de corcho ──────────────────────────
+
+
+def curva(pts, n=64):
+    """Catmull-Rom por los puntos de control: un cordón que no hace picos."""
+    P = np.asarray(pts, float)
+    P = np.vstack([P[0], P, P[-1]])
+    out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for t in np.linspace(0, 1, max(2, n // (len(P) - 3)), endpoint=False):
+            t2, t3 = t * t, t * t * t
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t
+                              + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+                              + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    out.append(P[-2])
+    return np.array(out)
+
+
+def llavero(pid='despierta-llavero', cordon='#3F6FD1'):
+    """
+    Llavero de corcho: un óvalo de corcho aglomerado con los cantos
+    redondeados y la cara grabada delante, colgando de un cordón trenzado
+    doblado por una anilla de dos vueltas y cerrado con un casquillo.
+    """
+    from llavero_cara import corcho
+    glb = Glb(pid)
+    A, B = 12.3, 30.0           # semiejes de la cara plana
+    T, rb = 13.0, 3.6           # grueso y radio del canto
+    th = np.linspace(0, 2 * np.pi, 121)
+    E = np.stack([A * np.cos(th), B * np.sin(th)], 1)
+    n2 = np.stack([np.cos(th) / A, np.sin(th) / B], 1)
+    n2 /= np.linalg.norm(n2, axis=1, keepdims=True)
+    largo = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(E, axis=0),
+                                                          axis=1))])
+
+    def tapa(m, z, uvf):
+        P = np.vstack([[0, 0, z], np.column_stack([E, np.full(len(E), z)])])
+        N = np.tile([0, 0, np.sign(z)], (len(P), 1))
+        idx = [[0, 1 + j, 2 + j] for j in range(len(E) - 1)]
+        m.add(P, N, uvf(P), idx)
+
+    cara_m, resto = Malla(), Malla()
+    tapa(cara_m, T / 2, lambda P: np.stack(
+        [P[:, 0] / (2 * A) + 0.5, 0.5 - P[:, 1] / (2 * B)], 1))
+    tapa(resto, -T / 2, lambda P: np.stack([P[:, 0] / 22, P[:, 1] / 22], 1))
+    # El canto: un cuarto de círculo delante, la pared y otro detrás.
+    fis = np.concatenate([np.linspace(np.pi / 2, 0, 7),
+                          np.linspace(0, -np.pi / 2, 7)[1:]])
+    filas = []
+    for k, f in enumerate(fis):
+        zc = (T / 2 - rb) * (1 if k < 7 else -1)
+        o = rb * np.cos(f)
+        z = zc + rb * np.sin(f)
+        P = np.column_stack([E + n2 * o, np.full(len(E), z)])
+        N = np.column_stack([n2 * np.cos(f), np.full(len(E), np.sin(f))])
+        filas.append((P, N, z))
+    # Ojo: la tapa de delante y la de detrás van a ±T/2 sobre la elipse E,
+    # y el canto sale de ahí hacia fuera: el corcho mide 2(A+rb) de ancho.
+    P = np.vstack([f[0] for f in filas])
+    N = np.vstack([f[1] for f in filas])
+    UV = np.vstack([np.stack([largo / 22, np.full(len(E), (T / 2 - f[2]) / 22)],
+                             1) for f in filas])
+    nE = len(E)
+    idx = []
+    for r in range(len(filas) - 1):
+        for j in range(nE - 1):
+            a0, b0 = r * nE + j, r * nE + j + 1
+            idx += [[a0, b0, a0 + nE], [b0, b0 + nE, a0 + nE]]
+    resto.add(P, N, UV, idx)
+
+    # El agujero (el cordón entra por él), por delante y por detrás.
+    yh = B * 0.76
+    hueco = Malla()
+    for zz in (T / 2 + 0.05, -T / 2 - 0.05):
+        a = np.linspace(0, 2 * np.pi, 25)
+        Pc = np.vstack([[0, yh, zz], np.column_stack(
+            [2.6 * np.cos(a), yh + 1.8 * np.sin(a), np.full(25, zz)])])
+        hueco.add(Pc, np.tile([0, 0, np.sign(zz)], (26, 1)),
+                  np.tile([0.5, 0.5], (26, 1)),
+                  [[0, 1 + j, 2 + j] for j in range(24)])
+
+    # Cordón, casquillo y anilla.
+    rc, alambre, Ra = 1.5, 0.9, 12.5
+    yc = yh + 17.0                      # centro del casquillo
+    ya = yc + 12.0                      # abajo de la anilla
+    cord = Malla()
+    abajo = [(-1.3, yc - 3.4, 0.4), (-4.6, yc - 8, 1.2),
+             (-2.2, yh + 5, T / 2 + rc + 0.4), (0, yh, 0),
+             (2.2, yh + 5, -T / 2 - rc - 0.4), (4.6, yc - 8, -1.2),
+             (1.3, yc - 3.4, -0.4)]
+    arriba = [(-1.3, yc + 3.4, 0.4), (-2.8, ya - 4, 1.6),
+              (-1.0, ya - 1.5, alambre + rc + 0.3),
+              (0, ya + alambre + rc, 0),
+              (1.0, ya - 1.5, -alambre - rc - 0.3), (2.8, ya - 4, -1.6),
+              (1.3, yc + 3.4, -0.4)]
+    for pts in (abajo, arriba):
+        tubo(cord, curva(pts, 72), rc, lados=12)
+    for x in (-1.3, 1.3):
+        tubo(cord, [(x, yc - 3.6, 0), (x, yc + 3.6, 0)], rc, lados=12)
+    casq = Malla()
+    torno(casq, [arco((2.8, 3.2), 0.6, 90, 0, 4) + arco((2.8, -3.2), 0.6, 0, -90, 4)],
+          uv_fija(), seg=40)
+    torno(casq, [[(0.01, 3.8), (2.8, 3.8)]], uv_fija(), seg=40)
+    torno(casq, [[(2.8, -3.8), (0.01, -3.8)]], uv_fija(), seg=40)
+    # El torno gira alrededor de Z: se pone de pie (eje Y) y en su sitio.
+    casq.mover(np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float), (0, yc, 0))
+    anilla = Malla()
+    t = np.linspace(0, 4 * np.pi, 220)
+    hel = np.stack([Ra * np.sin(t), -Ra * np.cos(t),
+                    (t / (4 * np.pi) - 0.5) * 2.2], 1)
+    giro = 0.5
+    Ry = np.array([[np.cos(giro), 0, np.sin(giro)], [0, 1, 0],
+                   [-np.sin(giro), 0, np.cos(giro)]])
+    hel = hel @ Ry.T + np.array([0, ya + Ra, 0])
+    tubo(anilla, hel, alambre, lados=10)
+
+    # Texturas: la cara grabada y el corcho liso del resto.
+    # Con la luz del visor (ACES + exposición) el corcho sale pálido: se
+    # oscurece un poco, como las caras claras de las chapas.
+    def tostar(img, g=1.6):
+        a = (np.asarray(img.convert('RGB'), np.float32) / 255) ** g
+        return Image.fromarray((a * 255).astype(np.uint8), 'RGB')
+    t_cara = glb.textura(jpg(tostar(Image.open(TEX / f'{pid}.png')), 90))
+    t_corcho = glb.textura(jpg(tostar(corcho(11).crop((0, 0, 400, 400))), 88),
+                           envolver=True)
+    glb.j['samplers'][1]['wrapT'] = 10497
+    mat_cara = glb.material({'name': 'corcho-cara', 'pbrMetallicRoughness': {
+        'baseColorTexture': {'index': t_cara}, 'metallicFactor': 0.0,
+        'roughnessFactor': 0.95}})
+    mat_corcho = glb.material({'name': 'corcho', 'pbrMetallicRoughness': {
+        'baseColorTexture': {'index': t_corcho}, 'metallicFactor': 0.0,
+        'roughnessFactor': 0.95}})
+    mat_hueco = glb.material({'name': 'agujero', 'pbrMetallicRoughness': {
+        'baseColorFactor': hexa('#1D130B'), 'metallicFactor': 0.0,
+        'roughnessFactor': 1.0}})
+    mat_cordon = glb.material({'name': 'cordon', 'pbrMetallicRoughness': {
+        'baseColorFactor': hexa(cordon), 'metallicFactor': 0.0,
+        'roughnessFactor': 0.8}})
+    mat_acero = glb.material(metal('acero', *ACERO))
+    glb.nodo('corcho', [(cara_m, mat_cara), (resto, mat_corcho),
+                        (hueco, mat_hueco)])
+    glb.nodo('cordon', [(cord, mat_cordon)])
+    glb.nodo('casquillo', [(casq, mat_acero)])
+    glb.nodo('anilla', [(anilla, mat_acero)])
+    return glb
+
+
+def cara_llavero(pid='despierta-llavero') -> Image.Image:
+    """La cara plana para el visor y la colección: el óvalo con su agujero."""
+    img = Image.open(TEX / f'{pid}.png').convert('RGBA')
+    from PIL import ImageDraw
+    w, h = img.size
+    d = ImageDraw.Draw(img)
+    cx, cy = w / 2, h * 0.12
+    d.ellipse((cx - w * 0.06, cy - h * 0.018, cx + w * 0.06, cy + h * 0.018),
+              fill=(29, 19, 11, 255))
+    return img
+
 
 PIEZAS = {
     'estoy-contigo-samuel': lambda: chapa_imperdible(
@@ -1088,10 +1247,12 @@ PIEZAS = {
     'troncho': troncho,
     'carismochito': lambda: pin_troquelado(
         'carismochito', 26.0, TINTAS_CARISMOCHITO),
+    'despierta-llavero': llavero,
 }
 
 # Las caras planas que salen del generador (las demás se hicieron a mano).
 CARAS = {
+    'despierta-llavero': cara_llavero,
     'carismochito': lambda: cara_troquelada('carismochito',
                                             TINTAS_CARISMOCHITO),
 }

@@ -59,6 +59,7 @@ export const KIND_LABEL: Record<PanueloItemKind, string> = {
   medalla: 'Medalla',
   pulsera: 'Pulsera',
   troncho: 'Troncho',
+  llavero: 'Llavero',
 };
 
 export const RARITY_LABEL: Record<PanueloRarity, string> = {
@@ -88,6 +89,7 @@ const KINDS: readonly PanueloItemKind[] = [
   'medalla',
   'pulsera',
   'troncho',
+  'llavero',
 ];
 const RARITIES: readonly PanueloRarity[] = ['comun', 'especial', 'unica'];
 const VIAS: readonly PanueloVia[] = ['all', 'code', 'manual', 'demo', 'trade'];
@@ -197,6 +199,15 @@ function sanitizeLook(kind: PanueloItemKind, raw: unknown): PanueloLook | null {
         kind,
         leather: color(raw.leather),
         ink: color(raw.ink),
+        image: url(raw.image),
+        glb: url(raw.glb),
+      };
+    case 'llavero':
+      return {
+        kind,
+        talla: raw.talla === 'gigante' ? 'gigante' : 'pequena',
+        cork: color(raw.cork),
+        cord: color(raw.cord),
         image: url(raw.image),
         glb: url(raw.glb),
       };

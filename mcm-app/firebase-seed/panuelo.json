@@ -230,6 +230,26 @@
         "glb": "https://cdn.jsdelivr.net/gh/mcmespana/mcmapp@main/medallas-3d/visita-papa-2026.glb"
       },
       "order": 110
+    },
+    "despierta-llavero": {
+      "id": "despierta-llavero",
+      "kind": "llavero",
+      "name": "Despierta",
+      "origin": "Congreso M+C · Despierta",
+      "description": "El llavero de corcho del Despierta, con el despertador del M+C grabado. Cuelga de su cordón azul.",
+      "rarity": "especial",
+      "grant": {
+        "type": "code",
+        "hash": "71c25b87dd4be1b1fcd11061d9154cf3f2e147a269ae894982425b0dd0d30907"
+      },
+      "look": {
+        "kind": "llavero",
+        "talla": "pequena",
+        "cord": "#3F6FD1",
+        "image": "https://cdn.jsdelivr.net/gh/mcmespana/mcmapp@main/piezas-3d/caras/despierta-llavero.webp",
+        "glb": "https://cdn.jsdelivr.net/gh/mcmespana/mcmapp@main/piezas-3d/despierta-llavero.glb"
+      },
+      "order": 75
     }
   }
 }

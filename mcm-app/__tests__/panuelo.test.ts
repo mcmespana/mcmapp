@@ -88,7 +88,7 @@ describe('el catálogo de muestra', () => {
       expect('glb' in item.look && item.look.glb).toMatch(/\.glb$/);
     }
     expect(new Set(items.map((i) => i.kind))).toEqual(
-      new Set(['chapa', 'pin', 'medalla', 'troncho']),
+      new Set(['chapa', 'pin', 'medalla', 'troncho', 'llavero']),
     );
   });
 
@@ -184,6 +184,27 @@ describe('sanitizeCatalog', () => {
       },
     });
     expect(a.grant).toBeUndefined();
+  });
+
+  it('un llavero es pequeño salvo que el catálogo diga gigante', () => {
+    const make = (talla: unknown) =>
+      sanitizeCatalog({
+        a: { kind: 'llavero', name: 'A', look: { talla, cord: '#00f' } },
+      }).a.look as { talla: string; cord?: string };
+    expect(make('gigante').talla).toBe('gigante');
+    expect(make('pequena').talla).toBe('pequena');
+    expect(make(undefined).talla).toBe('pequena');
+    expect(make('enorme').talla).toBe('pequena');
+    expect(make('gigante').cord).toBe('#00f');
+  });
+
+  it('un llavero no se intercambia salvo que el catálogo lo diga', () => {
+    const { a, b } = sanitizeCatalog({
+      a: { kind: 'llavero', name: 'A', look: {} },
+      b: { kind: 'llavero', name: 'B', look: {}, tradeable: true },
+    });
+    expect(isTradeable(a)).toBe(false);
+    expect(isTradeable(b)).toBe(true);
   });
 
   it('con basura devuelve un catálogo vacío, no revienta', () => {

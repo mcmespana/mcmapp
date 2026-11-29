@@ -754,3 +754,63 @@ export function paintTroncho(
   const bump = new THREE.CanvasTexture(relief.canvas);
   return { map, bump };
 }
+
+// ── Llavero de corcho ──────────────────────────────────────────────────────
+
+/**
+ * Corcho aglomerado: un fondo del color del corcho salpicado de granos más
+ * claros y más oscuros. Se repite: sirve para el canto y el revés del óvalo.
+ * El relieve marca los granos (el corcho no es liso).
+ */
+export function paintCork(cork: string): {
+  map: THREE.CanvasTexture;
+  bump: THREE.CanvasTexture;
+} {
+  const S = 256;
+  const { canvas, ctx } = newCanvas(S, S);
+  const relief = newCanvas(S, S);
+  ctx.fillStyle = cork;
+  ctx.fillRect(0, 0, S, S);
+  relief.ctx.fillStyle = '#808080';
+  relief.ctx.fillRect(0, 0, S, S);
+  // Aleatorio pero siempre igual: el mismo llavero en todos los móviles.
+  let seed = 7;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let i = 0; i < 2600; i++) {
+    const x = rand() * S;
+    const y = rand() * S;
+    const r = 0.6 + rand() * 2.4;
+    const light = rand() > 0.45;
+    const a = 0.12 + rand() * 0.3;
+    // Cada grano se pinta también al otro lado del borde: así casa al repetir.
+    for (const dx of [-S, 0, S]) {
+      for (const dy of [-S, 0, S]) {
+        ctx.fillStyle = light
+          ? `rgba(255,236,200,${a})`
+          : `rgba(70,35,10,${a})`;
+        ctx.beginPath();
+        ctx.ellipse(
+          x + dx,
+          y + dy,
+          r,
+          r * (0.5 + rand() * 0.5),
+          rand() * 3,
+          0,
+          7,
+        );
+        ctx.fill();
+        relief.ctx.fillStyle = light ? '#b0b0b0' : '#404040';
+        relief.ctx.beginPath();
+        relief.ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2);
+        relief.ctx.fill();
+      }
+    }
+  }
+  const map = colorTexture(canvas);
+  const bump = new THREE.CanvasTexture(relief.canvas);
+  for (const t of [map, bump]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return { map, bump };
+}

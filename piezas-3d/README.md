@@ -12,18 +12,19 @@ https://cdn.jsdelivr.net/gh/mcmespana/mcmapp@main/piezas-3d/caras/<id>.webp
 
 ![Las piezas](vista-previa.jpg)
 
-| Archivo                    | Pieza                 | Talla   | Cómo es                                                         |
-| -------------------------- | --------------------- | ------- | --------------------------------------------------------------- |
-| `estoy-contigo-samuel.glb` | Estoy contigo, Samuel | mediana | Chapa de imperdible, 38 mm. Festival vocacional Samuel 2024     |
-| `mc-congreso-1.glb`        | Chapa M+C             | grande  | Chapa mate de 58 mm. Congreso de monitores, 1.er año            |
-| `mc-congreso-3.glb`        | Pin M+C               | pequeña | Pin de metal de 18 mm con resina y mariposa. Congreso, 3.er año |
-| `monitor-og.glb`           | Monitor OG            | grande  | Chapa de 58 mm, «Yo soy Monitor + Consolación»                  |
-| `jmj-lisboa-2023.glb`      | JMJ Lisboa 2023       | mediana | Pin esmaltado rectangular, 30 × 38 mm                           |
-| `jubileo-2025.glb`         | Jubileo 2025          | pequeña | Chapa de imperdible, 25 mm                                      |
-| `chapa-og.glb`             | Chapa OG              | mediana | Disco de plástico amarillo de 38 mm, la del Movimiento Juvenil  |
-| `com-sonriente.glb`        | COM sonriente         | mediana | Chapa de imperdible, 38 mm, logo verde                          |
-| `carismochito.glb`         | Carismochito          | mediana | Pin de esmalte troquelado con su silueta, 26 mm de alto, dorado |
-| `troncho.glb`              | Troncho               | —       | Tubo de cuero de 31 × 22 mm con el logo grabado                 |
+| Archivo                    | Pieza                 | Talla   | Cómo es                                                             |
+| -------------------------- | --------------------- | ------- | ------------------------------------------------------------------- |
+| `estoy-contigo-samuel.glb` | Estoy contigo, Samuel | mediana | Chapa de imperdible, 38 mm. Festival vocacional Samuel 2024         |
+| `mc-congreso-1.glb`        | Chapa M+C             | grande  | Chapa mate de 58 mm. Congreso de monitores, 1.er año                |
+| `mc-congreso-3.glb`        | Pin M+C               | pequeña | Pin de metal de 18 mm con resina y mariposa. Congreso, 3.er año     |
+| `monitor-og.glb`           | Monitor OG            | grande  | Chapa de 58 mm, «Yo soy Monitor + Consolación»                      |
+| `jmj-lisboa-2023.glb`      | JMJ Lisboa 2023       | mediana | Pin esmaltado rectangular, 30 × 38 mm                               |
+| `jubileo-2025.glb`         | Jubileo 2025          | pequeña | Chapa de imperdible, 25 mm                                          |
+| `chapa-og.glb`             | Chapa OG              | mediana | Disco de plástico amarillo de 38 mm, la del Movimiento Juvenil      |
+| `com-sonriente.glb`        | COM sonriente         | mediana | Chapa de imperdible, 38 mm, logo verde                              |
+| `carismochito.glb`         | Carismochito          | mediana | Pin de esmalte troquelado con su silueta, 26 mm de alto, dorado     |
+| `troncho.glb`              | Troncho               | —       | Tubo de cuero de 31 × 22 mm con el logo grabado                     |
+| `despierta-llavero.glb`    | Despierta (llavero)   | —       | Óvalo de corcho de 67 × 32 × 13 mm, cordón azul, casquillo y anilla |
 
 Nombres, textos, tallas y medidas están en [`piezas.json`](piezas.json): es la
 ficha de cada pieza y se cambia ahí, sin regenerar el modelo.
@@ -87,6 +88,12 @@ python3 piezas-3d/_fuente/generar.py troncho    # solo una
 
   El trazado se pega en `PANUELO_GLYPHS.carismochito` y luego
   `npm run build:panuelo` (desde `mcm-app/`).
+
+- **El llavero «Despierta»**: la cara (`tex/despierta-llavero.png`) sale del
+  logo original (`tex/despierta-logo.png`) sobre corcho dibujado, con
+  `_fuente/llavero_cara.py`; el modelo y su cara plana (con el agujero), con
+  `generar.py despierta-llavero`. En el pañuelo su tamaño lo da la `talla` del
+  catálogo (`pequena` o `gigante`), no el modelo.
 
 **Una chapa redonda nueva** es una imagen en `tex/` y una línea en `PIEZAS`
 (con su diámetro). La mejor foto: de frente, sin flash, con luz suave y sin

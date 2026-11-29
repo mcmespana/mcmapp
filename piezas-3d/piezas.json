@@ -107,6 +107,18 @@
       "fijo": true,
       "sitio": "Por delante del pañuelo, justo encima del nudo. Es lo único que va delante.",
       "intercambiable": false
+    },
+    "despierta-llavero": {
+      "clase": "llavero",
+      "nombre": "Despierta",
+      "origen": "Congreso M+C · Despierta",
+      "descripcion": "El llavero de corcho del Despierta, con el despertador del M+C grabado. Cuelga de su cordón azul.",
+      "talla": "pequena o gigante (la elige el catálogo)",
+      "anchoMm": 32,
+      "altoMm": 67,
+      "gruesoMm": 13,
+      "cierre": "anilla",
+      "intercambiable": false
     }
   }
 }

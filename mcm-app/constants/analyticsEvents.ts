@@ -100,7 +100,14 @@ export interface AnalyticsEvents {
    */
   panuelo_pieza_conseguida: {
     clase:
-      'chapa' | 'pin' | 'cinta' | 'parche' | 'medalla' | 'pulsera' | 'troncho';
+      | 'chapa'
+      | 'pin'
+      | 'cinta'
+      | 'parche'
+      | 'medalla'
+      | 'pulsera'
+      | 'troncho'
+      | 'llavero';
     via: 'all' | 'code' | 'manual' | 'demo' | 'trade';
   };
 

@@ -65,7 +65,7 @@ El seed importable es `mcm-app/firebase-seed/panuelo.json` (es el nodo `data`).
 | Campo         | Tipo    | Oblig. | Notas                                                                                                                                          |
 | ------------- | ------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | _clave_       | string  | Sí     | El `id`. `kebab-case`, de 1 a 64 caracteres `[a-z0-9-]`. **No se renombra ni se reutiliza**: es con lo que cada persona guarda que la tiene    |
-| `kind`        | string  | Sí     | `chapa` · `pin` · `cinta` · `parche` · `medalla` · `pulsera` · `troncho`                                                                       |
+| `kind`        | string  | Sí     | `chapa` · `pin` · `cinta` · `parche` · `medalla` · `pulsera` · `troncho` · `llavero`                                                           |
 | `name`        | string  | Sí     |                                                                                                                                                |
 | `look`        | objeto  | Sí     | Cómo se dibuja. Depende de `kind` (abajo)                                                                                                      |
 | `origin`      | string  | No     | De dónde viene: «Pascua Joven · Abril 2027»                                                                                                    |
@@ -98,6 +98,7 @@ troquelado de la mascota; su `image` es `piezas-3d/caras/carismochito.webp`).
 | `medalla` | `ribbon` (1–7 colores)   | `metal`, `glyph` o `logo: true`, `image`, `glb`                                     |
 | `pulsera` | `colors` (1–6)           | `pattern` (`chevron` · `stripes` · `solid`), `text` (≤ 16), `ink`                   |
 | `troncho` | —                        | `leather`, `ink`, `image` (miniatura), `glb`                                        |
+| `llavero` | —                        | `talla` (`pequena` por defecto · `gigante`), `cork`, `cord`, `image` (cara), `glb`  |
 
 ¹ La forma de un parche solo puede ser `circle`, `shield`, `arrow` o `rect`.
 `metal`: `oro` (por defecto) · `plata` · `cobre` · `negro`.

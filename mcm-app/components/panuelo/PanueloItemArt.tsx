@@ -235,6 +235,48 @@ export function PanueloItemArt({ look, size, silhouette }: Props) {
       );
       break;
     }
+    case 'llavero': {
+      const cork = look.cork ?? PanueloColors.llavero.cork;
+      const cord = look.cord ?? PanueloColors.llavero.cord;
+      art = (
+        <>
+          <Circle
+            cx={50}
+            cy={10}
+            r={6}
+            fill="none"
+            stroke={paint(metalColor('plata'))}
+            strokeWidth={2}
+          />
+          <Path
+            d="M47 16 L48 24 M53 16 L52 24 M48 28 Q42 34 49 38 M52 28 Q58 34 51 38"
+            stroke={paint(cord)}
+            strokeWidth={3}
+            strokeLinecap="round"
+            fill="none"
+          />
+          <Rect
+            x={46.5}
+            y={23}
+            width={7}
+            height={6}
+            rx={1.5}
+            fill={paint(metalColor('plata'))}
+          />
+          <Ellipse cx={50} cy={66} rx={15} ry={33} fill={paint(cork)} />
+          {silhouette ? null : (
+            <Ellipse
+              cx={50}
+              cy={39}
+              rx={2.6}
+              ry={1.8}
+              fill={PanueloColors.llavero.hole}
+            />
+          )}
+        </>
+      );
+      break;
+    }
     case 'medalla': {
       const stripes = look.ribbon.length > 0 ? look.ribbon : ['#ffffff'];
       const w = 30 / stripes.length;
@@ -346,6 +388,22 @@ function photoFrame(look: PanueloLook, size: number) {
       uri: look.image,
       frame: { left: size * 0.08, top: size * 0.08, width: d, height: d },
       image: { width: d, height: d },
+    };
+  }
+  if (look.kind === 'llavero' && look.image) {
+    // La cara grabada (óvalo con fondo transparente, 0,39 de ancho por alto)
+    // encima del corcho del dibujo.
+    const h = size * 0.6;
+    const w = h * 0.39;
+    return {
+      uri: look.image,
+      frame: {
+        left: (size - w) / 2,
+        top: size * 0.66 - h / 2,
+        width: w,
+        height: h,
+      },
+      image: { width: w, height: h },
     };
   }
   if (look.kind === 'troncho' && look.image) {

@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-29 15:30 — Pañuelo: llaveros de corcho (clase nueva `llavero`) y el «Despierta»
+
+- **Clase nueva `llavero`** (`types/panuelo.ts`, saneado en `utils/panuelo.ts`, visor en `panuelo-3d/src/items.ts` y dibujo plano en `PanueloItemArt`): un óvalo de corcho con su cara grabada colgando de un cordón trenzado, un casquillo y una anilla de dos vueltas. Cuelga y se balancea como una medalla. No se intercambia salvo `tradeable: true`.
+- **`look.talla`** la elige el catálogo: `pequena` (por defecto, lo que una chapa mediana) o `gigante` (lo que dos chapas grandes en fila). No es el `size`.
+- **Pieza `despierta-llavero`** («Despierta», Congreso M+C) en `firebase-seed/panuelo.json`, canjeable con código (solo el hash). Modelo `piezas-3d/despierta-llavero.glb` y cara `piezas-3d/caras/despierta-llavero.webp`, sacados del logo original. Para que salga en la app hay que añadirla también en `/panuelo/items` de Firebase.
+- Una app sin este cambio descarta la pieza (clase desconocida): no rompe nada.
+
 ## 2026-11-29 12:00 — Pañuelo: lanzado para todos (sin tocar Firebase)
 
 - `global.panuelo` ausente (o con un valor raro) pasa de `alpha` a **`all`** (`utils/panueloGate.ts`): «Mi pañuelo» sale en Ajustes a todo el mundo con la build 2.6.0. `alpha` y `off` siguen funcionando como antes. Seed y docs al día.

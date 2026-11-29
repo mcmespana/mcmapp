@@ -604,4 +604,10 @@ export const PanueloColors = {
     cobre: '#C8794A',
     negro: '#2B2B30',
   },
+  /** El llavero de corcho: el corcho, el cordón y el agujero por defecto. */
+  llavero: {
+    cork: '#C99A62',
+    cord: '#3F6FD1',
+    hole: '#1D130B',
+  },
 } as const;

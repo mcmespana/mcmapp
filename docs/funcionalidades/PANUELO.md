@@ -59,11 +59,11 @@ actividad (código o Panel); la primera, la de este congreso.
 El interruptor es `global.panuelo` en `/profileConfig`, igual que Carismochito
 (`utils/panueloGate.ts`, `hooks/usePanueloAvailable.ts`):
 
-| Valor                 | Modo normal | Laboratorio Alpha encendido |
-| --------------------- | ----------- | --------------------------- |
-| `"off"`               | Cerrado     | Cerrado                     |
-| `"alpha"`             | **Cerrado** | **Abierto**                 |
-| `"all"` (o ausente)   | Abierto     | Abierto                     |
+| Valor               | Modo normal | Laboratorio Alpha encendido |
+| ------------------- | ----------- | --------------------------- |
+| `"off"`             | Cerrado     | Cerrado                     |
+| `"alpha"`           | **Cerrado** | **Abierto**                 |
+| `"all"` (o ausente) | Abierto     | Abierto                     |
 
 Desde 2026-11-29 **ausente vale `"all"`**: está lanzado para todos sin tocar
 Firebase. Para esconderlo otra vez basta `"alpha"` u `"off"`, sin build ni OTA. Cerrado, la ruta `/panuelo` devuelve a Inicio.
@@ -87,15 +87,23 @@ Hay siete clases. Todas se **dibujan a partir de datos** (colores, forma,
 texto): una pieza nueva es un trozo de JSON en el catálogo, no una imagen ni
 una versión nueva de la app.
 
-| Clase     | Qué es                                                     | Se define con                                          |
-| --------- | ---------------------------------------------------------- | ------------------------------------------------------ |
-| `chapa`   | Chapa de imperdible: redonda, abombada, brillante          | fondo, aro, dibujo o logo, texto en arco, o una imagen |
-| `pin`     | Pin esmaltado: metal con la forma recortada                | forma, esmalte (uno o dos colores), metal              |
-| `cinta`   | Cinta de tela con rayas, colgando de un imperdible         | colores de las rayas                                   |
-| `parche`  | Parche bordado                                             | forma, fondo, borde, dibujo, texto                     |
-| `medalla` | Medalla de metal colgando de su cinta                      | metal, cinta, dibujo en relieve, imagen, modelo `.glb` |
-| `pulsera` | Pulsera de hilo trenzado: la que se cambia en un encuentro | colores de los hilos, trenzado, texto tejido           |
-| `troncho` | El pasador de cuero con el logo: va delante, sobre el nudo | color del cuero                                        |
+| Clase     | Qué es                                                      | Se define con                                                              |
+| --------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `chapa`   | Chapa de imperdible: redonda, abombada, brillante           | fondo, aro, dibujo o logo, texto en arco, o una imagen                     |
+| `pin`     | Pin esmaltado: metal con la forma recortada                 | forma, esmalte (uno o dos colores), metal                                  |
+| `cinta`   | Cinta de tela con rayas, colgando de un imperdible          | colores de las rayas                                                       |
+| `parche`  | Parche bordado                                              | forma, fondo, borde, dibujo, texto                                         |
+| `medalla` | Medalla de metal colgando de su cinta                       | metal, cinta, dibujo en relieve, imagen, modelo `.glb`                     |
+| `pulsera` | Pulsera de hilo trenzado: la que se cambia en un encuentro  | colores de los hilos, trenzado, texto tejido                               |
+| `troncho` | El pasador de cuero con el logo: va delante, sobre el nudo  | color del cuero                                                            |
+| `llavero` | Llavero de corcho colgando de su cordón, casquillo y anilla | talla (`pequena` · `gigante`), corcho, cordón, cara grabada, modelo `.glb` |
+
+**El llavero** cuelga y se balancea, como una medalla. Su `talla` la elige el
+catálogo (Firebase) y no es el `size`: `pequena` (por defecto) mide lo que una
+chapa mediana y `gigante`, lo que dos chapas grandes en fila. El primero es
+«Despierta» (`despierta-llavero`), del Congreso M+C, que se canjea con código.
+Una app anterior a esta clase lo ignora (el saneado descarta las clases que no
+conoce).
 
 Las **formas** (corazón, estrella, cruz, luna, llama, vieira, montaña…) son
 trazados SVG en `constants/panueloGlyphs.ts`. Es una sola fuente para dos

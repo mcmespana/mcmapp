@@ -16,6 +16,7 @@ import { GLYPH_BOX, glyphPath } from '@/constants/panueloGlyphs';
 import type {
   ChapaLook,
   CintaLook,
+  LlaveroLook,
   MedallaLook,
   PanueloLook,
   PanueloMetal,
@@ -28,6 +29,7 @@ import type {
 import {
   loadImage,
   paintBraid,
+  paintCork,
   paintChapa,
   paintEnamel,
   paintGrosgrain,
@@ -711,6 +713,209 @@ export function buildTroncho(look: TronchoLook, ctx: BuildContext): BuiltItem {
   return { group, radius: TRONCHO_R * 1.3 };
 }
 
+// ── Llavero ────────────────────────────────────────────────────────────────
+
+/** El corcho de la talla pequeña: lo que una chapa mediana (0,30 de largo). */
+const LLAVERO = { length: 0.3, width: 0.142, thick: 0.058 };
+/** El gigante: dos chapas grandes en fila (2 × 0,42). */
+const LLAVERO_GIGANTE = 0.84 / LLAVERO.length;
+/** Dónde va el agujero, desde arriba de la cara grabada (fracción del alto). */
+const LLAVERO_HOLE = 0.12;
+
+/**
+ * Un llavero de corcho colgando: la anilla (cogida al pañuelo con un
+ * imperdible), el cordón trenzado doblado por la anilla, el casquillo de
+ * metal que lo cierra y, abajo, el cordón pasando por el agujero del óvalo.
+ * El corcho lleva su cara grabada (`image`) por delante. Todo menos el
+ * imperdible se balancea.
+ */
+function buildLlavero(look: LlaveroLook, ctx: BuildContext): BuiltItem {
+  const giant = look.talla === 'gigante';
+  // El corcho crece entero; la anilla y el cordón, menos (siguen siendo un
+  // cordón y una anilla, no una maroma).
+  const s = giant ? LLAVERO_GIGANTE : 1;
+  const h = giant ? 1.7 : 1;
+  const L = LLAVERO.length * s;
+  const W = LLAVERO.width * s;
+  const T = LLAVERO.thick * s;
+  // El canto redondeado: lo mismo que en el modelo (`piezas-3d`).
+  const bevel = L * 0.054;
+  const faceA = W / 2 - bevel;
+  const faceB = L / 2 - bevel;
+
+  const ringR = 0.034 * h;
+  const wire = 0.0042 * h;
+  const cordR = 0.0062 * h;
+  // Medidas a lo largo desde el punto del que cuelga (y = 0 arriba).
+  const crimpY = -2 * ringR - 0.05 * h;
+  const holeY = crimpY - 0.07 * h;
+  const corkY = holeY - faceB * (1 - 2 * LLAVERO_HOLE);
+  const total = -(corkY - L / 2);
+  const topY = total * 0.34;
+
+  const group = new THREE.Group();
+  group.add(safetyPin(0.07 * h, topY + 0.012 * h));
+  const swing = new THREE.Group();
+  swing.position.set(0, topY, 0);
+  group.add(swing);
+
+  // La anilla: dos vueltas de alambre, un poco girada para que se lea.
+  const steel = metal('plata');
+  for (const dz of [-wire * 0.6, wire * 0.6]) {
+    const ring = shadowed(
+      new THREE.Mesh(new THREE.TorusGeometry(ringR, wire, 10, 40), steel),
+    );
+    ring.position.set(0, -ringR, 0.02 + dz);
+    ring.rotation.y = 0.5;
+    swing.add(ring);
+  }
+
+  // El cordón: trenzado, del color que diga el catálogo.
+  const cordColor = look.cord ?? PanueloColors.llavero.cord;
+  const dark = new THREE.Color(cordColor).multiplyScalar(0.72).getStyle();
+  const braid = paintBraid({ kind: 'pulsera', colors: [cordColor, dark] });
+  braid.map.repeat.set(1, 1);
+  const cordMaterial = new THREE.MeshPhysicalMaterial({
+    map: braid.map,
+    bumpMap: braid.bump,
+    bumpScale: 1.2,
+    roughness: 0.8,
+    sheen: 0.6,
+    sheenRoughness: 0.5,
+    sheenColor: new THREE.Color('#ffffff'),
+  });
+  const cord = (pts: [number, number, number][], turns: number) => {
+    const curve = new THREE.CatmullRomCurve3(
+      pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    );
+    const geometry = new THREE.TubeGeometry(curve, 48, cordR, 8, false);
+    // El trenzado a lo largo del cordón: `turns` vueltas de la textura.
+    const uv = geometry.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, uv.getX(i) * turns, uv.getY(i));
+    }
+    swing.add(shadowed(new THREE.Mesh(geometry, cordMaterial)));
+  };
+  const zc = 0.02;
+  const ringBottom = -2 * ringR;
+  // Arriba: del casquillo, sube, abraza el alambre de la anilla y vuelve.
+  cord(
+    [
+      [-0.006 * h, crimpY, zc],
+      [-0.012 * h, crimpY + 0.03 * h, zc + 0.004],
+      [-0.006 * h, ringBottom - 0.004 * h, zc + 0.012 * h],
+      [0, ringBottom + wire + cordR, zc],
+      [0.006 * h, ringBottom - 0.004 * h, zc - 0.012 * h],
+      [0.012 * h, crimpY + 0.03 * h, zc - 0.004],
+      [0.006 * h, crimpY, zc],
+    ],
+    4,
+  );
+  // Abajo: del casquillo, baja, entra por el agujero y sale por detrás.
+  const front = T / 2 + cordR;
+  cord(
+    [
+      [-0.006 * h, crimpY, zc],
+      [-0.022 * h, crimpY - 0.03 * h, zc + 0.004],
+      [-0.01 * h, holeY + 0.022 * h, front + 0.004],
+      [0, holeY, 0],
+      [0.01 * h, holeY + 0.022 * h, -front - 0.004],
+      [0.022 * h, crimpY - 0.03 * h, zc - 0.004],
+      [0.006 * h, crimpY, zc],
+    ],
+    5,
+  );
+  const crimp = shadowed(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0115 * h, 0.0115 * h, 0.032 * h, 20),
+      steel,
+    ),
+  );
+  crimp.position.set(0, crimpY - 0.004 * h, zc);
+  swing.add(crimp);
+
+  // El corcho: un óvalo con los cantos redondeados.
+  const oval = new THREE.Shape();
+  oval.absellipse(0, 0, faceA, faceB, 0, Math.PI * 2, false, 0);
+  const cork = paintCork(look.cork ?? PanueloColors.llavero.cork);
+  cork.map.repeat.set(4 * s, 4 * s);
+  cork.bump.repeat.set(4 * s, 4 * s);
+  const corkMaterial = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    map: cork.map,
+    bumpMap: cork.bump,
+    bumpScale: 2,
+    roughness: 0.95,
+  });
+  const body = shadowed(
+    new THREE.Mesh(
+      new THREE.ExtrudeGeometry(oval, {
+        depth: T - 2 * bevel,
+        bevelEnabled: true,
+        bevelThickness: bevel,
+        bevelSize: bevel,
+        bevelSegments: 4,
+        curveSegments: 48,
+      }),
+      corkMaterial,
+    ),
+  );
+  body.position.set(0, corkY, -(T - 2 * bevel) / 2);
+  swing.add(body);
+
+  // El agujero, por delante y por detrás (el cordón entra por él).
+  const holeMaterial = new THREE.MeshBasicMaterial({
+    color: PanueloColors.llavero.hole,
+  });
+  for (const side of [1, -1]) {
+    const hole = new THREE.Mesh(
+      new THREE.CircleGeometry(cordR * 1.6, 20),
+      holeMaterial,
+    );
+    hole.scale.x = 1.5;
+    hole.position.set(0, holeY, side * (T / 2 + 0.0008));
+    if (side < 0) hole.rotation.y = Math.PI;
+    swing.add(hole);
+  }
+
+  if (look.image) {
+    loadImage(look.image).then((img) => {
+      if (!img) return;
+      // La cara grabada ocupa el óvalo plano de delante, entero.
+      const tex = new THREE.Texture(img);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      const geometry = new THREE.ShapeGeometry(oval, 48);
+      const pos = geometry.getAttribute('position');
+      const uv = geometry.getAttribute('uv') as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        uv.setXY(
+          i,
+          pos.getX(i) / (2 * faceA) + 0.5,
+          pos.getY(i) / (2 * faceB) + 0.5,
+        );
+      }
+      const face = new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({
+          map: tex,
+          bumpMap: cork.bump,
+          bumpScale: 1.5,
+          roughness: 0.95,
+          transparent: true,
+          alphaTest: 0.5,
+        }),
+      );
+      face.receiveShadow = true;
+      face.position.set(0, corkY, T / 2 + 0.0004);
+      swing.add(face);
+      ctx.invalidate();
+    });
+  }
+  return { group, radius: total * 0.5, swing, swingGain: 0.8 };
+}
+
 // ── Entrada ────────────────────────────────────────────────────────────────
 
 export function buildItem(look: PanueloLook, ctx: BuildContext): BuiltItem {
@@ -729,6 +934,8 @@ export function buildItem(look: PanueloLook, ctx: BuildContext): BuiltItem {
       return buildPulsera(look);
     case 'troncho':
       return buildTroncho(look, ctx);
+    case 'llavero':
+      return buildLlavero(look, ctx);
     default:
       // Una clase que esta versión del visor no conoce: una chapa lisa, para
       // que la pieza exista aunque no sepamos dibujarla.

@@ -83,6 +83,8 @@ const REACH: Record<PanueloItemKind, number> = {
   cinta: 0.19,
   pulsera: 0.2,
   medalla: 0.22,
+  // El llavero pequeño (el gigante se sale: cuelga por debajo de los demás).
+  llavero: 0.24,
   // El troncho no va en el triángulo: no ocupa.
   troncho: 0,
 };
