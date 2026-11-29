@@ -9,9 +9,8 @@ import { isPanueloAvailable, parsePanueloFlag } from '@/utils/panueloGate';
  * entonces `available` puede ser `false` solo porque aún no ha llegado la
  * respuesta, y no hay que echar a nadie de la pantalla.
  *
- * Un probador con la palanca puesta no espera a la configuración: sin ella el
- * interruptor vale `alpha`, que ya le deja pasar. Así el pañuelo abre también
- * sin red (si luego llega un `off`, se le saca).
+ * Sin configuración el interruptor vale `all`, que deja pasar a todos: así el
+ * pañuelo abre también sin red (si luego llega un `off`, se le saca).
  */
 export function usePanueloAvailable(): {
   available: boolean;

@@ -503,10 +503,11 @@ describe('lo que se enseña', () => {
 });
 
 describe('el interruptor', () => {
-  it('ausente o raro vale alpha', () => {
-    expect(parsePanueloFlag(undefined)).toBe('alpha');
-    expect(parsePanueloFlag('si')).toBe('alpha');
-    expect(parsePanueloFlag('all')).toBe('all');
+  it('ausente o raro vale all', () => {
+    expect(parsePanueloFlag(undefined)).toBe('all');
+    expect(parsePanueloFlag('si')).toBe('all');
+    expect(parsePanueloFlag('alpha')).toBe('alpha');
+    expect(parsePanueloFlag('off')).toBe('off');
   });
 
   it.each([

@@ -81,7 +81,7 @@ export interface GlobalConfig {
   comunicaNativa?: 'off' | 'solo-alpha' | 'alpha' | 'all';
   /**
    * Interruptor de TODO Carismochito: el modo (agitar el móvil), la caza y la
-   * colección. Ausente = `alpha`. Ver `utils/carismochitoGate.ts`.
+   * colección. Ausente = `all`. Ver `utils/carismochitoGate.ts`.
    *   · `off`   → nadie (vuelta atrás de emergencia; apaga también a los probadores).
    *   · `alpha` → solo quien enciende el Laboratorio Alpha. Es el estado actual.
    *   · `all`   → para todos (el lanzamiento previsto: 25 aniversario, 2027).
@@ -89,7 +89,7 @@ export interface GlobalConfig {
   carismochito?: 'off' | 'alpha' | 'all';
   /**
    * Interruptor del pañuelo virtual (`docs/funcionalidades/PANUELO.md`).
-   * Ausente = `alpha`. Ver `utils/panueloGate.ts`.
+   * Ausente = `all`. Ver `utils/panueloGate.ts`.
    *   · `off`   → nadie.
    *   · `alpha` → solo quien enciende el Laboratorio Alpha. Es el estado actual.
    *   · `all`   → para todos.

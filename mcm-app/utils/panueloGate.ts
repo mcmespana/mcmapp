@@ -7,16 +7,17 @@
 //
 //   `global.panuelo`        | modo tester apagado | modo tester encendido
 //   `off`                   | NO                  | NO
-//   `alpha` (por defecto)   | NO                  | SÍ
-//   `all`                   | SÍ                  | SÍ
+//   `alpha`                 | NO                  | SÍ
+//   `all` (por defecto)     | SÍ                  | SÍ
 //
-// Hoy está en `alpha`: solo lo ve quien enciende el Laboratorio Alpha. `all`
-// es el lanzamiento; `off`, la vuelta atrás de emergencia.
+// Lanzado (2026-11-29): ausente vale `all`, así que lo ve todo el mundo sin
+// tocar Firebase. `alpha` lo vuelve a esconder en el Laboratorio; `off` es la
+// vuelta atrás de emergencia.
 
 export type PanueloFlag = 'off' | 'alpha' | 'all';
 
 export function parsePanueloFlag(value: unknown): PanueloFlag {
-  return value === 'off' || value === 'all' ? value : 'alpha';
+  return value === 'off' || value === 'alpha' ? value : 'all';
 }
 
 export function isPanueloAvailable({

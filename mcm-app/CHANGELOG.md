@@ -4,6 +4,10 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-29 12:00 — Pañuelo: lanzado para todos (sin tocar Firebase)
+
+- `global.panuelo` ausente (o con un valor raro) pasa de `alpha` a **`all`** (`utils/panueloGate.ts`): «Mi pañuelo» sale en Ajustes a todo el mundo con la build 2.6.0. `alpha` y `off` siguen funcionando como antes. Seed y docs al día.
+
 ## 2026-11-28 22:30 — Encuestas: slider para escalas amplias y la edad en la evaluación del Congreso
 
 - **Nuevo modo `display: 'slider'` para las preguntas `scale`** (`components/evaluation/SliderInput.tsx`, con `unit` y `step` opcionales): cifra gigante, pista arrastrable con degradado del color del evento, tic háptico por valor, globo mientras se arrastra, − / + para afinar y acciones de accesibilidad «adjustable». Hasta que se toca no cuenta como contestada. Una app sin este cambio pinta la escala como botones, así que el panel puede usarlo sin romper a nadie. Contrato en `ENCUESTAS_CONTRATO.md` §3.

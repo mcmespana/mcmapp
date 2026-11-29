@@ -62,11 +62,11 @@ El interruptor es `global.panuelo` en `/profileConfig`, igual que Carismochito
 | Valor                 | Modo normal | Laboratorio Alpha encendido |
 | --------------------- | ----------- | --------------------------- |
 | `"off"`               | Cerrado     | Cerrado                     |
-| `"alpha"` (o ausente) | **Cerrado** | **Abierto**                 |
-| `"all"`               | Abierto     | Abierto                     |
+| `"alpha"`             | **Cerrado** | **Abierto**                 |
+| `"all"` (o ausente)   | Abierto     | Abierto                     |
 
-Para lanzarlo a todo el mundo basta poner `"all"` en Firebase: sin build ni
-OTA. Cerrado, la ruta `/panuelo` devuelve a Inicio.
+Desde 2026-11-29 **ausente vale `"all"`**: está lanzado para todos sin tocar
+Firebase. Para esconderlo otra vez basta `"alpha"` u `"off"`, sin build ni OTA. Cerrado, la ruta `/panuelo` devuelve a Inicio.
 
 **Dónde debería vivir (recomendación, por decidir):**
 
