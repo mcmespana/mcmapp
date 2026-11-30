@@ -200,6 +200,9 @@ describe('liveWindow (cuenta atrás de la pantalla de bloqueo)', () => {
     expect(w.pausedAtMs).toBe(T0 + 70_000);
     expect(w.endMs - w.pausedAtMs).toBe(540_000);
     expect(w.endMs - w.startMs).toBe(600_000);
+  });
+});
+
 describe('extendSession (+1′)', () => {
   it('alarga el rato y mueve el final', () => {
     const s = startSession(
