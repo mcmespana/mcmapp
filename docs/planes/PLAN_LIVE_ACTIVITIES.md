@@ -19,10 +19,12 @@
 > - **Uso B — «Horario del evento»**: durante un encuentro o retiro, «ahora» y
 >   «siguiente» del horario en la pantalla de bloqueo. Local, sin servidor.
 >
-> **Estado (2026-11-30): Fase 0 (base nativa) y Uso C (temporizador de
-> oración, §5-bis) HECHOS en la rama `native/2.7.0`**, pendientes de la build
-> 2.7 y de probar en un iPhone. Usos A y B sin empezar (los lleva Ethan, ver
-> `BACKLOG.md` §2.J): ya tienen la base puesta.
+> **Estado (2026-11-30): Fase 0 (base nativa), Uso B (horario del evento),
+> Uso C (temporizador de oración, §5-bis) y Uso D (coro en vivo, §5-ter)
+> HECHOS en la rama `native/2.7.0`**, pendientes de la build 2.7 y de probar
+> en un iPhone. El B lo pidió el usuario el 30/11 (antes estaba para Ethan).
+> Queda el **Uso A** (la sesión de los sábados de los monitores), que necesita
+> el middleware: ya tiene la base puesta.
 >
 > Escrito el 2026-11-16; **rehecho el mismo día** con las respuestas del
 > usuario (el Uso A pasa de «cada monitor pega su enlace» a «coordinación
@@ -346,7 +348,18 @@ no tiene que buscar el PDF.
 
 ---
 
-## 5. Uso B — «Horario del evento» (local, contestado)
+## 5. Uso B — «Horario del evento» (local, contestado) — ✅ hecho
+
+> **Hecho el 2026-11-30 en `native/2.7.0`.** Lógica en
+> `utils/liveActivity/horarioNowNext.ts` (`horarioWindow`, `horarioLiveUpdate`,
+> con tests sobre el seed del Jubileo), layout `widgets/HorarioEventoActivity.tsx`
+> (color del evento de fondo; «AHORA» + lo siguiente con cuenta atrás de iOS;
+> caducado = lista con horas), estado en `services/liveActivity/horarioLive.ts`
+> (guarda una copia del horario), botón «Ver en la pantalla de bloqueo» en
+> `HorarioScreen` (`components/HorarioLiveButton.tsx`) y refresco en
+> `components/LiveSurfacesBackground.tsx` (al abrir, al volver y cada minuto).
+> Android: notificación fija y silenciosa, canal nuevo `pantalla-bloqueo`. Lo
+> que sigue es el diseño original.
 
 ### 5.1 Cómo se actualiza
 
@@ -445,6 +458,31 @@ móvil.
    notificación pausa y sigue.
 5. Cuando esté en tiendas: la 2.7 trae `runtimeVersion` 2.7.0; mover
    `production` solo después (ver `docs/desarrollo/OTA.md`).
+
+## 5-ter. Uso D — Coro en vivo (hecho, rama `native/2.7.0`)
+
+Pedido por el usuario el 2026-11-30. Mientras hay sesión de coro en vivo
+(dirigiendo o siguiendo), la pantalla de bloqueo enseña **la canción que
+suena**, su tono y cejilla, **en qué punto de la lista** («3/12») y **cuál
+viene después**, con el amarillo del cantoral de fondo. Se pone sola al entrar
+en el coro y se quita al salir; se actualiza cada vez que el líder cambia de
+canción (mientras la app está viva; el coro en vivo ya la tiene abierta).
+
+- Lógica pura: `utils/liveActivity/choirLive.ts` (`choirLiveProps`, con tests).
+- Layout: `widgets/CoroEnVivoActivity.tsx`. Android: la misma notificación
+  fija que el horario.
+- Puente: `ChoirLiveBridge` en `components/LiveSurfacesBackground.tsx` (solo
+  se monta con sesión, para no cargar el catálogo de canciones si no hace
+  falta). La notación del tono (Do/Re o C/D) se lee del ajuste guardado del
+  cantoral.
+- Común con el horario: `services/liveActivity/surfaces{,.ios,.android}.ts`
+  (enseñar, actualizar, quitar; en iOS adopta la actividad que quedara de
+  antes en vez de apilar otra) y `utils/liveActivity/surfaces.ts` (rutas de
+  lista cerrada al tocar). Guardarraíl de los tres layouts:
+  `__tests__/liveActivityLayouts.test.ts`.
+- **Más adelante**: que el líder empuje la canción a los móviles bloqueados
+  sin que tengan la app viva (push de ActivityKit desde un servidor: el mismo
+  trabajo que el escalón (b) del Uso A).
 
 ## 6. Fases
 

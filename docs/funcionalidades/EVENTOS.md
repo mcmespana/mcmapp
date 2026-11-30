@@ -241,6 +241,15 @@ activities/<evento>/horario2   { updatedAt, data: [días], meta: { nombre: "Pre-
 - Sin `horario1` el evento usa el `horario` único de siempre; no hay que migrar
   nada (Jubileo y la Visita del Papa siguen igual).
 
+## El horario en la pantalla de bloqueo (binario 2.7+)
+
+En el horario, bajo los días, **«Ver en la pantalla de bloqueo»**: lo que toca
+ahora y lo siguiente sin abrir la app (Live Activity en iOS, notificación fija
+y silenciosa en Android). Solo sale mientras el evento tiene algo por delante;
+se quita sola al acabar. Con la app cerrada no miente: horas en absoluto y, si
+pasa la hora de lo siguiente, deja de decir «ahora». Detalle en
+`docs/planes/PLAN_LIVE_ACTIVITIES.md` §5.
+
 ## Ocultar secciones
 
 Dos formas, ambas respetadas por el hub:

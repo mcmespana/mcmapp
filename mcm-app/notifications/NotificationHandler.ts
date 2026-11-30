@@ -3,6 +3,7 @@ import { logger } from '@/utils/logger';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { isContigoReminderData } from '@/utils/contigoReminders';
+import { isLiveSurfaceData } from '@/utils/liveActivity/surfaces';
 
 /**
  * Configura cómo se manejan las notificaciones cuando la app está en foreground
@@ -24,6 +25,18 @@ Notifications.setNotificationHandler({
         shouldSetBadge: false,
         shouldShowAlert: true,
         shouldShowBanner: true,
+        shouldShowList: true,
+      };
+    }
+
+    // Notificación fija del horario o del coro (Android): va a la bandeja,
+    // sin sonido ni banner; se reescribe a menudo y no debe asomarse.
+    if (isLiveSurfaceData(notification.request.content.data)) {
+      return {
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+        shouldShowAlert: false,
+        shouldShowBanner: false,
         shouldShowList: true,
       };
     }

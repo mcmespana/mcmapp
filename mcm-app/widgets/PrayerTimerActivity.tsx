@@ -28,6 +28,7 @@ import {
   VStack,
 } from '@expo/ui/swift-ui';
 import {
+  activityBackgroundTint,
   font,
   foregroundStyle,
   monospacedDigit,
@@ -60,6 +61,9 @@ const PrayerTimerActivity = (
   const gold = environment.isLuminanceReduced ? '#C9A24A' : '#E8B44A';
   const text = '#F5EFE3';
   const soft = '#B7AD9C';
+  // Fondo fijo de noche: con el móvil en claro, el fondo por defecto de la
+  // pantalla de bloqueo es claro y el texto crema no se leería.
+  const night = '#14110D';
   const interval = {
     lower: new Date(props.startMs),
     upper: new Date(props.endMs),
@@ -94,7 +98,10 @@ const PrayerTimerActivity = (
 
   return {
     banner: (
-      <VStack spacing={10} modifiers={[padding({ all: 16 })]}>
+      <VStack
+        spacing={10}
+        modifiers={[padding({ all: 16 }), activityBackgroundTint(night)]}
+      >
         <HStack spacing={10}>
           <Image systemName="sparkles" color={gold} size={18} />
           <Text

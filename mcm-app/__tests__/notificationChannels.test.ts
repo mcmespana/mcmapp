@@ -1,6 +1,7 @@
 import {
   COMUNICA_CHANNELS,
   CONTIGO_REMINDERS_CHANNEL_ID,
+  LIVE_SURFACE_CHANNEL_ID,
   channelIdForCategory,
   DEFAULT_CHANNEL_ID,
   isKnownChannelId,
@@ -160,6 +161,22 @@ describe('canal de los recordatorios de Contigo', () => {
       expect(channelIdForCategory(category)).not.toBe(
         CONTIGO_REMINDERS_CHANNEL_ID,
       );
+    }
+  });
+});
+
+/** Las notificaciones fijas del horario y del coro (Android): silenciosas. */
+describe('canal «En la pantalla de bloqueo»', () => {
+  it('existe, es local, de importancia baja y sin categoría del Panel', () => {
+    const spec = NOTIFICATION_CHANNELS.find(
+      (c) => c.id === LIVE_SURFACE_CHANNEL_ID,
+    );
+    expect(LIVE_SURFACE_CHANNEL_ID).toBe('pantalla-bloqueo');
+    expect(spec?.importance).toBe('low');
+    expect(spec?.source).toBe('local');
+    expect(spec?.category).toBeUndefined();
+    for (const category of [...PANEL_CATEGORIES, undefined]) {
+      expect(channelIdForCategory(category)).not.toBe(LIVE_SURFACE_CHANNEL_ID);
     }
   });
 });

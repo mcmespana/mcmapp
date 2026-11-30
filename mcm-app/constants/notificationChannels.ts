@@ -23,6 +23,13 @@ import { ComunicaColors } from './colors';
 /** Canal de los recordatorios de Contigo (avisos locales, no del Panel). */
 export const CONTIGO_REMINDERS_CHANNEL_ID = 'contigo-recordatorios';
 
+/**
+ * Canal de las notificaciones FIJAS de la pantalla de bloqueo en Android (el
+ * horario del evento y el coro en vivo): importancia baja, sin sonido ni
+ * asomarse. Avisos del propio móvil, no del Panel.
+ */
+export const LIVE_SURFACE_CHANNEL_ID = 'pantalla-bloqueo';
+
 /** Canal al que van las notificaciones sin `channelId` (o con uno desconocido). */
 export const DEFAULT_CHANNEL_ID = 'default';
 
@@ -153,6 +160,15 @@ export const NOTIFICATION_CHANNELS: NotificationChannelSpec[] = [
       'Tus recordatorios del evangelio, la oración y la revisión del día.',
     importance: 'high',
     lightColor: '#C4922A',
+  },
+  {
+    id: LIVE_SURFACE_CHANNEL_ID,
+    source: 'local',
+    name: 'En la pantalla de bloqueo',
+    description:
+      'El horario del evento y el coro en vivo, fijos y sin sonido mientras los tengas puestos.',
+    importance: 'low',
+    lightColor: '#253883',
   },
 ];
 

@@ -38,6 +38,7 @@ import {
 import { notificationDetailHref } from '@/utils/notificationsInbox';
 import { routeForEventId } from '@/utils/notificationEventRoute';
 import { isContigoReminderData } from '@/utils/contigoReminders';
+import { isLiveSurfaceData } from '@/utils/liveActivity/surfaces';
 import { syncAndroidNotificationChannels } from '@/notifications/androidChannels';
 import { trackEvent } from '@/utils/analytics';
 import { useNotifications } from '@/contexts/NotificationsContext';
@@ -199,6 +200,8 @@ export default function usePushNotifications() {
         // Recordatorios de Contigo (los programa el móvil): tampoco van a la
         // campana. Se acabaría llenando de un «evangelio de hoy» por día.
         if (isContigoReminderData(comunica)) return;
+        // La notificación fija del horario o del coro: tampoco.
+        if (isLiveSurfaceData(comunica)) return;
         if (isComunicaNotice(comunica)) {
           const parsed = parseComunicaNotice(comunica);
           if (parsed) emitComunicaNotice(parsed);
@@ -262,6 +265,15 @@ export default function usePushNotifications() {
         // Recordatorios de Contigo: van directos a su pantalla, sin pasar por
         // la campana ni por el centro de notificaciones. El destino sale de una
         // lista cerrada (`isContigoReminderData`), nunca de texto libre.
+        // Horario o coro en la pantalla de bloqueo (Android): a su pantalla,
+        // por una ruta de lista cerrada.
+        if (isLiveSurfaceData(data)) {
+          try {
+            router.navigate(data.internalRoute as any);
+          } catch {}
+          return;
+        }
+
         if (isContigoReminderData(data)) {
           trackEvent('notificacion_abierta', { categoria: 'contigo' });
           try {

@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-30 23:06 — Rama `native/2.7.0`: el horario del evento y el coro en vivo en la pantalla de bloqueo
+
+Solo en `native/2.7.0` (build 2.7). **No sale por OTA.**
+
+- **Horario del evento**: botón «Ver en la pantalla de bloqueo» en el horario. Live Activity con el color del evento: «ahora», lo siguiente con cuenta atrás y la lista; si se queda vieja, solo horas, sin mentir. Se recalcula al abrir la app, al volver y cada minuto; se quita sola al acabar el evento.
+- **Coro en vivo**: mientras hay sesión, la canción que suena, tono, «3/12» y la siguiente, con el amarillo del cantoral. Sale sola al entrar en el coro.
+- **Android**: notificación fija y silenciosa para las dos, en un canal nuevo, **`pantalla-bloqueo`** (importancia baja). Al tocarla, a su pantalla (rutas de lista cerrada).
+- El rato de oración en la pantalla de bloqueo lleva ahora su fondo de noche fijo (en modo claro no se leía).
+- Detalle: `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5 y §5-ter.
+
 ## 2026-11-30 22:49 — Rato de oración: luz de vela, «+1′», racha y «Empezar» siempre a mano
 
 - Durante el rato, el halo pasa a ser una **luz de vela** (degradado radial con `react-native-svg`, `CandleGlow`) que respira; el anillo de puntos, más legible.
