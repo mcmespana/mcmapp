@@ -177,6 +177,16 @@ const until = async (fn: () => boolean, ms = 3000) => {
   throw new Error('No ha pasado a tiempo');
 };
 
+/**
+ * Tope de los dos tests «sin cobertura». Esperan de VERDAD a que la cola
+ * reintente sola (`backoffMs(1)` = 2 s en `services/comunica/outbox.ts`), que
+ * es justo lo que comprueban: montar + 1,1 s sin red + hasta 2 s del
+ * reintento rozaba los 5 s por defecto de Jest. Con la máquina cargada (CI, la
+ * suite entera en paralelo) se pasaban, y el test cortado seguía vivo y tiraba
+ * los siguientes en cadena (4 o 13 fallos de golpe).
+ */
+const OFFLINE_TEST_MS = 15_000;
+
 const trees: ReactTestRenderer[] = [];
 const clients: QueryClient[] = [];
 
@@ -316,43 +326,48 @@ describe('el check-in', () => {
     );
   });
 
-  it('sin cobertura: se ve, se queda en la cola y sube con su hora', async () => {
-    const { tree, fake } = await setup(
-      'coordination',
-      <CheckinScreen eventId={MANAGED_NOW} />,
-    );
-    await until(() => figure(tree) !== null);
-    const [before] = figure(tree)!;
-    fake.setControls({ offline: true });
-    const button = labelled(tree, /^Llega /)[0];
-    const name = button.props.accessibilityLabel.replace(/^Llega /, '');
-    const reg = serverRows(fake).people.find(
-      (p) => `${p.reg.firstName} ${p.reg.lastName}` === name,
-    )!;
-    const marked = Date.now();
-    await act(async () => {
-      button.props.onPress();
-    });
-    await wait(50);
-    expect(figure(tree)![0]).toBe(before + 1);
-    expect(texts(tree)).toMatch(/1 cambio sin subir/);
-    expect(
-      serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
-    ).toBeUndefined();
-    // Vuelve la red: la cola lo reintenta sola y sube con la hora en que
-    // se marcó, no la de ahora.
-    await wait(1100);
-    fake.setControls({ offline: false });
-    await until(
-      () => !!serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
-      5000,
-    );
-    const at = Date.parse(
-      serverRows(fake).checkins.get(reg.reg.registrationId)!.arrivedAt!,
-    );
-    expect(Math.abs(at - marked)).toBeLessThan(1000);
-    await until(() => !/cambio sin subir/.test(texts(tree)));
-  });
+  it(
+    'sin cobertura: se ve, se queda en la cola y sube con su hora',
+    async () => {
+      const { tree, fake } = await setup(
+        'coordination',
+        <CheckinScreen eventId={MANAGED_NOW} />,
+      );
+      await until(() => figure(tree) !== null);
+      const [before] = figure(tree)!;
+      fake.setControls({ offline: true });
+      const button = labelled(tree, /^Llega /)[0];
+      const name = button.props.accessibilityLabel.replace(/^Llega /, '');
+      const reg = serverRows(fake).people.find(
+        (p) => `${p.reg.firstName} ${p.reg.lastName}` === name,
+      )!;
+      const marked = Date.now();
+      await act(async () => {
+        button.props.onPress();
+      });
+      await wait(50);
+      expect(figure(tree)![0]).toBe(before + 1);
+      expect(texts(tree)).toMatch(/1 cambio sin subir/);
+      expect(
+        serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
+      ).toBeUndefined();
+      // Vuelve la red: la cola lo reintenta sola y sube con la hora en que
+      // se marcó, no la de ahora.
+      await wait(1100);
+      fake.setControls({ offline: false });
+      await until(
+        () =>
+          !!serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
+        5000,
+      );
+      const at = Date.parse(
+        serverRows(fake).checkins.get(reg.reg.registrationId)!.arrivedAt!,
+      );
+      expect(Math.abs(at - marked)).toBeLessThan(1000);
+      await until(() => !/cambio sin subir/.test(texts(tree)));
+    },
+    OFFLINE_TEST_MS,
+  );
 
   it('marcar a varios: mantener pulsado, elegir y «Llegan»', async () => {
     const { tree } = await setup(
@@ -631,32 +646,38 @@ describe('habitaciones', () => {
     expect(texts(tree)).not.toMatch(/seleccionados/);
   });
 
-  it('sin cobertura: el cambio se ve al momento y sube después', async () => {
-    const { tree, fake } = await setup(
-      'coordination',
-      <CheckinScreen eventId={MANAGED_NOW} />,
-    );
-    await until(() => figure(tree) !== null);
-    const ev = serverRows(fake);
-    const placed = [...ev.checkins.values()].find((c) => c.roomId)!;
-    await search(tree, nameOf(fake, placed.registrationId));
-    fake.setControls({ offline: true });
-    await press(tree, /^Habitación \w+\. Cambiar$/);
-    await act(async () => {
-      tile(tree, 'C').props.onPress();
-    });
-    await wait(50);
-    expect(labelled(tree, /^Habitación C\. Cambiar$/)).not.toHaveLength(0);
-    expect(texts(tree)).toMatch(/1 cambio sin subir/);
-    expect(ev.checkins.get(placed.registrationId)?.roomId).toBe(placed.roomId);
-    await wait(1100);
-    fake.setControls({ offline: false });
-    await until(
-      () =>
-        ev.checkins.get(placed.registrationId)?.roomId === 'f-ge-hab-casa-C',
-      5000,
-    );
-  });
+  it(
+    'sin cobertura: el cambio se ve al momento y sube después',
+    async () => {
+      const { tree, fake } = await setup(
+        'coordination',
+        <CheckinScreen eventId={MANAGED_NOW} />,
+      );
+      await until(() => figure(tree) !== null);
+      const ev = serverRows(fake);
+      const placed = [...ev.checkins.values()].find((c) => c.roomId)!;
+      await search(tree, nameOf(fake, placed.registrationId));
+      fake.setControls({ offline: true });
+      await press(tree, /^Habitación \w+\. Cambiar$/);
+      await act(async () => {
+        tile(tree, 'C').props.onPress();
+      });
+      await wait(50);
+      expect(labelled(tree, /^Habitación C\. Cambiar$/)).not.toHaveLength(0);
+      expect(texts(tree)).toMatch(/1 cambio sin subir/);
+      expect(ev.checkins.get(placed.registrationId)?.roomId).toBe(
+        placed.roomId,
+      );
+      await wait(1100);
+      fake.setControls({ offline: false });
+      await until(
+        () =>
+          ev.checkins.get(placed.registrationId)?.roomId === 'f-ge-hab-casa-C',
+        5000,
+      );
+    },
+    OFFLINE_TEST_MS,
+  );
 
   it('la vista «Habitaciones»: sin habitación primero, por plantas, con lo puesto a mano', async () => {
     const { tree, fake } = await setup(
