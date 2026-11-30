@@ -15,6 +15,11 @@ export const durations = {
   slow: 300,
   /** Loops largos: breathing, splash, ping. */
   hero: 800,
+  /**
+   * Una respiración lenta (inspirar o espirar) del halo del temporizador de
+   * oración: 5 s de ida y 5 de vuelta, el ritmo de una respiración tranquila.
+   */
+  breath: 5000,
 } as const;
 
 export const easings = {

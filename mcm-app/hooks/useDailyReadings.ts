@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { getDatabase, ref, get } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { gospelFromNode } from '@/utils/dailyPhrase';
 import {
   DAILY_READINGS_PREFIX,
   pruneDailyReadingsCache,
@@ -107,17 +108,8 @@ export function useDailyReadings(dateStr: string) {
           // activoTexto  → fuente del texto/cita (dominicos para futuros, vidaNueva hoy)
           // activoComentario → fuente del comentario (vaticanNews +1..+14, vidaNueva hoy)
           if (data.evangelio) {
-            const activoTexto = data.evangelio.activoTexto || 'vidaNueva';
-            const activoComentario =
-              data.evangelio.activoComentario || 'vidaNueva';
-            parsedReadings.evangelio = {
-              texto: data.evangelio[`${activoTexto}EvangelioTexto`] || '',
-              cita: data.evangelio[`${activoTexto}Cita`] || '',
-              comentario: data.evangelio[`${activoComentario}Comentario`] || '',
-              comentarista:
-                data.evangelio[`${activoComentario}Comentarista`] || '',
-              url: data.evangelio[`${activoTexto}URL`] || '',
-            };
+            parsedReadings.evangelio =
+              gospelFromNode(data.evangelio) ?? undefined;
           }
 
           // Lectura 1

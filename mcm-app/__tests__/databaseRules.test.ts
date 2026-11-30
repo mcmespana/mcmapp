@@ -60,6 +60,9 @@ describe('app: lecturas públicas', () => {
     ['profileConfig/data', 'ProfileConfigContext'],
     ['profileConfig/updatedAt', 'ProfileConfigContext'],
     ['seccion_oracion/lecturas/2026-08-13', 'useDailyReadings'],
+    ['frases/data', 'usePhraseCatalog — frase del día de Contigo'],
+    ['frases/updatedAt', 'useFirebaseData'],
+    ['recursos', 'useRecursos — estantería de lecturas'],
     ['notifications', 'pushNotificationService'],
     ['activities/_meta/data', 'ActiveEventContext'],
     [`${EV}/_meta`, 'useEventsMeta'],
@@ -589,5 +592,90 @@ describe('panueloTrades', () => {
         now: NOW,
       }),
     ).toBe(true);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LECTURAS PARA SEGUIR CRECIENDO — `recursos/` (Contigo)
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('recursos (estantería de lecturas)', () => {
+  const ITEM = 'recursos/items/r1';
+  const propuesta = {
+    tipo: 'libro',
+    titulo: 'Libro',
+    estado: 'propuesta',
+    propuestoPor: { uid: 'alice', nombre: 'Alice' },
+    createdAt: 1,
+  };
+  const oficial = { ...propuesta, estado: 'oficial' };
+  const write = (
+    auth: string | null,
+    data: unknown,
+    newData: unknown,
+    admins: string[] = [],
+  ) =>
+    isAllowed(
+      rules,
+      ITEM,
+      'write',
+      {
+        ...FLAGS_OFF,
+        auth: auth ? { uid: auth } : null,
+        admins,
+        data,
+        newData,
+      },
+      newData === null,
+    );
+
+  it('cualquiera con sesión propone, firmando con su uid', () => {
+    expect(write('alice', null, propuesta)).toBe(true);
+    expect(write('bob', null, propuesta)).toBe(false); // firma ajena
+    expect(write(null, null, propuesta)).toBe(false); // sin sesión
+  });
+
+  it('nadie sin ser admin crea algo ya oficial', () => {
+    expect(write('alice', null, oficial)).toBe(false);
+    expect(write('alice', null, oficial, ['alice'])).toBe(true);
+  });
+
+  it('quien la propuso la edita o la quita mientras es propuesta', () => {
+    expect(write('alice', propuesta, { ...propuesta, titulo: 'Otro' })).toBe(
+      true,
+    );
+    expect(write('alice', propuesta, null)).toBe(true);
+    // …pero no se la promociona a sí misma
+    expect(write('alice', propuesta, oficial)).toBe(false);
+    // …ni toca la de otro
+    expect(write('bob', propuesta, null)).toBe(false);
+  });
+
+  it('una vez oficial, solo los admin', () => {
+    expect(write('alice', oficial, null)).toBe(false);
+    expect(write('carol', oficial, null, ['carol'])).toBe(true);
+    expect(write('carol', propuesta, oficial, ['carol'])).toBe(true);
+  });
+
+  it('cada cual sus reacciones', () => {
+    // Con las banderas apagadas: con ellas, el panel puede con todo.
+    const alice = { ...FLAGS_OFF, auth: { uid: 'alice' } };
+    expect(can('recursos/reacciones/r1/alice', 'write', alice)).toBe(true);
+    expect(can('recursos/reacciones/r1/bob', 'write', alice)).toBe(false);
+    expect(can('recursos/reacciones/r1/alice', 'write', FLAGS_OFF)).toBe(false);
+  });
+
+  it('la marca de cambio la puede tocar quien tenga sesión', () => {
+    expect(
+      can('recursos/updatedAt', 'write', { ...FLAGS_OFF, auth: { uid: 'a' } }),
+    ).toBe(true);
+    expect(can('recursos/updatedAt', 'write', FLAGS_OFF)).toBe(false);
+  });
+
+  it('las frases del día solo las escribe el panel', () => {
+    expect(can('frases/data', 'write', ALICE)).toBe(true); // banderas puestas
+    expect(
+      can('frases/data', 'write', { ...FLAGS_OFF, auth: { uid: 'alice' } }),
+    ).toBe(false);
   });
 });

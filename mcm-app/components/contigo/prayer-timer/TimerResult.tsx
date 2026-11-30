@@ -1,0 +1,188 @@
+import React, { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
+import { MaterialIcons } from '@/components/ui/icons';
+import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
+import { PRAYER_EMOTIONS, PRAYER_NIGHT } from '@/components/contigo/theme';
+import type { Emotion } from '@/contexts/ContigoHabitsContext';
+import typography from '@/constants/typography';
+import spacing from '@/constants/spacing';
+import { radii } from '@/constants/uiStyles';
+import { h } from '@/utils/haptics';
+import { minutesLabel } from '@/utils/prayerTimer';
+import type { PrayerTimerResult } from '@/hooks/usePrayerTimer';
+
+const N = PRAYER_NIGHT;
+
+/**
+ * Después del rato: cuánto se ha rezado, que ya está apuntado, y la pregunta
+ * de siempre de Contigo —«¿cómo ha ido?»— por si se quiere contestar.
+ */
+export default function TimerResult({
+  result,
+  topInset,
+  bottomInset,
+  onEmotion,
+  onDone,
+  onAgain,
+}: {
+  result: PrayerTimerResult;
+  topInset: number;
+  bottomInset: number;
+  onEmotion: (e: Emotion) => void;
+  onDone: () => void;
+  onAgain: () => void;
+}) {
+  const [emotion, setEmotion] = useState<Emotion | null>(null);
+  const recorded = result.minutes > 0;
+
+  return (
+    <View
+      style={[
+        styles.root,
+        { paddingTop: topInset + spacing.xl, paddingBottom: bottomInset },
+      ]}
+    >
+      <View style={styles.top}>
+        <View style={styles.badge}>
+          <MaterialIcons
+            name={recorded ? 'check' : 'spa'}
+            size={30}
+            color={N.accent}
+          />
+        </View>
+        <Text style={styles.title} accessibilityRole="header">
+          {recorded
+            ? `Has rezado ${minutesLabel(result.minutes)}`
+            : 'Un momento de silencio'}
+        </Text>
+        <Text style={styles.sub}>
+          {!recorded
+            ? 'Ha sido muy cortito, así que no se ha apuntado. Cualquier momento vale.'
+            : result.totalToday > result.minutes
+              ? `Apuntado. Hoy llevas ${minutesLabel(result.totalToday)} de oración.`
+              : 'Apuntado en tu oración de hoy.'}
+        </Text>
+      </View>
+
+      {recorded ? (
+        <View style={styles.emotions}>
+          <Text style={styles.ask}>¿Cómo ha ido?</Text>
+          <View
+            style={styles.emotionRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="¿Cómo ha ido tu oración?"
+          >
+            {PRAYER_EMOTIONS.map((e) => {
+              const active = emotion === e.id;
+              return (
+                <PressableFeedback
+                  key={e.id}
+                  onPress={() => {
+                    h.select();
+                    setEmotion(e.id);
+                    onEmotion(e.id);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  accessibilityLabel={e.label}
+                  style={[styles.emotion, !active && emotion && styles.dimmed]}
+                >
+                  <View
+                    style={[
+                      styles.emotionCircle,
+                      { backgroundColor: e.color },
+                      active && { borderColor: N.accent },
+                    ]}
+                  >
+                    <MaterialIcons
+                      name={e.icon}
+                      size={26}
+                      color={e.iconColor}
+                    />
+                  </View>
+                  <Text style={styles.emotionLabel}>{e.label}</Text>
+                </PressableFeedback>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.actions}>
+        <AppPrimaryButton
+          label="Listo"
+          onPress={onDone}
+          color={N.accent}
+          textColor={N.onAccent}
+        />
+        <PressableFeedback
+          onPress={onAgain}
+          accessibilityRole="button"
+          accessibilityLabel="Otro rato"
+          style={styles.again}
+        >
+          <Text style={styles.againText}>Otro rato</Text>
+        </PressableFeedback>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    maxWidth: 520,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  top: { alignItems: 'center', gap: spacing.md },
+  badge: {
+    width: 72,
+    height: 72,
+    borderRadius: radii.pillFull,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: N.surfaceActive,
+    borderWidth: 1,
+    borderColor: N.border,
+  },
+  title: {
+    ...typography.h1,
+    ...typography.serif,
+    fontWeight: '400',
+    color: N.text,
+    textAlign: 'center',
+  },
+  sub: {
+    ...typography.body,
+    color: N.textSec,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  emotions: { alignItems: 'center', gap: spacing.md },
+  ask: { ...typography.sectionLabel, color: N.textSec },
+  emotionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  emotion: { alignItems: 'center', gap: spacing.xs, minWidth: 60 },
+  dimmed: { opacity: 0.45 },
+  emotionCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.pillFull,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  emotionLabel: { ...typography.footnote, color: N.textSec },
+  actions: { gap: spacing.sm, paddingBottom: spacing.lg },
+  again: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  againText: { ...typography.button, color: N.textSec },
+});

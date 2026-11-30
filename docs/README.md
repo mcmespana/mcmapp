@@ -33,6 +33,9 @@ Cómo funciona cada sistema de la app, de principio a fin.
 | [AFINADOR.md](funcionalidades/AFINADOR.md)                           | Afinador de guitarra del cantoral: dónde está, cómo detecta la nota (pitchy + suavizado), permisos de micrófono y las dos trampas de web                    |
 | [CANTOS_DOMINGO.md](funcionalidades/CANTOS_DOMINGO.md)               | «Cantos para el domingo»: día litúrgico (domingo N, ciclo, fiestas), motor de sugerencia con reglas duras, pantalla del cantoral y lo recordado por fecha |
 | [RECORDATORIOS_CONTIGO.md](funcionalidades/RECORDATORIOS_CONTIGO.md) | Recordatorios de Contigo: qué se configura, dónde se editan los textos y cómo se programan los avisos locales                                               |
+| [TEMPORIZADOR_ORACION.md](funcionalidades/TEMPORIZADOR_ORACION.md) | Temporizador de oración de Contigo: duración, campanas sintetizadas (cuenco, gong, campana, cristal), fondos, apunte automático, aviso con el móvil bloqueado |
+| [FRASE_DEL_DIA.md](funcionalidades/FRASE_DEL_DIA.md) | Frase del día de Contigo: versículo del evangelio o frase de María Rosa Molas, el nodo `/frases` y el aviso de la mañana |
+| [LECTURAS.md](funcionalidades/LECTURAS.md) | «Lecturas para seguir creciendo»: estantería del MCM y propuestas, quién puede qué, el nodo `/recursos` y cómo abrirlo a otros recursos |
 
 ## Contratos de datos (App ↔ MCM Panel)
 

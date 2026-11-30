@@ -299,10 +299,79 @@ const CALENDARS = [
   },
 ];
 
+/**
+ * Frases del día (`/frases`). Son de PRUEBA y lo dicen: no se inventan frases
+ * de María Rosa Molas, ni siquiera para desarrollo.
+ */
+const FRASES = {
+  modo: 'frases',
+  frases: [
+    {
+      texto: 'Frase de prueba: aquí saldrá una frase de María Rosa Molas.',
+      fuente: 'Datos de prueba',
+    },
+  ],
+};
+
+/**
+ * Estantería de lecturas (`/recursos`). Libros de verdad, reseñas de PRUEBA:
+ * sirven para ver las portadas de tela (sin imagen), la estantería, las
+ * propuestas y los contadores.
+ */
+const RECURSOS = {
+  items: {
+    r1: {
+      tipo: 'libro',
+      titulo: 'El principito',
+      autor: 'Antoine de Saint-Exupéry',
+      resena: 'Reseña de prueba.',
+      resenaPor: 'Prueba',
+      estado: 'oficial',
+      propuestoPor: { uid: 'dev-1', nombre: 'Prueba' },
+      createdAt: 1,
+      promovidoAt: 3,
+    },
+    r2: {
+      tipo: 'libro',
+      titulo: 'Confesiones',
+      autor: 'San Agustín',
+      estado: 'oficial',
+      propuestoPor: { uid: 'dev-2', nombre: 'Prueba' },
+      createdAt: 2,
+      promovidoAt: 2,
+    },
+    r3: {
+      tipo: 'libro',
+      titulo: 'Historia de un alma',
+      autor: 'Santa Teresa de Lisieux',
+      estado: 'oficial',
+      propuestoPor: { uid: 'dev-3', nombre: 'Prueba' },
+      createdAt: 3,
+      promovidoAt: 1,
+    },
+    r4: {
+      tipo: 'libro',
+      titulo: 'El hombre en busca de sentido',
+      autor: 'Viktor Frankl',
+      resena: 'Propuesta de prueba.',
+      resenaPor: 'Ade',
+      estado: 'propuesta',
+      propuestoPor: { uid: 'dev-4', nombre: 'Ade' },
+      createdAt: 10,
+    },
+  },
+  reacciones: {
+    r1: { a: { gusta: true, hecho: true }, b: { gusta: true } },
+    r4: { a: { gusta: true } },
+  },
+};
+
 const FIXTURES: Record<string, unknown> = {
+  recursos: RECURSOS,
   albums: ALBUMS,
   songs: SONGS,
   calendars: CALENDARS,
+  frases: FRASES,
 };
 
 /** `undefined` = no hay dato de prueba para ese nodo (se va a Firebase). */

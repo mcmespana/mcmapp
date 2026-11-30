@@ -242,3 +242,88 @@ export function buildCalendar(ds: string) {
   for (let i = 1; i <= dim; i++) cells.push(i);
   return { cells, year: y, month: m, dim };
 }
+
+// ── Rato de oración (temporizador) ──
+/**
+ * La pantalla del rato de oración en marcha es SIEMPRE de noche, también con
+ * el móvil en modo claro: es una capilla a media luz, no una pantalla de
+ * ajustes. Es el mismo dorado de Contigo sobre un fondo casi negro y cálido.
+ *
+ * Contrastes sobre `bg` (#14110D): `text` 16,9:1 · `textSec` 8,4:1 ·
+ * `accent` 9,9:1. `textFaint` es DECORATIVO (no para leer).
+ */
+export const PRAYER_NIGHT = {
+  bg: '#14110D',
+  bgGradient: ['#211C15', '#14110D', '#0B0907'] as const,
+  text: '#F5EFE3',
+  textSec: '#B7AD9C',
+  textFaint: 'rgba(245,239,227,0.38)',
+  accent: '#E8B44A',
+  /** Tinta sobre un relleno `accent`. */
+  onAccent: '#1C1610',
+  glow: 'rgba(232,180,74,0.10)',
+  glowCore: 'rgba(232,180,74,0.14)',
+  ringTrack: 'rgba(245,239,227,0.10)',
+  surface: 'rgba(255,248,235,0.06)',
+  surfaceActive: 'rgba(232,180,74,0.16)',
+  border: 'rgba(245,239,227,0.12)',
+} as const;
+
+/**
+ * Las cinco emociones de «¿Cómo ha ido tu oración?» (pantalla de oración y
+ * final del temporizador). Rellenos pastel con el icono en su tono fuerte.
+ */
+export const PRAYER_EMOTIONS = [
+  {
+    id: 'joy',
+    label: 'Alegría',
+    icon: 'sentiment-satisfied',
+    color: '#FDE68A',
+    iconColor: '#CA8A04',
+  },
+  {
+    id: 'sadness',
+    label: 'Tristeza',
+    icon: 'sentiment-dissatisfied',
+    color: '#BFDBFE',
+    iconColor: '#1D4ED8',
+  },
+  {
+    id: 'anger',
+    label: 'Enfado',
+    icon: 'sentiment-very-dissatisfied',
+    color: '#FECACA',
+    iconColor: '#B91C1C',
+  },
+  {
+    id: 'fear',
+    label: 'Miedo',
+    icon: 'mood-bad',
+    color: '#E9D5FF',
+    iconColor: '#7E22CE',
+  },
+  {
+    id: 'disgust',
+    label: 'Disgusto',
+    icon: 'sick',
+    color: '#BBF7D0',
+    iconColor: '#15803D',
+  },
+] as const;
+
+// ── Lecturas para seguir creciendo ──
+/**
+ * Portadas generadas para los libros sin imagen: telas de encuadernación
+ * (granate, verde botella, azul tinta, ocre, ciruela). El título va encima en
+ * `BOOK_COVER_INK` (crema); todas dan más de 4,5:1 con ella.
+ */
+export const BOOK_COVERS = [
+  ['#7A2E2A', '#4E1B19'],
+  ['#2F5D4A', '#1B3A2D'],
+  ['#2C4566', '#1A2B42'],
+  ['#9A6B22', '#6B4712'],
+  ['#5B3354', '#3A1F36'],
+] as const;
+export const BOOK_COVER_INK = '#F6EBD6';
+/** El lomo: una sombra hacia el borde izquierdo, como un libro de verdad. */
+export const BOOK_SPINE = ['rgba(0,0,0,0.28)', 'rgba(0,0,0,0)'] as const;

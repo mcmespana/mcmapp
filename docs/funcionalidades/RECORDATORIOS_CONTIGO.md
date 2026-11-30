@@ -11,7 +11,10 @@ Avisos del propio móvil para el **evangelio**, el **ratito de oración** y la
 - **Hasta 3 avisos al día**, con su hora. Por defecto: evangelio 08:00, oración
   13:00, revisión 21:30.
 - Los **días de la semana** (todos por defecto, siempre al menos uno).
-- El **texto**: uno de los predefinidos o el suyo (hasta 120 caracteres).
+- El **texto**: uno de los predefinidos o el suyo (hasta 120 caracteres). El
+  del evangelio tiene además **«La frase del día»** (la de serie al activarlo):
+  el primer aviso lleva la frase de ese día. Ver
+  [FRASE_DEL_DIA.md](FRASE_DEL_DIA.md).
 
 El 2.º y el 3.º aviso **solo suenan si ese día aún no has hecho el hábito**.
 Al tocar un aviso se abre la pantalla del hábito (evangelio, oración o revisión);

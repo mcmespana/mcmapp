@@ -14,6 +14,8 @@ import { MaterialIcons } from '@/components/ui/icons';
 import { useTabScroll } from '@/components/tabs/useTabScroll';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useContigoReminders } from '@/hooks/useContigoReminders';
+import { useContigoHabits } from '@/hooks/useContigoHabits';
+import { useDailyPhrase } from '@/hooks/useDailyPhrase';
 import { warm } from '@/components/contigo/theme';
 import {
   contigoHeaderChrome,
@@ -32,6 +34,9 @@ export default function RecordatoriosScreen() {
   const isDark = useColorScheme() === 'dark';
   const headerInset = useContigoHeaderInset();
   const W = warm(isDark);
+  // La frase de hoy, para que la vista previa del aviso enseñe la de verdad.
+  const { todayStr } = useContigoHabits();
+  const phrase = useDailyPhrase(todayStr);
   const { width: windowWidth } = useWindowDimensions();
   const isWide = windowWidth >= 720;
 
@@ -122,6 +127,7 @@ export default function RecordatoriosScreen() {
                   onRemoveTime={(i) => removeTime(habit, i)}
                   onDay={(d) => toggleDay(habit, d)}
                   onText={(idx, custom) => setText(habit, idx, custom)}
+                  phrase={phrase}
                 />
               ))
             : null}

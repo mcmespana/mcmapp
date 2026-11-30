@@ -33,6 +33,27 @@ export const ALL_DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
 /** Marca de `textIndex` para «escribir el mío». */
 export const CUSTOM_TEXT = -1;
 
+/**
+ * Marca de `textIndex` para «la frase del día» (solo el evangelio, que es el
+ * aviso de la mañana): el primer aviso de cada día lleva la frase de ese día
+ * (`utils/dailyPhrase.ts`). Es lo que trae el recordatorio del evangelio de
+ * serie. Solo llega a quien enciende ese recordatorio: no hay aviso nuevo.
+ */
+export const PHRASE_TEXT = -2;
+
+/** Título del aviso cuando lleva la frase del día. */
+export const PHRASE_TITLE = 'Tu frase para hoy';
+
+/** ¿Este hábito puede llevar la frase del día? */
+export const supportsPhrase = (habit: ReminderHabit): boolean =>
+  habit === 'evangelio';
+
+/** La frase de un día, ya lista para el aviso. */
+export interface ReminderPhrase {
+  text: string;
+  source: string;
+}
+
 /** Tope del texto propio. */
 export const CUSTOM_TEXT_MAX = 120;
 
@@ -60,7 +81,7 @@ export const defaultHabitReminder = (habit: ReminderHabit): HabitReminder => ({
   enabled: false,
   times: [DEFAULT_TIMES[habit]],
   days: [...ALL_DAYS],
-  textIndex: 0,
+  textIndex: supportsPhrase(habit) ? PHRASE_TEXT : 0,
   customText: '',
 });
 
@@ -113,12 +134,14 @@ function normalizeHabit(raw: unknown, habit: ReminderHabit): HabitReminder {
   const textIndex =
     idx === CUSTOM_TEXT
       ? CUSTOM_TEXT
-      : typeof idx === 'number' &&
-          Number.isInteger(idx) &&
-          idx >= 0 &&
-          idx < first.length
-        ? idx
-        : 0;
+      : idx === PHRASE_TEXT && supportsPhrase(habit)
+        ? PHRASE_TEXT
+        : typeof idx === 'number' &&
+            Number.isInteger(idx) &&
+            idx >= 0 &&
+            idx < first.length
+          ? idx
+          : base.textIndex;
   return {
     enabled: r.enabled === true,
     times: times.length ? times : base.times,
@@ -157,13 +180,22 @@ export function reminderMessage(
   habit: ReminderHabit,
   reminder: Pick<HabitReminder, 'textIndex' | 'customText'>,
   index: number,
+  phrase?: ReminderPhrase | null,
 ): { title: string; body: string } {
   const texts = CONTIGO_REMINDER_TEXTS[habit];
   const custom = reminder.customText.trim();
   if (reminder.textIndex === CUSTOM_TEXT && custom) {
     return { title: texts.title, body: custom };
   }
-  const chosen = reminder.textIndex === CUSTOM_TEXT ? 0 : reminder.textIndex;
+  // La frase del día va en el PRIMER aviso; si aún no se tiene (sin red, sin
+  // evangelio para ese día), el texto de siempre.
+  if (reminder.textIndex === PHRASE_TEXT && index <= 0 && phrase?.text) {
+    return {
+      title: PHRASE_TITLE,
+      body: `«${phrase.text}» ${phrase.source}`,
+    };
+  }
+  const chosen = reminder.textIndex < 0 ? 0 : reminder.textIndex;
   if (index <= 0 || texts.again.length === 0) {
     return { title: texts.title, body: texts.first[chosen] ?? texts.first[0] };
   }
@@ -234,6 +266,21 @@ function atTime(dateStr: string, time: string): Date {
 }
 
 /**
+ * ¿Hace falta buscar frases para el plan? Solo si el recordatorio del
+ * evangelio está encendido y lleva la frase del día.
+ */
+export const needsPhrases = (config: ReminderConfig): boolean =>
+  config.evangelio.enabled && config.evangelio.textIndex === PHRASE_TEXT;
+
+/** Las fechas para las que el plan puede pedir frase. */
+export function phraseDates(now: Date = new Date()): string[] {
+  const today = localISO(now);
+  return Array.from({ length: WINDOW_DAYS + 1 }, (_, i) =>
+    offsetISODate(today, i),
+  );
+}
+
+/**
  * Los avisos que hay que tener programados ahora mismo: los de los próximos
  * `WINDOW_DAYS + 1` días de los hábitos encendidos, sin los que ya han pasado
  * y sin los de hoy de un hábito que hoy ya está hecho. Ordenados por hora y
@@ -243,6 +290,7 @@ export function planReminders(
   config: ReminderConfig,
   records: Record<string, Partial<DayRecord>>,
   now: Date = new Date(),
+  phrases: Record<string, ReminderPhrase> = {},
 ): PlannedReminder[] {
   const today = localISO(now);
   const planned: PlannedReminder[] = [];
@@ -261,7 +309,7 @@ export function planReminders(
           id: `${REMINDER_ID_PREFIX}${habit}-${date}-${index}`,
           habit,
           at,
-          ...reminderMessage(habit, reminder, index),
+          ...reminderMessage(habit, reminder, index, phrases[date]),
           data: {
             contigoReminder: true,
             habit,
@@ -277,6 +325,12 @@ export function planReminders(
     .slice(0, MAX_SCHEDULED);
 }
 
+/**
+ * Ruta del temporizador de oración. Su aviso de «se acabó tu rato» (cuando la
+ * app estaba en el fondo, `services/prayerTimer/notice.ts`) lleva aquí.
+ */
+export const PRAYER_TIMER_ROUTE = '/(tabs)/contigo/temporizador';
+
 /** ¿El `data` de una notificación es de un recordatorio de Contigo? */
 export function isContigoReminderData(
   data: unknown,
@@ -286,7 +340,8 @@ export function isContigoReminderData(
   return (
     d.contigoReminder === true &&
     typeof d.internalRoute === 'string' &&
-    Object.values(REMINDER_ROUTES).includes(d.internalRoute)
+    (Object.values(REMINDER_ROUTES).includes(d.internalRoute) ||
+      d.internalRoute === PRAYER_TIMER_ROUTE)
   );
 }
 

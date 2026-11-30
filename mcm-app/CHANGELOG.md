@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-30 21:37 — Contigo: rato de oración con gong, frase del día y «Lecturas para seguir creciendo»
+
+Ideas de Ade. Todo es JS (sale por OTA); lo de la pantalla bloqueada y la Live Activity va en la rama nativa `native/2.7.0`.
+
+- **Temporizador de oración** (`app/(tabs)/contigo/temporizador.tsx`, entrada en la portada de Contigo y en «Mi rato de oración»): duración de 1 a 120 min, cinco sonidos (cuenco, gong, campana, cristal, vibración) **sintetizados en el móvil** (`utils/prayerSounds.ts`, sin ficheros de audio), fondos de brisa o lluvia, preparación de 0/10/30 s, campana a mitad cada 5/10/15 min y pantalla encendida. Durante el rato, pantalla de noche con un halo que respira, el anillo de Contigo y la frase del día. Al terminar (o al cortarlo), los minutos **se suman solos** a la oración de hoy y se pregunta «¿cómo ha ido?». Si la app se va al fondo, aviso local al acabar (`services/prayerTimer/notice.ts`). El rato en curso se retoma si la app se cierra. Detalle: `docs/funcionalidades/TEMPORIZADOR_ORACION.md`.
+- **Frase del día** arriba en Contigo (`utils/dailyPhrase.ts`): un versículo del evangelio del día (lo que dice Jesús, de tamaño de un vistazo) o una frase de Santa María Rosa Molas del nodo nuevo **`/frases`** (vacío: se cargarán; alternan un día cada una). En el recordatorio del evangelio hay una opción nueva, **«La frase del día»** (la de serie al activarlo): el primer aviso lleva la frase de ese día. Sin recordatorio activado no llega nada. Detalle: `docs/funcionalidades/FRASE_DEL_DIA.md`.
+- **Lecturas para seguir creciendo** (balda en la portada de Contigo + `lecturas`, `lectura`, `proponer-lectura`): estantería del MCM y «propuestas que nos llegan». Cualquiera con sesión propone (con buscador de libros: Google Books y Open Library) y sale al momento; los admin de la app editan, quitan y suben a la estantería desde la ficha («Reseña de Ade» en pequeño). «Me gusta» y «lo he leído», en vivo. Nodo nuevo **`/recursos`** con su bloque de reglas en `database.rules.json` (y tests), pensado para abrirse a películas o series (`tipo`). Detalle: `docs/funcionalidades/LECTURAS.md`.
+- Tokens nuevos: `PRAYER_NIGHT`, `PRAYER_EMOTIONS` (salen de `oracion.tsx`), `BOOK_COVERS` en `components/contigo/theme.ts`; `durations.breath`.
+- Firebase: nodos **`/frases`** (plantilla en `firebase-seed/frases.json`) y **`/recursos`**. No hay que crear nada para que funcione: vacíos, la frase es del evangelio y la estantería invita a proponer.
+
 ## 2026-11-29 15:30 — Pañuelo: llaveros de corcho (clase nueva `llavero`) y el «Despierta»
 
 - **Clase nueva `llavero`** (`types/panuelo.ts`, saneado en `utils/panuelo.ts`, visor en `panuelo-3d/src/items.ts` y dibujo plano en `PanueloItemArt`): un óvalo de corcho con su cara grabada colgando de un cordón trenzado, un casquillo y una anilla de dos vueltas. Cuelga y se balancea como una medalla. No se intercambia salvo `tradeable: true`.

@@ -56,6 +56,34 @@ export default function ContigoLayout() {
           }}
         />
         <Stack.Screen
+          name="temporizador"
+          options={{
+            headerShown: false,
+            title: 'Rato de oración',
+          }}
+        />
+        <Stack.Screen
+          name="lecturas"
+          options={{
+            headerShown: false,
+            title: 'Lecturas',
+          }}
+        />
+        <Stack.Screen
+          name="lectura"
+          options={{
+            headerShown: false,
+            title: 'Lectura',
+          }}
+        />
+        <Stack.Screen
+          name="proponer-lectura"
+          options={{
+            headerShown: false,
+            title: 'Proponer un libro',
+          }}
+        />
+        <Stack.Screen
           name="recordatorios"
           options={{
             headerShown: false,

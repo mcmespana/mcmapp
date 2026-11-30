@@ -1,0 +1,205 @@
+/**
+ * El sonido del temporizador de oración: campanas y fondo.
+ *
+ * Como el metrónomo (`services/metronome/engine.ts`), va sobre
+ * `react-native-audio-api`, que es Web Audio en iOS y Android y reexporta el
+ * del navegador en web: el mismo código en las tres. Los sonidos no son
+ * grabaciones: se sintetizan una vez (`utils/prayerSounds.ts`, menos de un
+ * segundo para todos) y se guardan en memoria como `AudioBuffer`.
+ *
+ * Las campanas se programan en el RELOJ DEL AUDIO (`ctx.currentTime`), no con
+ * `setTimeout`: un tirón de la interfaz no las mueve. Al pausar se cancelan
+ * las pendientes y al reanudar se vuelven a programar (`pendingBells`).
+ *
+ * Con la app en el fondo o el móvil bloqueado, el binario actual (2.6) no
+ * tiene audio en segundo plano: el sistema duerme el contexto y la campana no
+ * suena. Para eso está el aviso local de `services/prayerTimer/notice.ts`, y
+ * la rama nativa 2.7 enciende el modo de audio en segundo plano.
+ */
+import { Platform } from 'react-native';
+import {
+  AudioContext,
+  AudioManager,
+  type AudioBuffer,
+  type AudioBufferSourceNode,
+  type GainNode,
+} from 'react-native-audio-api';
+import { logger } from '@/utils/logger';
+import {
+  renderAmbient,
+  renderBell,
+  type PrayerAmbientId,
+  type PrayerSoundId,
+} from '@/utils/prayerSounds';
+import {
+  END_STRIKES,
+  END_STRIKE_GAP_S,
+  type BellKind,
+  type PrayerBellSound,
+} from '@/utils/prayerTimer';
+
+/** Volumen de cada campanada según para qué suena. */
+const STRIKE_GAIN: Record<BellKind, number> = {
+  start: 0.85,
+  interval: 0.5,
+  end: 0.9,
+};
+/** Cada campanada del final, un poco más suave que la anterior. */
+const END_FALLOFF = 0.78;
+/** El fondo acompaña: bastante por debajo de las campanas. */
+const AMBIENT_GAIN = 0.32;
+const AMBIENT_FADE_IN_S = 3;
+const AMBIENT_FADE_OUT_S = 6;
+/** Lo que tarda en apagarse del todo el final (tres campanadas largas). */
+const CLOSE_AFTER_MS = 26_000;
+
+export interface PrayerAudio {
+  /** Una campanada ya, para probar el sonido en el selector. */
+  preview: (sound: PrayerSoundId) => void;
+  /** Programa estas campanas (sustituye a las que hubiera programadas). */
+  schedule: (
+    bells: { kind: BellKind; inSeconds: number }[],
+    sound: PrayerBellSound,
+  ) => void;
+  /** Quita las campanas programadas que aún no han sonado. */
+  cancel: () => void;
+  startAmbient: (id: PrayerAmbientId) => void;
+  /** Funde el fondo y lo para. `afterSeconds`: cuándo empieza a fundirse. */
+  stopAmbient: (afterSeconds?: number) => void;
+  close: () => void;
+}
+
+const bufferCache = new Map<string, AudioBuffer>();
+
+function toBuffer(
+  ctx: AudioContext,
+  key: string,
+  render: (sampleRate: number) => Float32Array | null,
+): AudioBuffer | null {
+  const cacheKey = `${key}@${ctx.sampleRate}`;
+  const cached = bufferCache.get(cacheKey);
+  if (cached) return cached;
+  const samples = render(ctx.sampleRate);
+  if (!samples) return null;
+  const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+  buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+  bufferCache.set(cacheKey, buffer);
+  return buffer;
+}
+
+export async function createPrayerAudio(): Promise<PrayerAudio> {
+  if (Platform.OS === 'ios') {
+    // `playback`: el rato suena aunque el móvil esté en silencio, como el
+    // metrónomo. El volumen lo lleva la persona con los botones.
+    AudioManager.setSystemOptions({
+      ios: { category: 'playback', notifyOthersOnDeactivation: true },
+    });
+  }
+  const ctx = new AudioContext();
+  if (ctx.state === 'suspended') await ctx.resume();
+
+  let scheduled: AudioBufferSourceNode[] = [];
+  let ambient: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  let closed = false;
+
+  const strike = (sound: PrayerSoundId, at: number, gain: number) => {
+    const buffer = toBuffer(ctx, sound, (sr) => renderBell(sound, sr));
+    if (!buffer) return null;
+    const source = ctx.createBufferSource();
+    const g = ctx.createGain();
+    source.buffer = buffer;
+    g.gain.setValueAtTime(gain, at);
+    source.connect(g);
+    g.connect(ctx.destination);
+    source.start(at);
+    return source;
+  };
+
+  const cancel = () => {
+    for (const s of scheduled) {
+      try {
+        s.stop();
+      } catch {
+        // Ya había sonado: nada que parar.
+      }
+    }
+    scheduled = [];
+  };
+
+  const stopAmbient = (afterSeconds = 0) => {
+    const a = ambient;
+    if (!a) return;
+    ambient = null;
+    const from = ctx.currentTime + Math.max(0, afterSeconds);
+    try {
+      a.gain.gain.setValueAtTime(AMBIENT_GAIN, from);
+      a.gain.gain.linearRampToValueAtTime(0, from + AMBIENT_FADE_OUT_S);
+      a.source.stop(from + AMBIENT_FADE_OUT_S + 0.1);
+    } catch (e) {
+      logger.warn('prayerAudio: stopAmbient', e);
+    }
+  };
+
+  return {
+    preview(sound) {
+      if (closed) return;
+      strike(sound, ctx.currentTime + 0.03, STRIKE_GAIN.start);
+    },
+    schedule(bells, sound) {
+      cancel();
+      if (closed || sound === 'vibracion') return;
+      const now = ctx.currentTime + 0.05;
+      for (const b of bells) {
+        const strikes = b.kind === 'end' ? END_STRIKES : 1;
+        for (let k = 0; k < strikes; k++) {
+          const s = strike(
+            sound,
+            now + b.inSeconds + k * END_STRIKE_GAP_S,
+            STRIKE_GAIN[b.kind] * END_FALLOFF ** k,
+          );
+          if (s) scheduled.push(s);
+        }
+      }
+    },
+    cancel,
+    startAmbient(id) {
+      if (closed) return;
+      stopAmbient();
+      const buffer = toBuffer(ctx, `ambient-${id}`, (sr) =>
+        renderAmbient(id, sr),
+      );
+      if (!buffer) return;
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      const t = ctx.currentTime + 0.05;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(AMBIENT_GAIN, t + AMBIENT_FADE_IN_S);
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(t);
+      ambient = { source, gain };
+    },
+    stopAmbient,
+    close() {
+      if (closed) return;
+      closed = true;
+      // NO se cancelan las campanas: si el rato acaba de terminar, las del
+      // final están sonando y pararlas las cortaría en seco. Quien sale antes
+      // de tiempo llama antes a `cancel()`. Se deja sonar lo que quede (la
+      // última campanada, el fundido del fondo) y luego se cierra.
+      stopAmbient();
+      setTimeout(() => {
+        void ctx
+          .close()
+          .then(() => {
+            if (Platform.OS !== 'web') {
+              return AudioManager.setAudioSessionActivity(false);
+            }
+          })
+          .catch((e) => logger.warn('prayerAudio: close failed', e));
+      }, CLOSE_AFTER_MS);
+    },
+  };
+}

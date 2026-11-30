@@ -22,6 +22,11 @@ import {
   daysSummary,
   defaultReminderConfig,
   isContigoReminderData,
+  PRAYER_TIMER_ROUTE,
+  PHRASE_TEXT,
+  PHRASE_TITLE,
+  needsPhrases,
+  phraseDates,
   isoWeekday,
   normalizeReminderConfig,
   normalizeTime,
@@ -139,7 +144,8 @@ describe('normalización de lo guardado', () => {
     expect(c.evangelio.enabled).toBe(true);
     expect(c.evangelio.times).toEqual(['07:30']);
     expect(c.evangelio.days).toEqual([...ALL_DAYS]);
-    expect(c.evangelio.textIndex).toBe(0);
+    // Un índice roto vuelve al de serie, que en el evangelio es la frase.
+    expect(c.evangelio.textIndex).toBe(PHRASE_TEXT);
     expect(c.evangelio.customText).toHaveLength(120);
     expect(c.oracion).toEqual(defaultReminderConfig().oracion);
   });
@@ -306,6 +312,16 @@ describe('isContigoReminderData', () => {
       }),
     ).toBe(false);
   });
+
+  it('también reconoce el aviso de fin del temporizador de oración', () => {
+    expect(
+      isContigoReminderData({
+        contigoReminder: true,
+        habit: 'oracion',
+        internalRoute: PRAYER_TIMER_ROUTE,
+      }),
+    ).toBe(true);
+  });
 });
 
 describe('daysSummary', () => {
@@ -399,5 +415,59 @@ describe('syncContigoReminders', () => {
   it('cancelContigoReminders no revienta si el sistema falla', async () => {
     all.mockRejectedValueOnce(new Error('boom'));
     await expect(cancelContigoReminders()).resolves.toBeUndefined();
+  });
+});
+
+describe('la frase del día en el aviso de la mañana', () => {
+  const phrase = { text: 'Permaneced en mi amor.', source: 'Jn 15, 9' };
+
+  it('es lo que trae de serie el evangelio (y solo el evangelio)', () => {
+    const d = defaultReminderConfig();
+    expect(d.evangelio.textIndex).toBe(PHRASE_TEXT);
+    expect(d.oracion.textIndex).toBe(0);
+    // En otro hábito no cuela.
+    const c = normalizeReminderConfig({ oracion: { textIndex: PHRASE_TEXT } });
+    expect(c.oracion.textIndex).toBe(0);
+  });
+
+  it('el primer aviso lleva la frase; los de insistencia, no', () => {
+    const r = { textIndex: PHRASE_TEXT, customText: '' };
+    expect(reminderMessage('evangelio', r, 0, phrase)).toEqual({
+      title: PHRASE_TITLE,
+      body: '«Permaneced en mi amor.» Jn 15, 9',
+    });
+    expect(reminderMessage('evangelio', r, 1, phrase).title).not.toBe(
+      PHRASE_TITLE,
+    );
+  });
+
+  it('sin frase para ese día, el texto de siempre', () => {
+    const r = { textIndex: PHRASE_TEXT, customText: '' };
+    const m = reminderMessage('evangelio', r, 0, null);
+    expect(m.title).not.toBe(PHRASE_TITLE);
+    expect(m.body.length).toBeGreaterThan(0);
+  });
+
+  it('solo se buscan frases si el recordatorio está encendido y con frase', () => {
+    const c = defaultReminderConfig();
+    expect(needsPhrases(c)).toBe(false);
+    c.evangelio.enabled = true;
+    expect(needsPhrases(c)).toBe(true);
+    c.evangelio.textIndex = 1;
+    expect(needsPhrases(c)).toBe(false);
+  });
+
+  it('el plan pone a cada día SU frase', () => {
+    const c = defaultReminderConfig();
+    c.evangelio.enabled = true;
+    const now = new Date(2026, 10, 30, 6, 0);
+    const [d0, d1] = phraseDates(now);
+    const plan = planReminders(c, {}, now, {
+      [d0]: phrase,
+      [d1]: { text: 'Otra frase para mañana.', source: 'Lc 1, 38' },
+    });
+    expect(plan[0].body).toContain('Permaneced');
+    expect(plan[1].body).toContain('Otra frase');
+    expect(plan[2].title).not.toBe(PHRASE_TITLE);
   });
 });

@@ -187,6 +187,16 @@ WARM_LIGHT
 
 WARM_DARK: paralelo, fondos #1A1712/#100F0C/#26221C, accent #DAA520
            bgGradient [#1A1712, #100F0C]
+
+PRAYER_NIGHT  (el rato de oración en marcha: SIEMPRE de noche, también en claro)
+  bg #14110D, bgGradient [#211C15, #14110D, #0B0907]
+  text #F5EFE3 · textSec #B7AD9C · textFaint (decorativo) · accent #E8B44A · onAccent #1C1610
+  glow / glowCore (halo que respira) · ringTrack · surface / surfaceActive · border
+
+PRAYER_EMOTIONS  las cinco emociones de «¿cómo ha ido tu oración?» (relleno + icono)
+
+BOOK_COVERS   portadas de tela para libros sin imagen (granate, verde botella,
+              azul tinta, ocre, ciruela) · BOOK_COVER_INK #F6EBD6 · BOOK_SPINE (lomo)
 ```
 
 ## Tipografía
@@ -330,7 +340,7 @@ Brillo de color: `(r*299 + g*587 + b*114) / 1000` → si > 180, tint claro y alp
 Tokens en `constants/animations.ts`:
 
 ```
-durations  quick: 150 · base: 250 · slow: 300 · hero: 800
+durations  quick: 150 · base: 250 · slow: 300 · hero: 800 · breath: 5000 (halo del temporizador de oración)
 easings    standard (RN default) · cubic (contemplativo) · bouncy (celebración) · exit · sheet
            (sheet = bezier(0.32, 0.72, 0, 1), la de los sheets de iOS, para `Animated` de core;
            `reaEasings` / `motionEasings` son las mismas curvas para Reanimated)

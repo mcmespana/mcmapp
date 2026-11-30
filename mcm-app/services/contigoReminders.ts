@@ -30,9 +30,12 @@ import {
   anyReminderEnabled,
   defaultReminderConfig,
   normalizeReminderConfig,
+  needsPhrases,
+  phraseDates,
   planReminders,
   type ReminderConfig,
 } from '@/utils/contigoReminders';
+import { loadReminderPhrases } from '@/services/dailyPhraseNotices';
 import { logger } from '@/utils/logger';
 
 /** ¿Hay recordatorios locales en esta plataforma? */
@@ -100,7 +103,11 @@ async function runSync(now: Date): Promise<void> {
   // la app (lo llama `ContigoRemindersBackground`).
   if ((await readNoticePermission()) !== 'granted') return;
 
-  const plan = planReminders(config, await readHabitRecords(), now);
+  // La frase del día solo se busca si alguien la va a recibir.
+  const phrases = needsPhrases(config)
+    ? await loadReminderPhrases(phraseDates(now))
+    : {};
+  const plan = planReminders(config, await readHabitRecords(), now, phrases);
   for (const r of plan) {
     try {
       await Notifications.scheduleNotificationAsync({

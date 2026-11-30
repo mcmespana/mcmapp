@@ -179,6 +179,51 @@
     },
 
     /* ------------------------------------------------------------------ *
+     *  FRASES DEL DÍA DE CONTIGO  (/frases)
+     *  Frases de Santa María Rosa Molas para la frase del día (alterna con
+     *  un versículo del evangelio). Lectura pública; la carga el panel o la
+     *  consola. Ver ../docs/funcionalidades/FRASE_DEL_DIA.md.
+     * ------------------------------------------------------------------ */
+    "frases": {
+      ".read": true,
+      ".write": "root.child('_config/legacyPanelWrites').val() === true"
+    },
+
+    /* ------------------------------------------------------------------ *
+     *  LECTURAS PARA SEGUIR CRECIENDO  (/recursos)
+     *  La estantería de Contigo. Lectura pública.
+     *   · items/$id: cualquiera CON SESIÓN propone (estado `propuesta` y
+     *     firmada con su uid). Quien la propuso puede editarla o quitarla
+     *     mientras siga siendo propuesta. Los ADMIN de la app
+     *     (`users/<uid>/isAdmin`) editan, quitan y promocionan (`oficial`).
+     *   · reacciones/$id/$uid: «me gusta» y «lo he leído», cada cual las suyas.
+     *  Si cambias el `.write` de items, cambia también su copia en
+     *  __tests__/helpers/rulesEngine.ts (se reconoce por igualdad de texto).
+     *  Ver ../docs/funcionalidades/LECTURAS.md.
+     * ------------------------------------------------------------------ */
+    "recursos": {
+      ".read": true,
+      ".write": "root.child('_config/legacyPanelWrites').val() === true",
+      "updatedAt": {
+        ".write": "auth != null",
+        ".validate": "newData.isNumber()"
+      },
+      "items": {
+        "$id": {
+          ".write": "auth != null && (root.child('users').child(auth.uid).child('isAdmin').val() === true || (!data.exists() && newData.child('estado').val() === 'propuesta' && newData.child('propuestoPor/uid').val() === auth.uid) || (data.exists() && data.child('estado').val() === 'propuesta' && data.child('propuestoPor/uid').val() === auth.uid && (!newData.exists() || (newData.child('estado').val() === 'propuesta' && newData.child('propuestoPor/uid').val() === auth.uid))))",
+          ".validate": "newData.hasChildren(['tipo', 'titulo', 'estado', 'propuestoPor', 'createdAt']) && newData.child('titulo').isString() && newData.child('titulo').val().length > 0 && newData.child('titulo').val().length <= 160 && (newData.child('estado').val() === 'propuesta' || newData.child('estado').val() === 'oficial') && (!newData.child('resena').exists() || (newData.child('resena').isString() && newData.child('resena').val().length <= 1500))"
+        }
+      },
+      "reacciones": {
+        "$id": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+
+    /* ------------------------------------------------------------------ *
      *  EVENTO JUBILEO  (/jubileo)   — evento legacy, en la raíz.
      *
      *  El `.read` NO está en la raíz del nodo a propósito: colgarlo aquí

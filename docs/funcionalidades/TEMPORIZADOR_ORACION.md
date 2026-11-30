@@ -1,0 +1,96 @@
+# Temporizador de oración (Contigo)
+
+Un rato de oración con temporizador y campana, dentro de Contigo. Idea de Ade
+(noviembre de 2026), inspirada en el temporizador de Insight Timer: «la base
+para meditar es el temporizador con el gong».
+
+Se entra desde la portada de Contigo («Empezar un rato de oración») y desde
+arriba de «Mi rato de oración» (solo para hoy). Ruta:
+`app/(tabs)/contigo/temporizador.tsx`.
+
+## Qué hace
+
+1. **Preparar** (paleta de Contigo, claro u oscuro):
+   - **Duración**: de 1 a 120 minutos. El «más/menos» va de uno en uno hasta 10
+     y de cinco en cinco después; botones rápidos de 5, 10, 15, 20 y 30.
+   - **Sonido de la campana**: Cuenco, Gong, Campana, Cristal o Vibración (sin
+     sonido). Al tocar uno, suena para escucharlo.
+   - **Fondo**: Silencio, Brisa (rumor grave que va y viene) o Lluvia fina.
+   - **Para acomodarte**: empezar ya, 10 s o 30 s antes de la primera campana.
+   - **Campana a mitad**: no, o una campanada suave cada 5, 10 o 15 minutos.
+   - **Mantener la pantalla encendida** (encendido de serie).
+   - Todo se recuerda para la próxima vez.
+2. **El rato** (siempre de noche, también en modo claro): un halo dorado que
+   respira despacio (5 s inspirar, 5 s espirar; quieto con «reducir
+   movimiento»), el anillo de puntos de Contigo que se va llenando, el tiempo
+   que queda y la **frase del día** debajo. Pausa / seguir y «Terminar». Sin
+   cabecera ni gesto de «atrás».
+3. **Final**: una campanada al empezar, y tres al terminar, cada una más suave.
+   Los minutos **se apuntan solos** en la oración de hoy y **se suman** a lo que
+   ya hubiera (un rato por la mañana y otro por la noche). Después,
+   «¿Cómo ha ido?» con las cinco emociones de siempre. Si se corta antes, se
+   apunta lo rezado; menos de medio minuto no se apunta.
+
+## Los sonidos: sintetizados, sin grabaciones
+
+`utils/prayerSounds.ts` calcula cada campana muestra a muestra (síntesis
+aditiva: parciales inarmónicos que se apagan cada uno a su ritmo, con
+«batidos» que dan el vaivén del cuenco, más un golpe de mazo de ruido
+filtrado). Los fondos son ruido marrón (brisa) y rosa (lluvia) en un bucle de
+16 s cosido sin costura.
+
+- Igual en iOS, Android y web; sale por **OTA**; no pesa nada.
+- Render de todo en menos de un segundo; se hace una vez y queda en memoria.
+- Para escucharlos sin abrir la app:
+  `node scripts/generate-prayer-sounds.js <carpeta> --preview`.
+- Retocar un sonido = tocar sus parciales en `PRAYER_SOUNDS`. Los tests
+  (`__tests__/prayerSounds.test.ts`) comprueban que no satura, que se apaga y
+  que el bucle no tiene costura.
+
+La reproducción (`services/prayerTimer/audio.ts`) va sobre
+`react-native-audio-api`, como el metrónomo. Las campanas se programan en el
+**reloj del audio**, no con `setTimeout`: un tirón de la interfaz no las mueve.
+
+## El tiempo: reloj de pared
+
+`utils/prayerTimer.ts` (lógica pura, `__tests__/prayerTimer.test.ts`) guarda
+instantes (`startedAt`, `pausedAt`, `pausedMs`), no segundos contados. Si el
+móvil se bloquea o la app va al fondo, al volver el rato está donde debe. El
+rato en curso se guarda en AsyncStorage (`@contigo_prayer_timer_session`): si
+la app se cierra a mitad, al volver a entrar se retoma (si es de hoy y no lleva
+más de tres horas en pausa).
+
+## Con el móvil bloqueado
+
+**Binario 2.6 (lo que sale por OTA):** el sistema duerme el audio de la app en
+segundo plano, así que la campana final no sonaría con el móvil bloqueado. Dos
+remedios:
+
+- **Pantalla encendida** (de serie): usa el módulo nativo de `expo-keep-awake`
+  **si está en el binario** (`utils/screenAwake.ts` pregunta con
+  `requireOptionalNativeModule`; viene dentro de `expo`, pero no está en nuestro
+  `package.json`, así que no se da por hecho). En web, la Screen Wake Lock API.
+- **Aviso local** al irse la app al fondo, para la hora del final
+  (`services/prayerTimer/notice.ts`, id `contigo-oracion-fin`, canal de los
+  recordatorios de Contigo). Al volver se quita. Al tocarlo, vuelve al
+  temporizador. Solo si ya hay permiso de notificaciones.
+
+**Rama nativa 2.7 (`native/2.7.0`):** audio en segundo plano (las campanas
+suenan con el móvil bloqueado), el gong como sonido del aviso, una **Live
+Activity** con la cuenta atrás en la pantalla de bloqueo y la Dynamic Island, y
+una notificación fija en Android. Detalle en
+`docs/planes/PLAN_LIVE_ACTIVITIES.md` (Uso C).
+
+## Datos
+
+- Configuración: `@contigo_prayer_timer_prefs` (`PrayerTimerConfig`). Local.
+- Rato en curso: `@contigo_prayer_timer_session` (`PrayerSession`). Local.
+- Lo apuntado: los hábitos de Contigo (`ContigoHabitsContext.setPrayerDone`),
+  que ya se sincronizan con la cuenta.
+
+## Ideas para más adelante
+
+- Contador anónimo «N personas del MCM están rezando ahora» sobre este mismo
+  temporizador (idea de Ade, aparcada: ver `docs/planes/BACKLOG.md` §N).
+- Preajustes con nombre («Laudes 10′», «Adoración 30′»).
+- Oración guiada por audio para grupos (aparcada, falta contenido).

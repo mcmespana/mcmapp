@@ -6,7 +6,8 @@ import {
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import spacing from '@/constants/spacing';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,8 +25,14 @@ import { hexAlpha, onColor } from '@/utils/colorUtils';
 import { getLiturgicalInfo } from '@/components/contigo/LiturgicalBadge';
 import { CelebrationAnimation } from '@/components/contigo/CelebrationAnimation';
 import { DateNavigator } from '@/components/contigo/DateNavigator';
+import TimerEntryCard from '@/components/contigo/prayer-timer/TimerEntryCard';
 import { styles } from '@/components/contigo/oracionStyles';
-import { HABITS, WARM_DARK, WARM_LIGHT } from '@/components/contigo/theme';
+import {
+  HABITS,
+  PRAYER_EMOTIONS,
+  WARM_DARK,
+  WARM_LIGHT,
+} from '@/components/contigo/theme';
 import {
   contigoHeaderChrome,
   useContigoHeaderInset,
@@ -78,44 +85,8 @@ const WARM = {
   },
 };
 
-// ── Emotions ──
-const EMOTIONS = [
-  {
-    id: 'joy',
-    label: 'Alegría',
-    icon: 'sentiment-satisfied',
-    color: '#FDE68A',
-    iconColor: '#CA8A04',
-  },
-  {
-    id: 'sadness',
-    label: 'Tristeza',
-    icon: 'sentiment-dissatisfied',
-    color: '#BFDBFE',
-    iconColor: '#1D4ED8',
-  },
-  {
-    id: 'anger',
-    label: 'Enfado',
-    icon: 'sentiment-very-dissatisfied',
-    color: '#FECACA',
-    iconColor: '#B91C1C',
-  },
-  {
-    id: 'fear',
-    label: 'Miedo',
-    icon: 'mood-bad',
-    color: '#E9D5FF',
-    iconColor: '#7E22CE',
-  },
-  {
-    id: 'disgust',
-    label: 'Disgusto',
-    icon: 'sick',
-    color: '#BBF7D0',
-    iconColor: '#15803D',
-  },
-] as const;
+// ── Emotions ── (compartidas con el temporizador: `PRAYER_EMOTIONS`)
+const EMOTIONS = PRAYER_EMOTIONS;
 
 // ── Duration options ──
 const DURATION_BUCKETS = [
@@ -313,8 +284,12 @@ function StepperButton({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+/** Hueco bajo el navegador de días para la tarjeta del temporizador. */
+const timerEntryStyle = { marginBottom: spacing.md };
+
 export default function OracionScreen() {
   useSuppressCarismochito();
+  const router = useRouter();
   // Subruta de Contigo: se registra con la clave del tab (gana el último
   // montado), así el re-tap sube el scroll de la pantalla que se está viendo.
   const { scrollRef, onScroll, contentPaddingBottom } = useTabScroll('contigo');
@@ -519,6 +494,19 @@ export default function OracionScreen() {
           tint={liturgicalAccent}
           style={styles.dateNav}
         />
+
+        {/* ── Temporizador: solo para rezar ahora (hoy), no para apuntar ── */}
+        {selectedDate === todayStr ? (
+          <View style={timerEntryStyle}>
+            <TimerEntryCard
+              isDark={isDark}
+              subtitle="O apunta abajo un rato que ya has hecho"
+              onPress={() =>
+                router.push('/(tabs)/contigo/temporizador' as never)
+              }
+            />
+          </View>
+        ) : null}
 
         {/* ── Completed banner ── */}
         {record?.prayerDone && (

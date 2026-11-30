@@ -120,3 +120,6 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | Afinador de guitarra del cantoral                                        | `docs/funcionalidades/AFINADOR.md`                                           |
 | «Cantos para el domingo» (misa propuesta según el día litúrgico)         | `docs/funcionalidades/CANTOS_DOMINGO.md`                                     |
 | Recordatorios de Contigo (textos editables)                              | `docs/funcionalidades/RECORDATORIOS_CONTIGO.md`                              |
+| **Temporizador de oración** (gong sintetizado, Contigo)                 | `docs/funcionalidades/TEMPORIZADOR_ORACION.md`                               |
+| Frase del día de Contigo (evangelio / María Rosa Molas)                  | `docs/funcionalidades/FRASE_DEL_DIA.md`                                      |
+| Lecturas para seguir creciendo (estantería de libros)                    | `docs/funcionalidades/LECTURAS.md`                                           |

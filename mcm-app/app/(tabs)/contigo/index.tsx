@@ -24,6 +24,11 @@ import { useTabScroll } from '@/components/tabs/useTabScroll';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useContigoHabits } from '@/hooks/useContigoHabits';
 import { useDailyReadings } from '@/hooks/useDailyReadings';
+import { useDailyPhrase } from '@/hooks/useDailyPhrase';
+import DailyPhraseCard from '@/components/contigo/DailyPhraseCard';
+import LecturasShelf from '@/components/contigo/lecturas/LecturasShelf';
+import { useRecursos } from '@/hooks/useRecursos';
+import TimerEntryCard from '@/components/contigo/prayer-timer/TimerEntryCard';
 import {
   MONTHS_CAP,
   WARM_DARK,
@@ -104,6 +109,8 @@ export default function ContigoScreen() {
   );
 
   const { readings } = useDailyReadings(todayStr);
+  const phrase = useDailyPhrase(todayStr);
+  const lecturas = useRecursos();
 
   useFocusEffect(
     useCallback(() => {
@@ -320,6 +327,21 @@ export default function ContigoScreen() {
             </View>
           )}
 
+          {/* ── Frase del día ──────────────────────────── */}
+          {phrase ? (
+            <View style={styles.section}>
+              <DailyPhraseCard
+                phrase={phrase}
+                isDark={isDark}
+                onPress={
+                  phrase.kind === 'evangelio'
+                    ? () => router.push('/(tabs)/contigo/evangelio')
+                    : undefined
+                }
+              />
+            </View>
+          ) : null}
+
           {/* ── Hero card ──────────────────────────────── */}
           <View style={styles.section}>
             <HeroCard
@@ -349,6 +371,16 @@ export default function ContigoScreen() {
               done={revisionDone}
               onPress={() => router.push('/(tabs)/contigo/revision' as never)}
               isDark={isDark}
+            />
+          </View>
+
+          {/* ── Rato de oración con temporizador ───────── */}
+          <View style={styles.section}>
+            <TimerEntryCard
+              isDark={isDark}
+              onPress={() =>
+                router.push('/(tabs)/contigo/temporizador' as never)
+              }
             />
           </View>
 
@@ -520,6 +552,25 @@ export default function ContigoScreen() {
               />
             </View>
           </View>
+          {/* ── Lecturas para seguir creciendo ─────────── */}
+          <View style={[styles.section, { paddingTop: 24 }]}>
+            <LecturasShelf
+              oficiales={lecturas.oficiales}
+              propuestas={lecturas.propuestas}
+              isDark={isDark}
+              onOpen={(id) =>
+                router.push({
+                  pathname: '/(tabs)/contigo/lectura',
+                  params: { id },
+                } as never)
+              }
+              onOpenAll={() => router.push('/(tabs)/contigo/lecturas' as never)}
+              onPropose={() =>
+                router.push('/(tabs)/contigo/proponer-lectura' as never)
+              }
+            />
+          </View>
+
           {/* Tu año, el resto del tiempo: una línea discreta al final. */}
           {!recap.season ? (
             <RecapLink isDark={isDark} onPress={openRecap} />

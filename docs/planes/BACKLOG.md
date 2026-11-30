@@ -11,7 +11,7 @@
 > este documento ENTERO antes de tocar nada. No re-derives prioridades desde
 > cero ni mires un `docs/planes/PLAN_*.md` suelto.
 >
-> Última actualización: 2026-11-26 (plan de eventos restringidos a los inscritos escrito, sin empezar; **no antes del 1/12**, §M). 2026-11-21 noche (repo `mcmespana/mcmcantoral` creado con toda la historia de `main` @ `d4338986`; el plan sigue vivo allí, §L). 2026-11-21 (plan del fork MCM Cantoral escrito, sin empezar, §L). 2026-11-16 (cuatro planes nuevos escritos, ninguno empezado: intercambios y piezas por asistencia del pañuelo, cantos para el domingo y Live Activities, §2.K; Live Activities en rama aparte; tanda «batiburrillo» mergeada en `main`). 2026-10-28 noche (área privada nativa: planes 06 y 07 hechos, 08 y 09 en marcha, sale con la 2.1 en modo alpha, §2.I). 2026-10-28 (paquetes del área privada nativa adelantados a la 2.1, §C.1). 2026-10-21 (área privada nativa: análisis, decisiones tomadas y pasarela sin espejo, §2.I; paquetes nativos a la 2.2, §C-bis). 2026-10-10 (hoja de canción: decisiones confirmadas, pantalla completa y etiquetas, §2.H). 2026-10-09 (hoja de canción: Fase 1 en rama). 2026-10-08 (estado de la build 2.1: Sentry/Aptabase hechos, diseño verificado). 2026-09-26 (Carismochito hecho y archivado, escondido en el Laboratorio Alpha). 2026-09-24: UI Nativa Fase 2 en pausa. Antes, 2026-09-19 (pestaña de perfil descartada, §3; el plan
+> Última actualización: 2026-11-30 (ideas de Ade para Contigo: temporizador con gong, frase del día y lecturas hechos por OTA; pantalla bloqueada y Live Activity del temporizador en la rama `native/2.7.0`; dos ideas aparcadas, §N). 2026-11-26 (plan de eventos restringidos a los inscritos escrito, sin empezar; **no antes del 1/12**, §M). 2026-11-21 noche (repo `mcmespana/mcmcantoral` creado con toda la historia de `main` @ `d4338986`; el plan sigue vivo allí, §L). 2026-11-21 (plan del fork MCM Cantoral escrito, sin empezar, §L). 2026-11-16 (cuatro planes nuevos escritos, ninguno empezado: intercambios y piezas por asistencia del pañuelo, cantos para el domingo y Live Activities, §2.K; Live Activities en rama aparte; tanda «batiburrillo» mergeada en `main`). 2026-10-28 noche (área privada nativa: planes 06 y 07 hechos, 08 y 09 en marcha, sale con la 2.1 en modo alpha, §2.I). 2026-10-28 (paquetes del área privada nativa adelantados a la 2.1, §C.1). 2026-10-21 (área privada nativa: análisis, decisiones tomadas y pasarela sin espejo, §2.I; paquetes nativos a la 2.2, §C-bis). 2026-10-10 (hoja de canción: decisiones confirmadas, pantalla completa y etiquetas, §2.H). 2026-10-09 (hoja de canción: Fase 1 en rama). 2026-10-08 (estado de la build 2.1: Sentry/Aptabase hechos, diseño verificado). 2026-09-26 (Carismochito hecho y archivado, escondido en el Laboratorio Alpha). 2026-09-24: UI Nativa Fase 2 en pausa. Antes, 2026-09-19 (pestaña de perfil descartada, §3; el plan
 > de widget pasa a ser **tres** widgets — hábitos, racha y evangelio del día).
 >
 > **Índice de qué plan está vivo y cuál archivado:**
@@ -43,6 +43,7 @@
 | **Después de la build**      | Integración D (UI Nativa Fase 2 **en pausa**; Carismochito ✅, ver §1)                                                                                                                                                                                                               |
 | **Fork MCM Cantoral (21/11)** | 🆕 Plan cerrado, **todas las decisiones contestadas**, en `main`. Sale en modo Navidad para Villancicos Solidarios (**sáb 19/12, Cuatro Esquinas**), **con wifi local** (hay router). **Maqueta A/B hecha** (<https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>); **repo `mcmespana/mcmcantoral` creado (21/11)** con toda la historia de `main` @ `d4338986`; siguiente: **Fase 0 allí** (la ejecuta Izan) y elegir estilo con Izan. Bugs del cantoral de MCM App **arreglados en `main` (21/11)**; Fase 1 de Navidad sin hacer (`mcm-app/TODO.md`). Detalle §L |
 | **Eventos restringidos (26/11)** | 📝 Plan escrito, **sin empezar; no se ejecuta antes del 1/12/2026** (el Congreso M+C ocupa el hueco del evento hasta el 29/11). Toca los tres repos (middleware, panel, app por OTA). Decisiones con recomendación. Detalle §M |
+| **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 Rama `native/2.7.0`: pantalla bloqueada + Live Activity del temporizador (base nativa de Live Activities). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
 | **Oportunista**              | Integraciones resto · **Diseño (§2.G)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
 | **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio)                                                                                                                                                                                                                                   |
@@ -503,6 +504,26 @@ el mismo correo, la app entra sola en Comunica.
 recomendada mientras no se conteste). **Recordatorio**: desde el 1/12, los
 `CLAUDE.md` de los tres repos piden avisar en una frase de que esto está
 pendiente; se quita al archivar el plan.
+
+### N. Ideas de Ade para Contigo (usuario, 30/11/2026)
+
+Ade pasó ideas a partir de la app Insight Timer. Lo decidido por el usuario:
+
+| Idea | Estado |
+| --- | --- |
+| **Temporizador con gong** («la base para meditar») | ✅ Hecho en `main` (OTA). Pantalla bloqueada + Live Activity en la rama `native/2.7.0` (build 2.7). [`TEMPORIZADOR_ORACION.md`](../funcionalidades/TEMPORIZADOR_ORACION.md) |
+| **Frase del día** corta y certera | ✅ Hecho (OTA): versículo del evangelio del scraper; **faltan las frases de Santa María Rosa Molas**, que pasará el usuario para cargarlas en `/frases`. En el aviso de la mañana solo si se activa el recordatorio. [`FRASE_DEL_DIA.md`](../funcionalidades/FRASE_DEL_DIA.md) |
+| **Libros recomendados** con comentario | ✅ Hecho (OTA): «Lecturas para seguir creciendo», estantería del MCM + propuestas, admins promocionan desde la app. [`LECTURAS.md`](../funcionalidades/LECTURAS.md) |
+| Saber qué amigos están rezando a la vez | 💤 **Aparcada** («ya lo pensaremos»). Propuesta si se retoma: contador **anónimo** «N personas del MCM están rezando ahora» sobre el temporizador (presencia en Firebase, sin nombres: hay menores). Amigos con nombre = plan aparte con decisión de privacidad |
+| Meditaciones guiadas por tema y edad | 💤 **Aparcada** («ya las haremos algún día»). Lo caro es el contenido, no el código. Primer paso posible: guiones escritos para animadores de grupo |
+
+**Ideas locas para algún momento** (no entran en «seguimos»; anotadas, no pedidas):
+
+- Abrir «Lecturas» a **películas, series, música y pódcast** (el modelo ya lleva `tipo`, ver `LECTURAS.md`).
+- **Preajustes con nombre** del temporizador («Laudes 10′», «Adoración 30′») y un rato compartido en grupo (todos empiezan a la vez desde un código, como el coro en vivo).
+- La **racha de oración en el widget** de Contigo cuando se retomen los widgets.
+- **Frase del día para compartir como imagen** (ya existe la maquinaria de `CONTIGO_COMPARTIR.md`).
+- Avisar a quien propuso un libro cuando sube a la estantería.
 
 ### D. Deuda futura (no ejecutar salvo que se decida más adelante)
 

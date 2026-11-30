@@ -170,6 +170,43 @@ function panueloTradeValidate(
   );
 }
 
+/**
+ * El `.write` de `recursos/items/$id` (la estantería de Contigo), tal cual
+ * está en el fichero. Gemela en TS: `recursoItemWrite`. Misma norma que la
+ * del pañuelo: si cambias uno, cambia el otro.
+ */
+const RECURSOS_ITEM_WRITE =
+  "auth != null && (root.child('users').child(auth.uid).child('isAdmin').val() === true" +
+  " || (!data.exists() && newData.child('estado').val() === 'propuesta'" +
+  " && newData.child('propuestoPor/uid').val() === auth.uid)" +
+  " || (data.exists() && data.child('estado').val() === 'propuesta'" +
+  " && data.child('propuestoPor/uid').val() === auth.uid" +
+  ' && (!newData.exists()' +
+  " || (newData.child('estado').val() === 'propuesta'" +
+  " && newData.child('propuestoPor/uid').val() === auth.uid))))";
+
+/** Gemela en TS de `RECURSOS_ITEM_WRITE`, rama a rama. */
+function recursoItemWrite(ctx: RulesContext): boolean {
+  const uid = ctx.auth?.uid;
+  if (!uid) return false;
+  if ((ctx.admins ?? []).includes(uid)) return true;
+  const data = ctx.data ?? null;
+  const next = ctx.newData ?? null;
+  const d = (p: string) => childVal(data, p);
+  const n = (p: string) => childVal(next, p);
+  const create =
+    !exists(data) &&
+    n('estado') === 'propuesta' &&
+    n('propuestoPor/uid') === uid;
+  const ownProposal =
+    exists(data) &&
+    d('estado') === 'propuesta' &&
+    d('propuestoPor/uid') === uid &&
+    (!exists(next) ||
+      (n('estado') === 'propuesta' && n('propuestoPor/uid') === uid));
+  return create || ownProposal;
+}
+
 /** Lee y parsea `database.rules.json` quitándole los comentarios estilo JS. */
 export function loadRules(
   file = path.join(__dirname, '..', '..', 'database.rules.json'),
@@ -215,6 +252,7 @@ export function evaluateExpression(
   if (normalized === 'auth != null') return !!ctx.auth;
 
   if (normalized === PANUELO_TRADES_WRITE) return panueloTradeWrite(ctx);
+  if (normalized === RECURSOS_ITEM_WRITE) return recursoItemWrite(ctx);
   if (normalized === PANUELO_TRADES_VALIDATE) {
     return panueloTradeValidate(ctx, vars);
   }

@@ -18,10 +18,13 @@ import {
   CUSTOM_TEXT,
   CUSTOM_TEXT_MAX,
   MAX_TIMES,
+  PHRASE_TEXT,
   daysSummary,
   reminderMessage,
+  supportsPhrase,
   type HabitReminder,
   type ReminderHabit,
+  type ReminderPhrase,
 } from '@/utils/contigoReminders';
 
 const ORDINALS = ['1.º', '2.º', '3.º'];
@@ -55,6 +58,8 @@ export interface ReminderCardProps {
   onRemoveTime: (index: number) => void;
   onDay: (day: number) => void;
   onText: (textIndex: number, customText?: string) => void;
+  /** La frase de hoy, para la vista previa del aviso con «la frase del día». */
+  phrase?: ReminderPhrase | null;
 }
 
 export default function ReminderCard({
@@ -68,6 +73,7 @@ export default function ReminderCard({
   onRemoveTime,
   onDay,
   onText,
+  phrase,
 }: ReminderCardProps) {
   const [picking, setPicking] = useState(false);
   const { fg, bg } = tone(W, habit);
@@ -195,7 +201,7 @@ export default function ReminderCard({
             </Text>
             <View style={[styles.msg, { backgroundColor: W.bg }]}>
               <Text style={[styles.quote, { color: W.text }]}>
-                {reminderMessage(habit, reminder, 0).body}
+                {reminderMessage(habit, reminder, 0, phrase).body}
               </Text>
               <PressableFeedback
                 onPress={() => setPicking((p) => !p)}
@@ -209,6 +215,15 @@ export default function ReminderCard({
               </PressableFeedback>
               {picking ? (
                 <View style={styles.options}>
+                  {supportsPhrase(habit) ? (
+                    <Option
+                      label="La frase del día: un versículo del evangelio o una frase de María Rosa Molas, distinta cada día"
+                      selected={reminder.textIndex === PHRASE_TEXT}
+                      fg={fg}
+                      W={W}
+                      onPress={() => onText(PHRASE_TEXT)}
+                    />
+                  ) : null}
                   {texts.first.map((text, i) => (
                     <Option
                       key={i}
@@ -247,7 +262,7 @@ export default function ReminderCard({
               Así te llegará
             </Text>
             {reminder.times.map((t, i) => {
-              const m = reminderMessage(habit, reminder, i);
+              const m = reminderMessage(habit, reminder, i, phrase);
               return (
                 <View
                   key={`${i}-${t}`}
