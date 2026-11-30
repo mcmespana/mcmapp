@@ -76,10 +76,12 @@ remedios:
   temporizador. Solo si ya hay permiso de notificaciones.
 
 **Rama nativa 2.7 (`native/2.7.0`):** audio en segundo plano (las campanas
-suenan con el móvil bloqueado), el gong como sonido del aviso, una **Live
-Activity** con la cuenta atrás en la pantalla de bloqueo y la Dynamic Island, y
-una notificación fija en Android. Detalle en
-`docs/planes/PLAN_LIVE_ACTIVITIES.md` (Uso C).
+y el fondo suenan con el móvil bloqueado), el gong elegido como sonido del
+aviso (`assets/sounds/oracion_<sonido>.wav`; se quita si la app sigue viva,
+para que no suene dos veces), una **Live Activity** con la cuenta atrás en la
+pantalla de bloqueo y la Dynamic Island, y en Android la notificación de
+reproducción con progreso y «pausa / seguir». Detalle y pasos de la build en
+`docs/planes/PLAN_LIVE_ACTIVITIES.md` §5-bis (Uso C).
 
 ## Datos
 

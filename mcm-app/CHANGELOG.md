@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-30 21:53 — Rama `native/2.7.0`: el rato de oración con el móvil bloqueado y primera Live Activity
+
+Solo en la rama `native/2.7.0` (build 2.7, `runtimeVersion` 2.7.0). **No sale por OTA.**
+
+- **Live Activity del rato de oración** (iOS): cuenta atrás, barra de progreso y frase del día en la pantalla de bloqueo y en la Dynamic Island; avanza sola y se congela en pausa (`widgets/PrayerTimerActivity.tsx`, `services/liveActivity/prayerLive.ios.ts`). Es la **base nativa de Live Activities** (Fase 0 de `PLAN_LIVE_ACTIVITIES.md`): `expo-widgets` y `@expo/ui` `~58.0.30`, extensión `ExpoWidgetsTarget` y App Group `group.com.familiaconsolacion.mcmapp`.
+- **Android**: notificación de reproducción con progreso y «pausa / seguir» (`PlaybackNotificationManager` de `react-native-audio-api`), que arranca el servicio en primer plano `mediaPlayback`.
+- **Campanas con el móvil bloqueado**: `react-native-audio-api` con `iosBackgroundMode` y servicio en primer plano en Android. El aviso de fin suena con el gong elegido (`assets/sounds/oracion_<sonido>.wav`) y se quita solo si la app sigue despierta.
+- Nuevas dependencias: `expo-widgets`, `@expo/ui`. Permisos Android: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+- **Antes de compilar**: crear el App Group en Apple Developer y el identificador de la extensión (pasos en `PLAN_LIVE_ACTIVITIES.md` §5-bis).
+
 ## 2026-11-30 21:37 — Contigo: rato de oración con gong, frase del día y «Lecturas para seguir creciendo»
 
 Ideas de Ade. Todo es JS (sale por OTA); lo de la pantalla bloqueada y la Live Activity va en la rama nativa `native/2.7.0`.

@@ -19,6 +19,11 @@
 > - **Uso B — «Horario del evento»**: durante un encuentro o retiro, «ahora» y
 >   «siguiente» del horario en la pantalla de bloqueo. Local, sin servidor.
 >
+> **Estado (2026-11-30): Fase 0 (base nativa) y Uso C (temporizador de
+> oración, §5-bis) HECHOS en la rama `native/2.7.0`**, pendientes de la build
+> 2.7 y de probar en un iPhone. Usos A y B sin empezar (los lleva Ethan, ver
+> `BACKLOG.md` §2.J): ya tienen la base puesta.
+>
 > Escrito el 2026-11-16; **rehecho el mismo día** con las respuestas del
 > usuario (el Uso A pasa de «cada monitor pega su enlace» a «coordinación
 > publica para todos»). **Estado: 🔵 propuesta, decisiones contestadas salvo
@@ -390,6 +395,57 @@ evento en curso). Se para al terminar el último día o con el interruptor.
 
 ---
 
+## 5-bis. Uso C — Rato de oración (hecho, rama `native/2.7.0`)
+
+Pedido por el usuario el 2026-11-30 junto al temporizador de oración de
+Contigo (`docs/funcionalidades/TEMPORIZADOR_ORACION.md`). Es el primer uso de
+la base nativa y el más sencillo: local, sin servidor, empieza y acaba en el
+móvil.
+
+- **iOS**: `widgets/PrayerTimerActivity.tsx` (directiva `'widget'`). En la
+  pantalla de bloqueo: «Rato de oración», la cuenta atrás, una barra de
+  progreso y la frase del día; en la Dynamic Island, el icono y los minutos.
+  La cuenta atrás es `Text(timerInterval:)` / `ProgressView(timerInterval:)`:
+  **avanza sola**, la app solo actualiza al pausar (`pauseTime`), seguir y
+  terminar. Al acabar queda «Rato terminado · N minutos» 15 min. Tocarla abre
+  `mcmapp://contigo/temporizador`.
+- **Android**: sin Live Activity. La notificación de reproducción de
+  `react-native-audio-api` (`PlaybackNotificationManager`): título, frase o
+  «termina a las…», barra de progreso y «pausa / seguir» (que mueven el
+  temporizador). Arranca el servicio en primer plano `mediaPlayback`.
+- **Servicio**: `services/liveActivity/prayerLive{,.ios,.android}.ts`, misma
+  forma en las tres; la web no hace nada. La ventana de la cuenta atrás sale de
+  `liveWindow()` (`utils/prayerTimer.ts`, con test).
+- **Pantalla bloqueada (lo nativo de esta rama)**:
+  - `react-native-audio-api`: `iosBackgroundMode: true` (`UIBackgroundModes:
+    audio`) y servicio en primer plano en Android
+    (`FOREGROUND_SERVICE_MEDIA_PLAYBACK`). Las campanas y el fondo siguen
+    sonando con el móvil bloqueado.
+  - Aviso de fin con el **gong elegido** (`assets/sounds/oracion_<sonido>.wav`,
+    generados con `scripts/generate-prayer-sounds.js`, en el plugin de
+    `expo-notifications`). Si la app sigue viva, se quita 3 s antes del final
+    para que no suene dos veces; si iOS la ha dormido, suena el aviso.
+- **Guardarraíl**: `__tests__/prayerTimerActivity.test.ts` (directiva, sin
+  nada de fuera de la función, colores en sincronía con `PRAYER_NIGHT`).
+
+### Para la build 2.7 (lo hace el usuario)
+
+1. **Apple Developer → Identifiers**: crear el App Group
+   `group.com.familiaconsolacion.mcmapp` y activarlo en
+   `com.familiaconsolacion.mcmapp` y en el identificador nuevo
+   `com.familiaconsolacion.mcmapp.ExpoWidgetsTarget` (que también hay que
+   crear). `eas.json` lleva `EXPO_NO_CAPABILITY_SYNC=1`: EAS no lo hace solo.
+2. `npm run eas:build:ios -- --profile development`: la primera vez EAS pide
+   el perfil de la extensión nueva (como pasó con la NSE).
+3. En un iPhone: empezar un rato de 2 min, bloquear el móvil → la actividad
+   cuenta sola, suenan el fondo y las campanas; pausar desde la app → la
+   cuenta se congela; al acabar, «Rato terminado». Probar también que la NSE
+   sigue funcionando (push con imagen).
+4. Android: rato de 2 min con la pantalla apagada → suenan las campanas; la
+   notificación pausa y sigue.
+5. Cuando esté en tiendas: la 2.7 trae `runtimeVersion` 2.7.0; mover
+   `production` solo después (ver `docs/desarrollo/OTA.md`).
+
 ## 6. Fases
 
 Cada fase en su commit; las que añaden nativo, con `[skip-ota]`. El JS que
@@ -400,6 +456,13 @@ crashee.
 ### Fase 0 — Base nativa (iOS + Android)
 
 - **Modelo: Opus.**
+- **✅ Hecho el 2026-11-30 en `native/2.7.0`** (con el Uso C, §5-bis):
+  `expo-widgets`/`@expo/ui` `~58.0.30` (la doc recomienda esa), plugin con el
+  App Group, versión 2.7.0. Diferencias con lo previsto: el plugin ya pone
+  `NSSupportsLiveActivities` y la entrada de EAS (se deja también a mano en
+  `app.json`); los servicios se llaman `prayerLive*` (cuando lleguen A y B,
+  generalizar a `services/liveActivity/index`). La espiga del `widgetURL` no
+  hizo falta: el enlace va en `start()`.
 - **Archivos**: `package.json` (`npx expo install expo-widgets @expo/ui`);
   `app.json`: plugin `["expo-widgets", { "groupIdentifier":
 "group.com.familiaconsolacion.mcmapp", "enablePushNotifications": false }]`

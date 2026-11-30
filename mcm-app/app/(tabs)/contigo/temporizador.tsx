@@ -124,7 +124,7 @@ export default function PrayerTimerScreen() {
               config={timer.config}
               onChange={timer.setConfig}
               onPreview={(s) => void timer.preview(s)}
-              onStart={() => void timer.start()}
+              onStart={() => void timer.start(phrase?.text ?? '')}
               isDark={isDark}
               topInset={headerInset + spacing.sm}
               bottomInset={tabBarPadding + spacing.md}

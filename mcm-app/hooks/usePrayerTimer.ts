@@ -50,6 +50,12 @@ import {
   type SessionView,
 } from '@/utils/prayerTimer';
 import { keepScreenAwake } from '@/utils/screenAwake';
+import {
+  endPrayerLive,
+  listenPrayerLive,
+  startPrayerLive,
+  updatePrayerLive,
+} from '@/services/liveActivity/prayerLive';
 
 /** Cada cuánto se repinta el reloj. */
 const TICK_MS = 250;
@@ -80,6 +86,8 @@ export function usePrayerTimer() {
   const finishingRef = useRef<string | null>(null);
   /** Campanas ya «sonadas» (por índice), para la vibración. */
   const firedRef = useRef<number>(-1);
+  /** Hay un aviso de fin programado (la app está en el fondo). */
+  const noticeRef = useRef(false);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -182,6 +190,7 @@ export function usePrayerTimer() {
     if (s && s.pausedAt === null) {
       firedRef.current = currentBellIndex(s, Date.now());
       void armAudio(s);
+      startPrayerLive(s, '', Date.now());
       if (s.config.keepAwake) void keepScreenAwake(true);
     }
   }, [loaded, armAudio]);
@@ -212,7 +221,9 @@ export function usePrayerTimer() {
     (s: PrayerSession, prayedMs: number, completed: boolean) => {
       void record(s, prayedMs, completed);
       audioRef.current?.stopAmbient(completed ? 9 : 0);
+      endPrayerLive(minutesToRecord(prayedMs));
       void keepScreenAwake(false);
+      noticeRef.current = false;
       void cancelPrayerEndNotice();
       setSession(null);
       persist(null);
@@ -239,6 +250,14 @@ export function usePrayerTimer() {
       }
     }
     const v = sessionView(s, t);
+    // Con audio en segundo plano (binario 2.7) la app sigue viva con el móvil
+    // bloqueado y la campana va a sonar sola: el aviso de fin, que también
+    // trae el gong, se quita justo antes para que no suene dos veces. Si la
+    // app se hubiera dormido, este código no corre y el aviso suena.
+    if (noticeRef.current && v.remainingMs < 3000) {
+      noticeRef.current = false;
+      void cancelPrayerEndNotice();
+    }
     if (v.phase === 'done') endSession(s, v.prayedMs, true);
   }, [endSession]);
 
@@ -258,8 +277,16 @@ export function usePrayerTimer() {
       if (!s || s.pausedAt !== null) return;
       if (state === 'background') {
         const endsAt = sessionEndsAt(s, Date.now());
-        if (endsAt) void schedulePrayerEndNotice(endsAt, s.config.minutes);
+        if (endsAt) {
+          noticeRef.current = true;
+          void schedulePrayerEndNotice(
+            endsAt,
+            s.config.minutes,
+            s.config.sound,
+          );
+        }
       } else if (state === 'active') {
+        noticeRef.current = false;
         void cancelPrayerEndNotice();
         tick();
         // El audio pudo dormirse con la app en el fondo: se reprograma con lo
@@ -271,20 +298,25 @@ export function usePrayerTimer() {
   }, [armAudio, tick]);
 
   // ── Acciones ──
-  const start = useCallback(async () => {
-    const at = Date.now();
-    const s = startSession(config, todayStr, at);
-    finishingRef.current = null;
-    firedRef.current = -1;
-    setResult(null);
-    setSession(s);
-    sessionRef.current = s;
-    setNow(at);
-    persist(s);
-    h.select();
-    if (config.keepAwake) void keepScreenAwake(true);
-    await armAudio(s);
-  }, [config, todayStr, persist, armAudio]);
+  /** `phrase`: la frase del día, para la pantalla de bloqueo. */
+  const start = useCallback(
+    async (phrase = '') => {
+      const at = Date.now();
+      const s = startSession(config, todayStr, at);
+      finishingRef.current = null;
+      firedRef.current = -1;
+      setResult(null);
+      setSession(s);
+      sessionRef.current = s;
+      setNow(at);
+      persist(s);
+      h.select();
+      if (config.keepAwake) void keepScreenAwake(true);
+      startPrayerLive(s, phrase, at);
+      await armAudio(s);
+    },
+    [config, todayStr, persist, armAudio],
+  );
 
   const pause = useCallback(() => {
     const s = sessionRef.current;
@@ -293,7 +325,9 @@ export function usePrayerTimer() {
     audioRef.current?.cancel();
     audioRef.current?.stopAmbient();
     setSession(p);
+    sessionRef.current = p;
     persist(p);
+    updatePrayerLive(p, Date.now());
     h.tap();
   }, [persist]);
 
@@ -305,6 +339,7 @@ export function usePrayerTimer() {
     sessionRef.current = r;
     setNow(Date.now());
     persist(r);
+    updatePrayerLive(r, Date.now());
     h.tap();
     void armAudio(r);
   }, [persist, armAudio]);
@@ -321,11 +356,19 @@ export function usePrayerTimer() {
   const discard = useCallback(() => {
     audioRef.current?.cancel();
     audioRef.current?.stopAmbient();
+    endPrayerLive(null);
     void keepScreenAwake(false);
+    noticeRef.current = false;
     void cancelPrayerEndNotice();
     setSession(null);
     persist(null);
   }, [persist]);
+
+  // «Pausa / seguir» desde la pantalla de bloqueo (Android).
+  useEffect(
+    () => listenPrayerLive({ onPause: pause, onResume: resume }),
+    [pause, resume],
+  );
 
   const resetResult = useCallback(() => setResult(null), []);
 
