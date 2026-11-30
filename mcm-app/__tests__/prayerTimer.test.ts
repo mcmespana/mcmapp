@@ -1,6 +1,7 @@
 import {
   DEFAULT_TIMER_CONFIG,
   addPrayerMinutes,
+  extendSession,
   formatClock,
   isResumable,
   minutesToRecord,
@@ -175,5 +176,22 @@ describe('formatClock', () => {
     expect(formatClock(59_001)).toBe('01:00');
     expect(formatClock(600_000)).toBe('10:00');
     expect(formatClock(3_661_000)).toBe('1:01:01');
+  });
+});
+
+describe('extendSession (+1′)', () => {
+  it('alarga el rato y mueve el final', () => {
+    const s = startSession(
+      { ...DEFAULT_TIMER_CONFIG, minutes: 10, prepSeconds: 0 },
+      '2026-11-30',
+      T0,
+    );
+    const e = extendSession(s);
+    expect(e.config.minutes).toBe(11);
+    expect(sessionEndsAt(e, T0)).toBe(T0 + 660_000);
+    expect(
+      extendSession({ ...s, config: { ...s.config, minutes: 120 } }).config
+        .minutes,
+    ).toBe(120);
   });
 });

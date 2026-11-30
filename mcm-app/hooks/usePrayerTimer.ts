@@ -34,6 +34,7 @@ import type { PrayerSoundId } from '@/utils/prayerSounds';
 import {
   DEFAULT_TIMER_CONFIG,
   addPrayerMinutes,
+  extendSession,
   isResumable,
   minutesToRecord,
   normalizeTimerConfig,
@@ -309,6 +310,27 @@ export function usePrayerTimer() {
     void armAudio(r);
   }, [persist, armAudio]);
 
+  /** «+1′»: un minuto más a este rato (no toca lo guardado para otra vez). */
+  const addMinute = useCallback(() => {
+    const s = sessionRef.current;
+    if (!s) return;
+    const e = extendSession(s);
+    if (e.config.minutes === s.config.minutes) {
+      h.limit();
+      return;
+    }
+    setSession(e);
+    sessionRef.current = e;
+    firedRef.current = currentBellIndex(e, Date.now());
+    persist(e);
+    h.select();
+    // La campana final se mueve: se reprograman las campanas que faltan (el
+    // fondo sigue como estaba, sin cortarse).
+    if (e.pausedAt === null) {
+      audioRef.current?.schedule(pendingBells(e, Date.now()), e.config.sound);
+    }
+  }, [persist]);
+
   /** Cortar el rato antes de tiempo: se apunta lo rezado. */
   const finish = useCallback(() => {
     const s = sessionRef.current;
@@ -363,6 +385,7 @@ export function usePrayerTimer() {
     resume,
     finish,
     discard,
+    addMinute,
     resetResult,
     preview,
     setEmotion,

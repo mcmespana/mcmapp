@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-30 22:49 — Rato de oración: luz de vela, «+1′», racha y «Empezar» siempre a mano
+
+- Durante el rato, el halo pasa a ser una **luz de vela** (degradado radial con `react-native-svg`, `CandleGlow`) que respira; el anillo de puntos, más legible.
+- **«+1′»**: un minuto más al rato en marcha (`extendSession`, solo esta vez; no cambia lo guardado).
+- Al terminar, el contenido va centrado y sale la **racha de oración** («N días seguidos rezando»).
+- Preparación: los sonidos en **rejilla de tres** con su icono; **«Empezar · N minutos» flota abajo**, siempre a mano; el interruptor de «pantalla encendida» se veía en blanco (el `Switch` de heroui) y pasa al del sistema.
+
 ## 2026-11-30 21:37 — Contigo: rato de oración con gong, frase del día y «Lecturas para seguir creciendo»
 
 Ideas de Ade. Todo es JS (sale por OTA); lo de la pantalla bloqueada y la Live Activity va en la rama nativa `native/2.7.0`.

@@ -1,6 +1,7 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { PressableFeedback, Switch } from 'heroui-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@/components/ui/icons';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -108,231 +109,271 @@ export default function TimerSetup({
   const label = [styles.label, { color: W.textSec }];
 
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: topInset, paddingBottom: bottomInset },
-      ]}
-      showsVerticalScrollIndicator={false}
-    >
-      <Text style={[styles.intro, { color: W.textSec }]}>
-        Elige cuánto tiempo y deja que la campana te avise. Tú solo tienes que
-        estar.
-      </Text>
+    <View style={styles.root}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topInset, paddingBottom: bottomInset + CTA_SPACE },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={[styles.intro, { color: W.textSec }]}>
+          Elige cuánto tiempo y deja que la campana te avise. Tú solo tienes que
+          estar.
+        </Text>
 
-      {/* ── Duración ── */}
-      <View style={card}>
-        <Text style={label}>Duración</Text>
-        <View style={styles.dialRow}>
-          <PressableFeedback
-            {...minus}
-            accessibilityRole="button"
-            accessibilityLabel="Menos tiempo"
-            style={[styles.stepBtn, { backgroundColor: W.accentLight }]}
-          >
-            <MaterialIcons name="remove" size={26} color={W.accentText} />
-          </PressableFeedback>
-          <View
-            style={styles.dialCenter}
-            accessibilityLabel={minutesLabel(config.minutes)}
-          >
-            <Text
-              style={[styles.dialNumber, { color: W.text }]}
-              // Un número de 88 pt: con letra del sistema enorme no cabría.
-              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+        {/* ── Duración ── */}
+        <View style={card}>
+          <Text style={label}>Duración</Text>
+          <View style={styles.dialRow}>
+            <PressableFeedback
+              {...minus}
+              accessibilityRole="button"
+              accessibilityLabel="Menos tiempo"
+              style={[styles.stepBtn, { backgroundColor: W.accentLight }]}
             >
-              {config.minutes}
-            </Text>
-            <Text style={[styles.dialUnit, { color: W.textSec }]}>
-              {config.minutes === 1 ? 'minuto' : 'minutos'}
-            </Text>
-          </View>
-          <PressableFeedback
-            {...plus}
-            accessibilityRole="button"
-            accessibilityLabel="Más tiempo"
-            style={[styles.stepBtn, { backgroundColor: W.accentLight }]}
-          >
-            <MaterialIcons name="add" size={26} color={W.accentText} />
-          </PressableFeedback>
-        </View>
-        <View style={styles.presetRow}>
-          {MINUTE_PRESETS.map((m) => {
-            const active = m === config.minutes;
-            return (
-              <PressableFeedback
-                key={m}
-                onPress={() => {
-                  h.select();
-                  onChange({ minutes: m });
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={minutesLabel(m)}
-                style={[
-                  styles.preset,
-                  {
-                    backgroundColor: active ? accent : W.accentLight,
-                  },
-                ]}
+              <MaterialIcons name="remove" size={26} color={W.accentText} />
+            </PressableFeedback>
+            <View
+              style={styles.dialCenter}
+              accessibilityLabel={minutesLabel(config.minutes)}
+            >
+              <Text
+                style={[styles.dialNumber, { color: W.text }]}
+                // Un número de 88 pt: con letra del sistema enorme no cabría.
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
-                <Text
+                {config.minutes}
+              </Text>
+              <Text style={[styles.dialUnit, { color: W.textSec }]}>
+                {config.minutes === 1 ? 'minuto' : 'minutos'}
+              </Text>
+            </View>
+            <PressableFeedback
+              {...plus}
+              accessibilityRole="button"
+              accessibilityLabel="Más tiempo"
+              style={[styles.stepBtn, { backgroundColor: W.accentLight }]}
+            >
+              <MaterialIcons name="add" size={26} color={W.accentText} />
+            </PressableFeedback>
+          </View>
+          <View style={styles.presetRow}>
+            {MINUTE_PRESETS.map((m) => {
+              const active = m === config.minutes;
+              return (
+                <PressableFeedback
+                  key={m}
+                  onPress={() => {
+                    h.select();
+                    onChange({ minutes: m });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={minutesLabel(m)}
                   style={[
-                    styles.presetText,
-                    { color: active ? accentInk : W.accentText },
+                    styles.preset,
+                    {
+                      backgroundColor: active ? accent : W.accentLight,
+                    },
                   ]}
                 >
-                  {m}′
-                </Text>
-              </PressableFeedback>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.presetText,
+                      { color: active ? accentInk : W.accentText },
+                    ]}
+                  >
+                    {m}′
+                  </Text>
+                </PressableFeedback>
+              );
+            })}
+          </View>
         </View>
-      </View>
 
-      {/* ── Sonido ── */}
-      <View style={card}>
-        <Text style={label}>Sonido de la campana</Text>
-        <View
-          style={styles.soundGrid}
-          accessibilityRole="radiogroup"
-          accessibilityLabel="Sonido de la campana"
-        >
-          {SOUND_CHOICES.map((s) => {
-            const active = s.id === config.sound;
-            return (
-              <PressableFeedback
-                key={s.id}
-                onPress={() => {
-                  onChange({ sound: s.id });
-                  if (s.id === 'vibracion') h.formSuccess();
-                  else onPreview(s.id);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: active }}
-                accessibilityLabel={`${s.label}. ${s.hint}`}
-                accessibilityHint="Suena para que lo escuches"
-                style={[
-                  styles.soundTile,
-                  {
-                    backgroundColor: active ? W.accentLight : 'transparent',
-                    borderColor: active ? W.accent : W.border,
-                  },
-                ]}
-              >
-                <MaterialIcons
-                  name={SOUND_ICONS[s.id]}
-                  size={22}
-                  color={active ? W.accentText : W.textSec}
-                />
-                <View style={styles.soundText}>
+        {/* ── Sonido: rejilla de tres, la pista del elegido debajo ── */}
+        <View style={card}>
+          <Text style={label}>Sonido de la campana</Text>
+          <View
+            style={styles.soundGrid}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Sonido de la campana"
+          >
+            {SOUND_CHOICES.map((s) => {
+              const active = s.id === config.sound;
+              return (
+                <PressableFeedback
+                  key={s.id}
+                  onPress={() => {
+                    onChange({ sound: s.id });
+                    if (s.id === 'vibracion') h.formSuccess();
+                    else onPreview(s.id);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  accessibilityLabel={`${s.label}. ${s.hint}`}
+                  accessibilityHint="Suena para que lo escuches"
+                  style={[
+                    styles.soundTile,
+                    {
+                      backgroundColor: active ? W.accentLight : W.bg,
+                      borderColor: active ? W.accent : W.border,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.soundIcon,
+                      { backgroundColor: active ? accent : W.accentLight },
+                    ]}
+                  >
+                    <MaterialIcons
+                      name={SOUND_ICONS[s.id]}
+                      size={22}
+                      color={active ? accentInk : W.accentText}
+                    />
+                  </View>
                   <Text
                     style={[
                       styles.soundLabel,
                       { color: active ? W.accentText : W.text },
                     ]}
+                    numberOfLines={1}
                   >
                     {s.label}
                   </Text>
-                  <Text
-                    style={[styles.soundHint, { color: W.textSec }]}
-                    numberOfLines={2}
-                  >
-                    {s.hint}
-                  </Text>
-                </View>
-                {active ? (
-                  <MaterialIcons
-                    name="volume-up"
-                    size={16}
-                    color={W.accentText}
-                  />
-                ) : null}
-              </PressableFeedback>
-            );
-          })}
+                </PressableFeedback>
+              );
+            })}
+          </View>
+          <View style={styles.soundHintRow}>
+            <MaterialIcons
+              name={config.sound === 'vibracion' ? 'vibration' : 'volume-up'}
+              size={14}
+              color={W.textSec}
+            />
+            <Text
+              style={[styles.optionHint, styles.noTop, { color: W.textSec }]}
+            >
+              {SOUND_CHOICES.find((c) => c.id === config.sound)?.hint}
+              {config.sound === 'vibracion' ? '' : ' · toca para escucharlo'}
+            </Text>
+          </View>
         </View>
-      </View>
 
-      {/* ── Fondo, preparación e intervalos ── */}
-      <View style={card}>
-        <Text style={label}>Fondo</Text>
-        <SegmentedControl<PrayerAmbientId>
-          options={PRAYER_AMBIENT_IDS.map((id) => ({
-            value: id,
-            label: PRAYER_AMBIENTS[id].label,
-          }))}
-          value={config.ambient}
-          onChange={(ambient) => onChange({ ambient })}
-          accentColor={accent}
-          accessibilityLabel="Sonido de fondo"
-        />
-        <Text style={[styles.optionHint, { color: W.textSec }]}>
-          {PRAYER_AMBIENTS[config.ambient].hint}
-        </Text>
-
-        <Text style={[label, styles.labelGap]}>Para acomodarte</Text>
-        <SegmentedControl<string>
-          options={PREP_OPTIONS.map((s) => ({
-            value: String(s),
-            label: s === 0 ? 'Empezar ya' : `${s} s`,
-          }))}
-          value={String(config.prepSeconds)}
-          onChange={(v) => onChange({ prepSeconds: Number(v) })}
-          accentColor={accent}
-          accessibilityLabel="Tiempo para acomodarte antes de la primera campana"
-        />
-
-        <Text style={[label, styles.labelGap]}>Campana a mitad</Text>
-        <SegmentedControl<string>
-          options={INTERVAL_OPTIONS.map((m) => ({
-            value: String(m),
-            label: m === 0 ? 'No' : `Cada ${m}′`,
-          }))}
-          value={String(config.intervalMinutes)}
-          onChange={(v) => onChange({ intervalMinutes: Number(v) })}
-          accentColor={accent}
-          accessibilityLabel="Campana suave cada cierto tiempo"
-        />
-      </View>
-
-      {/* ── Pantalla ── */}
-      <View style={[card, styles.switchRow]}>
-        <View style={styles.switchText}>
-          <Text style={[styles.switchLabel, { color: W.text }]}>
-            Mantener la pantalla encendida
-          </Text>
+        {/* ── Fondo, preparación e intervalos ── */}
+        <View style={card}>
+          <Text style={label}>Fondo</Text>
+          <SegmentedControl<PrayerAmbientId>
+            options={PRAYER_AMBIENT_IDS.map((id) => ({
+              value: id,
+              label: PRAYER_AMBIENTS[id].label,
+            }))}
+            value={config.ambient}
+            onChange={(ambient) => onChange({ ambient })}
+            accentColor={accent}
+            accessibilityLabel="Sonido de fondo"
+          />
           <Text style={[styles.optionHint, { color: W.textSec }]}>
-            Así la campana final suena seguro. Si bloqueas el móvil, te avisamos
-            con una notificación.
+            {PRAYER_AMBIENTS[config.ambient].hint}
           </Text>
-        </View>
-        <Switch
-          isSelected={config.keepAwake}
-          onSelectedChange={(v: boolean) => {
-            h.toggle();
-            onChange({ keepAwake: v });
-          }}
-          accessibilityLabel="Mantener la pantalla encendida"
-        />
-      </View>
 
-      <AppPrimaryButton
-        label="Empezar"
-        icon="self-improvement"
-        onPress={onStart}
-        color={accent}
-        textColor={accentInk}
-        style={styles.cta}
-      />
-      <Text style={[styles.footnote, { color: W.textSec }]}>
-        Al terminar, los minutos se apuntan solos en tu oración de hoy.
-      </Text>
-    </ScrollView>
+          <Text style={[label, styles.labelGap]}>Para acomodarte</Text>
+          <SegmentedControl<string>
+            options={PREP_OPTIONS.map((s) => ({
+              value: String(s),
+              label: s === 0 ? 'Empezar ya' : `${s} s`,
+            }))}
+            value={String(config.prepSeconds)}
+            onChange={(v) => onChange({ prepSeconds: Number(v) })}
+            accentColor={accent}
+            accessibilityLabel="Tiempo para acomodarte antes de la primera campana"
+          />
+
+          <Text style={[label, styles.labelGap]}>Campana a mitad</Text>
+          <SegmentedControl<string>
+            options={INTERVAL_OPTIONS.map((m) => ({
+              value: String(m),
+              label: m === 0 ? 'No' : `Cada ${m}′`,
+            }))}
+            value={String(config.intervalMinutes)}
+            onChange={(v) => onChange({ intervalMinutes: Number(v) })}
+            accentColor={accent}
+            accessibilityLabel="Campana suave cada cierto tiempo"
+          />
+        </View>
+
+        {/* ── Pantalla ── */}
+        <View style={[card, styles.switchRow]}>
+          <View style={styles.switchText}>
+            <Text style={[styles.switchLabel, { color: W.text }]}>
+              Mantener la pantalla encendida
+            </Text>
+            <Text style={[styles.optionHint, { color: W.textSec }]}>
+              Así la campana final suena seguro. Si bloqueas el móvil, te
+              avisamos con una notificación.
+            </Text>
+          </View>
+          <Switch
+            value={config.keepAwake}
+            onValueChange={(v) => {
+              h.toggle();
+              onChange({ keepAwake: v });
+            }}
+            trackColor={{ false: W.bgDeep, true: accent }}
+            thumbColor="#fff"
+            accessibilityLabel="Mantener la pantalla encendida"
+          />
+        </View>
+      </ScrollView>
+      {/* «Empezar» siempre a mano: flota abajo sobre un fundido del fondo,
+          así se puede elegir la duración y empezar sin bajar hasta el final. */}
+      <View pointerEvents="box-none" style={styles.ctaBar}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={[W.bgGradient[1] + '00', W.bgGradient[1]]}
+          style={styles.ctaFade}
+        />
+        <View
+          style={{
+            backgroundColor: W.bgGradient[1],
+            paddingBottom: bottomInset,
+          }}
+        >
+          <View style={styles.ctaInner}>
+            <AppPrimaryButton
+              label={`Empezar · ${minutesLabel(config.minutes)}`}
+              icon="self-improvement"
+              onPress={onStart}
+              color={accent}
+              textColor={accentInk}
+            />
+            <Text style={[styles.footnote, { color: W.textSec }]}>
+              Al terminar, los minutos se apuntan solos en tu oración de hoy.
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
   );
 }
 
+/** Lo que ocupa la barra de «Empezar» (botón + nota), para que el scroll no
+ *  deje nada debajo. */
+const CTA_SPACE = 104;
+
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  ctaBar: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  ctaFade: { height: spacing.lg },
+  ctaInner: {
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+  },
   content: {
     paddingHorizontal: spacing.md,
     gap: spacing.md,
@@ -394,20 +435,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   presetText: { ...typography.button, fontVariant: ['tabular-nums'] },
-  soundGrid: { gap: spacing.sm },
-  soundTile: {
+  // Tres por fila y la segunda centrada: todas del mismo ancho.
+  soundGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  soundTile: {
+    width: '31%',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     borderWidth: 1,
     borderRadius: radii.lg,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    minHeight: 56,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
   },
-  soundText: { flex: 1 },
-  soundLabel: { ...typography.body, fontWeight: '600' },
-  soundHint: { ...typography.caption },
+  soundIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.pillFull,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  soundLabel: { ...typography.subhead, fontWeight: '600' },
+  soundHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  noTop: { marginTop: 0, flex: 1 },
   optionHint: { ...typography.caption, marginTop: spacing.xs },
   switchRow: {
     flexDirection: 'row',
@@ -416,6 +474,5 @@ const styles = StyleSheet.create({
   },
   switchText: { flex: 1 },
   switchLabel: { ...typography.body, fontWeight: '600' },
-  cta: { marginTop: spacing.xs },
   footnote: { ...typography.caption, textAlign: 'center' },
 });
