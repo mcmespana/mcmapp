@@ -20,7 +20,7 @@ import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HeroUINativeProvider } from 'heroui-native';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock('expo-router', () => ({
@@ -178,13 +178,26 @@ const until = async (fn: () => boolean, ms = 3000) => {
 };
 
 /**
- * Tope de los dos tests «sin cobertura». Esperan de VERDAD a que la cola
- * reintente sola (`backoffMs(1)` = 2 s en `services/comunica/outbox.ts`), que
- * es justo lo que comprueban: montar + 1,1 s sin red + hasta 2 s del
- * reintento rozaba los 5 s por defecto de Jest. Con la máquina cargada (CI, la
- * suite entera en paralelo) se pasaban, y el test cortado seguía vivo y tiraba
- * los siguientes en cadena (4 o 13 fallos de golpe).
+ * Sin cobertura y vuelta de la red, COMO LA VIVE LA APP: el servidor falso
+ * deja de contestar y el `onlineManager` de react-query se entera; al volver,
+ * avisa y la cola sube en el acto (`ComunicaAreaProvider` → `box.wake()`).
+ *
+ * Antes solo se apagaba el servidor: la app nunca sabía que la red había
+ * vuelto y el test dependía del reintento por tiempo de la cola (2 s, que se
+ * dobla a 4 y 8 si en medio falla otra vez). Con la máquina cargada se pasaba
+ * de los 5 s de Jest y el test cortado tiraba los siguientes en cadena.
  */
+const goOffline = (fake: FakeServer) =>
+  act(async () => {
+    fake.setControls({ offline: true });
+    onlineManager.setOnline(false);
+  });
+const goOnline = (fake: FakeServer) =>
+  act(async () => {
+    fake.setControls({ offline: false });
+    onlineManager.setOnline(true);
+  });
+/** Margen de los dos tests «sin cobertura» (esperan 1,1 s sin red a propósito). */
 const OFFLINE_TEST_MS = 15_000;
 
 const trees: ReactTestRenderer[] = [];
@@ -221,6 +234,7 @@ async function setup(persona: PersonaId, screen: React.ReactElement) {
 
 afterEach(async () => {
   jest.useRealTimers();
+  onlineManager.setOnline(true);
   await act(async () => {
     for (const tree of trees.splice(0)) {
       try {
@@ -335,7 +349,7 @@ describe('el check-in', () => {
       );
       await until(() => figure(tree) !== null);
       const [before] = figure(tree)!;
-      fake.setControls({ offline: true });
+      await goOffline(fake);
       const button = labelled(tree, /^Llega /)[0];
       const name = button.props.accessibilityLabel.replace(/^Llega /, '');
       const reg = serverRows(fake).people.find(
@@ -354,7 +368,7 @@ describe('el check-in', () => {
       // Vuelve la red: la cola lo reintenta sola y sube con la hora en que
       // se marcó, no la de ahora.
       await wait(1100);
-      fake.setControls({ offline: false });
+      await goOnline(fake);
       await until(
         () =>
           !!serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
@@ -657,7 +671,7 @@ describe('habitaciones', () => {
       const ev = serverRows(fake);
       const placed = [...ev.checkins.values()].find((c) => c.roomId)!;
       await search(tree, nameOf(fake, placed.registrationId));
-      fake.setControls({ offline: true });
+      await goOffline(fake);
       await press(tree, /^Habitación \w+\. Cambiar$/);
       await act(async () => {
         tile(tree, 'C').props.onPress();
@@ -669,7 +683,7 @@ describe('habitaciones', () => {
         placed.roomId,
       );
       await wait(1100);
-      fake.setControls({ offline: false });
+      await goOnline(fake);
       await until(
         () =>
           ev.checkins.get(placed.registrationId)?.roomId === 'f-ge-hab-casa-C',
