@@ -20,7 +20,7 @@ import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HeroUINativeProvider } from 'heroui-native';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock('expo-router', () => ({
@@ -177,6 +177,29 @@ const until = async (fn: () => boolean, ms = 3000) => {
   throw new Error('No ha pasado a tiempo');
 };
 
+/**
+ * Sin cobertura y vuelta de la red, COMO LA VIVE LA APP: el servidor falso
+ * deja de contestar y el `onlineManager` de react-query se entera; al volver,
+ * avisa y la cola sube en el acto (`ComunicaAreaProvider` → `box.wake()`).
+ *
+ * Antes solo se apagaba el servidor: la app nunca sabía que la red había
+ * vuelto y el test dependía del reintento por tiempo de la cola (2 s, que se
+ * dobla a 4 y 8 si en medio falla otra vez). Con la máquina cargada se pasaba
+ * de los 5 s de Jest y el test cortado tiraba los siguientes en cadena.
+ */
+const goOffline = (fake: FakeServer) =>
+  act(async () => {
+    fake.setControls({ offline: true });
+    onlineManager.setOnline(false);
+  });
+const goOnline = (fake: FakeServer) =>
+  act(async () => {
+    fake.setControls({ offline: false });
+    onlineManager.setOnline(true);
+  });
+/** Margen de los dos tests «sin cobertura» (esperan 1,1 s sin red a propósito). */
+const OFFLINE_TEST_MS = 15_000;
+
 const trees: ReactTestRenderer[] = [];
 const clients: QueryClient[] = [];
 
@@ -211,6 +234,7 @@ async function setup(persona: PersonaId, screen: React.ReactElement) {
 
 afterEach(async () => {
   jest.useRealTimers();
+  onlineManager.setOnline(true);
   await act(async () => {
     for (const tree of trees.splice(0)) {
       try {
@@ -316,43 +340,48 @@ describe('el check-in', () => {
     );
   });
 
-  it('sin cobertura: se ve, se queda en la cola y sube con su hora', async () => {
-    const { tree, fake } = await setup(
-      'coordination',
-      <CheckinScreen eventId={MANAGED_NOW} />,
-    );
-    await until(() => figure(tree) !== null);
-    const [before] = figure(tree)!;
-    fake.setControls({ offline: true });
-    const button = labelled(tree, /^Llega /)[0];
-    const name = button.props.accessibilityLabel.replace(/^Llega /, '');
-    const reg = serverRows(fake).people.find(
-      (p) => `${p.reg.firstName} ${p.reg.lastName}` === name,
-    )!;
-    const marked = Date.now();
-    await act(async () => {
-      button.props.onPress();
-    });
-    await wait(50);
-    expect(figure(tree)![0]).toBe(before + 1);
-    expect(texts(tree)).toMatch(/1 cambio sin subir/);
-    expect(
-      serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
-    ).toBeUndefined();
-    // Vuelve la red: la cola lo reintenta sola y sube con la hora en que
-    // se marcó, no la de ahora.
-    await wait(1100);
-    fake.setControls({ offline: false });
-    await until(
-      () => !!serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
-      5000,
-    );
-    const at = Date.parse(
-      serverRows(fake).checkins.get(reg.reg.registrationId)!.arrivedAt!,
-    );
-    expect(Math.abs(at - marked)).toBeLessThan(1000);
-    await until(() => !/cambio sin subir/.test(texts(tree)));
-  });
+  it(
+    'sin cobertura: se ve, se queda en la cola y sube con su hora',
+    async () => {
+      const { tree, fake } = await setup(
+        'coordination',
+        <CheckinScreen eventId={MANAGED_NOW} />,
+      );
+      await until(() => figure(tree) !== null);
+      const [before] = figure(tree)!;
+      await goOffline(fake);
+      const button = labelled(tree, /^Llega /)[0];
+      const name = button.props.accessibilityLabel.replace(/^Llega /, '');
+      const reg = serverRows(fake).people.find(
+        (p) => `${p.reg.firstName} ${p.reg.lastName}` === name,
+      )!;
+      const marked = Date.now();
+      await act(async () => {
+        button.props.onPress();
+      });
+      await wait(50);
+      expect(figure(tree)![0]).toBe(before + 1);
+      expect(texts(tree)).toMatch(/1 cambio sin subir/);
+      expect(
+        serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
+      ).toBeUndefined();
+      // Vuelve la red: la cola lo reintenta sola y sube con la hora en que
+      // se marcó, no la de ahora.
+      await wait(1100);
+      await goOnline(fake);
+      await until(
+        () =>
+          !!serverRows(fake).checkins.get(reg.reg.registrationId)?.arrivedAt,
+        5000,
+      );
+      const at = Date.parse(
+        serverRows(fake).checkins.get(reg.reg.registrationId)!.arrivedAt!,
+      );
+      expect(Math.abs(at - marked)).toBeLessThan(1000);
+      await until(() => !/cambio sin subir/.test(texts(tree)));
+    },
+    OFFLINE_TEST_MS,
+  );
 
   it('marcar a varios: mantener pulsado, elegir y «Llegan»', async () => {
     const { tree } = await setup(
@@ -631,32 +660,38 @@ describe('habitaciones', () => {
     expect(texts(tree)).not.toMatch(/seleccionados/);
   });
 
-  it('sin cobertura: el cambio se ve al momento y sube después', async () => {
-    const { tree, fake } = await setup(
-      'coordination',
-      <CheckinScreen eventId={MANAGED_NOW} />,
-    );
-    await until(() => figure(tree) !== null);
-    const ev = serverRows(fake);
-    const placed = [...ev.checkins.values()].find((c) => c.roomId)!;
-    await search(tree, nameOf(fake, placed.registrationId));
-    fake.setControls({ offline: true });
-    await press(tree, /^Habitación \w+\. Cambiar$/);
-    await act(async () => {
-      tile(tree, 'C').props.onPress();
-    });
-    await wait(50);
-    expect(labelled(tree, /^Habitación C\. Cambiar$/)).not.toHaveLength(0);
-    expect(texts(tree)).toMatch(/1 cambio sin subir/);
-    expect(ev.checkins.get(placed.registrationId)?.roomId).toBe(placed.roomId);
-    await wait(1100);
-    fake.setControls({ offline: false });
-    await until(
-      () =>
-        ev.checkins.get(placed.registrationId)?.roomId === 'f-ge-hab-casa-C',
-      5000,
-    );
-  });
+  it(
+    'sin cobertura: el cambio se ve al momento y sube después',
+    async () => {
+      const { tree, fake } = await setup(
+        'coordination',
+        <CheckinScreen eventId={MANAGED_NOW} />,
+      );
+      await until(() => figure(tree) !== null);
+      const ev = serverRows(fake);
+      const placed = [...ev.checkins.values()].find((c) => c.roomId)!;
+      await search(tree, nameOf(fake, placed.registrationId));
+      await goOffline(fake);
+      await press(tree, /^Habitación \w+\. Cambiar$/);
+      await act(async () => {
+        tile(tree, 'C').props.onPress();
+      });
+      await wait(50);
+      expect(labelled(tree, /^Habitación C\. Cambiar$/)).not.toHaveLength(0);
+      expect(texts(tree)).toMatch(/1 cambio sin subir/);
+      expect(ev.checkins.get(placed.registrationId)?.roomId).toBe(
+        placed.roomId,
+      );
+      await wait(1100);
+      await goOnline(fake);
+      await until(
+        () =>
+          ev.checkins.get(placed.registrationId)?.roomId === 'f-ge-hab-casa-C',
+        5000,
+      );
+    },
+    OFFLINE_TEST_MS,
+  );
 
   it('la vista «Habitaciones»: sin habitación primero, por plantas, con lo puesto a mano', async () => {
     const { tree, fake } = await setup(

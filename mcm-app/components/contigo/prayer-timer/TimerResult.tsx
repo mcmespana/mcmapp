@@ -25,8 +25,11 @@ export default function TimerResult({
   onEmotion,
   onDone,
   onAgain,
+  streak,
 }: {
   result: PrayerTimerResult;
+  /** Días seguidos rezando (ya contando hoy). */
+  streak: number;
   topInset: number;
   bottomInset: number;
   onEmotion: (e: Emotion) => void;
@@ -40,74 +43,91 @@ export default function TimerResult({
     <View
       style={[
         styles.root,
-        { paddingTop: topInset + spacing.xl, paddingBottom: bottomInset },
+        { paddingTop: topInset + spacing.lg, paddingBottom: bottomInset },
       ]}
     >
-      <View style={styles.top}>
-        <View style={styles.badge}>
-          <MaterialIcons
-            name={recorded ? 'check' : 'spa'}
-            size={30}
-            color={N.accent}
-          />
+      <View style={styles.middle}>
+        <View style={styles.top}>
+          <View style={styles.badge}>
+            <MaterialIcons
+              name={recorded ? 'check' : 'spa'}
+              size={30}
+              color={N.accent}
+            />
+          </View>
+          <Text style={styles.title} accessibilityRole="header">
+            {recorded
+              ? `Has rezado ${minutesLabel(result.minutes)}`
+              : 'Un momento de silencio'}
+          </Text>
+          <Text style={styles.sub}>
+            {!recorded
+              ? 'Ha sido muy cortito, así que no se ha apuntado. Cualquier momento vale.'
+              : result.totalToday > result.minutes
+                ? `Apuntado. Hoy llevas ${minutesLabel(result.totalToday)} de oración.`
+                : 'Apuntado en tu oración de hoy.'}
+          </Text>
+          {recorded && streak > 1 ? (
+            <View style={styles.streak}>
+              <MaterialIcons
+                name="local-fire-department"
+                size={16}
+                color={N.accent}
+              />
+              <Text style={styles.streakText}>
+                {streak} días seguidos rezando
+              </Text>
+            </View>
+          ) : null}
         </View>
-        <Text style={styles.title} accessibilityRole="header">
-          {recorded
-            ? `Has rezado ${minutesLabel(result.minutes)}`
-            : 'Un momento de silencio'}
-        </Text>
-        <Text style={styles.sub}>
-          {!recorded
-            ? 'Ha sido muy cortito, así que no se ha apuntado. Cualquier momento vale.'
-            : result.totalToday > result.minutes
-              ? `Apuntado. Hoy llevas ${minutesLabel(result.totalToday)} de oración.`
-              : 'Apuntado en tu oración de hoy.'}
-        </Text>
-      </View>
 
-      {recorded ? (
-        <View style={styles.emotions}>
-          <Text style={styles.ask}>¿Cómo ha ido?</Text>
-          <View
-            style={styles.emotionRow}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="¿Cómo ha ido tu oración?"
-          >
-            {PRAYER_EMOTIONS.map((e) => {
-              const active = emotion === e.id;
-              return (
-                <PressableFeedback
-                  key={e.id}
-                  onPress={() => {
-                    h.select();
-                    setEmotion(e.id);
-                    onEmotion(e.id);
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  accessibilityLabel={e.label}
-                  style={[styles.emotion, !active && emotion && styles.dimmed]}
-                >
-                  <View
+        {recorded ? (
+          <View style={styles.emotions}>
+            <Text style={styles.ask}>¿Cómo ha ido?</Text>
+            <View
+              style={styles.emotionRow}
+              accessibilityRole="radiogroup"
+              accessibilityLabel="¿Cómo ha ido tu oración?"
+            >
+              {PRAYER_EMOTIONS.map((e) => {
+                const active = emotion === e.id;
+                return (
+                  <PressableFeedback
+                    key={e.id}
+                    onPress={() => {
+                      h.select();
+                      setEmotion(e.id);
+                      onEmotion(e.id);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    accessibilityLabel={e.label}
                     style={[
-                      styles.emotionCircle,
-                      { backgroundColor: e.color },
-                      active && { borderColor: N.accent },
+                      styles.emotion,
+                      !active && emotion && styles.dimmed,
                     ]}
                   >
-                    <MaterialIcons
-                      name={e.icon}
-                      size={26}
-                      color={e.iconColor}
-                    />
-                  </View>
-                  <Text style={styles.emotionLabel}>{e.label}</Text>
-                </PressableFeedback>
-              );
-            })}
+                    <View
+                      style={[
+                        styles.emotionCircle,
+                        { backgroundColor: e.color },
+                        active && { borderColor: N.accent },
+                      ]}
+                    >
+                      <MaterialIcons
+                        name={e.icon}
+                        size={26}
+                        color={e.iconColor}
+                      />
+                    </View>
+                    <Text style={styles.emotionLabel}>{e.label}</Text>
+                  </PressableFeedback>
+                );
+              })}
+            </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
       <View style={styles.actions}>
         <AppPrimaryButton
@@ -138,7 +158,19 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
+  // Lo de arriba y las emociones, juntos y centrados en el alto que sobra.
+  middle: { flex: 1, justifyContent: 'center', gap: spacing.xl },
   top: { alignItems: 'center', gap: spacing.md },
+  streak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radii.pillFull,
+    backgroundColor: N.surfaceActive,
+  },
+  streakText: { ...typography.footnote, fontWeight: '700', color: N.accent },
   badge: {
     width: 72,
     height: 72,

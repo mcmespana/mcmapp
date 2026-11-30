@@ -189,6 +189,17 @@ export function resumeSession(s: PrayerSession, now: number): PrayerSession {
   };
 }
 
+/**
+ * Alarga el rato en marcha (el «+1′» de la pantalla). Cambia la duración de la
+ * sesión, no la configuración guardada para la próxima vez.
+ */
+export function extendSession(s: PrayerSession, minutes = 1): PrayerSession {
+  return {
+    ...s,
+    config: { ...s.config, minutes: clampMinutes(s.config.minutes + minutes) },
+  };
+}
+
 /** Tiempo corrido desde «Empezar», sin las pausas (ms). */
 export function sessionElapsedMs(s: PrayerSession, now: number): number {
   const until = s.pausedAt ?? now;

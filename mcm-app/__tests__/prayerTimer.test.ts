@@ -1,6 +1,7 @@
 import {
   DEFAULT_TIMER_CONFIG,
   addPrayerMinutes,
+  extendSession,
   formatClock,
   liveWindow,
   isResumable,
@@ -199,5 +200,19 @@ describe('liveWindow (cuenta atrás de la pantalla de bloqueo)', () => {
     expect(w.pausedAtMs).toBe(T0 + 70_000);
     expect(w.endMs - w.pausedAtMs).toBe(540_000);
     expect(w.endMs - w.startMs).toBe(600_000);
+describe('extendSession (+1′)', () => {
+  it('alarga el rato y mueve el final', () => {
+    const s = startSession(
+      { ...DEFAULT_TIMER_CONFIG, minutes: 10, prepSeconds: 0 },
+      '2026-11-30',
+      T0,
+    );
+    const e = extendSession(s);
+    expect(e.config.minutes).toBe(11);
+    expect(sessionEndsAt(e, T0)).toBe(T0 + 660_000);
+    expect(
+      extendSession({ ...s, config: { ...s.config, minutes: 120 } }).config
+        .minutes,
+    ).toBe(120);
   });
 });

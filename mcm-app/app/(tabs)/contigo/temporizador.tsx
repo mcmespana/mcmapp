@@ -42,7 +42,7 @@ export default function PrayerTimerScreen() {
   const insets = useSafeAreaInsets();
   const headerInset = useContigoHeaderInset();
   const tabBarPadding = useTabBarPaddingBottom(spacing.lg);
-  const { todayStr } = useContigoHabits();
+  const { todayStr, getStreak } = useContigoHabits();
   const phrase = useDailyPhrase(todayStr);
   const timer = usePrayerTimer();
 
@@ -98,6 +98,7 @@ export default function PrayerTimerScreen() {
               onResume={timer.resume}
               onFinish={timer.finish}
               onDiscard={timer.discard}
+              onAddMinute={timer.addMinute}
             />
           ) : timer.result ? (
             <TimerResult
@@ -107,6 +108,7 @@ export default function PrayerTimerScreen() {
               onEmotion={(e) => void timer.setEmotion(e)}
               onDone={close}
               onAgain={timer.resetResult}
+              streak={getStreak('prayer')}
             />
           ) : null}
         </Animated.View>

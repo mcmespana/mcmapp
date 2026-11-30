@@ -1,18 +1,10 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import { MaterialIcons } from '@/components/ui/icons';
 import ProgressRing from '@/components/ui/ProgressRing';
 import { PRAYER_NIGHT } from '@/components/contigo/theme';
-import { durations, reaEasings } from '@/constants/animations';
+import CandleGlow from '@/components/contigo/prayer-timer/CandleGlow';
 import typography from '@/constants/typography';
 import spacing from '@/constants/spacing';
 import { radii } from '@/constants/uiStyles';
@@ -32,11 +24,9 @@ export interface TimerPhrase {
 }
 
 /**
- * El rato en marcha: noche cálida, un halo que respira despacio (5 s de ida y
- * 5 de vuelta) y el anillo de puntos de Contigo que se va llenando. Debajo,
- * la frase del día, por si ayuda a centrarse.
- *
- * Con «reducir movimiento» el halo no late: se queda quieto y encendido.
+ * El rato en marcha: noche cálida, una luz de vela que respira despacio
+ * (`CandleGlow`) y el anillo de puntos de Contigo que se va llenando. Debajo,
+ * la frase del día, por si ayuda a centrarse. Abajo: terminar, pausa y «+1′».
  */
 export default function TimerRunning({
   view,
@@ -48,6 +38,7 @@ export default function TimerRunning({
   onResume,
   onFinish,
   onDiscard,
+  onAddMinute,
 }: {
   view: SessionView;
   config: PrayerTimerConfig;
@@ -58,37 +49,11 @@ export default function TimerRunning({
   onResume: () => void;
   onFinish: () => void;
   onDiscard: () => void;
+  /** Un minuto más (no en la preparación). */
+  onAddMinute: () => void;
 }) {
   const { width, height } = useWindowDimensions();
   const ring = Math.min(300, width - spacing.xl * 2, height * 0.38);
-  const reducedMotion = useReducedMotion();
-  const breath = useSharedValue(0);
-
-  const breathing = !view.paused && !reducedMotion;
-  useEffect(() => {
-    if (!breathing) {
-      cancelAnimation(breath);
-      breath.set(withTiming(0.5, { duration: durations.slow }));
-      return;
-    }
-    breath.set(
-      withRepeat(
-        withTiming(1, { duration: durations.breath, easing: reaEasings.cubic }),
-        -1,
-        true,
-      ),
-    );
-    return () => cancelAnimation(breath);
-  }, [breathing, breath]);
-
-  const haloStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.82 + breath.get() * 0.22 }],
-    opacity: 0.55 + breath.get() * 0.45,
-  }));
-  const coreStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.9 + breath.get() * 0.1 }],
-  }));
-
   const prep = view.phase === 'prep';
   const status = view.paused ? 'En pausa' : prep ? 'Acomódate' : 'En oración';
   const clock = prep
@@ -115,34 +80,16 @@ export default function TimerRunning({
           accessibilityRole="timer"
           accessibilityLabel={clockLabel}
         >
-          <Animated.View
-            style={[
-              styles.halo,
-              { width: ring, height: ring, backgroundColor: N.glow },
-              haloStyle,
-            ]}
-          />
-          <Animated.View
-            style={[
-              styles.halo,
-              styles.core,
-              {
-                width: ring * 0.62,
-                height: ring * 0.62,
-                top: ring * 0.19,
-                left: ring * 0.19,
-                backgroundColor: N.glowCore,
-              },
-              coreStyle,
-            ]}
-          />
+          <View style={[StyleSheet.absoluteFill, styles.glowWrap]}>
+            <CandleGlow size={ring * 1.5} breathing={!view.paused} />
+          </View>
           <View style={StyleSheet.absoluteFill}>
             <ProgressRing
               done={prep ? 0 : view.progress * 1000}
               total={1000}
               size={ring}
-              stroke={7}
-              dotCount={72}
+              stroke={9}
+              dotCount={60}
               color={N.accent}
               trackColor={N.ringTrack}
             />
@@ -195,8 +142,19 @@ export default function TimerRunning({
             color={N.accent}
           />
         </PressableFeedback>
-        {/* Hueco del mismo ancho: el botón grande queda en el centro. */}
-        <View style={styles.sideBtn} />
+        {prep ? (
+          // Hueco del mismo ancho: el botón grande queda en el centro.
+          <View style={styles.sideBtn} />
+        ) : (
+          <PressableFeedback
+            onPress={onAddMinute}
+            accessibilityRole="button"
+            accessibilityLabel="Un minuto más"
+            style={styles.sideBtn}
+          >
+            <Text style={styles.sideText}>+1′</Text>
+          </PressableFeedback>
+        )}
       </View>
     </View>
   );
@@ -214,13 +172,7 @@ const styles = StyleSheet.create({
     color: N.textSec,
   },
   center: { alignItems: 'center', gap: spacing.xl },
-  halo: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    borderRadius: radii.pillFull,
-  },
-  core: {},
+  glowWrap: { alignItems: 'center', justifyContent: 'center' },
   clockWrap: { alignItems: 'center', justifyContent: 'center' },
   clock: {
     ...typography.display,

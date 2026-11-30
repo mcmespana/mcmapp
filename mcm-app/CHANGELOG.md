@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-11-30 22:49 — Rato de oración: luz de vela, «+1′», racha y «Empezar» siempre a mano
+
+- Durante el rato, el halo pasa a ser una **luz de vela** (degradado radial con `react-native-svg`, `CandleGlow`) que respira; el anillo de puntos, más legible.
+- **«+1′»**: un minuto más al rato en marcha (`extendSession`, solo esta vez; no cambia lo guardado).
+- Al terminar, el contenido va centrado y sale la **racha de oración** («N días seguidos rezando»).
+- Preparación: los sonidos en **rejilla de tres** con su icono; **«Empezar · N minutos» flota abajo**, siempre a mano; el interruptor de «pantalla encendida» se veía en blanco (el `Switch` de heroui) y pasa al del sistema.
+
 ## 2026-11-30 21:53 — Rama `native/2.7.0`: el rato de oración con el móvil bloqueado y primera Live Activity
 
 Solo en la rama `native/2.7.0` (build 2.7, `runtimeVersion` 2.7.0). **No sale por OTA.**
@@ -13,7 +20,6 @@ Solo en la rama `native/2.7.0` (build 2.7, `runtimeVersion` 2.7.0). **No sale po
 - **Campanas con el móvil bloqueado**: `react-native-audio-api` con `iosBackgroundMode` y servicio en primer plano en Android. El aviso de fin suena con el gong elegido (`assets/sounds/oracion_<sonido>.wav`) y se quita solo si la app sigue despierta.
 - Nuevas dependencias: `expo-widgets`, `@expo/ui`. Permisos Android: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
 - **Antes de compilar**: crear el App Group en Apple Developer y el identificador de la extensión (pasos en `PLAN_LIVE_ACTIVITIES.md` §5-bis).
-
 ## 2026-11-30 21:37 — Contigo: rato de oración con gong, frase del día y «Lecturas para seguir creciendo»
 
 Ideas de Ade. Todo es JS (sale por OTA); lo de la pantalla bloqueada y la Live Activity va en la rama nativa `native/2.7.0`.
