@@ -1,4 +1,4 @@
-// «Modificar mi inscripción» (plan 14, `single_stic_registrations&action=edit`): SOLO las respuestas y las necesidades especiales. Cambiar de evento o de
+// «Modificar mi inscripción» (plan 14, `single_stic_registrations&action=edit`): SOLO las respuestas (también las abiertas) y los comentarios. Cambiar de evento o de
 // estado no se puede (`inc/stic-action.php:622-634`). Lo contestado sale marcado.
 //
 //   · «Guardar cambios» → «Cambios guardados.» en la ficha. Directo y con conexión, sin cola.
@@ -17,7 +17,10 @@ import {
 } from '@/hooks/comunica/useRegistrations';
 import { useActiveProfile } from '@/hooks/comunica/useActiveProfile';
 import { firstNameOf } from '@/utils/comunica/profiles';
-import { questionTitle } from '@/utils/comunica/signupForm';
+import {
+  commentsToSpecialNeeds,
+  questionTitle,
+} from '@/utils/comunica/signupForm';
 import { SAVE_ERROR } from '@/utils/comunica/registrationNotes';
 import { h } from '@/utils/haptics';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
@@ -26,7 +29,7 @@ import { AreaSkeleton, isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
 import RecordNote from '../comun/record/RecordNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
-import { ChoiceGroup, SpecialNeedsField } from './parts';
+import { ChoiceGroup, CommentsField, TextQuestionField } from './parts';
 
 export default function RegistrationEditScreen({
   registrationId,
@@ -123,10 +126,11 @@ function Form({
       edit.questions.map((q) => [q.n, q.current ?? undefined]),
     ),
   );
-  const [needs, setNeeds] = useState<string | null>(reg.specialNeeds);
-  const [description, setDescription] = useState(
-    reg.specialNeedsDescription ?? '',
+  const [texts, setTexts] = useState<Partial<Record<1 | 2, string>>>(() =>
+    Object.fromEntries(edit.textQuestions.map((q) => [q.n, q.current ?? ''])),
   );
+  // Los comentarios: lo que había escrito (con «sí» o sin él).
+  const [comments, setComments] = useState(reg.specialNeedsDescription ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const missing = edit.questions.some((q) => !answers[q.n]);
@@ -149,11 +153,16 @@ function Form({
           n: q.n,
           option: answers[q.n] as number,
         })),
-        specialNeeds: needs,
-        specialNeedsDescription:
-          needs !== null && needs === edit.specialNeeds.yesValue
-            ? description.trim() || null
-            : null,
+        // Solo si hay abiertas: un servidor de antes no conoce `texts`.
+        ...(edit.textQuestions.length
+          ? {
+              texts: edit.textQuestions.map((q) => ({
+                n: q.n,
+                text: (texts[q.n] ?? '').trim(),
+              })),
+            }
+          : {}),
+        ...commentsToSpecialNeeds(edit.specialNeeds, comments),
       });
       h.formSuccess();
       toDetail('saved');
@@ -209,13 +218,18 @@ function Form({
           }}
         />
       ))}
-      <SpecialNeedsField
-        def={edit.specialNeeds}
-        value={needs}
-        description={description}
-        onValue={setNeeds}
-        onDescription={setDescription}
-      />
+      {edit.textQuestions.map((q) => (
+        <TextQuestionField
+          key={`t${q.n}`}
+          prompt={q.prompt}
+          value={texts[q.n] ?? ''}
+          onChange={(v) => {
+            setTexts((x) => ({ ...x, [q.n]: v }));
+            setError(null);
+          }}
+        />
+      ))}
+      <CommentsField value={comments} onChange={setComments} />
       {error ? <RecordNote tone="danger" text={error} /> : null}
     </AreaScreen>
   );

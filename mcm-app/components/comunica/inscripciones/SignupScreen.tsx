@@ -2,8 +2,9 @@
 //
 //   · Arriba el resumen («Te inscribes a» / «Inscribes a Lucía en»), neutro, con «Ver la actividad».
 //   · Bloqueos, por este orden: plaza ya cogida → audiencia o plazo → formulario avanzado. Con bloqueo, ni un campo: el resumen, el aviso y «Volver».
-//   · Preguntas (un grupo de opciones obligatorio cada una); con precio, «¿Cómo pagas?» con los medios que dé el CRM y, con domiciliación, el IBAN;
-//     necesidades especiales.
+//   · Preguntas (un grupo de opciones obligatorio cada una) y las abiertas (texto libre, opcional); con precio, «¿Cómo pagas?» con los medios que
+//     dé el servidor y, con domiciliación, el IBAN. Con una cuenta YA guardada, la domiciliación sale elegida con esa cuenta y sin pedir el IBAN;
+//     el resto de medios, plegados bajo «Pagar de otra forma» (01/12/2026). Al final, «Comentarios» (un cuadro, no necesidades sí/no).
 //   · «Apuntarme» / «Apuntar a Lucía»: si falta algo no se envía (error en su campo y `h.error`). Directo, con conexión, sin cola: el IBAN solo vive aquí.
 //   · Al aplicarse, a la ficha nueva con «Listo: …»; con tarjeta, además el pago.
 
@@ -11,6 +12,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import EmptyState from '@/components/ui/EmptyState';
+import type { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { isComunicaApiError } from '@/services/comunica/client';
 import type { SignupForm } from '@/services/comunica/contract';
@@ -26,11 +28,12 @@ import { firstNameOf } from '@/utils/comunica/profiles';
 import { formatIban } from '@/utils/comunica/iban';
 import {
   buildSignup,
-  EMPTY_DRAFT,
   firstErrorField,
+  initialDraft,
   needsPayment,
   questionTitle,
   signupErrors,
+  usesSavedAccount,
   type SignupDraft,
   type SignupErrors,
 } from '@/utils/comunica/signupForm';
@@ -45,7 +48,16 @@ import RecordNote from '../comun/record/RecordNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { TextFormField } from '../comun/form/FormField';
 import FormSection from '../comun/form/FormSection';
-import { ChoiceGroup, SpecialNeedsField } from './parts';
+import { ChoiceGroup, CommentsField, TextQuestionField } from './parts';
+
+type IconName = React.ComponentProps<typeof IconSymbol>['name'];
+const METHOD_ICONS: Partial<Record<string, IconName>> = {
+  card: 'creditcard',
+  bizum: 'iphone',
+  transfer: 'paperplane.fill',
+  transfer_received: 'paperplane.fill',
+  direct_debit: 'house',
+};
 
 export const SIGNUP_NEEDS_CONNECTION = 'Necesitas conexión para apuntarte';
 
@@ -171,7 +183,10 @@ function Form({
   const { submit, sending } = useSignUp(pid);
   const openAdvanced = useOpenAdvancedForm(pid);
   const { pay } = usePayLink();
-  const [draft, setDraft] = useState<SignupDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<SignupDraft>(() => initialDraft(form));
+  // Con la cuenta guardada, los demás medios van plegados: la domiciliación es lo normal y no hay que pensar.
+  const saved = usesSavedAccount(form) ? form.savedAccount : null;
+  const [otherMethods, setOtherMethods] = useState(false);
   const [shown, setShown] = useState<SignupErrors>({});
   const [failed, setFailed] = useState<string | null>(null);
   const [advancedError, setAdvancedError] = useState(false);
@@ -328,6 +343,15 @@ function Form({
         />
       ))}
 
+      {form.textQuestions.map((q) => (
+        <TextQuestionField
+          key={`t${q.n}`}
+          prompt={q.prompt}
+          value={draft.texts[q.n] ?? ''}
+          onChange={(v) => set({ texts: { ...draft.texts, [q.n]: v } })}
+        />
+      ))}
+
       {pays ? (
         <View style={styles.pay}>
           <View style={styles.payHead}>
@@ -344,12 +368,27 @@ function Form({
           <ChoiceGroup
             title="¿Cómo pagas?"
             showTitle={false}
-            options={form.paymentMethods.map((m) => ({
-              value: m.key,
-              label: m.label,
-              icon: m.key === 'card' ? 'creditcard' : 'house',
-              note: m.key === 'card' ? 'Pago online' : undefined,
-            }))}
+            options={form.paymentMethods
+              .filter(
+                (m) =>
+                  !saved ||
+                  otherMethods ||
+                  m.key === 'direct_debit' ||
+                  m.key === draft.method,
+              )
+              .map((m) => ({
+                value: m.key,
+                label: m.label,
+                icon: METHOD_ICONS[m.key] ?? 'creditcard',
+                note:
+                  m.key === 'card'
+                    ? 'Pago online'
+                    : m.key === 'direct_debit' && saved
+                      ? [`Cuenta ${saved.masked}`, saved.holder]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : undefined,
+              }))}
             value={draft.method}
             onChange={(v) => {
               set({ method: v });
@@ -357,7 +396,16 @@ function Form({
             }}
             error={shown.payment}
           />
-          {draft.method === 'direct_debit' ? (
+          {saved && !otherMethods && form.paymentMethods.length > 1 ? (
+            <Text
+              accessibilityRole="button"
+              onPress={() => setOtherMethods(true)}
+              style={[styles.link, { color: t.accentText }]}
+            >
+              Pagar de otra forma
+            </Text>
+          ) : null}
+          {draft.method === 'direct_debit' && !saved ? (
             <FormSection title="Domiciliación">
               <TextFormField
                 label="IBAN"
@@ -377,12 +425,9 @@ function Form({
         </View>
       ) : null}
 
-      <SpecialNeedsField
-        def={form.specialNeeds}
-        value={draft.specialNeeds}
-        description={draft.specialNeedsDescription}
-        onValue={(v) => set({ specialNeeds: v })}
-        onDescription={(v) => set({ specialNeedsDescription: v })}
+      <CommentsField
+        value={draft.comments}
+        onChange={(v) => set({ comments: v })}
       />
 
       {failed ? <RecordNote tone="danger" text={failed} /> : null}
