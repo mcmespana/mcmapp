@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-01 19:15 — Comunica: apuntarse con la domiciliación ya puesta, preguntas abiertas y comentarios
+
+Solo JS (sale por OTA). Necesita el middleware del mismo día; con uno de antes, todo sigue como estaba (los campos nuevos del contrato llevan valor por defecto).
+
+- **Domiciliación por defecto**: si quien paga (o la persona que se inscribe) ya tiene la domiciliación y la cuenta en el CRM, «¿Cómo pagas?» sale con la domiciliación elegida y la cuenta tapada, sin pedir el IBAN (lo pone el servidor). Los demás medios, bajo «Pagar de otra forma». Sin cuenta guardada, como siempre (`savedAccount`, `initialDraft`, `usesSavedAccount` en `utils/comunica/signupForm.ts`).
+- **Bizum y transferencia** también se ofrecen al apuntarse (el middleware los activa por defecto), con su icono.
+- **Preguntas abiertas** del evento (sin opciones): cuadro de texto opcional al apuntarse y al modificar (`textQuestions`, `texts`); la ficha enseña la respuesta con su pregunta (`answerPrompts`).
+- **Comentarios** en lugar de «Necesidades especiales» sí/no + descripción: un solo cuadro; con texto, «sí» y el texto (`commentsToSpecialNeeds`).
+- **Un trozo de la información** del evento en su tarjeta de Eventos (`excerpt`, dos líneas) y al apuntarse.
+
 ## 2026-12-01 11:25 — Android: el horario del evento y el coro en vivo en la pantalla de bloqueo
 
 Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `native/2.7.0`.

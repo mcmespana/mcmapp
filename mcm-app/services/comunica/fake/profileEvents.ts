@@ -399,6 +399,7 @@ export function profileEventsRoutes(ctx: EventsCtx): EventsApi {
       startDate: day(e.start),
       endDate: day(e.end),
       place: e.place ?? e.address ?? null,
+      excerpt: e.description ?? null,
       statusLabel: e.statusLabel,
       window: { opensOn: day(e.opens), closesOn: day(e.closes) },
       hasAdvancedForm: !!e.advancedForm,
