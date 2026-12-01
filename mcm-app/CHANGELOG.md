@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-01 11:25 — Android: el horario del evento y el coro en vivo en la pantalla de bloqueo
+
+Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `native/2.7.0`.
+
+- **Horario**: botón «Ver en la pantalla de bloqueo» bajo los días del horario. En Android, una notificación fija y silenciosa con lo que toca ahora y lo siguiente; se recalcula al abrir la app, al volver y cada minuto, y se quita sola al acabar el evento (`utils/liveActivity/horarioNowNext.ts`, `services/liveActivity/horarioLive.ts`, `components/HorarioLiveButton.tsx`).
+- **Coro en vivo**: mientras hay sesión, la canción que suena, tono, «3/12» y la siguiente en la notificación fija; sale sola al entrar y se quita al salir (`utils/liveActivity/choirLive.ts`, `components/LiveSurfacesBackground.tsx`).
+- Canal de Android nuevo, **`pantalla-bloqueo`** (importancia baja, sin sonido). Al tocar la notificación se abre su pantalla (rutas de lista cerrada, `isLiveSurfaceData`).
+- En iOS, con el binario 2.6, el botón no sale (no hay nada que hacer sin `expo-widgets`).
+
 ## 2026-11-30 23:06 — Rama `native/2.7.0`: el horario del evento y el coro en vivo en la pantalla de bloqueo
 
 Solo en `native/2.7.0` (build 2.7). **No sale por OTA.**
@@ -13,7 +22,6 @@ Solo en `native/2.7.0` (build 2.7). **No sale por OTA.**
 - **Android**: notificación fija y silenciosa para las dos, en un canal nuevo, **`pantalla-bloqueo`** (importancia baja). Al tocarla, a su pantalla (rutas de lista cerrada).
 - El rato de oración en la pantalla de bloqueo lleva ahora su fondo de noche fijo (en modo claro no se leía).
 - Detalle: `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5 y §5-ter.
-
 ## 2026-11-30 22:49 — Rato de oración: luz de vela, «+1′», racha y «Empezar» siempre a mano
 
 - Durante el rato, el halo pasa a ser una **luz de vela** (degradado radial con `react-native-svg`, `CandleGlow`) que respira; el anillo de puntos, más legible.

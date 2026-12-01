@@ -24,8 +24,8 @@ import {
 /**
  * «Ver en la pantalla de bloqueo», en el horario de un evento: lo que toca
  * ahora y lo siguiente, sin abrir la app (Live Activity en iOS, notificación
- * fija en Android). Solo sale mientras el evento tiene algo por delante y en
- * un binario que lo sabe hacer (2.7+).
+ * fija en Android). Solo sale mientras el evento tiene algo por delante y donde
+ * se puede: Android ya (es una notificación), iOS desde el binario 2.7.
  */
 export default function HorarioLiveButton({
   eventId,

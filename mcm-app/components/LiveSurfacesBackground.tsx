@@ -1,7 +1,8 @@
 // components/LiveSurfacesBackground.tsx
 //
 // Lo que mantiene al día la pantalla de bloqueo «viva». No pinta nada. Se
-// monta una vez en la raíz (`app/_layout.tsx`).
+// monta una vez en la raíz (`app/_layout.tsx`). Android: notificación fija
+// (sale por OTA). iOS: Live Activity, desde el binario 2.7.
 //
 //   - Horario del evento: si está puesto, se recalcula al abrir la app, al
 //     volver a ella y cada minuto mientras está delante (con la app cerrada,

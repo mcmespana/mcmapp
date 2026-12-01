@@ -293,7 +293,7 @@ function InnerLayout() {
       {/* Avisos del área de Comunica: registro del móvil y aviso local (plan 08). */}
       <ComunicaBackground />
       <ContigoRemindersBackground />
-      {/* Horario y coro en vivo en la pantalla de bloqueo (binario 2.7+). */}
+      {/* Horario y coro en vivo en la pantalla de bloqueo (Android ya; iOS, 2.7). */}
       <LiveSurfacesBackground />
     </NavThemeProvider>
   );

@@ -1,10 +1,13 @@
 // services/liveActivity/surfaces.ts
 //
 // El horario del evento y el coro en vivo en la pantalla de bloqueo. Esta es
-// la versión para web (y lo que no sea iOS ni Android): no hace nada.
+// la versión para web (y, hasta el binario 2.7, también para iOS): no hace
+// nada.
 //
-//   - iOS (`surfaces.ios.ts`): Live Activity (`widgets/HorarioEventoActivity`,
-//     `widgets/CoroEnVivoActivity`).
+//   - iOS (`surfaces.ios.ts`, SOLO en la rama `native/2.7.0`): Live Activity
+//     (`widgets/HorarioEventoActivity`, `widgets/CoroEnVivoActivity`). En
+//     `main` no existe ese fichero a propósito: necesita `expo-widgets`, que
+//     no está en el binario 2.6, y sin él iOS cae aquí y no hace nada.
 //   - Android (`surfaces.android.ts`): notificación fija y silenciosa en el
 //     canal «En la pantalla de bloqueo».
 //
