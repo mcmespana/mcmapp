@@ -30,6 +30,7 @@ import { eventAccentColors } from '@/utils/tintInk';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { getClosestDateIndex } from '@/utils/dateUtils';
 import DateSelector from '@/components/DateSelector';
+import HorarioLiveButton from '@/components/HorarioLiveButton';
 import EventItem, { EventItemData } from '@/components/EventItem';
 import { ThemedText } from '@/components/ThemedText';
 
@@ -41,6 +42,12 @@ import { ThemedText } from '@/components/ThemedText';
  */
 /** Fondo de la pantalla en claro (el de `styles.container`). */
 const PAGE_LIGHT = '#F8F9FA';
+
+/** El botón de la pantalla de bloqueo, bajo los días. */
+const liveRow = {
+  paddingHorizontal: spacing.lg,
+  paddingTop: spacing.sm,
+};
 
 const selectorRow = {
   flexDirection: 'row' as const,
@@ -253,6 +260,15 @@ function HorarioSheetView({
           onSelectDate={(_, i) => setIndex(i)}
           accentColor={accents.fill}
         />
+        <View style={liveRow}>
+          <HorarioLiveButton
+            eventId={`${event.id}:${firebaseKey ?? 'horario'}`}
+            eventName={event.title}
+            tint={tint}
+            days={horarioData}
+            accents={accents}
+          />
+        </View>
       </View>
       <PageContainer>
         <ScrollView

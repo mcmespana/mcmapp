@@ -174,6 +174,10 @@ En la hoja del coro, un coro **sin playlists** ya no enseña «Importar la
 - Tomar el mando reinicia el contador (empiezan otras 12 h) y la playlist del
   nuevo líder pasa a ser la de la sesión.
 - Unirse reemplaza tu lista por la del líder, con los mismos 10 s de deshacer.
+- **En la pantalla de bloqueo** (Android ya, por OTA; iOS desde la 2.7): mientras dura la sesión, la
+  canción que suena, su tono, «3/12» y la siguiente (Live Activity en iOS,
+  notificación fija en Android). Sale sola y se quita al salir del coro.
+  Detalle en `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5-ter.
 
 ---
 
