@@ -14,7 +14,9 @@ Un sistema de **formularios tipo onboarding** (una pregunta por pantalla, barra 
 progreso, animaciones, pantalla de agradecimiento) que la app usa para tres cosas:
 
 1. **Evaluación del evento** — valorar una actividad (estrellas + preguntas).
-   Banner "Evalúa la actividad" en la Home cuando está abierta.
+   Aviso en la Home (a quien sigue el evento) y en la página del evento mientras
+   está abierta; «Evaluación enviada» en la página del evento a quien ya la hizo.
+   Dónde sale lo elige el panel (`showIn`). Sale aunque el evento esté archivado.
 2. **Evaluación de la app** — feedback sobre la propia app. Banner "Evalúa la app"
    en la Home y botón en Ajustes.
 3. **Encuestas genéricas** — cualquier encuesta que cree el panel (`surveys/<id>`),
@@ -85,9 +87,15 @@ genéricas muestran el formulario o un mensaje de **cerrada** (`closedTitle`/
 
 ## 6. Cómo se llega a cada encuesta
 
-- **Evento**: banner "Evalúa la actividad" en la Home (gated por acceso al evento
-  y estado abierto) → `EvaluacionScreen`. También como tarjeta en el hub del
-  evento (`events.ts`, sección con `target: 'Evaluacion'`).
+- **Evento**: aviso «Evalúa …» en la Home (`components/home/EventEvaluationCta.tsx`,
+  uno por evento con evaluación abierta) y en la página del evento
+  (`components/evaluation/EventEvaluationHubCard.tsx`, debajo del héroe) →
+  `EvaluacionScreen`. Quién y dónde: `data.showIn` (`home`: `subscribed` por
+  defecto = campanita del evento, `all` u `off`; `event`: true por defecto).
+  **No depende de que el evento esté activo o archivado.** Decisión pura en
+  `eventEvaluationPlacement`; estado (config + hecha + campanita) en
+  `hooks/useEventEvaluation.ts`. Un evento sin config en Firebase ni evaluación
+  propia en código no pide nada (la genérica abierta ya no cuenta).
 - **App**: banner "Evalúa la app" en la Home + botón en Ajustes → `/evaluacion-app`.
 - **Genérica**: por **banner automático** (según `placement` + `audience`, leyendo
   el índice `surveys/_index`) en la Home, el hub del evento o Ajustes; y/o por
@@ -99,11 +107,12 @@ genéricas muestran el formulario o un mensaje de **cerrada** (`closedTitle`/
 1. Importar `mcm-app/firebase-seed/evaluacion.json` en
    `activities/<evento>/evaluacion` (consola → ⋮ → Import JSON). ⚠️ Import
    **reemplaza** el nodo; hazlo antes de que haya respuestas.
-2. La tarjeta del hub ya está en `constants/events.ts` para Visita Papa
-   (`firebaseKey: 'evaluacion'`). Para otro evento, añade la sección igual.
+2. Nada que tocar en `constants/events.ts`: la página de cualquier evento pinta
+   su evaluación sola (ya no es una tarjeta de la rejilla).
 3. Cuando quieras pedir la evaluación, pon `data.status = "open"` (o
-   `evaluationOpen: true`) y toca `updatedAt`. Aparece el banner en la Home a quien
-   tenga acceso al evento. Se oculta a quien ya evaluó.
+   `evaluationOpen: true`) y toca `updatedAt`. Aparece en la Home a quien sigue el
+   evento y en la página del evento (ver `showIn`). A quien ya evaluó se le quita
+   de la Home y su página del evento le marca «Evaluación enviada».
 
 ## 8. Crear una encuesta genérica (paso a paso)
 
@@ -196,6 +205,13 @@ Los `value` de `dp_momentos` son los nombres del horario del Curso Despierta
 (`activities/congresomc26/horario1`) en minúsculas y con guiones bajos. Las
 respuestas se guardan en `activities/congresomc26/evaluacion/respuestas/<deviceId>`
 con el contrato de siempre (`ENCUESTAS_CONTRATO.md` §3; `practicos` es un objeto).
+
+> ⚠️ **1-dic-2026:** el panel guardó en Firebase su espejo VIEJO de estas
+> preguntas (sin `dp_valio_porque`, `dp_equipo_despierta` ni `dp_equipo_mcm`, con
+> `dp_mejora`) al guardar la evaluación para mover el cierre, y las de Firebase
+> mandan sobre las del código. Espejo regenerado y, desde entonces, el editor no
+> escribe `questions` si coinciden con las del código. Para arreglar el nodo:
+> panel → Encuestas → la evaluación → Preguntas → «Usar las de la app» → Guardar.
 
 **Firebase solo lleva la programación** (`data.status/opensAt/closesAt`): las
 preguntas salen del código, así que **hace falta la OTA en `production` antes del

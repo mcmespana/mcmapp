@@ -4,6 +4,17 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-01 19:15 — Evaluación de evento: no desaparece al archivar, sale en la página del evento y el panel elige dónde
+
+Solo JS (OTA). Motivo: al archivar el Congreso M+C su evaluación desapareció de la Home (el aviso exigía el evento activo y sin archivar).
+
+- **Home**: un aviso «Evalúa …» por cada evento con evaluación abierta (`components/home/EventEvaluationCta.tsx`), **aunque el evento esté archivado o ya no sea el activo** (de un evento que no es el activo se entra por «Más»: `goToEventScreen` con otro `eventId`). Por defecto, solo a quien sigue el evento (campanita).
+- **Página del evento**: `components/evaluation/EventEvaluationHubCard.tsx` debajo del héroe: «Evaluar» mientras está abierta y **«Evaluación enviada»** a quien ya la hizo (también tras cerrarse). Sustituye a la tarjeta «Evalúa la actividad» de la rejilla de Visita Papa.
+- **Campo nuevo `data.showIn`** en `activities/<evento>/evaluacion` (lo escribe el panel): `home: 'subscribed' | 'all' | 'off'` y `event: boolean`. Sin él, `subscribed` + `true`. Decisión pura en `eventEvaluationPlacement` (`constants/evaluation.ts`, tests en `__tests__/eventEvaluationPlacement.test.ts`); estado en `hooks/useEventEvaluation.ts`.
+- **«Hecha»** ya no es solo el flag local: si falta, se pregunta una vez por sesión a Firebase (respuesta de este móvil o marcador de la cuenta) — `utils/eventEvaluation.ts`, compartido con `EvaluacionScreen`.
+- Un evento **sin evaluación** (ni en Firebase ni propia en código) ya no pide «Evalúa la actividad» por caer en la genérica abierta por defecto (`hasEventEvaluation`).
+- Datos: en Firebase, las preguntas del Congreso son el espejo VIEJO del panel (se guardaron al mover el cierre) y mandan sobre las del código. Arreglo en el panel («Usar las de la app»); ver `docs/funcionalidades/ENCUESTAS.md` §9.
+
 ## 2026-12-01 11:25 — Android: el horario del evento y el coro en vivo en la pantalla de bloqueo
 
 Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `native/2.7.0`.

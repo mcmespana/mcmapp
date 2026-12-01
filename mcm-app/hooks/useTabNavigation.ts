@@ -21,7 +21,8 @@ export interface TabNavigation {
   goToTab: (tabName: string, params?: Record<string, unknown>) => void;
   /**
    * Va a una pantalla del stack del evento en curso (Evaluación, Reflexiones…),
-   * por su tab si lo tiene o por "Más" si está en overflow.
+   * por su tab si lo tiene o por "Más" si está en overflow. Con
+   * `params.eventId` de OTRO evento, siempre por "Más".
    */
   goToEventScreen: (screen: string, params?: Record<string, unknown>) => void;
   /**
@@ -71,6 +72,18 @@ export function useTabNavigation(): TabNavigation {
 
   const goToEventScreen = useCallback(
     (screen: string, params?: Record<string, unknown>) => {
+      // Pantalla de OTRO evento (no el activo, p. ej. la evaluación de uno ya
+      // pasado): el tab del evento es del activo, así que se entra por «Más»,
+      // donde están las mismas pantallas y el `eventId` viaja como param.
+      const otherEvent =
+        typeof params?.eventId === 'string' &&
+        params.eventId !== '' &&
+        params.eventId !== eventId;
+      if (otherEvent) {
+        setPendingMasScreen(screen as never, params);
+        router.push('/mas');
+        return;
+      }
       if (!eventTabName || !eventId) return;
       const route = resolveEventScreenRoute(
         screen,

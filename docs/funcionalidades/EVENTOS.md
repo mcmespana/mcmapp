@@ -272,10 +272,11 @@ datos en `ENCUESTAS_CONTRATO.md`. Aquí va solo lo específico del evento.
 ```
 activities/<evento>/evaluacion
 ├── updatedAt: <timestamp>
-├── hidden?:   boolean              (oculta la tarjeta en el hub)
+├── hidden?:   boolean              (la quita de la página del evento)
 ├── data:                           ← configuración (editable sin desplegar OTA)
 │   ├── status: 'open'              (preferido; o legacy evaluationOpen: true)
 │   ├── opensAt? / closesAt?        (epoch ms — ventana de apertura)
+│   ├── showIn?: { home?: 'subscribed'|'all'|'off', event?: boolean }
 │   ├── title / intro / thanksTitle / thanksBody
 │   └── questions: [ { id, type, label, optional?, ... } ]   ← 6 tipos, ver ENCUESTAS.md
 └── respuestas/<deviceId>           ← las escribe la app sola (una por dispositivo)
@@ -296,16 +297,30 @@ activities/<evento>/evaluacion
    `activities/<evento>/evaluacion` (consola de Firebase → Realtime Database →
    ⋮ → _Importar JSON_). ⚠️ Importar **reemplaza** el nodo; hazlo antes de que
    haya respuestas.
-2. Añadir las secciones al hub en `constants/events.ts` (ya hechas para Visita
-   Papa): tarjeta `Evaluacion` (con `firebaseKey: 'evaluacion'`) y `EvaluacionApp`.
+2. Nada en `constants/events.ts`: el hub pinta la evaluación solo
+   (`EventEvaluationHubCard`, debajo del héroe) para cualquier evento que la
+   tenga. Ya no es una tarjeta de la rejilla.
 3. Cuando quieras pedir la evaluación (típicamente al terminar el evento), pon
-   `data.status = "open"` (y toca `updatedAt`). Aparecerá el banner **"Evalúa la
-   actividad"** en la Home a quien tenga acceso al evento. Se oculta solo cuando
-   esa persona ya ha evaluado. Para cerrarla, `status: "closed"`.
+   `data.status = "open"` (y toca `updatedAt`), o hazlo desde el panel
+   (Encuestas). Dónde sale lo decide `data.showIn` (panel → Publicación →
+   «Dónde se muestra en la app»):
+   - **Principal**: por defecto, a quien **sigue el evento** (campanita; entrar
+     al evento la activa sola). También `all` (todo el mundo) u `off`.
+   - **Página del evento**: por defecto sí. Aviso «Evaluar» mientras está
+     abierta y, a quien ya la hizo, **«Evaluación enviada»** (también cuando ya
+     ha cerrado).
+   - **Archivar el evento NO la quita** (antes sí: el banner de la Home exigía
+     el evento activo y sin archivar, y la evaluación del Congreso M+C
+     desapareció al archivarlo). Lógica pura en `eventEvaluationPlacement`
+     (`constants/evaluation.ts`), hook `useEventEvaluation`.
+   Para cerrarla, `status: "closed"`.
 
 > El anti-duplicado es **por dispositivo**: caché local (`evaluacion_done_<id>`) +
-> comprobación en Firebase (`respuestas/<deviceId>`). Una persona no puede reenviar
-> la evaluación desde el mismo dispositivo.
+> comprobación en Firebase (`respuestas/<deviceId>`; con sesión, también el
+> marcador de la cuenta). Una persona no puede reenviar la evaluación desde el
+> mismo dispositivo. La Home y el hub hacen esa misma comprobación una vez por
+> sesión (`utils/eventEvaluation.ts`), así que «ya la has hecho» se ve también
+> tras reinstalar o en otro móvil con la misma cuenta.
 
 ## Cómo navega la app
 

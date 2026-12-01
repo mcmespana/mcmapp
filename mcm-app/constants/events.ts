@@ -284,15 +284,9 @@ export const VISITAPAPA: EventConfig = {
       tintColor: '#FFB74D',
       firebaseKey: 'apps',
     },
-    {
-      label: 'Evalúa la actividad',
-      subtitle: 'Cuéntanos qué tal ha ido',
-      emoji: '⭐',
-      materialIcon: 'star-rate',
-      target: 'Evaluacion',
-      tintColor: '#FCD200',
-      firebaseKey: 'evaluacion',
-    },
+    // La evaluación ya no es una tarjeta de la rejilla: la pinta
+    // `EventEvaluationHubCard` encima, para todos los eventos (aviso si está
+    // abierta, «ya la has hecho» si la hiciste).
   ],
 };
 
