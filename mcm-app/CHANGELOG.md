@@ -4,6 +4,18 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-01 16:57 — Las hojas inferiores pasan a ser las nativas del sistema (heroui 1.1 + TrueSheet)
+
+> Rama `native/2.7.0` (build nativa). Módulo nativo nuevo: commit con `[skip-ota]`. No toca `runtimeVersion` (ya es 2.7.0 en esta rama).
+
+- **`heroui-native` 1.0.11 → 1.1.1** y **`@lodev09/react-native-true-sheet` 4.1** (módulo nativo). Para web, `@radix-ui/react-dialog` y `@radix-ui/react-presence` (peers opcionales de TrueSheet, solo JS). Fuera `@gorhom/bottom-sheet`, que solo usaba el `BottomSheet` antiguo de heroui.
+- **`components/BottomSheet.tsx` reescrita por dentro sobre el `BottomSheet` de heroui**, que es la hoja NATIVA (el sheet de iOS, el de Android; un cajón de Radix en web). La usan casi 50 hojas y **su interfaz no cambia** (`visible`, `onClose`, `title`, `headerLeft/Right`, `onCloseComplete`, `height`, `safeAreaBottom`). Se van 650 líneas de hoja hecha a mano (`Modal` transparente, `Animated`, `PanResponder`, teclado a mano) y con ellas su colección de fallos. El arrastre, el teclado, la zona segura, el ancho máximo en pantalla ancha (`sheetMaxWidth`) y apilar hojas los pone el sistema. `onCloseComplete` sigue llegando una vez y con red de seguridad por tiempo; `onClose` solo cuando cierra el usuario. El contenido solo se monta mientras la hoja está abierta o cerrándose, como antes.
+- **`SheetScrollView`** (exportado por la hoja): el `ScrollView` de una hoja se registra como `scrollableRef` de TrueSheet, que sin él no coordina scroll, teclado ni altura. Cambiado en las 24 hojas con scroll. Guardarraíl: `__tests__/sheetScrollViewGuard.test.ts`.
+- Fuera la prop `dragFromContent` (ahora se arrastra desde cualquier sitio, como en el sistema).
+- **Parche `patches/heroui-native+1.1.1.patch`:** heroui 1.1.1 lee `Platform.constants.reactNativeVersion` al cargar y en web `Platform.constants` no existe: **toda la web se caía** en el render de servidor. Guardarraíl: `__tests__/herouiWebPlatformConstants.test.ts`.
+- Tests: mocks oficiales de TrueSheet en `jest.setup.js`; `bottomSheetLifecycle` reescrito para la hoja nueva; los tests que montan hojas llevan `HeroUINativeProvider` (como la app). Warnings del linter 33 → 28.
+- **Falta probarlo en iOS y Android** (build de desarrollo): en web abre, scrollea, cierra con Escape, tocando fuera y navegando, y vuelve a abrir.
+
 ## 2026-12-01 11:25 — Android: el horario del evento y el coro en vivo en la pantalla de bloqueo
 
 Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `native/2.7.0`.
@@ -22,6 +34,7 @@ Solo en `native/2.7.0` (build 2.7). **No sale por OTA.**
 - **Android**: notificación fija y silenciosa para las dos, en un canal nuevo, **`pantalla-bloqueo`** (importancia baja). Al tocarla, a su pantalla (rutas de lista cerrada).
 - El rato de oración en la pantalla de bloqueo lleva ahora su fondo de noche fijo (en modo claro no se leía).
 - Detalle: `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5 y §5-ter.
+
 ## 2026-11-30 22:49 — Rato de oración: luz de vela, «+1′», racha y «Empezar» siempre a mano
 
 - Durante el rato, el halo pasa a ser una **luz de vela** (degradado radial con `react-native-svg`, `CandleGlow`) que respira; el anillo de puntos, más legible.
@@ -38,6 +51,7 @@ Solo en la rama `native/2.7.0` (build 2.7, `runtimeVersion` 2.7.0). **No sale po
 - **Campanas con el móvil bloqueado**: `react-native-audio-api` con `iosBackgroundMode` y servicio en primer plano en Android. El aviso de fin suena con el gong elegido (`assets/sounds/oracion_<sonido>.wav`) y se quita solo si la app sigue despierta.
 - Nuevas dependencias: `expo-widgets`, `@expo/ui`. Permisos Android: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
 - **Antes de compilar**: crear el App Group en Apple Developer y el identificador de la extensión (pasos en `PLAN_LIVE_ACTIVITIES.md` §5-bis).
+
 ## 2026-11-30 21:37 — Contigo: rato de oración con gong, frase del día y «Lecturas para seguir creciendo»
 
 Ideas de Ade. Todo es JS (sale por OTA); lo de la pantalla bloqueada y la Live Activity va en la rama nativa `native/2.7.0`.

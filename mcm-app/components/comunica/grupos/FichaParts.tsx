@@ -2,9 +2,9 @@
 // pliegues (Autorizaciones, Datos personales), pañuelo y anterior/siguiente.
 
 import React, { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -315,7 +315,7 @@ export function ScarfBlock({
         onClose={() => setOpen(false)}
         title="Pañuelo"
       >
-        <ScrollView>
+        <SheetScrollView>
           <View style={[styles.sheetList, { backgroundColor: t.card }]}>
             {SETTABLE.filter((s) => s !== scarf).map((s, i) => (
               <PressableFeedback
@@ -341,7 +341,7 @@ export function ScarfBlock({
               </PressableFeedback>
             ))}
           </View>
-        </ScrollView>
+        </SheetScrollView>
       </BottomSheet>
     </FichaSection>
   );

@@ -3,9 +3,9 @@
 // cola. Solo pone grupo a una relación QUE YA EXISTE; nunca la crea.
 
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -83,7 +83,7 @@ export default function AssignSheet({ person, groups, onClose }: Props) {
       onClose={onClose}
       title={person ? `Vincular a ${person.firstName}` : ''}
     >
-      <ScrollView style={styles.scroll}>
+      <SheetScrollView style={styles.scroll}>
         <View style={styles.body}>
           {person?.schoolLevel ? (
             <Text style={[styles.hint, { color: t.textSecondary }]}>
@@ -111,7 +111,7 @@ export default function AssignSheet({ person, groups, onClose }: Props) {
             </>
           ) : null}
         </View>
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

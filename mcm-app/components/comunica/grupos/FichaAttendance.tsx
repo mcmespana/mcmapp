@@ -6,9 +6,9 @@
 // los cuadraditos abre una hoja con cada sesión.
 
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -229,7 +229,7 @@ export default function FichaAttendance({
         onClose={() => setSheet(false)}
         title="Asistencia"
       >
-        <ScrollView style={styles.sheetScroll}>
+        <SheetScrollView style={styles.sheetScroll}>
           <View style={styles.sheetBody}>
             {[...squares].reverse().map((sq) => (
               <View key={`${sq.kind}-${sq.id}`} style={styles.sheetRow}>
@@ -240,7 +240,7 @@ export default function FichaAttendance({
               </View>
             ))}
           </View>
-        </ScrollView>
+        </SheetScrollView>
       </BottomSheet>
     </FichaSection>
   );

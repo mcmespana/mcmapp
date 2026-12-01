@@ -117,6 +117,13 @@ jest.mock('@/components/BottomSheet', () => {
   const Local = jest.requireActual<typeof React>('react');
   return {
     __esModule: true,
+    // Las hojas con scroll usan `SheetScrollView`: aquí, un ScrollView normal.
+    SheetScrollView: (props: Record<string, unknown>) =>
+      Local.createElement(
+        jest.requireActual<typeof import('react-native')>('react-native')
+          .ScrollView,
+        props,
+      ),
     default: (props: {
       visible: boolean;
       title?: string;

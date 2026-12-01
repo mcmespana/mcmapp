@@ -28,9 +28,10 @@ import typography from '@/constants/typography';
  * escritos a mano, entre ellos un ámbar `#9D5C00` que en oscuro se pintaba
  * sobre fondo casi negro.
  *
- * Todo lo animado va con el `Animated` de React Native, NO con Reanimated: estas
- * hojas viven dentro del `Modal` transparente de `BottomSheet`, donde los
- * estilos animados de Reanimated 4 no se aplican (ver `components/BottomSheet.tsx`).
+ * Todo lo animado va con el `Animated` de React Native, NO con Reanimated: hasta
+ * la 2.7.0 estas hojas vivían dentro del `Modal` transparente de `BottomSheet`,
+ * donde los estilos animados de Reanimated 4 no se aplican. Ahora la hoja es
+ * nativa (TrueSheet), pero `Animated` funciona igual: no hay que migrarlo.
  */
 
 /**

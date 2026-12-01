@@ -418,7 +418,7 @@ Documentar NO:
 
 ## HeroUI Native — UI Library
 
-La app usa **heroui-native v1.0.x** (ver `package.json`) (reemplaza react-native-paper desde marzo 2026). Es una biblioteca de componentes React Native construida sobre **Uniwind** (Tailwind CSS v4 para RN).
+La app usa **heroui-native v1.1.x** (ver `package.json`; en `native/2.7.0`, 1.0.x en `main`) (reemplaza react-native-paper desde marzo 2026). Es una biblioteca de componentes React Native construida sobre **Uniwind** (Tailwind CSS v4 para RN).
 
 > Para consultar la API de un componente de HeroUI Native, usa el servidor MCP
 > `heroui-native` (ver «MCP Server» más abajo). No hay docs locales versionadas
@@ -499,6 +499,23 @@ toast.show({
   <TextField.Description>Ayuda</TextField.Description>
 </TextField>
 ```
+
+**Hojas inferiores: usa SIEMPRE `components/BottomSheet`** (`visible` +
+`onClose`, como siempre). Desde la 2.7.0 es por dentro el `BottomSheet` de
+heroui 1.1, que es la hoja NATIVA del sistema (`@lodev09/react-native-true-sheet`,
+módulo nativo): el arrastre, el teclado, la zona segura y el ancho en pantalla
+ancha los pone el sistema. Si la hoja scrollea, el scroll es
+`SheetScrollView` (exportado por la propia hoja), no `ScrollView`: así
+TrueSheet conoce el `scrollableRef` (lo vigila
+`__tests__/sheetScrollViewGuard.test.ts`). El contenido solo se monta mientras
+la hoja está abierta o cerrándose. `onCloseComplete` llega una sola vez al
+acabar de cerrarse (para abrir otra cosa detrás). No uses el `BottomSheet` de
+heroui a pelo.
+
+> ⚠️ heroui 1.1.1 necesita `patches/heroui-native+1.1.1.patch` para no tumbar
+> la web (`Platform.constants` no existe en react-native-web; test
+> `herouiWebPlatformConstants`). En web las clases BEM de heroui no se aplican:
+> el padding de la hoja va por `style`.
 
 **Accordion** (custom en esta app — ver ProfundizaScreen.tsx):
 

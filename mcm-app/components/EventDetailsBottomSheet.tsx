@@ -4,14 +4,13 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
   Linking,
   Platform,
   ViewStyle,
   TextStyle,
 } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { useToast } from '@/contexts/AppToastContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import colors, { Colors } from '@/constants/colors';
@@ -205,8 +204,8 @@ export default function EventDetailsBottomSheet({
     : null;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} dragFromContent>
-      <ScrollView
+    <BottomSheet visible={visible} onClose={onClose}>
+      <SheetScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -384,7 +383,7 @@ export default function EventDetailsBottomSheet({
             </Text>
           </TouchableOpacity>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

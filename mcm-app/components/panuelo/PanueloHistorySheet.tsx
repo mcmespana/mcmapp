@@ -1,14 +1,8 @@
 import React from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
 import { PanueloColors, themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
@@ -55,7 +49,7 @@ export function PanueloHistorySheet({
   const { height } = useWindowDimensions();
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Mis pañuelos">
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: height * LIST_MAX_SHARE }}
         contentContainerStyle={styles.list}
       >
@@ -94,7 +88,7 @@ export function PanueloHistorySheet({
             </PressableFeedback>
           );
         })}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }
