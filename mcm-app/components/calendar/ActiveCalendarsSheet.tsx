@@ -1,7 +1,7 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
 import { themeColors } from '@/constants/colors';
@@ -44,9 +44,8 @@ export default function ActiveCalendarsSheet({
       visible={visible}
       onClose={onClose}
       title="Calendarios activos"
-      dragFromContent
     >
-      <ScrollView
+      <SheetScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -117,7 +116,7 @@ export default function ActiveCalendarsSheet({
         )}
 
         <AppPrimaryButton label="Listo" onPress={onClose} style={styles.done} />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

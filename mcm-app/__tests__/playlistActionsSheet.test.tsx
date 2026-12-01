@@ -11,6 +11,7 @@ import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Text, TouchableOpacity } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { HeroUINativeProvider } from 'heroui-native';
 
 import PlaylistActionsBottomSheet, {
   type PlaylistActionSection,
@@ -32,14 +33,16 @@ function Harness({
   const [visible, setVisible] = React.useState(true);
   return (
     <SafeAreaProvider initialMetrics={INITIAL_METRICS}>
-      <PlaylistActionsBottomSheet
-        visible={visible}
-        sections={sections}
-        onClose={() => {
-          setVisible(false);
-          onClosed?.();
-        }}
-      />
+      <HeroUINativeProvider>
+        <PlaylistActionsBottomSheet
+          visible={visible}
+          sections={sections}
+          onClose={() => {
+            setVisible(false);
+            onClosed?.();
+          }}
+        />
+      </HeroUINativeProvider>
     </SafeAreaProvider>
   );
 }

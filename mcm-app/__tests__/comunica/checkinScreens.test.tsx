@@ -15,7 +15,7 @@
  *     en la ficha; los pasados, plegados; Monitor/a y los datos personales
  *     (que no se guardan).
  */
-/* eslint-disable react/display-name, @typescript-eslint/no-require-imports, import/first */
+/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -55,8 +55,8 @@ jest.mock('@/components/tabs/useTabScroll', () => ({
   }),
 }));
 jest.mock('@/components/BottomSheet', () => {
-  const { Text: T, View: V } = require('react-native');
-  return ({
+  const { Text: T, View: V, ScrollView: S } = require('react-native');
+  const Sheet = ({
     visible,
     title,
     children,
@@ -71,6 +71,8 @@ jest.mock('@/components/BottomSheet', () => {
         {children}
       </V>
     ) : null;
+  // Las hojas con scroll usan `SheetScrollView`: aquí, un ScrollView normal.
+  return { __esModule: true, default: Sheet, SheetScrollView: S };
 });
 const mockToast = jest.fn();
 jest.mock('@/contexts/AppToastContext', () => ({

@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  Linking,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import BottomSheet from '@/components/BottomSheet';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { Colors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { radii } from '@/constants/uiStyles';
@@ -56,7 +50,7 @@ export function CreditsSheet({ visible, onClose }: CreditsSheetProps) {
       title="Fuentes de los textos"
     >
       <View style={{ paddingHorizontal: 24, paddingBottom: 40 }}>
-        <ScrollView
+        <SheetScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ gap: 20, paddingBottom: 20 }}
         >
@@ -104,7 +98,7 @@ export function CreditsSheet({ visible, onClose }: CreditsSheetProps) {
               ) : null}
             </View>
           ))}
-        </ScrollView>
+        </SheetScrollView>
       </View>
     </BottomSheet>
   );

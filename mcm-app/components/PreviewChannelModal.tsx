@@ -49,7 +49,8 @@ import { radii } from '@/constants/uiStyles';
  *
  * Comprobado en simulador iOS el 2026-08-09: el bucle de `phase` (Reanimated)
  * corre con normalidad dentro de este `Modal` — gradientes y partículas se
- * mueven. No comparte el fallo de `BottomSheet.tsx`.
+ * mueven. No comparte el fallo que tenía la hoja compartida antigua
+ * (`BottomSheet.tsx` antes de la 2.7.0, un `Modal` transparente).
  */
 export function PreviewChannelModal() {
   const {

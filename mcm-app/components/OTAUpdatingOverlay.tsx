@@ -73,7 +73,8 @@ const ORBIT_DOTS = [
  *
  * Es opaca a propósito (la recarga deja la UI congelada un instante y así no
  * se nota) y va con el `Animated` de core dentro de un `Modal`, que es donde
- * las animaciones de Reanimated no corren (ver `components/BottomSheet.tsx`).
+ * las animaciones de Reanimated no corren (lo sufrió la hoja compartida antigua,
+ * `components/BottomSheet.tsx` antes de la 2.7.0).
  */
 export default function OTAUpdatingOverlay({ visible, onDismiss }: Props) {
   const isDark = useColorScheme() === 'dark';
