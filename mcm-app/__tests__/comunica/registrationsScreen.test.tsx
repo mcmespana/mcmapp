@@ -262,25 +262,6 @@ const pressLike = async (tree: ReactTestRenderer, re: RegExp) => {
   });
 };
 /** Una opción dentro de UN grupo (los de «Sí / No» se repiten: preguntas y necesidades especiales). */
-const chooseIn = async (
-  tree: ReactTestRenderer,
-  group: string,
-  label: string,
-) => {
-  const g = tree.root.findAll(
-    (n) =>
-      n.props.accessibilityRole === 'radiogroup' &&
-      n.props.accessibilityLabel === group,
-  )[0];
-  const b = g.findAll(
-    (n) =>
-      typeof n.props.onPress === 'function' &&
-      n.props.accessibilityLabel === label,
-  )[0];
-  await act(async () => {
-    b.props.onPress();
-  });
-};
 const checked = (tree: ReactTestRenderer, label: string) =>
   tree.root.findAll(
     (n) =>
@@ -349,7 +330,9 @@ describe('el alta corta: rellenar y enviar', () => {
     expect(t).toContain('45,00 €');
     expect(t).toContain('Domiciliación');
     expect(t).toContain('Tarjeta');
-    expect(t).toContain('Necesidades especiales');
+    // Comentarios: un cuadro, no «Necesidades especiales» sí/no (01/12/2026).
+    expect(t).toContain('Comentarios, necesidades, avisos…');
+    expect(t).not.toContain('Necesidades especiales');
   });
   it('si falta algo no se envía: el error en su campo', async () => {
     const { tree, fake } = await setup('family', signup('pev-convi'), {
@@ -798,15 +781,14 @@ describe('modificar mi inscripción', () => {
       (await fake.getProfileRegistration(NICO, 'reg-nico-convi')).answers[0],
     ).toBe('No');
   });
-  it('las necesidades especiales llevan descripción solo con «Sí» y se guardan', async () => {
+  it('los comentarios se guardan como necesidades especiales («sí» con texto)', async () => {
     const { tree, fake } = await setup('family', edit('reg-nico-convi'), {
       activeId: NICO,
     });
-    await until(() => texts(tree).includes('Necesidades especiales'));
-    expect(texts(tree)).not.toContain('Descripción de las necesidades');
-    await chooseIn(tree, 'Necesidades especiales', 'Sí');
-    await until(() => texts(tree).includes('Descripción de las necesidades'));
-    await type(tree, 'Descripción de las necesidades', 'Celíaco');
+    await until(() =>
+      texts(tree).includes('Comentarios, necesidades, avisos…'),
+    );
+    await type(tree, 'Comentarios, necesidades, avisos…', 'Celíaco');
     await press(tree, 'Guardar cambios');
     await until(() => mockRouter.replace.mock.calls.length > 0);
     const d = await fake.getProfileRegistration(NICO, 'reg-nico-convi');
@@ -814,7 +796,7 @@ describe('modificar mi inscripción', () => {
       specialNeeds: '1',
       specialNeedsDescription: 'Celíaco',
     });
-    // Solo respuestas y necesidades: nada más cambia (el pago sigue como estaba).
+    // Solo respuestas y comentarios: nada más cambia (el pago sigue como estaba).
     expect(d.payment).toMatchObject({ state: 'pending', amount: 45 });
   });
   it('una ficha sin derechos (plazo cerrado, pasada): «Esta inscripción ya no se puede cambiar» con su motivo', async () => {

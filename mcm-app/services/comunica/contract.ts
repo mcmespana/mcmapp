@@ -357,6 +357,8 @@ export const EventCard = z.object({
   endDate: Day.nullable(),
   /** El lugar y, si no, la dirección. */
   place: z.string().nullable(),
+  /** Un trozo de la información (la de la web o la descripción), en texto plano y con «…» (01/12/2026). Con un servidor de antes, nada. */
+  excerpt: z.string().nullable().default(null),
   /** La etiqueta del CRM; la de `registration` ya es «Inscripciones abiertas». */
   statusLabel: z.string().nullable(),
   window: z.object({ opensOn: Day.nullable(), closesOn: Day.nullable() }),
@@ -464,6 +466,25 @@ export const Question = z.object({
 });
 export type Question = z.infer<typeof Question>;
 
+/**
+ * Pregunta ABIERTA (01/12/2026): la del evento escrita sin opciones («¿Vendrán familiares? Indica cuántos»). Respuesta libre y OPCIONAL
+ * (hasta 255). Va aparte de `questions` para que una app de antes no la pinte como un grupo de opciones vacío y obligatorio.
+ */
+export const TextQuestion = z.object({
+  n: z.union([z.literal(1), z.literal(2)]),
+  prompt: z.string(),
+});
+export type TextQuestion = z.infer<typeof TextQuestion>;
+export const TEXT_ANSWER_MAX = 255;
+const TextAnswers = z
+  .array(
+    z.strictObject({
+      n: z.union([z.literal(1), z.literal(2)]),
+      text: z.string().max(1000),
+    }),
+  )
+  .max(2);
+
 export const SpecialNeedsDef = z.object({
   label: z.string(),
   options: z.array(z.object({ value: z.string(), label: z.string() })),
@@ -496,6 +517,8 @@ export const RegistrationDetail = RegistrationCard.extend({
   attendancePercent: z.number().nullable(),
   attendees: z.number().int(),
   answers: z.array(z.string()),
+  /** La pregunta de cada respuesta de `answers` si es abierta («3» no se entiende sin «¿Vendrán familiares?»). */
+  answerPrompts: z.array(z.string().nullable()).default([]),
   specialNeeds: z.string().nullable(),
   specialNeedsDescription: z.string().nullable(),
   contacts: z.array(
@@ -518,6 +541,9 @@ export const RegistrationDetail = RegistrationCard.extend({
       questions: z.array(
         Question.extend({ current: z.number().int().nullable() }),
       ),
+      textQuestions: z
+        .array(TextQuestion.extend({ current: z.string().nullable() }))
+        .default([]),
       specialNeeds: SpecialNeedsDef,
     })
     .nullable(),
@@ -539,6 +565,8 @@ export const RegistrationEdit = z.strictObject({
       }),
     )
     .max(2),
+  /** Las respuestas libres (vacío = borrarla). */
+  texts: TextAnswers.optional(),
   specialNeeds: z.string().max(50).nullable().optional(),
   specialNeedsDescription: z.string().max(255).nullable().optional(),
 });
@@ -555,7 +583,8 @@ export type RegistrationWriteResult = z.infer<typeof RegistrationWriteResult>;
 /**
  * `GET /v1/profiles/:pid/events/:eventId/signup`: lo que la app necesita para el alta corta, y por qué no se puede (si no). El servidor
  * vuelve a comprobarlo todo al enviar: lo que enseña la app es cortesía. Los medios de pago son los que el servidor tiene activados
- * (`MW_PAYMENT_METHODS`; por defecto domiciliación y tarjeta, las únicas vistas en el CRM): nunca se escribe una clave a ciegas.
+ * (`MW_PAYMENT_METHODS`; por defecto domiciliación, Bizum, transferencia y tarjeta): nunca se escribe una clave a ciegas. `savedAccount`:
+ * la cuenta YA guardada para domiciliar, tapada; con ella la domiciliación va por defecto y no se pide el IBAN (01/12/2026).
  */
 export const SignupBlocked = z.union([
   z.object({ reason: z.literal('already_registered'), registrationId: Id }),
@@ -578,8 +607,13 @@ export const SignupForm = read({
   }),
   blocked: SignupBlocked.nullable(),
   questions: z.array(Question),
+  textQuestions: z.array(TextQuestion).default([]),
   price: z.number().nullable(),
   paymentMethods: z.array(z.object({ key: PaymentMethod, label: z.string() })),
+  savedAccount: z
+    .object({ masked: z.string(), holder: z.string().nullable() })
+    .nullable()
+    .default(null),
   specialNeeds: SpecialNeedsDef,
 });
 export type SignupForm = z.infer<typeof SignupForm>;
@@ -601,6 +635,8 @@ export const SignupWrite = z
         }),
       )
       .max(2),
+    texts: TextAnswers.optional(),
+    /** Domiciliación SIN `iban`: la cuenta guardada (`savedAccount`), que lee el servidor. */
     payment: z
       .strictObject({
         method: PaymentMethod,

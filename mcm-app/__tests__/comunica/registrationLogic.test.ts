@@ -27,6 +27,7 @@ import {
   buildSignup,
   EMPTY_DRAFT,
   firstErrorField,
+  initialDraft,
   needsPayment,
   questionTitle,
   signupErrors,
@@ -76,8 +77,10 @@ describe('el alta: validar y armar el envío', () => {
       { n: 1, prompt: '¿Dormís?', options: ['Sí', 'No'] },
       { n: 2, prompt: null, options: ['Bus', 'Coche'] },
     ],
+    textQuestions: [],
     price: 45,
     paymentMethods: [dd, card],
+    savedAccount: null,
     specialNeeds: {
       label: 'Necesidades especiales',
       options: [
@@ -159,21 +162,19 @@ describe('el alta: validar y armar el envío', () => {
     );
     expect(w.payment).toEqual({ method: 'direct_debit', iban: VALID_IBAN });
   });
-  it('sin precio, `payment` es null; la descripción solo con «sí»', () => {
+  it('sin precio, `payment` es null; los comentarios ponen las necesidades a «sí» solo si hay texto', () => {
     const f = form({ price: null, questions: [] });
     expect(
       buildSignup(f, { ...EMPTY_DRAFT, method: 'card' }, CLIENT, 'e').payment,
     ).toBeNull();
-    const no = buildSignup(
-      f,
-      { ...EMPTY_DRAFT, specialNeeds: '0', specialNeedsDescription: 'x' },
-      CLIENT,
-      'e',
-    );
-    expect(no.specialNeedsDescription).toBeNull();
+    const no = buildSignup(f, { ...EMPTY_DRAFT, comments: '   ' }, CLIENT, 'e');
+    expect(no).toMatchObject({
+      specialNeeds: '0',
+      specialNeedsDescription: null,
+    });
     const yes = buildSignup(
       f,
-      { ...EMPTY_DRAFT, specialNeeds: '1', specialNeedsDescription: ' Gafas ' },
+      { ...EMPTY_DRAFT, comments: ' Gafas ' },
       CLIENT,
       'e',
     );
@@ -181,6 +182,43 @@ describe('el alta: validar y armar el envío', () => {
       specialNeeds: '1',
       specialNeedsDescription: 'Gafas',
     });
+  });
+  it('con la cuenta guardada: la domiciliación ya elegida, sin pedir IBAN y sin mandarlo', () => {
+    const f = form({
+      savedAccount: { masked: 'ES91 •••• 1332', holder: 'Marta' },
+    });
+    const d = initialDraft(f);
+    expect(d.method).toBe('direct_debit');
+    const base = { ...d, answers: { 1: 1, 2: 1 } as const };
+    expect(signupErrors(f, base)).toEqual({});
+    const w = buildSignup(f, base, CLIENT, 'e');
+    expect(w.payment).toEqual({ method: 'direct_debit' });
+    expect(SignupWrite.safeParse(w).success).toBe(true);
+    // Sin domiciliación entre los medios, la cuenta guardada no cuenta.
+    expect(initialDraft(form({ ...f, paymentMethods: [card] })).method).toBe(
+      null,
+    );
+    expect(initialDraft(form()).method).toBe(null);
+  });
+  it('las preguntas abiertas son opcionales y solo viajan las escritas', () => {
+    const f = form({
+      questions: [],
+      price: null,
+      textQuestions: [
+        { n: 1, prompt: '¿Vendrán familiares?' },
+        { n: 2, prompt: 'Nombres y edades' },
+      ],
+    });
+    expect(signupErrors(f, EMPTY_DRAFT)).toEqual({});
+    expect('texts' in buildSignup(f, EMPTY_DRAFT, CLIENT, 'e')).toBe(false);
+    const w = buildSignup(
+      f,
+      { ...EMPTY_DRAFT, texts: { 1: ' 2 ', 2: '  ' } },
+      CLIENT,
+      'e',
+    );
+    expect(w.texts).toEqual([{ n: 1, text: '2' }]);
+    expect(SignupWrite.safeParse(w).success).toBe(true);
   });
   it('el contrato rechaza un IBAN sin domiciliación, claves de más y personas en el cuerpo', () => {
     const ok = {

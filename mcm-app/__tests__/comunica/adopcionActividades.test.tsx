@@ -27,6 +27,7 @@ const event = (startDate: string, endDate = startDate): EventCardData => ({
   startDate,
   endDate,
   place: 'Sevilla',
+  excerpt: null,
   statusLabel: null,
   window: { opensOn: null, closesOn: null },
   hasAdvancedForm: false,

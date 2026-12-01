@@ -231,8 +231,12 @@ function Detail({
     a
       ? facts.push({
           icon: 'list.bullet.clipboard',
+          // Una respuesta libre («3») lleva su pregunta («¿Vendrán familiares?»).
           label:
-            reg.answers.length > 1 ? `Tu respuesta (${i + 1})` : 'Tu respuesta',
+            reg.answerPrompts[i] ??
+            (reg.answers.length > 1
+              ? `Tu respuesta (${i + 1})`
+              : 'Tu respuesta'),
           value: a,
         })
       : null,

@@ -39,6 +39,7 @@ const card = (over: Partial<EventCard> = {}): EventCard => ({
   startDate: '2026-11-20',
   endDate: '2026-11-22',
   place: 'El Pinar',
+  excerpt: null,
   statusLabel: 'Inscripciones abiertas',
   window: { opensOn: null, closesOn: null },
   hasAdvancedForm: false,
