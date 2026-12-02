@@ -1,6 +1,5 @@
 import React, { useCallback } from 'react';
 import { Platform } from 'react-native';
-import { getDatabase, get, ref } from 'firebase/database';
 
 import EvaluationWizard, {
   EvaluationAnswers,
@@ -14,17 +13,13 @@ import {
   mergeEvaluationConfig,
 } from '@/constants/evaluation';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
-import { getFirebaseApp } from '@/utils/firebaseApp';
 import { setWithRetry } from '@/services/firebaseWrites';
 import { getDeviceId } from '@/services/pushNotificationService';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { useResolvedProfileConfig } from '@/hooks/useResolvedProfileConfig';
 import { useAuth } from '@/contexts/AuthContext';
-import {
-  buildIdentityFields,
-  hasUserAnswered,
-  markUserAnswered,
-} from '@/utils/surveyIdentity';
+import { buildIdentityFields, markUserAnswered } from '@/utils/surveyIdentity';
+import { checkEventEvaluationSubmitted } from '@/utils/eventEvaluation';
 
 /**
  * Evaluación del evento activo, tipo onboarding (una fase por pregunta).
@@ -91,17 +86,10 @@ export default function EvaluacionScreen() {
     ],
   );
 
-  const checkSubmitted = useCallback(async () => {
-    try {
-      if (uid && (await hasUserAnswered(uid, scope))) return true;
-      const deviceId = await getDeviceId();
-      const db = getDatabase(getFirebaseApp());
-      const snap = await get(ref(db, `${path}/respuestas/${deviceId}`));
-      return snap.exists();
-    } catch {
-      return false;
-    }
-  }, [path, scope, uid]);
+  const checkSubmitted = useCallback(
+    () => checkEventEvaluationSubmitted(path, scope, uid),
+    [path, scope, uid],
+  );
 
   return (
     <EvaluationWizard

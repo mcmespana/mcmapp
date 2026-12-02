@@ -108,6 +108,12 @@ Definición canónica: `mcm-app/constants/evaluation.ts` (`EvaluationConfig`) +
   "accentColor": "#31AADF",   // (opcional) hex; sobreescribe el color del evento
   "emoji": "📋",               // (opcional) para banners
 
+  // ── Solo evaluación de EVENTO (activities/<evento>/evaluacion) ──
+  "showIn": {                  // (opcional) dónde la ofrece la app. Ausente = lo de abajo
+    "home": "subscribed",      // "subscribed" (campanita del evento) | "all" | "off"
+    "event": true              // aviso / «Evaluación enviada» en la página del evento
+  },
+
   // ── Solo encuestas genéricas (surveys/<id>) ──
   "anonymous": false,          // true = NO se guardan datos de perfil con la respuesta
   "placement": { "type": "link-only" },   // ver §4
@@ -403,7 +409,8 @@ alias). No hace falta nada más en la app.
 | `placement`            | ✅ | Banner automático en Home/evento/Ajustes (vía `surveys/_index`). |
 | `emoji`                | ✅ | Icono del banner. |
 | `surveys/_index`       | ✅ | Índice que alimenta los banners (lo mantiene el panel). |
-| `hidden`               | ✅ | Evento: oculta la tarjeta en el hub. |
+| `showIn`               | ✅ | Evento: `home` (`subscribed`/`all`/`off`) y `event` (bool). No depende de que el evento esté archivado. |
+| `hidden`               | ✅ | Evento (en el nodo, no en `data`): quita la evaluación de la página del evento. |
 
 ✅ procesa · 🟡 guardado/parcial · ❌ ignora
 

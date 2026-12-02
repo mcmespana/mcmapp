@@ -133,7 +133,87 @@ export interface EvaluationConfig {
   closedBody?: string;
   /** Color de acento opcional (hex) que sobreescribe el del evento. */
   accentColor?: string;
+  /**
+   * Solo evaluación de EVENTO: dónde se ofrece (lo elige el panel). Si falta,
+   * `{ home: 'subscribed', event: true }`. Ver `resolveEvaluationShowIn`.
+   */
+  showIn?: EvaluationShowIn;
   questions: EvalQuestion[];
+}
+
+/**
+ * A quién se le pide la evaluación de un evento en la pantalla principal:
+ * · `subscribed` → solo a quien sigue el evento (campanita activa; entrar al
+ *   evento la activa sola, así que es «quien ha venido»).
+ * · `all`        → a todo el mundo.
+ * · `off`        → no sale en la principal.
+ */
+export type EvaluationHomeAudience = 'subscribed' | 'all' | 'off';
+
+export interface EvaluationShowIn {
+  /** Pantalla principal (Home). Por defecto `subscribed`. */
+  home?: EvaluationHomeAudience;
+  /** Página del evento (hub). Por defecto `true`. */
+  event?: boolean;
+}
+
+const HOME_AUDIENCES: readonly EvaluationHomeAudience[] = [
+  'subscribed',
+  'all',
+  'off',
+];
+
+/** `showIn` con los valores por defecto rellenos (tolera basura del panel). */
+export function resolveEvaluationShowIn(
+  config?: Pick<EvaluationConfig, 'showIn'> | null,
+): Required<EvaluationShowIn> {
+  const raw = config?.showIn;
+  const home =
+    raw && HOME_AUDIENCES.includes(raw.home as EvaluationHomeAudience)
+      ? (raw.home as EvaluationHomeAudience)
+      : 'subscribed';
+  return { home, event: raw?.event !== false };
+}
+
+/**
+ * Dónde se pinta la evaluación de un evento, como función pura (testeable).
+ *
+ * El estado del evento (activo/archivado) NO entra aquí a propósito: archivar
+ * el Congreso al acabar hacía desaparecer su evaluación justo cuando tocaba
+ * pedirla. Lo que manda es la propia evaluación (abierta, `showIn`) y si la
+ * persona sigue el evento.
+ */
+export function eventEvaluationPlacement(opts: {
+  /** ¿Existe evaluación para este evento (en Firebase o propia en código)? */
+  exists: boolean;
+  config: Pick<
+    EvaluationConfig,
+    'status' | 'evaluationOpen' | 'opensAt' | 'closesAt' | 'showIn'
+  >;
+  /** Ya la ha respondido (en este móvil o con su cuenta). */
+  done: boolean;
+  /** Sigue el evento (campanita). */
+  subscribed: boolean;
+  /** El panel ocultó el nodo entero (`evaluacion/hidden`). */
+  nodeHidden?: boolean;
+  now?: number;
+}): { home: boolean; event: 'cta' | 'done' | null } {
+  const { exists, config, done, subscribed, nodeHidden, now } = opts;
+  if (!exists || config.status === 'draft') return { home: false, event: null };
+  const showIn = resolveEvaluationShowIn(config);
+  const open = isEvaluationOpen(config, now);
+
+  const home =
+    open &&
+    !done &&
+    (showIn.home === 'all' || (showIn.home === 'subscribed' && subscribed));
+
+  let event: 'cta' | 'done' | null = null;
+  if (showIn.event && !nodeHidden) {
+    if (done) event = 'done';
+    else if (open) event = 'cta';
+  }
+  return { home, event };
 }
 
 /**
@@ -604,6 +684,19 @@ export const EVENT_EVALUATION_DEFAULTS: Record<string, EvaluationConfig> = {
 
 export const getEventEvaluationDefault = (eventId: string): EvaluationConfig =>
   EVENT_EVALUATION_DEFAULTS[eventId] ?? DEFAULT_EVENT_EVALUATION;
+
+/**
+ * ¿Tiene este evento evaluación? Sí si Firebase trae config o si el evento
+ * tiene una propia en código. La genérica (`DEFAULT_EVENT_EVALUATION`, abierta
+ * por defecto) NO cuenta: si contara, cualquier evento sin evaluación pediría
+ * «Evalúa la actividad» en la Home.
+ */
+export const hasEventEvaluation = (
+  eventId: string,
+  remote?: Partial<EvaluationConfig> | null,
+): boolean =>
+  (!!remote && typeof remote === 'object') ||
+  eventId in EVENT_EVALUATION_DEFAULTS;
 
 // ─── Evaluación de la APP ────────────────────────────────────────────
 // `evaluationOpen` enciende el CTA "Evalúa la app" en la Home.

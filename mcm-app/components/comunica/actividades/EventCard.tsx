@@ -58,6 +58,15 @@ export default function EventCard({
               <Text style={[styles.title, { color: t.text }]} numberOfLines={3}>
                 {event.name}
               </Text>
+              {/* Un trozo de la información: de qué va, sin tener que entrar (01/12/2026). */}
+              {event.excerpt ? (
+                <Text
+                  style={[styles.excerpt, { color: t.textSecondary }]}
+                  numberOfLines={2}
+                >
+                  {event.excerpt}
+                </Text>
+              ) : null}
               {lines.map((l) => (
                 <Text
                   key={l}
@@ -103,6 +112,7 @@ const styles = StyleSheet.create({
   main: { flex: 1, gap: 6 },
   title: { ...typography.title },
   line: { ...typography.subhead },
+  excerpt: { ...typography.subhead },
   action: {
     alignSelf: 'flex-start',
     minHeight: 44,

@@ -33,6 +33,7 @@ import useNetworkStatus from '@/hooks/useNetworkStatus';
 import OfflineBanner from '@/components/OfflineBanner';
 import SurveyBanner from '@/components/SurveyBanner';
 import CompartiendoHubCard from '@/components/reflexiones/CompartiendoHubCard';
+import EventEvaluationHubCard from '@/components/evaluation/EventEvaluationHubCard';
 import { useActiveSurveys } from '@/hooks/useActiveSurveys';
 import { useCurrentEvent, useEventNavigation } from '@/hooks/useCurrentEvent';
 import { useEventSubscriptions } from '@/contexts/EventSubscriptionsContext';
@@ -260,6 +261,14 @@ export default function EventHomeScreen() {
             />
           </PressableFeedback>
         </LinearGradient>
+
+        {/* ── Evaluación del evento: el aviso para hacerla o «ya la has
+            hecho». Sale aunque el evento esté archivado. ── */}
+        <EventEvaluationHubCard
+          event={event}
+          isDark={isDark}
+          onOpen={() => openEventScreen('Evaluacion', { eventId: event.id })}
+        />
 
         {/* ── Compartiendo: la puerta al muro de reflexiones ── */}
         <CompartiendoHubCard

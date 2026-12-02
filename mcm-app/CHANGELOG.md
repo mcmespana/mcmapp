@@ -4,6 +4,27 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-01 19:30 — Evaluación de evento: no desaparece al archivar, sale en la página del evento y el panel elige dónde
+
+Solo JS (OTA). Motivo: al archivar el Congreso M+C su evaluación desapareció de la Home (el aviso exigía el evento activo y sin archivar).
+
+- **Home**: un aviso «Evalúa …» por cada evento con evaluación abierta (`components/home/EventEvaluationCta.tsx`), **aunque el evento esté archivado o ya no sea el activo** (de un evento que no es el activo se entra por «Más»: `goToEventScreen` con otro `eventId`). Por defecto, solo a quien sigue el evento (campanita).
+- **Página del evento**: `components/evaluation/EventEvaluationHubCard.tsx` debajo del héroe: «Evaluar» mientras está abierta y **«Evaluación enviada»** a quien ya la hizo (también tras cerrarse). Sustituye a la tarjeta «Evalúa la actividad» de la rejilla de Visita Papa.
+- **Campo nuevo `data.showIn`** en `activities/<evento>/evaluacion` (lo escribe el panel): `home: 'subscribed' | 'all' | 'off'` y `event: boolean`. Sin él, `subscribed` + `true`. Decisión pura en `eventEvaluationPlacement` (`constants/evaluation.ts`, tests en `__tests__/eventEvaluationPlacement.test.ts`); estado en `hooks/useEventEvaluation.ts`.
+- **«Hecha»** ya no es solo el flag local: si falta, se pregunta una vez por sesión a Firebase (respuesta de este móvil o marcador de la cuenta) — `utils/eventEvaluation.ts`, compartido con `EvaluacionScreen`.
+- Un evento **sin evaluación** (ni en Firebase ni propia en código) ya no pide «Evalúa la actividad» por caer en la genérica abierta por defecto (`hasEventEvaluation`).
+- Datos: en Firebase, las preguntas del Congreso son el espejo VIEJO del panel (se guardaron al mover el cierre) y mandan sobre las del código. Arreglo en el panel («Usar las de la app»); ver `docs/funcionalidades/ENCUESTAS.md` §9.
+
+## 2026-12-01 19:15 — Comunica: apuntarse con la domiciliación ya puesta, preguntas abiertas y comentarios
+
+Solo JS (sale por OTA). Necesita el middleware del mismo día; con uno de antes, todo sigue como estaba (los campos nuevos del contrato llevan valor por defecto).
+
+- **Domiciliación por defecto**: si quien paga (o la persona que se inscribe) ya tiene la domiciliación y la cuenta en el CRM, «¿Cómo pagas?» sale con la domiciliación elegida y la cuenta tapada, sin pedir el IBAN (lo pone el servidor). Los demás medios, bajo «Pagar de otra forma». Sin cuenta guardada, como siempre (`savedAccount`, `initialDraft`, `usesSavedAccount` en `utils/comunica/signupForm.ts`).
+- **Bizum y transferencia** también se ofrecen al apuntarse (el middleware los activa por defecto), con su icono.
+- **Preguntas abiertas** del evento (sin opciones): cuadro de texto opcional al apuntarse y al modificar (`textQuestions`, `texts`); la ficha enseña la respuesta con su pregunta (`answerPrompts`).
+- **Comentarios** en lugar de «Necesidades especiales» sí/no + descripción: un solo cuadro; con texto, «sí» y el texto (`commentsToSpecialNeeds`).
+- **Un trozo de la información** del evento en su tarjeta de Eventos (`excerpt`, dos líneas) y al apuntarse.
+
 ## 2026-12-01 16:57 — Las hojas inferiores pasan a ser las nativas del sistema (heroui 1.1 + TrueSheet)
 
 > Rama `native/2.7.0` (build nativa). Módulo nativo nuevo: commit con `[skip-ota]`. No toca `runtimeVersion` (ya es 2.7.0 en esta rama).

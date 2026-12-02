@@ -204,6 +204,17 @@ describe('goToEventScreen', () => {
     expect(takePendingEventScreen()).toBeNull();
   });
 
+  it('la pantalla de OTRO evento (no el activo) entra siempre por "Más"', () => {
+    render().goToEventScreen('Evaluacion', { eventId: 'congresomc26' });
+
+    expect(mockPush).toHaveBeenCalledWith('/mas');
+    expect(takePendingMasScreen()).toEqual({
+      screen: 'Evaluacion',
+      params: { eventId: 'congresomc26' },
+    });
+    expect(takePendingEventScreen()).toBeNull();
+  });
+
   it('sin evento activo no navega a ninguna parte', () => {
     mockActiveEvent = { id: '', tabId: undefined };
     render().goToEventScreen('Evaluacion');

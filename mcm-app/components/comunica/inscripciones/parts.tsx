@@ -1,16 +1,15 @@
-// Las piezas del alta corta y de modificar (plan 14): un grupo de opciones con papel de radio, las necesidades especiales y el resumen del evento.
+// Las piezas del alta corta y de modificar (plan 14): un grupo de opciones con papel de radio, las preguntas abiertas y los comentarios.
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
-import type { SpecialNeedsDef } from '@/services/comunica/contract';
+import { TEXT_ANSWER_MAX } from '@/services/comunica/contract';
 import { h } from '@/utils/haptics';
 import CardSurface from '../comun/CardSurface';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { FieldHint, TextFormField } from '../comun/form/FormField';
-import FormSection from '../comun/form/FormSection';
 
 type IconName = React.ComponentProps<typeof IconSymbol>['name'];
 
@@ -107,42 +106,48 @@ export function ChoiceGroup<V extends string | number>({
   );
 }
 
-/** Necesidades especiales: con la etiqueta del CRM; la descripción solo con la opción «sí» (`yesValue`). */
-export function SpecialNeedsField({
-  def,
+/**
+ * COMENTARIOS (01/12/2026): un solo cuadro en lugar de «Necesidades especiales: sí/no» + su descripción (había que decir «sí» para poder
+ * escribir). Va a los mismos campos del CRM: el «sí» se pone solo si hay texto (`commentsToSpecialNeeds`).
+ */
+export function CommentsField({
   value,
-  description,
-  onValue,
-  onDescription,
+  onChange,
 }: {
-  def: SpecialNeedsDef;
-  value: string | null;
-  description: string;
-  onValue: (v: string) => void;
-  onDescription: (v: string) => void;
+  value: string;
+  onChange: (v: string) => void;
 }) {
-  if (def.options.length === 0) return null;
   return (
-    <FormSection title={def.label}>
-      <View style={styles.inner}>
-        <ChoiceGroup
-          title={def.label}
-          showTitle={false}
-          options={def.options.map((o) => ({ value: o.value, label: o.label }))}
-          value={value}
-          onChange={onValue}
-        />
-      </View>
-      {value === def.yesValue ? (
-        <TextFormField
-          label={def.descriptionLabel}
-          value={description}
-          onChangeText={onDescription}
-          multiline
-          maxLength={255}
-        />
-      ) : null}
-    </FormSection>
+    <TextFormField
+      label="Comentarios, necesidades, avisos…"
+      value={value}
+      onChangeText={onChange}
+      placeholder="Alergias, medicación, si llegáis tarde… (opcional)"
+      multiline
+      maxLength={TEXT_ANSWER_MAX}
+    />
+  );
+}
+
+/** Una pregunta ABIERTA del evento: respuesta libre y opcional. */
+export function TextQuestionField({
+  prompt,
+  value,
+  onChange,
+}: {
+  prompt: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <TextFormField
+      label={prompt}
+      value={value}
+      onChangeText={onChange}
+      placeholder="Opcional"
+      multiline
+      maxLength={TEXT_ANSWER_MAX}
+    />
   );
 }
 
@@ -161,5 +166,4 @@ const styles = StyleSheet.create({
   optionText: { flex: 1 },
   optionLabel: { ...typography.body },
   optionNote: { ...typography.caption },
-  inner: { padding: 16 },
 });

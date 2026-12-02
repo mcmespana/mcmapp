@@ -69,21 +69,15 @@ import {
   DEFAULT_APP_EVALUATION,
   EvaluationConfig,
   evaluationDoneKey,
-  getEventEvaluationDefault,
   isEvaluationOpen,
   mergeEvaluationConfig,
 } from '@/constants/evaluation';
+import EventEvaluationCta from '@/components/home/EventEvaluationCta';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
 import { useActiveSurveys } from '@/hooks/useActiveSurveys';
 import SurveyBanner from '@/components/SurveyBanner';
-import { useEventSubscriptions } from '@/contexts/EventSubscriptionsContext';
 import SundaySongsCard from '@/components/home/SundaySongsCard';
-import {
-  getEventCacheKey,
-  getEventFirebasePath,
-  isEventArchived,
-  VISITAPAPA,
-} from '@/constants/events';
+import { isEventArchived, VISITAPAPA } from '@/constants/events';
 import { useNotifications } from '@/contexts/NotificationsContext';
 import {
   getLocalNotificationsHistory,
@@ -203,14 +197,6 @@ function getUpcomingEventsByWeek(
   return groups;
 }
 
-/**
- * Relleno de los CTA de evaluación: el rojo MIC y el celeste de marca,
- * oscurecidos lo justo para que el texto BLANCO de encima llegue a 4,5:1
- * (blanco sobre `info` da 2,6:1 y sobre `accent` 3,6:1). Así se conserva el
- * estilo «color + texto blanco» sin pasar a texto oscuro.
- */
-const EVAL_ACCENT_FILL = readableOn(colors.accent, colors.white);
-
 // Tamaños base de la escala, para multiplicarlos por `fontScale`.
 const FOOTNOTE_SIZE = typography.footnote.fontSize as number;
 const SECTION_LABEL_SIZE = typography.sectionLabel.fontSize as number;
@@ -269,7 +255,7 @@ export default function Home() {
   // a los perfiles que tienen acceso al evento (tab o botón Home).
   // El evento activo se lee de Firebase (`activities/_meta`) con fallback al
   // valor hardcoded en `constants/events.ts`.
-  const { activeEvent } = useActiveMeta();
+  const { activeEvent, events } = useActiveMeta();
   const activeTabId = activeEvent.tabId ?? '';
   // Un evento archivado (`status: 'archived'`, ya sea en el registry o puesto
   // desde el panel MCM) deja de destacarse: sin banner, sin botón en la Home y
@@ -288,18 +274,6 @@ export default function Home() {
   const activeEventLabel =
     activeEvent.id === VISITAPAPA.id ? 'Visita Papa' : activeEvent.title;
 
-  // CTA "Evalúa la actividad": el estado abierto/cerrado se lee de Firebase
-  // (config en `activities/<evento>/evaluacion/data`) con fallback al código,
-  // así el panel abre/cierra la encuesta sin OTA. Se muestra si está abierta y
-  // el usuario aún no ha evaluado (flag local). Mismo gating que el evento.
-  const { data: eventEvalConfig } = useFirebaseData<Partial<EvaluationConfig>>(
-    getEventFirebasePath(activeEvent, 'evaluacion'),
-    getEventCacheKey(activeEvent, 'evaluacion'),
-  );
-  const eventEvalDefault = getEventEvaluationDefault(activeEvent.id);
-  const eventEvalOpen = isEvaluationOpen(
-    mergeEvaluationConfig(eventEvalDefault, eventEvalConfig),
-  );
   const { data: appEvalConfig } = useFirebaseData<Partial<EvaluationConfig>>(
     'app/evaluationConfig',
     'app_evaluation_config',
@@ -332,26 +306,14 @@ export default function Home() {
     AsyncStorage.setItem(PROFILE_BANNER_CLOSED_KEY, '1').catch(() => {});
   }, []);
 
-  const [evalDone, setEvalDone] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      AsyncStorage.getItem(evaluationDoneKey(activeEvent.id)).then((v) => {
-        if (active) setEvalDone(v === '1');
-      });
-      return () => {
-        active = false;
-      };
-    }, [activeEvent.id]),
+  // CTA «Evalúa …» de cada evento con evaluación abierta. Cada tarjeta decide
+  // sola si se pinta (`useEventEvaluation`): NO depende de que el evento esté
+  // activo ni de que no esté archivado (al archivar el Congreso desaparecía su
+  // evaluación), sino de la propia evaluación y de la campanita del evento.
+  const openEventEvaluation = useCallback(
+    (eventId: string) => goToEventScreen('Evaluacion', { eventId }),
+    [goToEventScreen],
   );
-  // Solo a quien «se ha inscrito» al evento: tiene activa la campanita (entrar
-  // al evento la activa sola; quien la apaga deja de ver la petición).
-  const { isSubscribed: isEventSubscribed } = useEventSubscriptions();
-  const showEvalBanner =
-    hasEventAccess &&
-    eventEvalOpen &&
-    !evalDone &&
-    isEventSubscribed(activeEvent.id);
 
   // CTA "Evalúa la app": flag en código (DEFAULT_APP_EVALUATION). No depende del
   // evento (la app se evalúa siempre). Abre la pantalla raíz de Ajustes.
@@ -1020,60 +982,15 @@ export default function Home() {
               </TouchableOpacity>
             )}
 
-            {/* ── CTA "Evalúa la actividad" — destacado y directo ── */}
-            {showEvalBanner && (
-              <TouchableOpacity
-                style={[
-                  styles.evalCta,
-                  { backgroundColor: EVAL_ACCENT_FILL },
-                  // Letra grande: el botón va debajo del texto (en fila no
-                  // dejaba sitio al título) y el icono se quita.
-                  large && styles.evalCtaLarge,
-                ]}
-                onPress={() => {
-                  h.tap();
-                  // Entra por el tab del evento si tiene ruta propia y por
-                  // "Más" si está en overflow (allí están registradas las
-                  // mismas pantallas de evento).
-                  goToEventScreen('Evaluacion', { eventId: activeEvent.id });
-                }}
-                activeOpacity={0.9}
-                accessibilityRole="button"
-                accessibilityLabel="Evalúa la actividad ahora"
-              >
-                {!large && (
-                  <View style={styles.evalCtaIcon}>
-                    <MaterialIcons name="star-rate" size={26} color="#fff" />
-                  </View>
-                )}
-                <View style={large ? undefined : styles.evalCtaTextWrap}>
-                  <Text
-                    style={styles.evalCtaTitle}
-                    numberOfLines={large ? undefined : 1}
-                  >
-                    {eventEvalDefault.title || 'Evalúa la actividad'}
-                  </Text>
-                  <Text
-                    style={styles.evalCtaBody}
-                    numberOfLines={large ? undefined : 2}
-                  >
-                    ¿Qué tal ha ido? Tu opinión nos ayuda. Son solo 2 minutos.
-                  </Text>
-                </View>
-                <View style={styles.evalCtaBtn}>
-                  <Text
-                    style={[styles.evalCtaBtnText, { color: EVAL_ACCENT_FILL }]}
-                  >
-                    Evaluar
-                  </Text>
-                  <MaterialIcons
-                    name="arrow-forward"
-                    size={15}
-                    color={EVAL_ACCENT_FILL}
-                  />
-                </View>
-              </TouchableOpacity>
-            )}
+            {/* ── CTA «Evalúa …» de los eventos — destacado y directo ── */}
+            {events.map((ev) => (
+              <EventEvaluationCta
+                key={ev.id}
+                event={ev}
+                large={large}
+                onOpen={openEventEvaluation}
+              />
+            ))}
 
             {/* ── CTA "Evalúa la app": una fila tranquila, no un bloque de color ── */}
             {showAppEvalBanner && (
