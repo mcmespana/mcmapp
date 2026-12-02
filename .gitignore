@@ -11,3 +11,7 @@ Thumbs.db
 *.ipa
 *.apk
 *.aab
+
+# Motor de la skill impeccable: lo descarga su lanzador (va a ~/.impeccable);
+# una copia local junto al script no se sube.
+.agents/skills/impeccable/scripts/bin/
