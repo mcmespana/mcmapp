@@ -14,11 +14,19 @@ arriba de «Mi rato de oración» (solo para hoy). Ruta:
    - **Duración**: de 1 a 120 minutos. El «más/menos» va de uno en uno hasta 10
      y de cinco en cinco después; botones rápidos de 5, 10, 15, 20 y 30.
    - **Sonido de la campana**: Cuenco, Gong, Campana, Cristal o Vibración (sin
-     sonido). Al tocar uno, suena para escucharlo.
+     sonido). Al tocar uno, suena para escucharlo. La vibración es la del
+     sistema (`utils/prayerVibration.ts`): un toque al empezar, tres al
+     terminar; solo llega con la app delante.
+   - **Volumen**: Suave, Medio (de serie) o Fuerte, sobre el volumen del móvil
+     (`VOLUME_GAIN` en `utils/prayerTimer.ts`: 0,3 · 0,55 · 1). Suena al
+     cambiarlo, para que la campana no dé un susto.
    - **Fondo**: Silencio, Brisa (rumor grave que va y viene) o Lluvia fina.
    - **Para acomodarte**: empezar ya, 10 s o 30 s antes de la primera campana.
    - **Campana a mitad**: no, o una campanada suave cada 5, 10 o 15 minutos.
-   - **Mantener la pantalla encendida** (encendido de serie).
+   - **Pantalla encendida durante el rato** (encendido de serie). Solo se
+     ofrece donde hace falta (`utils/prayerCapabilities.ts`): en binarios de
+     antes de la 2.7 (sin audio en segundo plano) y con «Vibración» (que no
+     llega con el móvil bloqueado). Desde la 2.7, con sonido, no sale.
    - Todo se recuerda para la próxima vez.
 2. **El rato** (siempre de noche, también en modo claro): un halo dorado que
    respira despacio (5 s inspirar, 5 s espirar; quieto con «reducir
@@ -40,6 +48,9 @@ filtrado). Los fondos son ruido marrón (brisa) y rosa (lluvia) en un bucle de
 16 s cosido sin costura.
 
 - Igual en iOS, Android y web; sale por **OTA**; no pesa nada.
+- Largos pero no eternos: el 3/12/2026 se acortaron un 25 % (cuenco y gong
+  ~12 s, cristal ~11 s, campana ~8 s). Los WAV del aviso nativo (rama 2.7) se
+  regeneran con el script de abajo.
 - Render de todo en menos de un segundo; se hace una vez y queda en memoria.
 - Para escucharlos sin abrir la app:
   `node scripts/generate-prayer-sounds.js <carpeta> --preview`.

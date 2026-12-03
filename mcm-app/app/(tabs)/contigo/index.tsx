@@ -24,7 +24,7 @@ import { useTabScroll } from '@/components/tabs/useTabScroll';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useContigoHabits } from '@/hooks/useContigoHabits';
 import { useDailyReadings } from '@/hooks/useDailyReadings';
-import { useDailyPhrase } from '@/hooks/useDailyPhrase';
+import { useDailyPhrase, usePhraseCatalog } from '@/hooks/useDailyPhrase';
 import DailyPhraseCard from '@/components/contigo/DailyPhraseCard';
 import LecturasShelf from '@/components/contigo/lecturas/LecturasShelf';
 import { useRecursos } from '@/hooks/useRecursos';
@@ -110,6 +110,8 @@ export default function ContigoScreen() {
 
   const { readings } = useDailyReadings(todayStr);
   const phrase = useDailyPhrase(todayStr);
+  const phraseCatalog = usePhraseCatalog();
+  const phraseCardOn = (phraseCatalog?.frases.length ?? 0) > 0;
   const lecturas = useRecursos();
 
   useFocusEffect(
@@ -265,7 +267,10 @@ export default function ContigoScreen() {
       {Platform.OS === 'ios' && (
         <>
           <Stack.Toolbar placement="left">
-            <Stack.Toolbar.View>
+            {/* Sin el cristal de iOS 26 alrededor: la insignia ya es una
+                pastilla de color y dentro del cristal quedaba pesada (igual que
+                el logo de Inicio). */}
+            <Stack.Toolbar.View hidesSharedBackground>
               <View style={styles.headerBadgeWrap}>
                 <LiturgicalBadge dateStr={todayStr} />
               </View>
@@ -328,7 +333,10 @@ export default function ContigoScreen() {
           )}
 
           {/* ── Frase del día ──────────────────────────── */}
-          {phrase ? (
+          {/* APAGADA hasta que estén cargadas las frases de María Rosa Molas
+              (decisión del usuario, 3/12/2026), y entonces con otro sitio y
+              otro diseño: aquí arriba quedaba fea. Ver FRASE_DEL_DIA.md. */}
+          {phrase && phraseCardOn ? (
             <View style={styles.section}>
               <DailyPhraseCard
                 phrase={phrase}

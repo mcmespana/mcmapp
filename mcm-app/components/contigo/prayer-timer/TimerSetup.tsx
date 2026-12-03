@@ -27,9 +27,13 @@ import {
   PREP_OPTIONS,
   minutesLabel,
   stepTimerMinutes,
+  VOLUME_OPTIONS,
   type PrayerBellSound,
   type PrayerTimerConfig,
+  type PrayerVolume,
 } from '@/utils/prayerTimer';
+import { offerKeepAwake } from '@/utils/prayerCapabilities';
+import { vibrateBell } from '@/utils/prayerVibration';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
@@ -68,14 +72,17 @@ export default function TimerSetup({
   isDark,
   topInset,
   bottomInset,
+  ringsWhenLocked,
 }: {
   config: PrayerTimerConfig;
   onChange: (patch: Partial<PrayerTimerConfig>) => void;
-  onPreview: (sound: PrayerSoundId) => void;
+  onPreview: (sound: PrayerSoundId, volume?: PrayerVolume) => void;
   onStart: () => void;
   isDark: boolean;
   topInset: number;
   bottomInset: number;
+  /** Desde la 2.7 las campanas suenan con el móvil bloqueado. */
+  ringsWhenLocked: boolean;
 }) {
   const W = warm(isDark);
   const accent = HABITS.oracion.grad[1];
@@ -117,11 +124,6 @@ export default function TimerSetup({
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.intro, { color: W.textSec }]}>
-          Elige cuánto tiempo y deja que la campana te avise. Tú solo tienes que
-          estar.
-        </Text>
-
         {/* ── Duración ── */}
         <View style={card}>
           <Text style={label}>Duración</Text>
@@ -207,7 +209,7 @@ export default function TimerSetup({
                   key={s.id}
                   onPress={() => {
                     onChange({ sound: s.id });
-                    if (s.id === 'vibracion') h.formSuccess();
+                    if (s.id === 'vibracion') vibrateBell('start');
                     else onPreview(s.id);
                   }}
                   accessibilityRole="radio"
@@ -257,9 +259,35 @@ export default function TimerSetup({
               style={[styles.optionHint, styles.noTop, { color: W.textSec }]}
             >
               {SOUND_CHOICES.find((c) => c.id === config.sound)?.hint}
-              {config.sound === 'vibracion' ? '' : ' · toca para escucharlo'}
+              {config.sound === 'vibracion'
+                ? ' · solo con la pantalla encendida'
+                : ' · toca para escucharlo'}
             </Text>
           </View>
+          {config.sound !== 'vibracion' ? (
+            <>
+              <Text style={[label, styles.labelGap]}>Volumen</Text>
+              <SegmentedControl<PrayerVolume>
+                options={VOLUME_OPTIONS.map((v) => ({
+                  value: v,
+                  label: VOLUME_LABELS[v],
+                }))}
+                value={config.volume}
+                onChange={(volume) => {
+                  onChange({ volume });
+                  // Que se oiga cómo queda, para no llevarse un susto.
+                  if (config.sound !== 'vibracion') {
+                    onPreview(config.sound, volume);
+                  }
+                }}
+                accentColor={accent}
+                accessibilityLabel="Volumen de la campana"
+              />
+              <Text style={[styles.optionHint, { color: W.textSec }]}>
+                Sobre el volumen del móvil. Suena al cambiarlo.
+              </Text>
+            </>
+          ) : null}
         </View>
 
         {/* ── Fondo, preparación e intervalos ── */}
@@ -304,28 +332,31 @@ export default function TimerSetup({
           />
         </View>
 
-        {/* ── Pantalla ── */}
-        <View style={[card, styles.switchRow]}>
-          <View style={styles.switchText}>
-            <Text style={[styles.switchLabel, { color: W.text }]}>
-              Mantener la pantalla encendida
-            </Text>
-            <Text style={[styles.optionHint, { color: W.textSec }]}>
-              Así la campana final suena seguro. Si bloqueas el móvil, te
-              avisamos con una notificación.
-            </Text>
+        {/* ── Pantalla: solo cuando hace falta (ver `offerKeepAwake`) ── */}
+        {offerKeepAwake(ringsWhenLocked, config.sound) ? (
+          <View style={[card, styles.switchRow]}>
+            <View style={styles.switchText}>
+              <Text style={[styles.switchLabel, { color: W.text }]}>
+                Pantalla encendida durante el rato
+              </Text>
+              <Text style={[styles.optionHint, { color: W.textSec }]}>
+                {config.sound === 'vibracion'
+                  ? 'La vibración solo llega con la app delante.'
+                  : 'Con el móvil bloqueado la campana no suena; al terminar te llega un aviso.'}
+              </Text>
+            </View>
+            <Switch
+              value={config.keepAwake}
+              onValueChange={(v) => {
+                h.toggle();
+                onChange({ keepAwake: v });
+              }}
+              trackColor={{ false: W.bgDeep, true: accent }}
+              thumbColor="#fff"
+              accessibilityLabel="Pantalla encendida durante el rato"
+            />
           </View>
-          <Switch
-            value={config.keepAwake}
-            onValueChange={(v) => {
-              h.toggle();
-              onChange({ keepAwake: v });
-            }}
-            trackColor={{ false: W.bgDeep, true: accent }}
-            thumbColor="#fff"
-            accessibilityLabel="Mantener la pantalla encendida"
-          />
-        </View>
+        ) : null}
       </ScrollView>
       {/* «Empezar» siempre a mano: flota abajo sobre un fundido del fondo,
           así se puede elegir la duración y empezar sin bajar hasta el final. */}
@@ -349,9 +380,6 @@ export default function TimerSetup({
               color={accent}
               textColor={accentInk}
             />
-            <Text style={[styles.footnote, { color: W.textSec }]}>
-              Al terminar, los minutos se apuntan solos en tu oración de hoy.
-            </Text>
           </View>
         </View>
       </View>
@@ -359,9 +387,14 @@ export default function TimerSetup({
   );
 }
 
-/** Lo que ocupa la barra de «Empezar» (botón + nota), para que el scroll no
- *  deje nada debajo. */
-const CTA_SPACE = 104;
+/** Lo que ocupa la barra de «Empezar», para que el scroll no deje nada debajo. */
+const CTA_SPACE = 72;
+
+const VOLUME_LABELS: Record<PrayerVolume, string> = {
+  suave: 'Suave',
+  medio: 'Medio',
+  fuerte: 'Fuerte',
+};
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -380,11 +413,6 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     width: '100%',
     alignSelf: 'center',
-  },
-  intro: {
-    ...typography.subhead,
-    lineHeight: 20,
-    paddingHorizontal: spacing.xs,
   },
   card: {
     borderWidth: 1,
@@ -474,5 +502,4 @@ const styles = StyleSheet.create({
   },
   switchText: { flex: 1 },
   switchLabel: { ...typography.body, fontWeight: '600' },
-  footnote: { ...typography.caption, textAlign: 'center' },
 });

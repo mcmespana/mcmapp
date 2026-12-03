@@ -4,6 +4,21 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-03 19:40 — Temporizador de oración: volumen, vibración de verdad y campanas algo más cortas
+
+Solo JS (OTA).
+
+- **Volumen de la campana** (Suave / Medio / Fuerte, de serie Medio) en la preparación; suena al cambiarlo. Campo nuevo `volume` en `PrayerTimerConfig` (los ajustes guardados sin él toman «Medio»).
+- **Vibración**: ahora vibra de verdad con la vibración del sistema (`utils/prayerVibration.ts`; antes era el háptico, casi imperceptible). Solo con la app delante.
+- **Campanas un 25 % más cortas** (siguen siendo largas).
+- **«Pantalla encendida»** solo sale donde hace falta: binarios de antes de la 2.7 o con «Vibración» (`utils/prayerCapabilities.ts`, según `runtimeVersion`).
+- Fuera los textos de introducción y de pie («Elige cuánto tiempo…», «Al terminar, los minutos…»); el botón «Empezar» baja hasta la barra de pestañas. La frase del día sigue saliendo en el rato.
+
+## 2026-12-03 19:17 — Contigo: la frase del día, apagada en la portada hasta que haya frases de María Rosa Molas
+
+- La tarjeta «Palabra para hoy» de la portada de Contigo **no sale** hasta que el nodo `/frases` tenga alguna frase; entonces vuelve sola. Pendiente cambiarle el sitio y el diseño (ver `docs/funcionalidades/FRASE_DEL_DIA.md`). El temporizador y el aviso de la mañana siguen usando la frase.
+- iOS: la insignia litúrgica («Adviento») de la cabecera de Contigo va sin el cristal de iOS 26 alrededor (`hidesSharedBackground`, como el logo de Inicio).
+
 ## 2026-12-01 19:30 — Evaluación de evento: no desaparece al archivar, sale en la página del evento y el panel elige dónde
 
 Solo JS (OTA). Motivo: al archivar el Congreso M+C su evaluación desapareció de la Home (el aviso exigía el evento activo y sin archivar).

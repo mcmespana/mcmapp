@@ -34,8 +34,10 @@ import {
 import {
   END_STRIKES,
   END_STRIKE_GAP_S,
+  VOLUME_GAIN,
   type BellKind,
   type PrayerBellSound,
+  type PrayerVolume,
 } from '@/utils/prayerTimer';
 
 /** Volumen de cada campanada según para qué suena. */
@@ -55,11 +57,12 @@ const CLOSE_AFTER_MS = 26_000;
 
 export interface PrayerAudio {
   /** Una campanada ya, para probar el sonido en el selector. */
-  preview: (sound: PrayerSoundId) => void;
+  preview: (sound: PrayerSoundId, volume?: PrayerVolume) => void;
   /** Programa estas campanas (sustituye a las que hubiera programadas). */
   schedule: (
     bells: { kind: BellKind; inSeconds: number }[],
     sound: PrayerBellSound,
+    volume?: PrayerVolume,
   ) => void;
   /** Quita las campanas programadas que aún no han sonado. */
   cancel: () => void;
@@ -141,11 +144,15 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
   };
 
   return {
-    preview(sound) {
+    preview(sound, volume = 'medio') {
       if (closed) return;
-      strike(sound, ctx.currentTime + 0.03, STRIKE_GAIN.start);
+      strike(
+        sound,
+        ctx.currentTime + 0.03,
+        STRIKE_GAIN.start * VOLUME_GAIN[volume],
+      );
     },
-    schedule(bells, sound) {
+    schedule(bells, sound, volume = 'medio') {
       cancel();
       if (closed || sound === 'vibracion') return;
       const now = ctx.currentTime + 0.05;
@@ -155,7 +162,7 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
           const s = strike(
             sound,
             now + b.inSeconds + k * END_STRIKE_GAP_S,
-            STRIKE_GAIN[b.kind] * END_FALLOFF ** k,
+            STRIKE_GAIN[b.kind] * END_FALLOFF ** k * VOLUME_GAIN[volume],
           );
           if (s) scheduled.push(s);
         }

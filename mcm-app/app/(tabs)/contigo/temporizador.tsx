@@ -125,11 +125,14 @@ export default function PrayerTimerScreen() {
             <TimerSetup
               config={timer.config}
               onChange={timer.setConfig}
-              onPreview={(s) => void timer.preview(s)}
+              onPreview={(s, v) => void timer.preview(s, v)}
+              ringsWhenLocked={timer.ringsWhenLocked}
               onStart={() => void timer.start(phrase?.text ?? '')}
               isDark={isDark}
               topInset={headerInset + spacing.sm}
-              bottomInset={tabBarPadding + spacing.md}
+              // «Empezar» pegado a la barra de pestañas: con el respiro que
+              // ya trae su hueco basta (con más, se quedaba muy arriba).
+              bottomInset={tabBarPadding - spacing.sm}
             />
           ) : null}
         </>
