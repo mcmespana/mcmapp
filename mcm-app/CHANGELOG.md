@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-03 20:30 — Versión 2.7.0 en `main`: Live Activities y audio en segundo plano
+
+Requiere build nativo (`runtimeVersion` 2.7.0). Mergeada la rama `native/2.7.0` (PR #405).
+
+- iOS: Live Activities del rato de oración, del horario del evento y del coro en vivo (`expo-widgets`, `widgets/*Activity.tsx`, `services/liveActivity/*.ios.ts`); Android: notificación fija del temporizador.
+- Audio en segundo plano (`react-native-audio-api`): las campanas suenan con el móvil bloqueado; el aviso final usa la campana elegida (`assets/sounds/oracion_*.wav`).
+- `heroui-native` 1.1: las hojas inferiores son la hoja nativa del sistema (TrueSheet), ver `components/BottomSheet.tsx`.
+- La 2.6.0 recibió su última OTA el 3/12. **Hasta que la 2.7 esté en las tiendas, `main` no se empuja a `preview`/`production`**: una OTA con runtime 2.7.0 solo la reciben los binarios 2.7.
+
 ## 2026-12-03 19:40 — Temporizador de oración: volumen, vibración de verdad y campanas algo más cortas
 
 Solo JS (OTA).
