@@ -7,9 +7,9 @@
 // «Quitar filtros» lo deja todo como al entrar.
 
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -138,7 +138,7 @@ export default function CheckinFiltersSheet({
         ) : undefined
       }
     >
-      <ScrollView contentContainerStyle={styles.body}>
+      <SheetScrollView contentContainerStyle={styles.body}>
         <Group title="Agrupar por">
           {groupBys.map((g) => (
             <Pill
@@ -223,7 +223,7 @@ export default function CheckinFiltersSheet({
             ))}
           </Group>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

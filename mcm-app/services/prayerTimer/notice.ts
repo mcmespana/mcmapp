@@ -5,15 +5,18 @@
 // sonaría. Al irse la app al fondo se programa un aviso local para la hora del
 // final, y al volver se quita (dentro de la app ya suena la campana).
 //
-// En la 2.6 suena con el sonido normal de los avisos; la rama nativa 2.7 le
-// pone el gong (`sound`) y además mantiene vivo el audio en segundo plano.
+// Desde la 2.7 suena con el gong elegido (iOS) y, como la app mantiene el
+// audio vivo en segundo plano, normalmente ni hace falta: `usePrayerTimer` lo
+// quita justo antes del final si la app sigue despierta.
 // En web no hay nada de esto: `notice.web.ts`.
 
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { CONTIGO_REMINDERS_CHANNEL_ID } from '@/constants/notificationChannels';
 import { readNoticePermission } from '@/services/comunica/localNotices';
 import { PRAYER_TIMER_ROUTE } from '@/utils/contigoReminders';
 import { logger } from '@/utils/logger';
+import type { PrayerBellSound } from '@/utils/prayerTimer';
 
 /** Identificador fijo: hay como mucho uno. No empieza por `contigo-rem-`,
  *  así la resincronización de los recordatorios no lo borra. */
@@ -24,6 +27,7 @@ export const prayerEndNoticeAvailable = true;
 export async function schedulePrayerEndNotice(
   at: number,
   minutes: number,
+  sound: PrayerBellSound,
 ): Promise<void> {
   try {
     if (at <= Date.now() + 1000) return;
@@ -38,6 +42,12 @@ export async function schedulePrayerEndNotice(
           habit: 'oracion',
           internalRoute: PRAYER_TIMER_ROUTE,
         },
+        // En iOS, el gong que eligió (los `.wav` van en el binario 2.7,
+        // `assets/sounds/`, plugin de `expo-notifications`). En Android el
+        // sonido lo pone el canal: el de los recordatorios.
+        ...(Platform.OS === 'ios'
+          ? { sound: sound === 'vibracion' ? false : `oracion_${sound}.wav` }
+          : {}),
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,

@@ -1,47 +1,58 @@
 /**
- * Ciclo de vida del `BottomSheet` compartido — lo comparten una veintena de
- * hojas (calendarios, multimedia, sugerir canción, acciones de playlist…), así
- * que cuando se rompe se rompen todas a la vez. Estos tests cubren los dos
- * fallos reales del 2026-08-09:
+ * Ciclo de vida del `BottomSheet` compartido — lo usan casi 50 hojas, así que
+ * cuando se rompe se rompen todas a la vez.
  *
- *  1. El `Modal` no se montaba en el mismo render en que `visible` pasaba a
- *     true (se encendía con un setState en fase de render que se perdía en
- *     pantallas que hacen su propio setState en fase de render). La hoja se
- *     quedaba invisible con `visible` a true.
- *  2. `onCloseComplete` no llegaba a dispararse, y con él se perdía la acción
- *     diferida del menú "..." del cantoral (cada opción es "cierra la hoja y
- *     abre otra cosa"), así que el menú entero parecía muerto.
+ * Desde la 2.7.0 es la hoja nativa (heroui-native 1.1 → TrueSheet), que se
+ * maneja por ref. Aquí se comprueba la traducción de `visible`/`onClose` a
+ * `present()`/`dismiss()`, con los mismos fallos reales de la hoja antigua en
+ * mente (2026-08-09 y la primera build de Expo 58):
+ *
+ *  1. Que la hoja se presente en cuanto `visible` pasa a true.
+ *  2. Que `onCloseComplete` llegue SIEMPRE, una sola vez —aunque el sistema
+ *     no avise del fin del cierre—, porque de él cuelga la acción diferida
+ *     del menú "..." del cantoral ("cierra la hoja y abre otra cosa").
+ *  3. Que `onClose` se llame cuando la cierra el USUARIO (arrastrar, tocar
+ *     fuera) y no cuando la cierra la propia pantalla.
+ *
+ * Usa el mock oficial de TrueSheet (`jest.setup.js`): `present`/`dismiss` son
+ * `jest.fn` y el contenido se pinta tal cual.
  */
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Modal, Text } from 'react-native';
+import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { HeroUINativeProvider } from 'heroui-native';
+import { ReanimatedTrueSheet } from '@lodev09/react-native-true-sheet/reanimated';
 
 import BottomSheet, {
-  dragOffsetFor,
-  shouldCloseOnRelease,
+  CLOSE_FALLBACK_MS,
+  SheetScrollView,
+  sheetDetentsFor,
 } from '@/components/BottomSheet';
+import { sheetMaxWidth } from '@/constants/breakpoints';
 
 const INITIAL_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
+type Props = React.ComponentProps<typeof BottomSheet>;
+
 function Wrap({ children }: { children: React.ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_METRICS}>
-      {children}
+      <HeroUINativeProvider>{children}</HeroUINativeProvider>
     </SafeAreaProvider>
   );
 }
 
-function renderSheet(props: Partial<React.ComponentProps<typeof BottomSheet>>) {
-  const merged = {
+function renderSheet(props: Partial<Props>) {
+  let merged = {
     visible: false,
     onClose: () => {},
     children: <Text>contenido</Text>,
     ...props,
-  } as React.ComponentProps<typeof BottomSheet>;
+  } as Props;
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(
@@ -50,12 +61,32 @@ function renderSheet(props: Partial<React.ComponentProps<typeof BottomSheet>>) {
       </Wrap>,
     );
   });
-  return { tree, merged };
+  const update = (next: Partial<Props>) => {
+    merged = { ...merged, ...next };
+    act(() => {
+      tree.update(
+        <Wrap>
+          <BottomSheet {...merged} />
+        </Wrap>,
+      );
+    });
+  };
+  const native = () => tree.root.findByType(ReanimatedTrueSheet);
+  const sheet = () =>
+    native().instance as unknown as {
+      present: jest.Mock;
+      dismiss: jest.Mock;
+    };
+  const hasContent = () =>
+    tree.root.findAllByType(Text).some((t) => t.props.children === 'contenido');
+  return { tree, update, native, sheet, hasContent };
 }
 
-/** ¿Hay un `Modal` montado y presentándose? */
-const modalIsUp = (tree: ReactTestRenderer) =>
-  tree.root.findAllByType(Modal).some((m) => m.props.visible === true);
+/** Deja correr las promesas resueltas (`dismiss().then(...)`). */
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+  });
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -67,176 +98,132 @@ afterEach(() => {
 });
 
 describe('BottomSheet', () => {
-  it('no monta el Modal si nace cerrada', () => {
-    const { tree } = renderSheet({ visible: false });
-    expect(modalIsUp(tree)).toBe(false);
+  it('si nace cerrada, ni se presenta ni monta el contenido', () => {
+    const { sheet, hasContent } = renderSheet({ visible: false });
+    expect(sheet().present).not.toHaveBeenCalled();
+    expect(hasContent()).toBe(false);
   });
 
-  it('monta el Modal en cuanto `visible` pasa a true', () => {
-    const { tree, merged } = renderSheet({ visible: false });
-
-    act(() => {
-      tree.update(
-        <Wrap>
-          <BottomSheet {...merged} visible />
-        </Wrap>,
-      );
-    });
-
-    expect(modalIsUp(tree)).toBe(true);
+  it('se presenta en cuanto `visible` pasa a true, con el contenido ya montado', () => {
+    const { update, sheet, hasContent } = renderSheet({ visible: false });
+    update({ visible: true });
+    expect(sheet().present).toHaveBeenCalledTimes(1);
+    expect(hasContent()).toBe(true);
   });
 
-  it('sigue montada mientras se cierra y se desmonta al acabar', () => {
-    const { tree, merged } = renderSheet({ visible: true });
-    expect(modalIsUp(tree)).toBe(true);
-
-    act(() => {
-      tree.update(
-        <Wrap>
-          <BottomSheet {...merged} visible={false} />
-        </Wrap>,
-      );
-    });
-    // Durante la animación de salida el Modal NO puede desaparecer de golpe.
-    expect(modalIsUp(tree)).toBe(true);
-
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(modalIsUp(tree)).toBe(false);
+  it('nace abierta si se monta con `visible`', () => {
+    const { sheet } = renderSheet({ visible: true });
+    expect(sheet().present).toHaveBeenCalledTimes(1);
   });
 
-  it('dispara `onCloseComplete` al cerrar, y una sola vez', () => {
+  it('al cerrarla la pantalla: `dismiss()`, `onCloseComplete` una vez y SIN `onClose`', async () => {
+    const onClose = jest.fn();
     const onCloseComplete = jest.fn();
-    const { tree, merged } = renderSheet({ visible: true, onCloseComplete });
-
-    act(() => {
-      tree.update(
-        <Wrap>
-          <BottomSheet
-            {...merged}
-            visible={false}
-            onCloseComplete={onCloseComplete}
-          />
-        </Wrap>,
-      );
+    const { update, sheet, native, hasContent } = renderSheet({
+      visible: true,
+      onClose,
+      onCloseComplete,
     });
+
+    update({ visible: false });
+    expect(sheet().dismiss).toHaveBeenCalledTimes(1);
+    // Mientras se va, el contenido sigue ahí (no desaparece de golpe).
+    expect(hasContent()).toBe(true);
+
+    await flush();
+    // El aviso del sistema llega además de la promesa: no repite.
+    act(() => native().props.onDidDismiss?.({} as never));
     act(() => {
-      jest.advanceTimersByTime(1000);
+      jest.advanceTimersByTime(CLOSE_FALLBACK_MS * 2);
     });
 
     expect(onCloseComplete).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(hasContent()).toBe(false);
   });
 
-  it('cierra del todo aunque la animación de salida no avise al acabar', () => {
-    // Primera build de Expo 58: la hoja se veía cerrada pero el `Modal` seguía
-    // presentado (invisible) y lo de después —abrir el panel secreto tras
-    // «Reportar fallitos»— no pasaba nunca. Aquí la animación no llama nunca
-    // a su callback: tiene que cerrar igual, por tiempo.
-    const { Animated } = jest.requireActual('react-native');
+  it('cierra del todo aunque el sistema no avise nunca del fin del cierre', () => {
+    // La primera build de Expo 58 perdía el aviso de fin de cierre y lo de
+    // después (abrir el panel secreto tras «Reportar fallitos») no pasaba.
     const onCloseComplete = jest.fn();
-    const { tree, merged } = renderSheet({ visible: true, onCloseComplete });
-    const parallel = jest
-      .spyOn(Animated, 'parallel')
-      .mockImplementation(() => ({ start: () => {}, stop: () => {} }) as never);
+    const { update, sheet } = renderSheet({ visible: true, onCloseComplete });
+    sheet().dismiss.mockImplementation(() => new Promise(() => {}));
 
+    update({ visible: false });
+    expect(onCloseComplete).not.toHaveBeenCalled();
     act(() => {
-      tree.update(
-        <Wrap>
-          <BottomSheet
-            {...merged}
-            visible={false}
-            onCloseComplete={onCloseComplete}
-          />
-        </Wrap>,
-      );
+      jest.advanceTimersByTime(CLOSE_FALLBACK_MS);
     });
-    act(() => {
-      jest.advanceTimersByTime(1500);
-    });
-    parallel.mockRestore();
+    expect(onCloseComplete).toHaveBeenCalledTimes(1);
+  });
 
-    expect(modalIsUp(tree)).toBe(false);
+  it('si la cierra el usuario (arrastre, tocar fuera), avisa con `onClose` y `onCloseComplete`', () => {
+    const onClose = jest.fn();
+    const onCloseComplete = jest.fn();
+    const { native } = renderSheet({ visible: true, onClose, onCloseComplete });
+
+    act(() => native().props.onDidDismiss?.({} as never));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(onCloseComplete).toHaveBeenCalledTimes(1);
   });
 
   it('no dispara `onCloseComplete` si nunca llegó a abrirse', () => {
     const onCloseComplete = jest.fn();
-    renderSheet({ visible: false, onCloseComplete });
-
+    const { native } = renderSheet({ visible: false, onCloseComplete });
+    act(() => native().props.onDidDismiss?.({} as never));
     act(() => {
-      jest.advanceTimersByTime(1000);
+      jest.advanceTimersByTime(CLOSE_FALLBACK_MS * 2);
     });
-
     expect(onCloseComplete).not.toHaveBeenCalled();
   });
 
-  it('abrir de nuevo tras cerrar vuelve a montar el Modal', () => {
-    const { tree, merged } = renderSheet({ visible: true });
+  it('abrir de nuevo tras cerrar la vuelve a presentar', async () => {
+    const { update, sheet } = renderSheet({ visible: true });
+    update({ visible: false });
+    await flush();
+    update({ visible: true });
+    expect(sheet().present).toHaveBeenCalledTimes(2);
+  });
 
-    act(() => {
-      tree.update(
-        <Wrap>
-          <BottomSheet {...merged} visible={false} />
-        </Wrap>,
-      );
-    });
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(modalIsUp(tree)).toBe(false);
+  it('si la piden otra vez mientras se iba, se vuelve a abrir al acabar', async () => {
+    const { update, sheet } = renderSheet({ visible: true });
+    update({ visible: false });
+    update({ visible: true });
+    await flush();
+    expect(sheet().present).toHaveBeenCalledTimes(2);
+  });
 
-    act(() => {
-      tree.update(
-        <Wrap>
-          <BottomSheet {...merged} visible />
-        </Wrap>,
-      );
+  it('pasa el `SheetScrollView` del contenido como `scrollableRef`', () => {
+    const { native } = renderSheet({
+      visible: true,
+      children: <SheetScrollView testID="lista" />,
     });
-    expect(modalIsUp(tree)).toBe(true);
+    const ref = native().props.scrollableRef as React.RefObject<unknown>;
+    expect(ref.current).not.toBeNull();
+  });
+
+  it('en pantalla ancha no pasa de `sheetMaxWidth` (design.md)', () => {
+    const { native } = renderSheet({ visible: true });
+    expect(native().props.maxContentWidth).toBe(sheetMaxWidth);
+  });
+
+  it('`safeAreaBottom={false}` deja el inset inferior a la propia hoja', () => {
+    const { native } = renderSheet({ visible: true, safeAreaBottom: false });
+    expect(native().props.insetAdjustment).toBe('never');
   });
 });
 
-/**
- * Decisión de cierre por arrastre y tope elástico.
- *
- * El umbral de velocidad estaba en `400` con el `vy` de `PanResponder`, que va
- * en **px/ms**: 400 px/ms son 400.000 px/s, imposible con un dedo, así que la
- * rama de velocidad no se ejecutaba nunca y un flick corto y rápido —el gesto
- * natural para descartar una hoja— dejaba la hoja donde estaba.
- */
-describe('gesto de arrastre del BottomSheet', () => {
-  it('cierra por distancia aunque el gesto sea lento', () => {
-    expect(shouldCloseOnRelease(120, 0.01)).toBe(true);
+describe('sheetDetentsFor', () => {
+  it('sin altura fija, a la medida del contenido', () => {
+    expect(sheetDetentsFor(undefined, 844)).toEqual(['auto']);
   });
 
-  it('cierra por velocidad aunque el recorrido sea corto (el flick)', () => {
-    expect(shouldCloseOnRelease(20, 1.5)).toBe(true);
+  it('con altura fija, esa fracción del alto disponible', () => {
+    expect(sheetDetentsFor(422, 844)).toEqual([0.5]);
   });
 
-  it('no cierra con un arrastre corto y lento', () => {
-    expect(shouldCloseOnRelease(20, 0.05)).toBe(false);
-  });
-
-  it('no cierra con un flick hacia ARRIBA', () => {
-    expect(shouldCloseOnRelease(-40, -1.5)).toBe(false);
-  });
-
-  it('no cierra si, tras bajar mucho, se suelta subiendo rápido (arrepentirse)', () => {
-    expect(shouldCloseOnRelease(160, -1.2)).toBe(false);
-  });
-
-  it('cierra si tras bajar mucho se suelta casi quieta', () => {
-    expect(shouldCloseOnRelease(160, -0.2)).toBe(true);
-  });
-
-  it('sigue al dedo 1:1 hacia abajo', () => {
-    expect(dragOffsetFor(60)).toBe(60);
-  });
-
-  it('opone resistencia hacia arriba, pero se mueve algo', () => {
-    const up = dragOffsetFor(-100);
-    expect(up).toBeLessThan(0);
-    expect(up).toBeGreaterThan(-100);
+  it('nunca más que la pantalla entera', () => {
+    expect(sheetDetentsFor(2000, 844)).toEqual([1]);
   });
 });

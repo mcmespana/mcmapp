@@ -4,7 +4,6 @@ import {
   Dimensions,
   Linking,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,7 +14,7 @@ import { MaterialIcons } from '@/components/ui/icons';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useToast } from '@/contexts/AppToastContext';
 import { h } from '@/utils/haptics';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import brand, { themeColors } from '@/constants/colors';
 import { extractDriveFileId, toDrivePreviewUrl } from '@/utils/googleDrive';
 import type { MediaLink, SongMedia } from '@/types/songMedia';
@@ -314,7 +313,7 @@ export default function SongMediaSheet({
       onCloseComplete={onCloseComplete}
       title="Multimedia y ficha"
     >
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: SCREEN_HEIGHT * 0.62 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -417,7 +416,7 @@ export default function SongMediaSheet({
               ))}
           </View>
         )}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

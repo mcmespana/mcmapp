@@ -1,14 +1,13 @@
 import React, { useRef } from 'react';
 import {
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
-import BottomSheet from './BottomSheet';
+import BottomSheet, { SheetScrollView } from './BottomSheet';
 import colors, { Colors, themeColors } from '@/constants/colors';
 import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -70,7 +69,7 @@ export default function ContextMenuSheet({
       title={title}
     >
       {/* Con muchas opciones (admin, coro, etiquetas…) no caben: scroll. */}
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: windowHeight * 0.62 }}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
@@ -106,7 +105,7 @@ export default function ContextMenuSheet({
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

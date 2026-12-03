@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -10,7 +9,7 @@ import {
 } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { PanueloItemArt } from '@/components/panuelo/PanueloItemArt';
 import { PanueloTradeCode } from '@/components/panuelo/PanueloTradeCode';
 import QrScannerModal, {
@@ -111,7 +110,7 @@ export function PanueloTradeSheet({
           setScan((s) => (s === 'pending' ? 'scanning' : s))
         }
       >
-        <ScrollView
+        <SheetScrollView
           style={{ maxHeight: height * SHEET_MAX_SHARE }}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
@@ -126,7 +125,7 @@ export function PanueloTradeSheet({
               setScan('pending');
             }}
           />
-        </ScrollView>
+        </SheetScrollView>
       </BottomSheet>
       {isQrScanSupported() ? (
         <QrScannerModal

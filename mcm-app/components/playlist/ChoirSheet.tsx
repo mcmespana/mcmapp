@@ -23,15 +23,9 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
@@ -311,7 +305,10 @@ const ChoirSheet: React.FC<Props> = ({
       {loading ? (
         <ActivityIndicator style={styles.loading} color={accent(isDark)} />
       ) : (
-        <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+        <SheetScrollView
+          style={styles.list}
+          keyboardShouldPersistTaps="handled"
+        >
           {(choirs ?? []).map((c) => (
             <TouchableOpacity
               key={c.id}
@@ -344,7 +341,7 @@ const ChoirSheet: React.FC<Props> = ({
               accentColor={accent(isDark)}
             />
           ) : null}
-        </ScrollView>
+        </SheetScrollView>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {renderRow('add-circle-outline', 'Crear un coro nuevo', undefined, () => {
@@ -576,7 +573,7 @@ const ChoirSheet: React.FC<Props> = ({
       {loading ? (
         <ActivityIndicator style={styles.loading} color={accent(isDark)} />
       ) : (
-        <ScrollView style={styles.list}>
+        <SheetScrollView style={styles.list}>
           {entries.map((e) => (
             <TouchableOpacity
               key={e.code}
@@ -607,7 +604,7 @@ const ChoirSheet: React.FC<Props> = ({
               accentColor={accent(isDark)}
             />
           ) : null}
-        </ScrollView>
+        </SheetScrollView>
       )}
     </>
   );

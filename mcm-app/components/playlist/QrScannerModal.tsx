@@ -16,7 +16,8 @@
  *
  * Comprobado en simulador iOS el 2026-08-09: aquí Reanimated SÍ corre (el
  * láser barre, las esquinas entran, los `entering={FadeIn}` acaban visibles).
- * No comparte el fallo de `BottomSheet.tsx`, así que no hay que migrarlo a
+ * No comparte el fallo que tenía la hoja compartida antigua (`BottomSheet.tsx`
+ * antes de la 2.7.0, un `Modal` transparente), así que no hay que migrarlo a
  * `Animated`.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';

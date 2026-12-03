@@ -6,9 +6,9 @@
 // sitio y numerado, con su `UploadStatus`.
 
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -287,7 +287,7 @@ function NoticeForm({
   };
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled">
+    <SheetScrollView keyboardShouldPersistTaps="handled">
       <View style={styles.form}>
         <Text style={[styles.label, { color: t.text }]}>Qué ha pasado</Text>
         <TextInput
@@ -358,7 +358,7 @@ function NoticeForm({
           style={styles.submit}
         />
       </View>
-    </ScrollView>
+    </SheetScrollView>
   );
 }
 

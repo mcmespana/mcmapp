@@ -42,7 +42,7 @@ líneas" y pasa a ser "¿esto se lee como un tema o como un cajón de sastre?".
 
 **El comentario que explica el PORQUÉ vale más que nunca.** Es la única forma
 de transmitir contexto que no se deduce del código: por qué estas animaciones
-van con `Animated` de RN y no con Reanimated (`BottomSheet.tsx`), por qué el
+van con `Animated` de RN y no con Reanimated (`CarismochitoDialogs.tsx`), por qué el
 Wordle no se toca, por qué las escrituras van por `firebaseWrites`. Un agente
 que no lo lee tiene muchas papeletas de "arreglar" justo eso. Los comentarios
 de este repo ya lo hacen y hay que mantenerlo: **no describas lo que hace la

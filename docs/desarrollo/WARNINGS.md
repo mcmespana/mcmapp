@@ -4,11 +4,14 @@
 > clasificados abajo uno a uno. La mayoría son falsos positivos estructurales:
 > perseguirlos empeora el código.
 >
-> Estado: **33 warnings, 0 errores** (2026-11-27, `npm run lint`). Es el
+> Estado: **28 warnings, 0 errores** (2026-12-01, `npm run lint`, rama
+> `native/2.7.0`). Es el
 > **techo**: es lo que hay y no debe subir. Historial: 111 (2026-08-15) → 51 →
 > 39 (2026-08-19, la migración de `.value` a `.get()`/`.set()` en los shared
 > values de Reanimated se llevó los falsos positivos) → 38 → 36 → 35 (2026-11-17)
-> → 33 (2026-11-27, Compartiendo rehecha: se van los dos `purity`).
+> → 33 (2026-11-27, Compartiendo rehecha: se van los dos `purity`) → 28
+> (2026-12-01, la hoja compartida pasa a ser la nativa de heroui: se van los
+> cuatro `refs` y el `set-state-in-effect` de la `BottomSheet` antigua).
 
 ## Contexto
 
@@ -62,9 +65,9 @@ La migración a `.get()`/`.set()` los eliminó. Quedan cinco:
 observable y todos están en código con tests. **Si tocas uno de esos ficheros
 por otro motivo, míralo de paso**; no merecen una sesión dedicada.
 
-## 2. `refs` — el patrón del "ref al último callback" (16) — se quedan
+## 2. `refs` — el patrón del "ref al último callback" (12) — se quedan
 
-**Ficheros:** `components/BottomSheet.tsx`, `components/SongDisplay.tsx`,
+**Ficheros:** `components/SongDisplay.tsx`,
 `components/contigo/ReaderSettingsSheet.tsx`,
 `components/contigo/HighlightableReading.tsx`,
 `components/playlist/ChoirSheet.tsx`, `components/playlist/QrScannerModal.tsx`,
@@ -124,9 +127,9 @@ El Wordle está congelado a propósito como código de referencia (ver
 Se fueron al rehacer la pantalla: el `Date.now()` del payload vive ahora en
 `publish` (un manejador), no en el cuerpo del componente.
 
-## 6. `set-state-in-effect` sueltos (5) y `preserve-manual-memoization` (2)
+## 6. `set-state-in-effect` sueltos (4) y `preserve-manual-memoization` (2)
 
-`components/AddToHomeBanner.tsx`, `components/BottomSheet.tsx`,
+`components/AddToHomeBanner.tsx`,
 `components/playlist/ChoirSheet.tsx`, `app/notifications.tsx`,
 `app/screens/SelectedSongsScreen.tsx` (y la memoización de `notifications.tsx` y
 `NotificationsBottomSheet.tsx`). Son efectos que sincronizan con algo externo
@@ -137,7 +140,7 @@ ficheros por otro motivo, míralo de paso.**
 
 ## Lo que sí se pide
 
-**No añadas warnings nuevos.** Si tras tu cambio `npm run lint` pasa de 33,
+**No añadas warnings nuevos.** Si tras tu cambio `npm run lint` pasa de 28,
 el nuevo es tuyo y se arregla antes de commitear. Ese es el único guardarraíl
 que se mantiene activo.
 

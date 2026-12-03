@@ -43,7 +43,7 @@
 | **Después de la build**      | Integración D (UI Nativa Fase 2 **en pausa**; Carismochito ✅, ver §1)                                                                                                                                                                                                               |
 | **Fork MCM Cantoral (21/11)** | 🆕 Plan cerrado, **todas las decisiones contestadas**, en `main`. Sale en modo Navidad para Villancicos Solidarios (**sáb 19/12, Cuatro Esquinas**), **con wifi local** (hay router). **Maqueta A/B hecha** (<https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>); **repo `mcmespana/mcmcantoral` creado (21/11)** con toda la historia de `main` @ `d4338986`; siguiente: **Fase 0 allí** (la ejecuta Izan) y elegir estilo con Izan. Bugs del cantoral de MCM App **arreglados en `main` (21/11)**; Fase 1 de Navidad sin hacer (`mcm-app/TODO.md`). Detalle §L |
 | **Eventos restringidos (26/11)** | 📝 Plan escrito, **sin empezar; no se ejecuta antes del 1/12/2026** (el Congreso M+C ocupa el hueco del evento hasta el 29/11). Toca los tres repos (middleware, panel, app por OTA). Decisiones con recomendación. Detalle §M |
-| **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 Rama `native/2.7.0`: pantalla bloqueada + Live Activity del temporizador (base nativa de Live Activities). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
+| **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 Rama `native/2.7.0`: pantalla bloqueada + Live Activities del rato de oración, del **horario del evento** y del **coro en vivo** (base nativa hecha; falta la build 2.7 y probar en iPhone). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
 | **Oportunista**              | Integraciones resto · **Diseño (§2.G)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
 | **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio)                                                                                                                                                                                                                                   |
@@ -411,9 +411,9 @@ queda la idea apuntada, no las empieces.
   horario, los materiales, los grupos y los contactos del evento para que
   todo se abra sin cobertura. (Hoy cada pantalla guarda en caché lo que se ha
   abierto alguna vez; faltaría un «descargar todo» explícito, con su estado.)
-- **Horario del evento en la pantalla de bloqueo** — Live Activity de iOS con
-  lo que toca ahora y lo siguiente. **Requiere build nativo** (target de
-  ActivityKit, como el NSE).
+- ~~**Horario del evento en la pantalla de bloqueo**~~ — ✅ **hecho el
+  30/11/2026 en `native/2.7.0`** a petición del usuario (con el coro en vivo y
+  el rato de oración). Ver `PLAN_LIVE_ACTIVITIES.md` §5.
 - **Live Activity de los sábados para monitores** — la lanza el coordinador
   desde Comunica: a cada monitor le sale la sesión del sábado con la hora a la
   que empieza y el Google Docs a mano, para que no se le pase. **Requiere

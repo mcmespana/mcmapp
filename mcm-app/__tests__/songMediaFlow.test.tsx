@@ -11,6 +11,7 @@ import { act, create } from 'react-test-renderer';
 import { TouchableOpacity } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { HeroUINativeProvider } from 'heroui-native';
 
 jest.mock('react-native-webview', () => {
   const ReactLocal = require('react');
@@ -33,7 +34,7 @@ function Wrap({ children }: { children: React.ReactNode }) {
   return (
     <GestureHandlerRootView>
       <SafeAreaProvider initialMetrics={INITIAL_METRICS}>
-        {children}
+        <HeroUINativeProvider>{children}</HeroUINativeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
