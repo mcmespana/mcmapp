@@ -1,5 +1,13 @@
 # Frase del día (Contigo)
 
+> **⏸️ La tarjeta de la portada está APAGADA** (decisión del usuario,
+> 3/12/2026) hasta que se carguen las frases de María Rosa Molas en `/frases`:
+> sale sola en cuanto haya alguna (`phraseCardOn` en
+> `app/(tabs)/contigo/index.tsx`). **Pendiente: cambiarle el sitio y el
+> diseño**, porque arriba del todo, encima de la tarjeta del día, queda fea.
+> Hay que decidir dónde va antes de volver a encenderla. Mientras tanto la
+> frase sigue en el temporizador de oración y en el aviso de la mañana.
+
 Una frase corta y certera para abrir el día, arriba en la portada de Contigo
 («Palabra para hoy» o «Frase para hoy»). Idea de Ade (noviembre de 2026). Sale
 también en el temporizador de oración, debajo del reloj, y, **solo si la

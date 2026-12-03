@@ -48,7 +48,14 @@ describe('normalizeTimerConfig', () => {
       sound: 'gong',
       ambient: 'silencio',
       keepAwake: false,
+      volume: 'medio',
     });
+  });
+
+  it('volumen: de serie medio, y respeta suave/fuerte', () => {
+    expect(DEFAULT_TIMER_CONFIG.volume).toBe('medio');
+    expect(normalizeTimerConfig({ volume: 'suave' }).volume).toBe('suave');
+    expect(normalizeTimerConfig({ volume: 'atronador' }).volume).toBe('medio');
   });
 
   it('acepta «solo vibración»', () => {

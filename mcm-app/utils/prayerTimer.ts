@@ -32,7 +32,23 @@ export interface PrayerTimerConfig {
   ambient: PrayerAmbientId;
   /** Que la pantalla no se apague mientras dura el rato. */
   keepAwake: boolean;
+  /** Volumen de las campanas (sobre el del móvil). */
+  volume: PrayerVolume;
 }
+
+/** Tres niveles: que la campana no dé un susto en mitad del silencio. */
+export type PrayerVolume = 'suave' | 'medio' | 'fuerte';
+export const VOLUME_OPTIONS: readonly PrayerVolume[] = [
+  'suave',
+  'medio',
+  'fuerte',
+];
+/** Multiplicador de cada nivel sobre la ganancia de las campanas. */
+export const VOLUME_GAIN: Record<PrayerVolume, number> = {
+  suave: 0.3,
+  medio: 0.55,
+  fuerte: 1,
+};
 
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 120;
@@ -48,6 +64,7 @@ export const DEFAULT_TIMER_CONFIG: PrayerTimerConfig = {
   sound: 'cuenco',
   ambient: 'silencio',
   keepAwake: true,
+  volume: 'medio',
 };
 
 /** Las campanadas del final, y cuánto se separan (s). */
@@ -93,6 +110,11 @@ export function normalizeTimerConfig(raw: unknown): PrayerTimerConfig {
         ? (o.ambient as PrayerAmbientId)
         : d.ambient,
     keepAwake: typeof o.keepAwake === 'boolean' ? o.keepAwake : d.keepAwake,
+    volume:
+      typeof o.volume === 'string' &&
+      (VOLUME_OPTIONS as readonly string[]).includes(o.volume)
+        ? (o.volume as PrayerVolume)
+        : d.volume,
   };
 }
 
