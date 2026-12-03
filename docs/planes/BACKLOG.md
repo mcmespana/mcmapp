@@ -45,7 +45,7 @@
 | **Eventos restringidos (26/11)** | 📝 Plan escrito, **sin empezar; no se ejecuta antes del 1/12/2026** (el Congreso M+C ocupa el hueco del evento hasta el 29/11). Toca los tres repos (middleware, panel, app por OTA). Decisiones con recomendación. Detalle §M |
 | **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 Rama `native/2.7.0`: pantalla bloqueada + Live Activity del temporizador (base nativa de Live Activities). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
-| **Oportunista**              | Integraciones resto · **Diseño (§2.G)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
+| **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tanda 1 el 3/12 23:00)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
 | **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio)                                                                                                                                                                                                                                   |
 | **Cerrado**                  | Pulido de octubre (12 paquetes, 2026-10-17) · Etiquetas del cantoral (app + cantoral) · los 8 planes tácticos · los 15 de la auditoría `/improve` · UI Nativa Fase 1 · PR #298                                                                                                       |
 
@@ -524,6 +524,18 @@ Ade pasó ideas a partir de la app Insight Timer. Lo decidido por el usuario:
 - La **racha de oración en el widget** de Contigo cuando se retomen los widgets.
 - **Frase del día para compartir como imagen** (ya existe la maquinaria de `CONTIGO_COMPARTIR.md`).
 - Avisar a quien propuso un libro cuando sube a la estantería.
+
+### O. Pasada de pulido con las skills de Emil Kowalski (usuario, 03/12/2026)
+
+Cinco skills de `emilkowalski/skills` (`break-ui` → `fix-layout-shift` →
+`mobile-native` → `review-animations` → `emil-design-eng`), aplicando los
+arreglos de cada una antes de la siguiente, **por sectores**: 1) base compartida
++ Inicio + Cancionero, 2) Contigo, 3) Calendario/Fotos/Más/eventos, 4) Comunica,
+5) Laboratorio. Gusto del usuario: «minimalismo a medio gas, cositas un poco
+exageradas»; se casa con Emil por la **regla de la frecuencia** (seco en lo de
+todos los días, «uff» en lo ocasional y lo raro). Todo en
+[`PLAN_PASADA_EMIL.md`](PLAN_PASADA_EMIL.md). **Tanda 1 programada el 3/12 a
+las 23:00.**
 
 ### D. Deuda futura (no ejecutar salvo que se decida más adelante)
 

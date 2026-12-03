@@ -1,0 +1,219 @@
+# PLAN_PASADA_EMIL — Pasada de pulido con las skills de Emil Kowalski
+
+> **Estado (2026-12-03):** 📝 preparado, sin empezar. Tanda 1 programada para
+> **hoy 3/12 a las 23:00 (Madrid)** en la sesión que lo preparó.
+> Pedido por el usuario el 2026-12-03. El orden de tandas lo manda la tabla de
+> §4; este plan está en la Bolsa oportunista (`BACKLOG.md` §2.O).
+
+## 0. Qué es
+
+Pasar cinco skills de [`emilkowalski/skills`](https://github.com/emilkowalski/skills),
+**en este orden** y **aplicando los arreglos de cada una antes de empezar la
+siguiente**:
+
+1. `break-ui` — datos del peor caso realista (nombres larguísimos, 0 y 1
+   elementos, 1.284 elementos, campos vacíos, tildes, emoji…).
+2. `fix-layout-shift` — contenido que salta al cargar o tras tocar algo.
+3. `mobile-native` — que la web/PWA se sienta instalada y que el toque nativo
+   responda al apoyar el dedo.
+4. `review-animations` — revisión dura del movimiento existente.
+5. `emil-design-eng` — pulido final: pulsaciones, orígenes, muelles, detalles.
+
+Las skills están en `.agents/skills/` (instaladas con
+`npx skills@latest add emilkowalski/skills`, todo el repo, 21 skills; versión
+fijada en `skills-lock.json`). **No hay enlace `.claude/skills`** (EAS en Windows
+ya falló por enlaces de skills, ver commit `c3576c5`): para «ejecutar
+`/break-ui`» se **lee** `.agents/skills/break-ui/SKILL.md` (y los ficheros que
+cite: `CATALOG.md`, `STANDARDS.md`, `scripts/`) y se sigue su flujo.
+
+**Lo que NO es:** rediseño, cambio de territorio, colores nuevos, ni
+trocear ficheros grandes (regla 13 del `CLAUDE.md` raíz).
+
+## 1. Jerarquía: quién manda
+
+1. `design.md` (raíz) y los tokens de `mcm-app/constants/*.ts`.
+2. Los trinquetes: `__tests__/noLooseMotion.test.ts`,
+   `noNewMagicNumbers.test.ts`, `designTokens.test.ts`, `noEdgeStripes.test.ts`,
+   `comunica/territorio.test.ts`. **Su tope solo baja.**
+3. El gusto del usuario (§2).
+4. Las skills. Son **asesoras**, piensan en web (CSS, hover, Tailwind):
+   se traduce la idea a React Native (§3), no se copia el código.
+
+Si una recomendación de una skill choca con 1 o 2, no se aplica: va a la
+lista «Choca con design.md» del informe (§6) para que el usuario decida.
+
+## 2. El gusto del usuario (literal, 2026-12-03)
+
+> «Me gusta el minimalismo a medio gas, me gustan las cositas un poco
+> exageradas y las animaciones, así que digas uuffff qué guapo.»
+
+Cómo se casa con Emil y con `design.md` — **la regla de la frecuencia**:
+
+| Frecuencia del momento | Ejemplos en MCM | Trato |
+| --- | --- | --- |
+| **100+/día** | scroll, cambiar de pestaña, abrir una canción, teclear en el buscador, transportar acordes | Seco y rápido (`quick 150`). Sin adornos. Aquí sí se borra lo que sobre |
+| **Decenas/día** | abrir hojas (sheets), marcar favorito, filtros, menús | `base 250`, curva `out`, pulsación con escala 0.97 |
+| **Ocasional** | guardar, apuntarse, completar un hábito, enviar una encuesta, refrescar | **Aquí va el «uff»**: muelle con algo de rebote, respuesta háptica, un detalle con intención |
+| **Rara / primera vez** | racha nueva, logro, primer uso, celebraciones, pieza del pañuelo, fin de un evento | **Exagerado a medio gas permitido**: `CelebrationBurst`, muelles `bouncy`, coreografía con escalonado (`choreograph`) |
+
+Consecuencias prácticas:
+
+- `review-animations` tiende a decir «bórrala». **Solo se borra en momentos
+  100+/día o lanzados por teclado.** En el resto se arregla (curva, duración,
+  origen, interrumpible) en vez de quitar. Cada borrado se lista en el informe.
+- `emil-design-eng` es la fase donde se **añade** el «uff», y solo en filas
+  «Ocasional» y «Rara» de la tabla. Máximo un momento de lucimiento por
+  pantalla: medio gas, no feria.
+- `design.md` §8 rechaza «animaciones de entrada encadenadas en listas». Se
+  respeta: el escalonado va en celebraciones y en entradas de **un** bloque
+  (hero, tarjeta destacada), no en filas de listas.
+
+## 3. Traducción web → React Native
+
+| La skill dice (web) | En esta app |
+| --- | --- |
+| `min-width: 0` / `flex-shrink: 0` | `minWidth: 0` / `flexShrink: 0` en el `style` (Yoga lo entiende igual) |
+| `text-overflow: ellipsis` / `line-clamp` | `numberOfLines` + `ellipsizeMode` (`middle` para correos y ficheros) |
+| `overflow-wrap: anywhere` | En RN no existe: `numberOfLines` o partir con `​` tras `@` y `.` en correos |
+| `tabular-nums` | `fontVariant: ['tabular-nums']` |
+| `Intl.PluralRules` / `Intl.NumberFormat` | Igual (Hermes lo trae); `es-ES` |
+| `:active { scale(.97) }` | `PressableFeedback` de heroui (design.md §6). `Pressable`/`TouchableOpacity` sueltos nuevos, prohibidos |
+| `transition` / `@starting-style` | Reanimated `withTiming`/`withSpring` o `entering`; duraciones y curvas **solo** de `constants/animations.ts` |
+| `prefers-reduced-motion` | `useReducedMotion()` de Reanimated / `AccessibilityInfo` — más suave, no cero |
+| `(hover: hover)`, tap highlight, `100dvh`, `theme-color`, `overscroll-behavior`, `viewport-fit` | Solo **web** (`app/+html.tsx`, `global.css`): la app se publica también como web/PWA (`AddToHomeBanner`) |
+| Retraso de 300 ms al tocar | En nativo: respuesta en `onPressIn`, `hitSlop` para áreas < 44 pt |
+| `user-select: none` en botones | Texto de botones sin `selectable`; en web, `userSelect: 'none'` |
+| Toggle «Demo / Worst case» | Solo desarrollo: `EXPO_PUBLIC_FIREBASE_FIXTURES=worst` (variante del modo fixtures, §5.1). Nunca en producción |
+
+## 4. Sectores (tandas)
+
+La app es enorme (Comunica sola tiene ~31.000 líneas). Una tanda = un sector,
+las cinco skills seguidas sobre él. Una tanda por noche.
+
+| # | Tanda | Alcance | Estado |
+| --- | --- | --- | --- |
+| **1** | **Lo de todos los días** | **Base compartida** (`components/ui/`, `components/tabs/` barra de pestañas, `app/_layout.tsx`, `app/+html.tsx`, `global.css`) + **Inicio** (`app/(tabs)/(inicio)`, `components/home`) + **Cancionero** (`app/(tabs)/cancionero`, `app/screens/` del cantoral, `SongListItem`, `SongDisplay`, `SongControls`, `components/song-sheet`, `song-sunday`, `song-tags`, sheets de transporte y letra) | ⏰ 3/12 23:00 |
+| 2 | Contigo | `app/(tabs)/contigo`, `components/contigo` (territorio cálido; la tanda con más «uff» posible: racha, hábitos, temporizador, celebraciones) | — |
+| 3 | Agenda y el resto público | Calendario (`components/calendar`), Fotos, Más (`components/mas`), Notificaciones, eventos (`visitapapa`, Jubileo), encuestas | — |
+| 4 | Comunica | `app/(tabs)/comunica`, `components/comunica` (servidor falso `EXPO_PUBLIC_COMUNICA_API=fake`). Es donde `break-ui` rinde más: familias con tres hijos, nombres compuestos, correos largos, importes. Si no cabe en una noche, se parte en 4a (Yo, Actividades, Inscripciones, Pagos) y 4b (Coordinación, Grupos, Pasar lista, Gestión) | — |
+| 5 | Laboratorio | Pañuelo 3D, Carismochito, Wordle, afinador. Opcional | — |
+
+`mobile-native` es casi todo **global**: se hace entero en la tanda 1 y en las
+demás solo se revisa lo propio del sector (teclados, áreas táctiles).
+
+## 5. Procedimiento de una tanda
+
+### 5.0 Preparación (una vez por tanda)
+
+```bash
+cd mcm-app
+npm ci                       # si no hay node_modules
+```
+
+Variables de marcador (de `docs/desarrollo/PRUEBAS_EN_SIMULADOR.md` §1; **nunca**
+`.env.local`). Web con fixtures:
+
+```bash
+EXPO_PUBLIC_FIREBASE_FIXTURES=1 EXPO_PUBLIC_COMUNICA_API=fake \
+EXPO_PUBLIC_FIREBASE_API_KEY=demo EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=demo-mcm.firebaseapp.com \
+EXPO_PUBLIC_FIREBASE_DATABASE_URL=https://demo-mcm-default-rtdb.firebaseio.com \
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-mcm EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=demo-mcm.appspot.com \
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=0 EXPO_PUBLIC_FIREBASE_APP_ID=demo \
+CI=1 npx expo start --web --port 8081
+```
+
+**Probado el 3/12 por la tarde:** arranca, sin errores de página. La primera
+visita a cada ruta compila (~30 s): calentar cada ruta una vez antes de medir
+o `fix-layout-shift` medirá el «Bundling…». El Cancionero abre primero su
+onboarding («Personaliza tu cantoral»): pasarlo con «Saltar» en el flujo, o
+medirlo también (es una pantalla real de primer uso). `ffmpeg` está en
+`/usr/bin/ffmpeg`.
+
+Capturas con el Chromium preinstalado (`require('playwright')`, sin
+`playwright install`), a 390×844 y 1440×900, claro y oscuro. Lo que no se
+pueda ver en web (gestos, hápticos, Liquid Glass) se razona desde el código y
+el informe dice qué se vio y qué se dedujo.
+
+### 5.1 `break-ui`
+
+- Superficie: cada valor que pinta el sector (título, autor, categoría,
+  contadores, fechas relativas, chips de etiquetas, nombres de álbum, saludos
+  con nombre…).
+- Peor caso **en la frontera de datos**, nunca tocando el componente: una
+  variante de `utils/devFirebaseFixtures.ts` que se activa con
+  `EXPO_PUBLIC_FIREBASE_FIXTURES=worst` (y estados `empty`, `one`, `huge`).
+  Valores plausibles en MCM: títulos con paréntesis y versión («Id y anunciad
+  a todas las naciones (versión Taizé, a cuatro voces)»), autores
+  compuestos, catalán/gallego/euskera con diacríticos, una categoría con 1
+  canción («1 canciones»), 0 resultados, 1.284 canciones, `fontScale` 2.
+- Arreglos: todos. Las «Decisiones para ti» (truncar o envolver, qué pinta un
+  campo vacío) se resuelven **con la recomendación de la skill** y se listan
+  en el informe para que el usuario las pueda revertir.
+- El fixture del peor caso **se queda** (es la prueba de regresión).
+
+### 5.2 `fix-layout-shift`
+
+- `scripts/shifts.cjs` de la skill, copiado al scratchpad (no al repo), con
+  `CHROME_PATH=/opt/pw-browsers/chromium…` y config con las rutas web del
+  sector. Salida y vídeos **fuera del repo**.
+- Si falta `ffmpeg` para `compare`, se informa con el `report.md` antes/después
+  y capturas, sin vídeo.
+- Arreglo en la causa (alto reservado, skeleton del mismo tamaño,
+  `tabular-nums`, imagen con dimensiones). **Nunca** fundidos para tapar.
+
+### 5.3 `mobile-native`
+
+- Web/PWA: `app/+html.tsx` y `global.css` — `theme-color` por modo,
+  `-webkit-tap-highlight-color`, `overscroll-behavior`, `viewport-fit=cover` +
+  `env(safe-area-inset-*)`, hover detrás de `(hover: hover) and (pointer: fine)`,
+  inputs a 16 px mínimo, `touch-action: manipulation`. **Nunca** desactivar el
+  zoom.
+- Nativo: respuesta en `onPressIn`, áreas ≥ 44 pt (`hitSlop`), texto de botón
+  no seleccionable, teclado que no tapa el campo.
+- Lo que solo se prueba con móvil real se lista como «pendiente de probar en
+  dispositivo».
+
+### 5.4 `review-animations`
+
+- Inventario del movimiento del sector (`withTiming`, `withSpring`,
+  `Animated.`, `entering/exiting`, `LayoutAnimation`).
+- Tabla Antes/Después/Por qué + veredicto (formato de la skill).
+- Se aplica todo lo que no sea «borrar» en momentos no-100+/día (§2). Valores
+  **de `constants/animations.ts`**; si falta un token, se añade allí (no un
+  número suelto: `noLooseMotion` lo pone en rojo).
+
+### 5.5 `emil-design-eng`
+
+- Pulido final con la tabla Antes/Después/Por qué.
+- Aquí entra el «uff» de §2, **solo** en momentos «Ocasional» y «Rara», con
+  piezas que ya existen (`CelebrationBurst`, `ProgressRing`, `springs`,
+  hápticos de `expo-haptics`), y como mucho uno por pantalla.
+
+### 5.6 Entre skill y skill
+
+```bash
+npx tsc --noEmit && npm run lint && npm test -- --silent
+```
+
+Verde → **un commit por skill** (`polish(tanda N): break-ui — …`), push a la
+rama de trabajo. Si una prueba se pone roja y no se arregla en el sitio, se
+revierte ese cambio y se apunta en el informe. Nada de warnings nuevos
+(`docs/desarrollo/WARNINGS.md`).
+
+## 6. Informe al usuario (al acabar la tanda)
+
+1. Una línea de resumen y la lista de commits.
+2. Por skill, la tabla que pide (máx. ~10 filas; el resto en el commit).
+3. **Decisiones tomadas por ti** (de `break-ui` y de borrados de animaciones),
+   para revertir si no gustan.
+4. **Choca con design.md**: propuestas no aplicadas, para que decida.
+5. **Pendiente de probar en móvil**.
+6. Capturas antes/después de lo más vistoso (`SendUserFile`).
+7. Cierre del `CLAUDE.md` raíz: línea de OTA, cuántos cambios hay en
+   `preview` pendientes de `production` con «ya las puedes pasar» o «aguanta»,
+   y la frase del recordatorio de eventos (regla 14).
+
+Y en el repo: fila de §4 actualizada, entrada en `mcm-app/CHANGELOG.md` (fecha
+y hora) si hubo cambios de lógica o nuevos estados de fixture, y `BACKLOG.md`
+§2.O al día. Cuando las cinco tandas estén hechas, este plan se mueve a
+`archivo/` en el mismo commit que cierra la última.
