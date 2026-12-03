@@ -550,20 +550,86 @@ const WORST_ALBUMS = [
   ...ALBUMS,
 ];
 
+/**
+ * Lecturas del día (`seccion_oracion/lecturas/<fecha>`), ya en la forma de
+ * `DailyReadings`: la misma para cualquier fecha. Texto inventado a propósito
+ * (no es ninguna traducción de la Biblia): sirve para ver Contigo con datos.
+ */
+const LECTURAS = {
+  info: {
+    diaLiturgico: 'Miércoles de la I semana de Adviento',
+    titulo: 'Feria',
+  },
+  lectura1: {
+    cita: 'Is 25, 6-10a',
+    texto:
+      'Aquel día, el Señor preparará para todos los pueblos un banquete en este monte.\n\nY se dirá: «Aquí está nuestro Dios, de quien esperábamos que nos salvara».',
+  },
+  salmo: {
+    cita: 'Sal 22',
+    texto:
+      'R. Habitaré en la casa del Señor por años sin término.\n\nEl Señor es mi pastor, nada me falta.',
+  },
+  evangelio: {
+    cita: 'Mt 15, 29-37',
+    texto:
+      'En aquel tiempo, Jesús subió al monte y se sentó. Acudió a él mucha gente, y él los curaba.\n\nY dijo: «Me da lástima de la gente».',
+    comentario:
+      'Jesús no despide a nadie con hambre. Mira lo poco que tienes: con eso empieza él.',
+    comentarista: 'Equipo de pastoral',
+    url: 'https://example.org/evangelio',
+  },
+};
+
+const PARRAFO =
+  'Y mientras iban de camino, les hablaba de lo que había de venir, de cómo el que siembra con lágrimas cosecha entre cantares, y de que nadie enciende una lámpara para meterla debajo del celemín, sino que la pone en el candelero para que alumbre a todos los de casa.';
+
+/** El peor caso: todo largo, y sin segunda lectura (los días de diario). */
+const WORST_LECTURAS = {
+  info: {
+    diaLiturgico:
+      'Solemnidad de la Inmaculada Concepción de la Bienaventurada Virgen María, patrona de España',
+    titulo: 'Solemnidad',
+  },
+  lectura1: {
+    cita: 'Gén 3, 9-15. 20; 4, 1-2. 8-10 (forma larga, opcional)',
+    texto: Array.from({ length: 6 }, () => PARRAFO).join('\n'),
+  },
+  salmo: {
+    cita: 'Sal 97, 1. 2-3ab. 3cd-4',
+    texto: [
+      'R. Cantad al Señor un cántico nuevo, porque ha hecho maravillas.',
+      ...Array.from(
+        { length: 8 },
+        (_, i) => `${PARRAFO.slice(0, 90 + i * 5)}.`,
+      ),
+    ].join('\n'),
+  },
+  evangelio: {
+    cita: 'Lc 1, 26-38; 2, 1-14. 15-20 (forma larga)',
+    texto: Array.from({ length: 12 }, () => PARRAFO).join('\n'),
+    comentario: Array.from({ length: 4 }, () => PARRAFO).join('\n'),
+    comentarista:
+      'Hna. María de la Consolación Fernández-Villalobos de Santa Teresa, religiosa consoladora',
+    url: 'https://example.org/evangelio',
+  },
+};
+
 const FIXTURES: Record<string, unknown> = {
   recursos: RECURSOS,
   albums: ALBUMS,
   songs: SONGS,
   calendars: CALENDARS,
   frases: FRASES,
+  lecturas: LECTURAS,
 };
 
 const VARIANTS: Record<
   Exclude<DevFixtureMode, 'demo'>,
   Record<string, unknown>
 > = {
-  worst: { songs: WORST_SONGS, albums: WORST_ALBUMS },
-  empty: { songs: {}, albums: [] },
+  worst: { songs: WORST_SONGS, albums: WORST_ALBUMS, lecturas: WORST_LECTURAS },
+  empty: { songs: {}, albums: [], lecturas: undefined, recursos: undefined },
   one: { songs: { salmos: WORST_SONGS.salmos }, albums: ALBUMS.slice(0, 1) },
   huge: { songs: { ...hugeSongs(), ...SONGS } },
 };

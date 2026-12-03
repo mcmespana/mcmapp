@@ -187,12 +187,18 @@ export const styles = StyleSheet.create({
     lineHeight: 20,
   },
   teaserCita: {
+    // Una cita larga («Lc 1, 26-38; 2, 1-14…») se comía el ancho y partía el
+    // título letra a letra: como mucho la mitad, y se corta (entera, en la
+    // lectura).
+    flexShrink: 1,
+    maxWidth: '50%',
     borderRadius: radii.pillFull,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   teaserCitaText: { fontSize: 12, fontWeight: '800' },
   teaserPreviewWrap: { position: 'relative', marginBottom: 14 },
+  teaserEmpty: { ...typography.subhead, marginBottom: 14 },
   teaserPreview: {
     ...typography.subhead,
     lineHeight: 22,

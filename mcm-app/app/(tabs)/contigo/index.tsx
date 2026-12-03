@@ -107,6 +107,9 @@ export default function ContigoScreen() {
         : undefined,
     [records, recap.season],
   );
+  // Sin nada en todo el año, «Ya está aquí tu año» llevaba a una pantalla
+  // vacía: no se anuncia.
+  const recapHasData = recapMonths?.some((v) => v > 0) ?? false;
 
   const { readings } = useDailyReadings(todayStr);
   const phrase = useDailyPhrase(todayStr);
@@ -397,7 +400,7 @@ export default function ContigoScreen() {
           </View>
 
           {/* ── Tu año (solo en Adviento y comienzo de año) ── */}
-          {recap.season ? (
+          {recap.season && recapHasData ? (
             <View style={styles.section}>
               <RecapFeatured
                 year={recap.season.year}

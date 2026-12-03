@@ -36,6 +36,12 @@ import { markRecapOpened } from '@/hooks/useRecapSeason';
 
 const CELL = 9;
 const CELL_GAP = 3;
+/**
+ * Un mes es UNA fila de 31 huecos: así enero no se partía en 27 + 4
+ * cuadraditos sueltos en un móvil estrecho, y todos los meses miden lo mismo
+ * (los cortos acaban antes, como en un calendario).
+ */
+const MONTH_SLOTS = 31;
 
 export default function ContigoRecapScreen() {
   const router = useRouter();
@@ -247,15 +253,16 @@ export default function ContigoRecapScreen() {
                           />
                         )}
                       </View>
-                      <View style={styles.cells}>
+                      <View style={styles.monthCells}>
                         {mo.days.map((lv, d) => (
-                          <View
-                            key={d}
-                            style={[
-                              styles.cell,
-                              { backgroundColor: levelColor[lv] },
-                            ]}
-                          />
+                          <View key={d} style={styles.monthSlot}>
+                            <View
+                              style={[
+                                styles.monthCell,
+                                { backgroundColor: levelColor[lv] },
+                              ]}
+                            />
+                          </View>
                         ))}
                       </View>
                     </PressableFeedback>
@@ -412,8 +419,19 @@ const styles = StyleSheet.create({
   monthHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   monthName: { ...typography.title, textTransform: 'capitalize', flex: 1 },
   monthMeta: { ...typography.caption },
-  cells: { flexDirection: 'row', flexWrap: 'wrap', gap: CELL_GAP },
   cell: { width: CELL, height: CELL, borderRadius: CELL_GAP },
+  monthCells: {
+    flexDirection: 'row',
+    width: '100%',
+    maxWidth: MONTH_SLOTS * (CELL + CELL_GAP),
+  },
+  monthSlot: {
+    width: `${100 / MONTH_SLOTS}%`,
+    aspectRatio: 1,
+    // Medio hueco por cada lado: el cuadradito queda cuadrado.
+    padding: CELL_GAP / 2,
+  },
+  monthCell: { flex: 1, borderRadius: CELL_GAP },
   phrase: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,

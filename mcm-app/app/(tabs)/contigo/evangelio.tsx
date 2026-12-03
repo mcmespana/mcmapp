@@ -428,8 +428,11 @@ export default function EvangelioScreen() {
               <EmptyState
                 icon="cloud-off"
                 title="No se encontraron lecturas para este día."
-                actionLabel="Volver a hoy"
-                onAction={() => setSelectedDate(todayStr)}
+                // En hoy, «Volver a hoy» no llevaba a ningún sitio.
+                {...(selectedDate !== todayStr && {
+                  actionLabel: 'Volver a hoy',
+                  onAction: () => setSelectedDate(todayStr),
+                })}
                 accentColor={warm.accent}
                 titleColor={warm.warmGray}
               />
