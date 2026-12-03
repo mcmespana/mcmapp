@@ -14,6 +14,7 @@ import useStatusBarTheme, {
   getPageThemeColor,
   updateThemeColor,
 } from '@/hooks/useStatusBarTheme';
+import { TabHeaderColors } from '@/constants/colors';
 
 function makeMeta() {
   return { name: '', content: '' };
@@ -58,6 +59,11 @@ afterEach(() => {
 });
 
 describe('getPageThemeColor', () => {
+  it('cada sección, con el color de SU cabecera', () => {
+    expect(getPageThemeColor('/cancionero')).toBe(TabHeaderColors.cancionero);
+    expect(getPageThemeColor('/fotos')).toBe(TabHeaderColors.fotos);
+  });
+
   it('devuelve el color configurado para una ruta conocida', () => {
     expect(getPageThemeColor('/calendario')).toBe('#31AADF');
   });
@@ -74,12 +80,19 @@ describe('useStatusBarTheme', () => {
     expect(Object.keys(fakeDocument.__metas)).toHaveLength(0);
   });
 
-  it('no hace nada si el user agent no es iOS', async () => {
+  it('también fuera de iOS: Chrome de Android tiñe su barra igual', async () => {
     (global as { window?: unknown }).window = {
-      navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' },
+      navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14)' },
     };
     await renderHook(() => useStatusBarTheme('/jubileo'));
-    expect(Object.keys(fakeDocument.__metas)).toHaveLength(0);
+    expect(fakeDocument.__metas['theme-color'].content).toBe('#A3BD31');
+  });
+
+  it('una subpágina lleva el color de su sección (cabecera amarilla)', async () => {
+    await renderHook(() => useStatusBarTheme('/cancionero/categoria'));
+    expect(fakeDocument.__metas['theme-color'].content).toBe(
+      TabHeaderColors.cancionero,
+    );
   });
 
   it('crea y actualiza los meta tags para la ruta actual', async () => {

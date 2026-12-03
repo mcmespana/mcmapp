@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import { TabHeaderColors, themeColors } from '@/constants/colors';
 
 interface StatusBarConfig {
   themeColor: string;
@@ -10,10 +11,14 @@ interface PageThemeConfig {
   [key: string]: StatusBarConfig;
 }
 
-// Configuración de colores por página
+// Color de la barra del navegador por sección: el de la CABECERA de esa
+// pestaña (`TabHeaderColors`), para que la barra y la cabecera sean una sola
+// franja, como en la app instalada. Antes estaban escritos a mano y se habían
+// desincronizado (el Cantoral salía en rojo con la cabecera amarilla, Fotos
+// en morado con la cabecera roja).
 const PAGE_THEMES: PageThemeConfig = {
   '/': {
-    themeColor: '#ffffff',
+    themeColor: themeColors(false).background,
     statusBarStyle: 'default',
   },
   '/jubileo': {
@@ -21,15 +26,15 @@ const PAGE_THEMES: PageThemeConfig = {
     statusBarStyle: 'black-translucent',
   },
   '/calendario': {
-    themeColor: '#31AADF', // Celeste (color del header de calendario)
+    themeColor: TabHeaderColors.calendario,
     statusBarStyle: 'black-translucent',
   },
   '/cancionero': {
-    themeColor: '#E15C62', // Rojo MIC (color del header de cancionero)
+    themeColor: TabHeaderColors.cancionero,
     statusBarStyle: 'black-translucent',
   },
   '/fotos': {
-    themeColor: '#9D1E74', // Morado LC (color del header de fotos)
+    themeColor: TabHeaderColors.fotos,
     statusBarStyle: 'black-translucent',
   },
   '/comunica': {
@@ -39,6 +44,16 @@ const PAGE_THEMES: PageThemeConfig = {
 };
 
 /**
+ * La configuración de una ruta por su PRIMER tramo: `/cancionero/categoria`
+ * lleva la cabecera amarilla igual que `/cancionero`, y antes caía en la de
+ * Inicio (blanca).
+ */
+function configFor(pathname: string): StatusBarConfig {
+  const first = '/' + (pathname.split('/').filter(Boolean)[0] ?? '');
+  return PAGE_THEMES[pathname] ?? PAGE_THEMES[first] ?? PAGE_THEMES['/'];
+}
+
+/**
  * Hook para configurar dinámicamente el color de la barra de estado en iOS
  * según la página actual
  */
@@ -46,24 +61,37 @@ export function useStatusBarTheme(pathname: string) {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
 
-    // Detectar si estamos en iOS Safari standalone
-    const isIOS = /iPhone|iPad|iPod/i.test(window.navigator.userAgent);
+    // En todos los navegadores, no solo en iOS: Chrome de Android también
+    // tiñe su barra con `theme-color` (y no se adivina el sistema por el
+    // user agent: la etiqueta la lee quien la entienda).
+    const config = configFor(pathname);
+    const isHome = config === PAGE_THEMES['/'];
 
-    if (!isIOS) return;
-
-    // Obtener configuración para la página actual
-    const config = PAGE_THEMES[pathname] || PAGE_THEMES['/'];
-
-    // Actualizar theme-color meta tag
-    let themeColorMeta = document.querySelector(
-      'meta[name="theme-color"]',
-    ) as HTMLMetaElement;
-    if (!themeColorMeta) {
-      themeColorMeta = document.createElement('meta');
-      themeColorMeta.name = 'theme-color';
-      document.head.appendChild(themeColorMeta);
+    // `+html.tsx` trae DOS `theme-color` (claro y oscuro, por `media`). Una
+    // cabecera de color es la misma en los dos modos; la de Inicio no.
+    const existing =
+      typeof document.querySelectorAll === 'function'
+        ? Array.from(
+            document.querySelectorAll<HTMLMetaElement>(
+              'meta[name="theme-color"]',
+            ),
+          )
+        : [
+            document.querySelector(
+              'meta[name="theme-color"]',
+            ) as HTMLMetaElement | null,
+          ].filter((m): m is HTMLMetaElement => !!m);
+    if (existing.length === 0) {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+      existing.push(meta);
     }
-    themeColorMeta.content = config.themeColor;
+    for (const meta of existing) {
+      const dark = !!meta.media && meta.media.includes('dark');
+      meta.content =
+        isHome && dark ? themeColors(true).background : config.themeColor;
+    }
 
     // Actualizar apple-mobile-web-app-status-bar-style
     let statusBarMeta = document.querySelector(
@@ -93,7 +121,7 @@ export function useStatusBarTheme(pathname: string) {
  * Función para obtener el color del tema de una página específica
  */
 export function getPageThemeColor(pathname: string): string {
-  return PAGE_THEMES[pathname]?.themeColor || PAGE_THEMES['/'].themeColor;
+  return configFor(pathname).themeColor;
 }
 
 /**

@@ -207,9 +207,13 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
     // quitar de «Tu selección». Con ratón, arrastrar la fila (el swipe) o
     // descubrir el clic derecho no es una forma razonable de armar la lista.
     const [hovered, setHovered] = useState(false);
+    // Solo con ratón: con el dedo, `pointerenter` también salta y la fila se
+    // quedaba «encendida» mientras se tocaba (hover pegado, mobile-native §1).
     const hoverProps = isWeb
       ? {
-          onPointerEnter: () => setHovered(true),
+          onPointerEnter: (e: { nativeEvent: { pointerType?: string } }) => {
+            if (e.nativeEvent.pointerType === 'mouse') setHovered(true);
+          },
           onPointerLeave: () => setHovered(false),
         }
       : null;
