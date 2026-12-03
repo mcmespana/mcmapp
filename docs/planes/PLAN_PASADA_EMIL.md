@@ -1,7 +1,7 @@
 # PLAN_PASADA_EMIL — Pasada de pulido con las skills de Emil Kowalski
 
-> **Estado (2026-12-03):** 📝 preparado, sin empezar. Tanda 1 programada para
-> **hoy 3/12 a las 23:00 (Madrid)** en la sesión que lo preparó.
+> **Estado (2026-12-03):** 🟡 en marcha. **Tanda 1 hecha** el 3/12 (commits
+> `polish(tanda 1): …`, PR #407). Siguiente: tanda 2 (Contigo).
 > Pedido por el usuario el 2026-12-03. El orden de tandas lo manda la tabla de
 > §4; este plan está en la Bolsa oportunista (`BACKLOG.md` §2.O).
 
@@ -92,7 +92,7 @@ las cinco skills seguidas sobre él. Una tanda por noche.
 
 | # | Tanda | Alcance | Estado |
 | --- | --- | --- | --- |
-| **1** | **Lo de todos los días** | **Base compartida** (`components/ui/`, `components/tabs/` barra de pestañas, `app/_layout.tsx`, `app/+html.tsx`, `global.css`) + **Inicio** (`app/(tabs)/(inicio)`, `components/home`) + **Cancionero** (`app/(tabs)/cancionero`, `app/screens/` del cantoral, `SongListItem`, `SongDisplay`, `SongControls`, `components/song-sheet`, `song-sunday`, `song-tags`, sheets de transporte y letra) | ⏰ 3/12 23:00 |
+| **1** | **Lo de todos los días** | **Base compartida** (`components/ui/`, `components/tabs/` barra de pestañas, `app/_layout.tsx`, `app/+html.tsx`, `global.css`) + **Inicio** (`app/(tabs)/(inicio)`, `components/home`) + **Cancionero** (`app/(tabs)/cancionero`, `app/screens/` del cantoral, `SongListItem`, `SongDisplay`, `SongControls`, `components/song-sheet`, `song-sunday`, `song-tags`, sheets de transporte y letra) | ✅ 3/12/2026 (5 commits `polish(tanda 1)`) |
 | 2 | Contigo | `app/(tabs)/contigo`, `components/contigo` (territorio cálido; la tanda con más «uff» posible: racha, hábitos, temporizador, celebraciones) | — |
 | 3 | Agenda y el resto público | Calendario (`components/calendar`), Fotos, Más (`components/mas`), Notificaciones, eventos (`visitapapa`, Jubileo), encuestas | — |
 | 4 | Comunica | `app/(tabs)/comunica`, `components/comunica` (servidor falso `EXPO_PUBLIC_COMUNICA_API=fake`). Es donde `break-ui` rinde más: familias con tres hijos, nombres compuestos, correos largos, importes. Si no cabe en una noche, se parte en 4a (Yo, Actividades, Inscripciones, Pagos) y 4b (Coordinación, Grupos, Pasar lista, Gestión) | — |

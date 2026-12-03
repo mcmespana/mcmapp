@@ -4,6 +4,17 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-03 21:50 — Pasada Emil, tanda 1: base, Inicio y Cancionero
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md` (cinco skills, un commit cada una).
+
+- **Datos de prueba del peor caso** (solo desarrollo): `EXPO_PUBLIC_FIREBASE_FIXTURES` acepta `worst`, `empty`, `one` y `huge` además de `1`/`demo` (`utils/devFirebaseFixtures.ts`, `devFixtureMode()`). Títulos larguísimos, catalán/gallego/euskera, una categoría vacía, una con una sola canción y 1.284 canciones.
+- **Cancionero**: los títulos de canción y de categoría ocupan hasta 2 líneas (3 con letra grande) en vez de cortarse en una; una categoría sin canciones dice «Aún no hay canciones aquí».
+- **Web, sin saltos al cargar**: el arranque espera a las fuentes de iconos (máx. 1,5 s; `iconFontsReady()` en `components/ui/icons.web.ts`), que además se precargan desde `+html.tsx`; la etiqueta «NUEVO» de Inicio reserva su hueco mientras se comprueba. CLS de Inicio 0,017 → 0.
+- **Web/PWA**: la barra del navegador toma el color de la cabecera de cada sección también en Android y en las subpáginas (`hooks/useStatusBarTheme.ts`); sin rebote del documento, sin resaltado gris al tocar y sin retraso de doble toque; el teclado redimensiona la página.
+- **Animaciones**: cambiar de canción con las flechas del teclado ya no anima; el aviso de notificaciones de Inicio late 3 veces al llegar (antes, sin fin) y nada con «reducir movimiento»; tokens nuevos `durations.pressIn/pressOut` y `springs.pop`; `noLooseMotion` 50 → 41.
+- **Momento «uff»**: el ✓ de «Añadir a tu selección» entra con rebote; enviar un aviso o una sugerencia confirma con háptica.
+
 ## 2026-12-01 19:30 — Evaluación de evento: no desaparece al archivar, sale en la página del evento y el panel elige dónde
 
 Solo JS (OTA). Motivo: al archivar el Congreso M+C su evaluación desapareció de la Home (el aviso exigía el evento activo y sin archivar).
