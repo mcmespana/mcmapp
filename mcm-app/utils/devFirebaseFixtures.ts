@@ -405,7 +405,7 @@ const WORST_SONGS = {
   // Categoría con nombre larguísimo y orden alfabético que la deja arriba.
   a_maria: {
     categoryTitle:
-      'Cantos a María y a los santos de la familia Consolación (Navidad, Pascua y fiestas propias)',
+      'Cantos a María y a los santos de la familia Consolación (Navidad, Pascua y fiestas propias) 🙏',
     songs: [
       {
         title:
@@ -483,7 +483,7 @@ const WORST_SONGS = {
   },
   // Una sola canción: «1 canciones» y la lista de una fila.
   salmos: {
-    categoryTitle: 'Salmos',
+    categoryTitle: 'Salmos 🎶',
     songs: [
       {
         title: 'El Señor es mi pastor, nada me falta',
@@ -499,7 +499,7 @@ const WORST_SONGS = {
     ],
   },
   // Sin canciones (categoría recién creada en el panel).
-  vacia: { categoryTitle: 'Navidad (nueva)', songs: [] },
+  vacia: { categoryTitle: 'Navidad (nueva) 🎄', songs: [] },
   ...SONGS,
 };
 
