@@ -108,6 +108,10 @@ export const styles = StyleSheet.create({
     flex: 1,
     gap: 5,
   } as ViewStyle,
+  /** Ocupa su sitio sin verse (la etiqueta «NUEVO» mientras se comprueba). */
+  reservedHidden: {
+    opacity: 0,
+  } as ViewStyle,
   newBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,

@@ -52,6 +52,25 @@ import ComunicaBackground from '@/components/comunica/ComunicaBackground';
 import ContigoRemindersBackground from '@/components/contigo/ContigoRemindersBackground';
 import LiveSurfacesBackground from '@/components/LiveSurfacesBackground';
 import { holdSplash, releaseSplash } from '@/utils/splashGate';
+import { iconFontsReady } from '@/components/ui/icons';
+
+/**
+ * Lo más que se espera a las fuentes de iconos en web antes de pintar la app.
+ * Con la precarga de `+html.tsx` llegan a la vez que el JS; si una red rara
+ * las retrasa, se pinta igual (con el salto de siempre) antes que dejar la
+ * pantalla en blanco.
+ */
+const ICON_FONTS_MAX_WAIT_MS = 1500;
+
+function waitAtMost(p: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, ms);
+    p.finally(() => {
+      clearTimeout(t);
+      resolve();
+    });
+  });
+}
 
 // El splash nativo se queda hasta que el layout sabe qué pintar (ver
 // `utils/splashGate.ts`, que además lo suelta solo si algo se cuelga).
@@ -151,8 +170,13 @@ function InnerLayout() {
       setWelcome('show');
       timer = setTimeout(() => setWelcome('done'), 600);
     };
-    AsyncStorage.getItem('seenWelcomeOnce')
-      .then((seen) => {
+    // En web, además, las fuentes de iconos (ver `iconFontsReady`): que
+    // los iconos nazcan con su tamaño y no empujen la página al llegar.
+    Promise.all([
+      AsyncStorage.getItem('seenWelcomeOnce'),
+      waitAtMost(iconFontsReady(), ICON_FONTS_MAX_WAIT_MS),
+    ])
+      .then(([seen]) => {
         if (seen) {
           setWelcome('done');
           return;

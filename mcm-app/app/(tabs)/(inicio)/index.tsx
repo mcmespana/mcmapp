@@ -402,6 +402,13 @@ export default function Home() {
     candidate !== null && crossCheck !== null && crossCheck.id === candidate.id
       ? crossCheck.unread
       : false;
+  // Mientras la comprobación cruzada no ha respondido, la etiqueta «NUEVO»
+  // ocupa ya su sitio (invisible): casi siempre acaba saliendo, y aparecer
+  // tarde empujaba 22 px la tarjeta y todo lo de debajo justo cuando ya se
+  // podía tocar (pasada Emil, `fix-layout-shift`).
+  const unreadPending =
+    candidate !== null &&
+    (crossCheck === null || crossCheck.id !== candidate.id);
 
   // Ping animation for the notification badge (Reanimated 3). Solo late
   // mientras la Home está en pantalla: las pestañas de Android y web mantienen
@@ -1086,12 +1093,17 @@ export default function Home() {
                     <View style={styles.notifRow}>
                       {/* Content */}
                       <View style={styles.notifContent}>
-                        {isUnread && (
+                        {(isUnread || unreadPending) && (
                           <View
                             style={[
                               styles.newBadge,
                               { backgroundColor: hexAlpha(accentColor, '15') },
+                              !isUnread && styles.reservedHidden,
                             ]}
+                            accessibilityElementsHidden={!isUnread}
+                            importantForAccessibility={
+                              isUnread ? 'auto' : 'no-hide-descendants'
+                            }
                           >
                             <Text
                               style={[

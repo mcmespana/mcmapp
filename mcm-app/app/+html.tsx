@@ -2,6 +2,7 @@ import {
   ScrollViewStyleReset,
   useServerDocumentContext,
 } from 'expo-router/html';
+import { Asset } from 'expo-asset';
 import { focusRing } from '@/constants/uiStyles';
 import { APP_TITLE } from '@/utils/documentTitle';
 
@@ -15,6 +16,26 @@ import { APP_TITLE } from '@/utils/documentTitle';
 // tiene que pintarlos (igual que la plantilla por defecto de expo-router). Sin
 // ellos la web exportada era una página en blanco. Lo vigila
 // `__tests__/htmlTemplateAssets.test.ts`.
+
+/**
+ * Las dos fuentes de iconos, precargadas desde el HTML para que bajen EN
+ * PARALELO al JS en vez de detrás de él (ver `iconFontsReady` en
+ * `components/ui/icons.web.ts`: la app las espera antes de pintar). La URL
+ * lleva el hash del fichero; se saca del propio asset para no copiarla.
+ */
+const ICON_FONT_MODULES = [
+  require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialIcons.ttf'),
+  require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
+];
+
+function assetHref(mod: unknown): string | null {
+  try {
+    return Asset.fromModule(mod as number).uri || null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Root({ children }: { children: React.ReactNode }) {
   const { bodyAttributes, bodyNodes, htmlAttributes, headNodes } =
     useServerDocumentContext();
@@ -132,6 +153,19 @@ export default function Root({ children }: { children: React.ReactNode }) {
           href="/icons/icon-512.png"
         />
         <link rel="shortcut icon" href="/icons/favicon.png" />
+
+        {ICON_FONT_MODULES.map(assetHref).map((href) =>
+          href ? (
+            <link
+              key={href}
+              rel="preload"
+              as="font"
+              type="font/ttf"
+              href={href}
+              crossOrigin=""
+            />
+          ) : null,
+        )}
 
         {/* Manifest PWA */}
         <link rel="manifest" href="/manifest.json" />
