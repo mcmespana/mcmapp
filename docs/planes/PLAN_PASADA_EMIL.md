@@ -217,3 +217,44 @@ Y en el repo: fila de §4 actualizada, entrada en `mcm-app/CHANGELOG.md` (fecha
 y hora) si hubo cambios de lógica o nuevos estados de fixture, y `BACKLOG.md`
 §2.O al día. Cuando las cinco tandas estén hechas, este plan se mueve a
 `archivo/` en el mismo commit que cierra la última.
+
+## 7. Después, si sobran tokens: `unslop-ui` (anotado por el usuario, 03/12/2026)
+
+> «Si nos sobran tokens podemos ir haciendo esto:
+> `npx skills add felipebasurto/unslop-ui -g`, pero siempre con mis normas
+> preferentes.»
+
+**Qué es:** una skill (`felipebasurto/unslop-ui`) que quita el texto de relleno
+con tono de IA, los adornos (etiquetas encima del título, numeración 01/02/03,
+insignias, puntos, flechas, rayitas de color en el borde), el desorden de las
+gráficas, los rayas largas (—) de más y degradados o movimiento sin motivo.
+Es una pasada de **última mano**, no de construcción.
+
+**Cuándo:** no avanza la Cola Principal ni sustituye a la cobertura de tests
+por defecto (`BACKLOG.md`, protocolo 3). Se hace cuando el usuario diga que
+sobran tokens y pida pulido, y **detrás** de la tanda Emil del mismo sector:
+sector a sector, con las tandas de §4.
+
+**Instalación:** el comando del usuario tal cual. `-g` la instala en el
+usuario, no en el repo: en una sesión en la nube **no sobrevive** al
+contenedor, así que se ejecuta al principio de cada sesión que la use. No se
+añade a `skills-lock.json` salvo que el usuario lo pida.
+
+**Normas preferentes del usuario: mandan sobre la skill.**
+
+1. `design.md` y los tokens, y la jerarquía de §1 (trinquetes incluidos).
+2. **Territorios** (`design.md` §2): el degradado `BrandGradient` de Comunica,
+   sus chips en mayúsculas pequeñas, la paleta cálida y los degradados de
+   Contigo y el acento de cada evento **no son relleno**. Se quedan.
+3. **El gusto de §2**: las animaciones y los momentos «uff» de lo ocasional y
+   lo raro **no se quitan** aunque la skill los vea decorativos. Lo de
+   diario sí puede quedar más seco.
+4. **El tono de la casa** (`design.md` §8): frases cortas, verbo directo, sin
+   marketing. Se recorta relleno; no se cambia el vocabulario compartido con
+   el panel (perfil, delegación, evento, arreglo) ni textos que vienen de
+   Firebase o del panel (eso es contenido, no copia de la app).
+5. Lo que la skill quiera quitar y choque con 1-4 va a «Choca con design.md /
+   con tus normas» del informe (§6) para que decida el usuario.
+
+Mismo procedimiento de §5.6 (tsc, lint y tests entre medias, un commit por
+sector) y mismo informe de §6.

@@ -78,6 +78,10 @@
    `docs/planes/PLAN_DISENO.md`, y empieza por su "Orden sugerido". Es la
    segunda tarea mecánica de esta casa: tareas sueltas, cada una en un commit,
    sin decisiones nuevas salvo las marcadas 🔒.
+   **Si dice "pulido", "las skills de Emil" o "lo de unslop"** → §2.O: primero
+   la siguiente tanda pendiente de `PLAN_PASADA_EMIL.md`; con las cinco tandas
+   hechas (o si lo pide así), la pasada `unslop-ui` de su §7. Siempre con sus
+   normas preferentes: `design.md`, tokens, territorios y su gusto (§2 del plan).
 4. **Nunca ejecutes un ítem 🔒 sin preguntar primero**, aunque parezca
    evidente qué elegir. Son decisiones de producto/seguridad del usuario, no
    del ejecutor.
@@ -536,6 +540,11 @@ exageradas»; se casa con Emil por la **regla de la frecuencia** (seco en lo de
 todos los días, «uff» en lo ocasional y lo raro). Todo en
 [`PLAN_PASADA_EMIL.md`](PLAN_PASADA_EMIL.md). **Tanda 1 programada el 3/12 a
 las 23:00.**
+
+**Anotado para cuando sobren tokens (usuario, 03/12/2026):**
+`npx skills add felipebasurto/unslop-ui -g`, una pasada que limpia texto de
+relleno y adornos de «diseño de IA». **Siempre con las normas preferentes del
+usuario**, que mandan sobre la skill: ver `PLAN_PASADA_EMIL.md` §7.
 
 ### D. Deuda futura (no ejecutar salvo que se decida más adelante)
 
