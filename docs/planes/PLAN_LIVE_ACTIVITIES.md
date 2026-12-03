@@ -19,10 +19,10 @@
 > - **Uso B — «Horario del evento»**: durante un encuentro o retiro, «ahora» y
 >   «siguiente» del horario en la pantalla de bloqueo. Local, sin servidor.
 >
-> **Estado (2026-11-30): Fase 0 (base nativa), Uso B (horario del evento),
+> **Estado (2026-12-04): Fase 0 (base nativa), Uso B (horario del evento),
 > Uso C (temporizador de oración, §5-bis) y Uso D (coro en vivo, §5-ter)
-> HECHOS en la rama `native/2.7.0`**, pendientes de la build 2.7 y de probar
-> en un iPhone. El B lo pidió el usuario el 30/11 (antes estaba para Ethan).
+> HECHOS y en `main` (2.7.0) desde el 3/12**; build 2.7 en TestFlight y
+> probándose en iPhone (4/12: diseño repasado y arreglo del sonido final). El B lo pidió el usuario el 30/11 (antes estaba para Ethan).
 > Queda el **Uso A** (la sesión de los sábados de los monitores), que necesita
 > el middleware: ya tiene la base puesta.
 >

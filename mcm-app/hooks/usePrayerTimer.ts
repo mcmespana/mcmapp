@@ -61,6 +61,7 @@ import {
 } from '@/services/liveActivity/prayerLive';
 import { vibrateBell } from '@/utils/prayerVibration';
 import {
+  bellAudioState,
   bellsRingWhenLocked,
   offerKeepAwake,
 } from '@/utils/prayerCapabilities';
@@ -267,16 +268,28 @@ export function usePrayerTimer() {
       }
     }
     const v = sessionView(s, t);
+    // ¿Va a sonar la campana de verdad? Si otra app se quedó con el audio, el
+    // contexto está parado: se intenta reanudar y, al volver, el reloj del
+    // audio va retrasado, así que se reprograman las campanas que falten.
+    const audio = audioRef.current;
+    const bell = bellAudioState(
+      s.config.sound,
+      audio ? { running: audio.isRunning(), lag: audio.lag() } : null,
+    );
+    if (bell === 'wake') audio?.wake();
+    if (bell === 'rearm') void armAudio(s);
+    const ringsOnTime = bell === 'ok';
     // Con audio en segundo plano (binario 2.7) la app sigue viva con el móvil
-    // bloqueado y la campana va a sonar sola: el aviso de fin, que también
-    // trae el gong, se quita justo antes para que no suene dos veces. Si la
-    // app se hubiera dormido, este código no corre y el aviso suena.
-    if (noticeRef.current && v.remainingMs < 3000) {
+    // bloqueado y la campana suena sola: el aviso de fin, que también trae el
+    // gong, se quita justo antes para que no suene dos veces. SOLO si el audio
+    // está sonando de verdad: si no, el aviso es lo único que va a sonar. Si
+    // la app se hubiera dormido, este código no corre y el aviso suena.
+    if (noticeRef.current && v.remainingMs < 3000 && ringsOnTime) {
       noticeRef.current = false;
       void cancelPrayerEndNotice();
     }
     if (v.phase === 'done') endSession(s, v.prayedMs, true);
-  }, [endSession]);
+  }, [endSession, armAudio]);
 
   const running = !!session && session.pausedAt === null;
   useEffect(() => {

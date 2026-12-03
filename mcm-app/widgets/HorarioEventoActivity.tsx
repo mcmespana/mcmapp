@@ -16,11 +16,15 @@
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   activityBackgroundTint,
+  background,
   font,
   foregroundStyle,
+  kerning,
+  lineLimit,
   monospacedDigit,
   opacity,
   padding,
+  shapes,
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 
@@ -53,18 +57,61 @@ const HorarioEventoActivity = (
   'widget';
   const stale = !!environment.isStale;
   const ink = props.ink;
+  const bg = props.bg;
   const today = props.nextDay === 'hoy';
   const countdown = {
     lower: new Date(props.updatedAt),
     upper: new Date(props.nextAt),
   };
   const showNow = !stale && props.nowName !== '';
+  const island = props.accentOnDark;
 
-  const nextLine = (size: number) => (
-    <HStack spacing={8}>
+  /** Una pastilla con la tinta de fondo y el color del evento de letra. */
+  const pill = (content: React.JSX.Element) => (
+    <HStack
+      spacing={4}
+      modifiers={[
+        padding({ horizontal: 8, vertical: 3 }),
+        background(ink, shapes.capsule()),
+      ]}
+    >
+      {content}
+    </HStack>
+  );
+
+  const when =
+    !stale && today ? (
+      pill(
+        <HStack spacing={3}>
+          <Text modifiers={[font({ size: 12 }), foregroundStyle(bg)]}>en</Text>
+          <Text
+            timerInterval={countdown}
+            countsDown
+            modifiers={[
+              font({ size: 12, weight: 'bold', design: 'rounded' }),
+              monospacedDigit(),
+              foregroundStyle(bg),
+            ]}
+          />
+        </HStack>,
+      )
+    ) : (
       <Text
         modifiers={[
-          font({ size, weight: 'bold' }),
+          font({ size: 12, weight: 'semibold' }),
+          foregroundStyle(ink),
+          opacity(0.8),
+        ]}
+      >
+        {stale ? 'Próximo' : props.nextDay}
+      </Text>
+    );
+
+  const nextRow = (size: number) => (
+    <HStack spacing={10}>
+      <Text
+        modifiers={[
+          font({ size, weight: 'bold', design: 'rounded' }),
           monospacedDigit(),
           foregroundStyle(ink),
         ]}
@@ -72,106 +119,104 @@ const HorarioEventoActivity = (
         {props.nextHora}
       </Text>
       <Text
-        modifiers={[font({ size, weight: 'semibold' }), foregroundStyle(ink)]}
+        modifiers={[
+          font({ size, weight: 'semibold' }),
+          foregroundStyle(ink),
+          lineLimit(1),
+        ]}
       >
         {props.nextName}
       </Text>
       <Spacer />
+      {props.nextPlace !== '' && !showNow ? (
+        <Text
+          modifiers={[
+            font({ size: 12 }),
+            foregroundStyle(ink),
+            opacity(0.75),
+            lineLimit(1),
+          ]}
+        >
+          {props.nextPlace}
+        </Text>
+      ) : null}
     </HStack>
   );
 
   return {
     banner: (
       <VStack
+        alignment="leading"
         spacing={8}
-        modifiers={[padding({ all: 16 }), activityBackgroundTint(props.bg)]}
+        modifiers={[padding({ all: 16 }), activityBackgroundTint(bg)]}
       >
-        <HStack spacing={8}>
-          <Image systemName="calendar" color={ink} size={14} />
+        <HStack spacing={6}>
+          <Image systemName="calendar" color={ink} size={11} />
           <Text
             modifiers={[
-              font({ size: 13, weight: 'semibold' }),
+              font({ size: 11, weight: 'semibold' }),
+              kerning(1.2),
               foregroundStyle(ink),
               opacity(0.8),
+              lineLimit(1),
             ]}
           >
-            {props.event}
+            {props.event.toUpperCase()}
           </Text>
           <Spacer />
-          {!stale && today ? (
-            <HStack spacing={4}>
-              <Text
-                modifiers={[
-                  font({ size: 13 }),
-                  foregroundStyle(ink),
-                  opacity(0.8),
-                ]}
-              >
-                en
-              </Text>
-              <Text
-                timerInterval={countdown}
-                countsDown
-                modifiers={[
-                  font({ size: 13, weight: 'semibold' }),
-                  monospacedDigit(),
-                  foregroundStyle(ink),
-                ]}
-              />
-            </HStack>
-          ) : (
-            <Text
-              modifiers={[
-                font({ size: 13 }),
-                foregroundStyle(ink),
-                opacity(0.8),
-              ]}
-            >
-              {stale ? 'Próximo' : props.nextDay}
-            </Text>
-          )}
+          {when}
         </HStack>
         {showNow ? (
-          <VStack spacing={2}>
-            <Text
-              modifiers={[
-                font({ size: 11, weight: 'bold' }),
-                foregroundStyle(ink),
-                opacity(0.7),
-              ]}
-            >
-              AHORA
-            </Text>
-            <Text
-              modifiers={[
-                font({ size: 20, weight: 'bold' }),
-                foregroundStyle(ink),
-              ]}
-            >
-              {props.nowName}
-            </Text>
-            {props.nowPlace !== '' ? (
+          <VStack alignment="leading" spacing={2}>
+            <HStack spacing={8}>
+              {pill(
+                <Text
+                  modifiers={[
+                    font({ size: 10, weight: 'heavy' }),
+                    kerning(1),
+                    foregroundStyle(bg),
+                  ]}
+                >
+                  AHORA
+                </Text>,
+              )}
               <Text
                 modifiers={[
-                  font({ size: 13 }),
+                  font({ size: 20, weight: 'bold' }),
                   foregroundStyle(ink),
-                  opacity(0.8),
+                  lineLimit(1),
                 ]}
               >
-                {props.nowPlace}
+                {props.nowName}
               </Text>
+            </HStack>
+            {props.nowPlace !== '' ? (
+              <HStack spacing={4}>
+                <Image systemName="mappin" color={ink} size={10} />
+                <Text
+                  modifiers={[
+                    font({ size: 12 }),
+                    foregroundStyle(ink),
+                    opacity(0.8),
+                    lineLimit(1),
+                  ]}
+                >
+                  {props.nowPlace}
+                </Text>
+              </HStack>
             ) : null}
           </VStack>
         ) : null}
-        {nextLine(showNow ? 15 : 18)}
+        {nextRow(showNow ? 15 : 18)}
         {stale || !showNow
           ? props.later.slice(0, 2).map((l) => (
               <Text
                 key={l}
                 modifiers={[
-                  font({ size: 13 }),
+                  font({ size: 13, design: 'rounded' }),
                   foregroundStyle(ink),
                   opacity(0.75),
+                  lineLimit(1),
                 ]}
               >
                 {l}
@@ -180,63 +225,105 @@ const HorarioEventoActivity = (
           : null}
       </VStack>
     ),
-    compactLeading: (
-      <Image systemName="calendar" color={props.accentOnDark} size={14} />
-    ),
+    compactLeading: <Image systemName="calendar" color={island} size={14} />,
     compactTrailing: (
       <Text
         modifiers={[
-          font({ size: 14, weight: 'semibold' }),
+          font({ size: 14, weight: 'semibold', design: 'rounded' }),
           monospacedDigit(),
-          foregroundStyle(props.accentOnDark),
+          foregroundStyle(island),
         ]}
       >
         {props.nextHora}
       </Text>
     ),
-    minimal: (
-      <Image systemName="calendar" color={props.accentOnDark} size={14} />
-    ),
+    minimal: <Image systemName="calendar" color={island} size={14} />,
     expandedLeading: (
-      <HStack spacing={6} modifiers={[padding({ leading: 6 })]}>
-        <Image systemName="calendar" color={props.accentOnDark} size={16} />
+      <HStack spacing={6} modifiers={[padding({ leading: 8, top: 4 })]}>
+        <Image systemName="calendar" color={island} size={14} />
         <Text
           modifiers={[
-            font({ size: 14, weight: 'semibold' }),
-            foregroundStyle(props.accentOnDark),
+            font({ size: 13, weight: 'semibold' }),
+            foregroundStyle(island),
+            lineLimit(1),
           ]}
         >
           {props.event}
         </Text>
       </HStack>
     ),
-    expandedTrailing: (
-      <Text
-        modifiers={[
-          font({ size: 14, weight: 'semibold' }),
-          monospacedDigit(),
-          foregroundStyle('#FFFFFF'),
-          padding({ trailing: 6 }),
-        ]}
-      >
-        {props.nextHora}
-      </Text>
-    ),
+    expandedTrailing:
+      !stale && today ? (
+        <Text
+          timerInterval={countdown}
+          countsDown
+          modifiers={[
+            font({ size: 14, weight: 'semibold', design: 'rounded' }),
+            monospacedDigit(),
+            foregroundStyle('#FFFFFF'),
+            padding({ trailing: 8, top: 4 }),
+          ]}
+        />
+      ) : (
+        <Text
+          modifiers={[
+            font({ size: 14, weight: 'semibold', design: 'rounded' }),
+            monospacedDigit(),
+            foregroundStyle('#FFFFFF'),
+            padding({ trailing: 8, top: 4 }),
+          ]}
+        >
+          {props.nextHora}
+        </Text>
+      ),
     expandedBottom: (
-      <VStack spacing={4} modifiers={[padding({ horizontal: 6, bottom: 6 })]}>
+      <VStack
+        alignment="leading"
+        spacing={4}
+        modifiers={[padding({ horizontal: 8, bottom: 8 })]}
+      >
         {showNow ? (
+          <HStack spacing={6}>
+            <Text
+              modifiers={[
+                font({ size: 11, weight: 'heavy' }),
+                kerning(1),
+                foregroundStyle(island),
+              ]}
+            >
+              AHORA
+            </Text>
+            <Text
+              modifiers={[
+                font({ size: 16, weight: 'bold' }),
+                foregroundStyle('#FFFFFF'),
+                lineLimit(1),
+              ]}
+            >
+              {props.nowName}
+            </Text>
+          </HStack>
+        ) : null}
+        <HStack spacing={6}>
           <Text
             modifiers={[
-              font({ size: 16, weight: 'bold' }),
-              foregroundStyle('#FFFFFF'),
+              font({ size: 14, weight: 'semibold', design: 'rounded' }),
+              monospacedDigit(),
+              foregroundStyle('#D1D1D6'),
             ]}
           >
-            {`Ahora: ${props.nowName}`}
+            {props.nextHora}
           </Text>
-        ) : null}
-        <Text modifiers={[font({ size: 14 }), foregroundStyle('#D1D1D6')]}>
-          {`${props.nextHora} ${props.nextName}`}
-        </Text>
+          <Text
+            modifiers={[
+              font({ size: 14 }),
+              foregroundStyle('#D1D1D6'),
+              lineLimit(1),
+            ]}
+          >
+            {props.nextName}
+          </Text>
+        </HStack>
       </VStack>
     ),
   };

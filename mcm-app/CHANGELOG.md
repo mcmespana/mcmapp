@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 10:30 — Temporizador: el final suena aunque otra app se quede con el audio; Live Activities más cuidadas
+
+Solo JS: llega por OTA a los binarios 2.7 (el diseño de las Live Activities viaja en el bundle).
+
+- **Campana final**: antes de quitar el aviso de fin con la app en el fondo, se comprueba que el audio está sonando de verdad (`bellAudioState`, `utils/prayerCapabilities.ts`; `isRunning`/`lag`/`wake` en `services/prayerTimer/audio.ts`). Si otra app, una llamada o Siri se quedó con el audio, se intenta reanudar, se reprograman las campanas y el aviso se queda. Antes se quitaba sin mirar y el final podía no sonar.
+- **Live Activities** (`widgets/*.tsx`): rato de oración con reloj grande redondeado en degradado de vela, cabecera en versalitas, frase entre comillas y un anillo que se llena solo en la Dynamic Island; en pausa la barra ya no sigue avanzando. Horario y coro con cabecera en versalitas, pastillas («AHORA», la cuenta atrás, «3/12») y líneas que no se parten.
+- `preview` recibe ya `main` (2.7.0): una OTA con runtime 2.7.0 solo la reciben los binarios 2.7. `production` sigue esperando a que la 2.7 esté en las tiendas.
+
 ## 2026-12-03 20:30 — Versión 2.7.0 en `main`: Live Activities y audio en segundo plano
 
 Requiere build nativo (`runtimeVersion` 2.7.0). Mergeada la rama `native/2.7.0` (PR #405).
@@ -11,7 +19,7 @@ Requiere build nativo (`runtimeVersion` 2.7.0). Mergeada la rama `native/2.7.0` 
 - iOS: Live Activities del rato de oración, del horario del evento y del coro en vivo (`expo-widgets`, `widgets/*Activity.tsx`, `services/liveActivity/*.ios.ts`); Android: notificación fija del temporizador.
 - Audio en segundo plano (`react-native-audio-api`): las campanas suenan con el móvil bloqueado; el aviso final usa la campana elegida (`assets/sounds/oracion_*.wav`).
 - `heroui-native` 1.1: las hojas inferiores son la hoja nativa del sistema (TrueSheet), ver `components/BottomSheet.tsx`.
-- La 2.6.0 recibió su última OTA el 3/12. **Hasta que la 2.7 esté en las tiendas, `main` no se empuja a `preview`/`production`**: una OTA con runtime 2.7.0 solo la reciben los binarios 2.7.
+- La 2.6.0 recibió su última OTA el 3/12. **Hasta que la 2.7 esté en las tiendas, `main` no se empuja a `production`**: una OTA con runtime 2.7.0 solo la reciben los binarios 2.7.
 
 ## 2026-12-03 19:40 — Temporizador de oración: volumen, vibración de verdad y campanas algo más cortas
 

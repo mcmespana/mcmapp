@@ -11,10 +11,12 @@
  * `setTimeout`: un tirón de la interfaz no las mueve. Al pausar se cancelan
  * las pendientes y al reanudar se vuelven a programar (`pendingBells`).
  *
- * Con la app en el fondo o el móvil bloqueado, el binario actual (2.6) no
- * tiene audio en segundo plano: el sistema duerme el contexto y la campana no
- * suena. Para eso está el aviso local de `services/prayerTimer/notice.ts`, y
- * la rama nativa 2.7 enciende el modo de audio en segundo plano.
+ * Con la app en el fondo o el móvil bloqueado, el binario 2.6 no tiene audio
+ * en segundo plano: el sistema duerme el contexto y la campana no suena. Para
+ * eso está el aviso local de `services/prayerTimer/notice.ts`. Desde la 2.7 el
+ * audio sigue en segundo plano, pero otra app (música, una llamada) puede
+ * quitárnoslo: `isRunning`, `lag` y `wake` dejan al hook comprobarlo antes de
+ * fiarse de la campana y volver a programarla al recuperarlo.
  */
 import { Platform } from 'react-native';
 import {
@@ -66,6 +68,19 @@ export interface PrayerAudio {
   ) => void;
   /** Quita las campanas programadas que aún no han sonado. */
   cancel: () => void;
+  /**
+   * ¿El audio está sonando de verdad? Si otra app (música, una llamada, Siri)
+   * se queda con el audio, el contexto se para y esto da `false`.
+   */
+  isRunning: () => boolean;
+  /**
+   * Segundos que el reloj del audio se ha quedado atrás del reloj de pared
+   * desde la última `schedule`. Si el audio estuvo parado (una interrupción),
+   * las campanas programadas sonarían tarde: hay que volver a programarlas.
+   */
+  lag: () => number;
+  /** Intenta reanudar el audio tras una interrupción (no hace nada si corre). */
+  wake: () => void;
   startAmbient: (id: PrayerAmbientId) => void;
   /** Funde el fondo y lo para. `afterSeconds`: cuándo empieza a fundirse. */
   stopAmbient: (afterSeconds?: number) => void;
@@ -104,6 +119,10 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
   let scheduled: AudioBufferSourceNode[] = [];
   let ambient: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   let closed = false;
+  /** Reloj de pared y del audio en la última `schedule`, para medir el retraso. */
+  let armedWall: number | null = null;
+  let armedCtx = 0;
+  let waking = false;
 
   const strike = (sound: PrayerSoundId, at: number, gain: number) => {
     const buffer = toBuffer(ctx, sound, (sr) => renderBell(sound, sr));
@@ -154,6 +173,8 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
     },
     schedule(bells, sound, volume = 'medio') {
       cancel();
+      armedWall = Date.now() / 1000;
+      armedCtx = ctx.currentTime;
       if (closed || sound === 'vibracion') return;
       const now = ctx.currentTime + 0.05;
       for (const b of bells) {
@@ -169,6 +190,21 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
       }
     },
     cancel,
+    isRunning: () => !closed && ctx.state === 'running',
+    lag() {
+      if (armedWall === null) return 0;
+      return Date.now() / 1000 - armedWall - (ctx.currentTime - armedCtx);
+    },
+    wake() {
+      if (closed || waking || ctx.state === 'running') return;
+      waking = true;
+      void ctx
+        .resume()
+        .catch((e) => logger.warn('prayerAudio: resume failed', e))
+        .finally(() => {
+          waking = false;
+        });
+    },
     startAmbient(id) {
       if (closed) return;
       stopAmbient();

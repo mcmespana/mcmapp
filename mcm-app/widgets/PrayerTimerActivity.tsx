@@ -31,9 +31,13 @@ import {
   activityBackgroundTint,
   font,
   foregroundStyle,
+  frame,
+  italic,
+  kerning,
+  lineLimit,
   monospacedDigit,
-  multilineTextAlignment,
   padding,
+  progressViewStyle,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
@@ -58,96 +62,156 @@ const PrayerTimerActivity = (
   environment: LiveActivityEnvironment,
 ) => {
   'widget';
-  const gold = environment.isLuminanceReduced ? '#C9A24A' : '#E8B44A';
+  // La noche del rato de oración (`PRAYER_NIGHT`): fondo, crema, gris cálido
+  // y el dorado de la vela.
+  const night = '#14110D';
   const text = '#F5EFE3';
   const soft = '#B7AD9C';
-  // Fondo fijo de noche: con el móvil en claro, el fondo por defecto de la
-  // pantalla de bloqueo es claro y el texto crema no se leería.
-  const night = '#14110D';
+  const gold = environment.isLuminanceReduced ? '#C9A24A' : '#E8B44A';
+  const ember = '#F2CF86';
+  const paused = props.pausedAtMs > 0 && !props.done;
   const interval = {
     lower: new Date(props.startMs),
     upper: new Date(props.endMs),
   };
-  const pauseTime =
-    props.pausedAtMs > 0 ? new Date(props.pausedAtMs) : undefined;
+  const pauseTime = paused ? new Date(props.pausedAtMs) : undefined;
+  // En pausa, la barra se queda donde iba (con `timerInterval` seguiría).
+  const span = Math.max(1, props.endMs - props.startMs);
+  const pausedValue = paused
+    ? Math.min(1, Math.max(0, (props.pausedAtMs - props.startMs) / span))
+    : 0;
   const status = props.done
     ? 'Rato terminado'
-    : props.pausedAtMs > 0
+    : paused
       ? 'En pausa'
-      : 'Rato de oración';
+      : 'Oración';
+  const icon = props.done ? 'checkmark' : paused ? 'pause.fill' : 'flame.fill';
+  // El reloj con un degradado de vela: crema arriba, dorado abajo.
+  const glow = {
+    type: 'linearGradient' as const,
+    colors: [text, ember],
+    startPoint: { x: 0.5, y: 0 },
+    endPoint: { x: 0.5, y: 1 },
+  };
 
-  const clock = (size: number) =>
-    props.done ? (
-      <Text
-        modifiers={[font({ size, weight: 'semibold' }), foregroundStyle(gold)]}
-      >
-        {`${props.minutes}′`}
-      </Text>
+  const clock = (size: number) => (
+    <Text
+      timerInterval={interval}
+      countsDown
+      pauseTime={pauseTime}
+      modifiers={[
+        font({ size, weight: 'light', design: 'rounded' }),
+        monospacedDigit(),
+        foregroundStyle(glow),
+      ]}
+    />
+  );
+
+  const bar = paused ? (
+    <ProgressView value={pausedValue} modifiers={[tint(gold)]} />
+  ) : (
+    <ProgressView
+      timerInterval={interval}
+      countsDown={false}
+      modifiers={[tint(gold)]}
+    />
+  );
+
+  // El anillo de la Dynamic Island: se llena solo, sin que la app lo mueva.
+  const ring = (size: number) =>
+    props.done || paused ? (
+      <Image systemName={icon} color={gold} size={size - 4} />
     ) : (
-      <Text
+      <ProgressView
         timerInterval={interval}
-        countsDown
-        pauseTime={pauseTime}
+        countsDown={false}
         modifiers={[
-          font({ size, weight: 'light' }),
-          monospacedDigit(),
-          foregroundStyle(text),
+          progressViewStyle('circular'),
+          tint(gold),
+          frame({ width: size, height: size }),
         ]}
       />
     );
 
-  return {
-    banner: (
-      <VStack
-        spacing={10}
-        modifiers={[padding({ all: 16 }), activityBackgroundTint(night)]}
+  const header = (
+    <HStack spacing={6}>
+      <Image systemName={icon} color={gold} size={12} />
+      <Text
+        modifiers={[
+          font({ size: 11, weight: 'semibold' }),
+          kerning(1.4),
+          foregroundStyle(gold),
+        ]}
       >
-        <HStack spacing={10}>
-          <Image systemName="sparkles" color={gold} size={18} />
-          <Text
-            modifiers={[
-              font({ size: 15, weight: 'semibold' }),
-              foregroundStyle(gold),
-            ]}
-          >
-            {status}
-          </Text>
-          <Spacer />
-          {clock(30)}
-        </HStack>
-        {props.done ? (
-          <Text modifiers={[font({ size: 14 }), foregroundStyle(soft)]}>
-            {`${props.minutes} minutos contigo. Apuntado en tu oración de hoy.`}
-          </Text>
-        ) : (
-          <ProgressView
-            timerInterval={interval}
-            countsDown={false}
-            modifiers={[tint(gold)]}
-          />
-        )}
-        {props.phrase && !props.done ? (
-          <Text
-            modifiers={[
-              font({ size: 14, design: 'serif' }),
-              foregroundStyle(soft),
-              multilineTextAlignment('leading'),
-            ]}
-          >
-            {props.phrase}
-          </Text>
-        ) : null}
-      </VStack>
-    ),
-    compactLeading: <Image systemName="sparkles" color={gold} size={14} />,
-    compactTrailing: clock(14),
-    minimal: <Image systemName="sparkles" color={gold} size={14} />,
-    expandedLeading: (
-      <HStack spacing={6} modifiers={[padding({ leading: 6 })]}>
-        <Image systemName="sparkles" color={gold} size={16} />
+        {status.toUpperCase()}
+      </Text>
+      <Spacer />
+      <Text
+        modifiers={[
+          font({ size: 12, design: 'rounded' }),
+          foregroundStyle(soft),
+        ]}
+      >
+        {`${props.minutes} min`}
+      </Text>
+    </HStack>
+  );
+
+  const phrase =
+    props.phrase !== '' ? (
+      <Text
+        modifiers={[
+          font({ size: 13, design: 'serif' }),
+          italic(),
+          foregroundStyle(soft),
+          lineLimit(2),
+        ]}
+      >
+        {`«${props.phrase}»`}
+      </Text>
+    ) : null;
+
+  return {
+    banner: props.done ? (
+      <VStack
+        alignment="leading"
+        spacing={6}
+        modifiers={[padding({ all: 18 }), activityBackgroundTint(night)]}
+      >
+        {header}
         <Text
           modifiers={[
-            font({ size: 14, weight: 'semibold' }),
+            font({ size: 26, weight: 'light', design: 'rounded' }),
+            foregroundStyle(glow),
+          ]}
+        >
+          {`${props.minutes} minutos contigo`}
+        </Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle(soft)]}>
+          Apuntado en tu oración de hoy. Vuelve con calma.
+        </Text>
+      </VStack>
+    ) : (
+      <VStack
+        alignment="leading"
+        spacing={8}
+        modifiers={[padding({ all: 16 }), activityBackgroundTint(night)]}
+      >
+        {header}
+        {clock(40)}
+        {bar}
+        {phrase}
+      </VStack>
+    ),
+    compactLeading: <Image systemName="flame.fill" color={gold} size={14} />,
+    compactTrailing: ring(18),
+    minimal: ring(18),
+    expandedLeading: (
+      <HStack spacing={6} modifiers={[padding({ leading: 8, top: 4 })]}>
+        <Image systemName={icon} color={gold} size={14} />
+        <Text
+          modifiers={[
+            font({ size: 13, weight: 'semibold' }),
             foregroundStyle(gold),
           ]}
         >
@@ -156,27 +220,48 @@ const PrayerTimerActivity = (
       </HStack>
     ),
     expandedTrailing: (
-      <HStack modifiers={[padding({ trailing: 6 })]}>{clock(22)}</HStack>
+      <HStack modifiers={[padding({ trailing: 8, top: 4 })]}>
+        {props.done ? (
+          <Text
+            modifiers={[
+              font({ size: 20, weight: 'light', design: 'rounded' }),
+              foregroundStyle(glow),
+            ]}
+          >
+            {`${props.minutes}′`}
+          </Text>
+        ) : (
+          clock(24)
+        )}
+      </HStack>
     ),
     expandedBottom: props.done ? (
-      <Text modifiers={[font({ size: 13 }), foregroundStyle(soft)]}>
-        Apuntado en tu oración de hoy.
+      <Text
+        modifiers={[
+          font({ size: 13 }),
+          foregroundStyle(soft),
+          padding({ horizontal: 8, bottom: 8 }),
+        ]}
+      >
+        {`${props.minutes} minutos contigo. Apuntado en tu oración de hoy.`}
       </Text>
     ) : (
-      <VStack spacing={6} modifiers={[padding({ horizontal: 6, bottom: 6 })]}>
-        <ProgressView
-          timerInterval={interval}
-          countsDown={false}
-          modifiers={[tint(gold)]}
-        />
-        {props.phrase ? (
+      <VStack
+        alignment="leading"
+        spacing={8}
+        modifiers={[padding({ horizontal: 8, bottom: 8 })]}
+      >
+        {bar}
+        {props.phrase !== '' ? (
           <Text
             modifiers={[
               font({ size: 13, design: 'serif' }),
+              italic(),
               foregroundStyle(soft),
+              lineLimit(1),
             ]}
           >
-            {props.phrase}
+            {`«${props.phrase}»`}
           </Text>
         ) : null}
       </VStack>
