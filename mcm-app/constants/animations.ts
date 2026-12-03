@@ -16,6 +16,13 @@ export const durations = {
   /** Loops largos: breathing, splash, ping. */
   hero: 800,
   /**
+   * Press de un botón: hundirse rápido (el dedo ya está ahí y espera respuesta)
+   * y volver algo más despacio. Asimétrico a propósito; lo comparten
+   * `PressableScale` y los botones de paso de los sheets del cantoral.
+   */
+  pressIn: 90,
+  pressOut: 140,
+  /**
    * Una respiración lenta (inspirar o espirar) del halo del temporizador de
    * oración: 5 s de ida y 5 de vuelta, el ritmo de una respiración tranquila.
    */

@@ -806,8 +806,17 @@ function SongDetailBody({
   const animateAndSet = (
     params: Pick<SongRouteParams, 'filename' | 'currentIndex'>,
     direction: 'next' | 'prev',
-    velocity = 0,
+    velocity?: number,
   ) => {
+    // Con el teclado (flechas, en web) no hay velocidad: se cambia la
+    // canción en seco. Es la tecla que se pulsa en ráfaga para buscar una
+    // canción, y una animación por pulsación solo estorba (pasada Emil,
+    // `review-animations`: lo del teclado no se anima).
+    if (velocity === undefined) {
+      navigation.setParams(params);
+      slideAnim.set(0);
+      return;
+    }
     const toValue = direction === 'next' ? -screenWidth : screenWidth;
     // La canción actual se va por un lado (acelerando: algo que se va sí
     // acelera); al terminar se cambian los params y la nueva entra desde el
@@ -818,9 +827,9 @@ function SongDetailBody({
       slideAnim.set(-toValue);
       slideAnim.set(withSpring(0, { ...springs.snap, velocity }));
     };
-    // Con el dedo (velocidad ≠ 0) sale con un muelle sembrado con la
-    // velocidad del flick, desde donde el dedo la dejó; sin dedo (flechas,
-    // teclado en web) con la curva corta de salida.
+    // Con un flick sale con un muelle sembrado con su velocidad, desde donde
+    // el dedo la dejó; si el dedo la arrastró despacio (velocidad 0), con la
+    // curva corta de salida.
     const done = (finished?: boolean) => {
       'worklet';
       if (finished) scheduleOnRN(swapAndSlideIn);
@@ -840,7 +849,7 @@ function SongDetailBody({
     );
   };
 
-  const handleSwipeLeft = (velocity = 0) => {
+  const handleSwipeLeft = (velocity?: number) => {
     if (
       navigationList &&
       typeof currentIndex === 'number' &&
@@ -859,7 +868,7 @@ function SongDetailBody({
     }
   };
 
-  const handleSwipeRight = (velocity = 0) => {
+  const handleSwipeRight = (velocity?: number) => {
     if (
       navigationList &&
       typeof currentIndex === 'number' &&

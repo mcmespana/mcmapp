@@ -12,6 +12,7 @@ import {
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import useAnimatedValue from '@/hooks/useAnimatedValue';
+import { durations } from '@/constants/animations';
 import { HighlightColors, SystemGray, themeColors } from '@/constants/colors';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -128,8 +129,8 @@ export function SheetCard({
 
 const HOLD_DELAY_MS = 380; // espera antes de empezar a repetir
 const HOLD_INTERVAL_MS = 130; // cadencia de repetición manteniendo pulsado
-const PRESS_IN_MS = 90;
-const PRESS_OUT_MS = 140;
+const PRESS_IN_MS = durations.pressIn;
+const PRESS_OUT_MS = durations.pressOut;
 const PRESS_SCALE = 0.94;
 const POP_SCALE = 1.18;
 const NATIVE = Platform.OS !== 'web';
