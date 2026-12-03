@@ -961,7 +961,9 @@ export default function Home() {
                 <View style={{ flex: 1 }}>
                   <Text
                     style={[styles.eventBannerTitle, { color: theme.text }]}
-                    numberOfLines={large ? 3 : 1}
+                    // Dos líneas: el título identifica el evento
+                    // («Encuentro de monitores y coordinadores · Valladolid»).
+                    numberOfLines={large ? 3 : 2}
                   >
                     {activeEvent.title}
                   </Text>
@@ -1324,7 +1326,10 @@ export default function Home() {
                                   fontSize: 13 * fontScale,
                                 },
                               ]}
-                              numberOfLines={large ? 3 : 1}
+                              // Dos líneas, como el banner del evento: un
+                              // título largo en una se quedaba sin la parte
+                              // que lo distingue.
+                              numberOfLines={large ? 3 : 2}
                               maxFontSizeMultiplier={textCap}
                             >
                               {evt.title}

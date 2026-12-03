@@ -534,7 +534,7 @@ export default function CategoriesScreen() {
                 <Text style={[styles.rowTitle, styles.selectionTitle]}>
                   {displayName}
                 </Text>
-                <Text style={styles.selectionSubtitle} numberOfLines={1}>
+                <Text style={styles.selectionSubtitle} numberOfLines={2}>
                   {count === 0
                     ? 'Añade canciones desde el cantoral'
                     : `${count} ${count === 1 ? 'canción' : 'canciones'}`}
@@ -580,7 +580,9 @@ export default function CategoriesScreen() {
             </View>
           ) : null}
           <View style={[styles.rowContent, !isLast && styles.rowDivider]}>
-            <Text style={styles.rowTitle} numberOfLines={large ? 3 : 1}>
+            {/* Dos líneas: el nombre identifica la categoría y uno largo
+                («Cantos a María y a los santos de…») no se podía leer. */}
+            <Text style={styles.rowTitle} numberOfLines={large ? 3 : 2}>
               {displayName}
             </Text>
             <Text style={styles.rowCount}>{item.songCount}</Text>
@@ -878,6 +880,8 @@ const createStyles = (
       flexDirection: 'row',
       alignItems: 'center',
       minHeight: 52,
+      // Aire para cuando el nombre ocupa dos líneas (con una no se nota).
+      paddingVertical: spacing.sm,
       paddingRight: 10,
       gap: 6,
     },
