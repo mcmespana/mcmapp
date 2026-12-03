@@ -205,6 +205,8 @@ export default function CategoriesScreen() {
   );
 
   const handleSuccessSubmit = () => {
+    // Sugerir una canción es ocasional: se confirma también con la mano.
+    h.formSuccess();
     toast.show({ variant: 'success', label: 'Sugerencia enviada' });
   };
 

@@ -97,6 +97,8 @@ import SongLinkViewer, {
 // add/remove song button. Not part of the MCM brand palette: it's an
 // intentional native iOS convention preserved for visual consistency.
 const APPLE_SYSTEM_GREEN = SwipeColors.add;
+/** Desde qué tamaño rebota el ✓ al añadir la canción a tu selección. */
+const ADD_POP_FROM = 0.6;
 
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
 
@@ -355,6 +357,13 @@ function SongDetailBody({
   const swipeHint = useGestureHint('cantoral.swipeSong');
   const markSwipeLearned = swipeHint.markLearned;
   const reducedMotion = useReducedMotion();
+  // El ✓ de «Añadir a tu selección» entra con un rebote corto: guardar una
+  // canción es un momento ocasional y merece su pequeño «¡hecho!». Al quitarla
+  // no hay rebote (quitar no se celebra).
+  const addPop = useSharedValue(1);
+  const addPopStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: addPop.get() }],
+  }));
   const screenWidth = Dimensions.get('window').width;
 
   const {
@@ -574,6 +583,10 @@ function SongDetailBody({
               } else {
                 h.add();
                 addSong(filename);
+                if (!reducedMotion) {
+                  addPop.set(ADD_POP_FROM);
+                  addPop.set(withSpring(1, springs.pop));
+                }
                 toast.show({
                   label: 'Añadida a tu selección',
                   actionLabel: 'Ver',
@@ -590,17 +603,20 @@ function SongDetailBody({
               isSelected ? 'Quitar de tu selección' : 'Añadir a tu selección'
             }
           >
-            <IconSymbol
-              name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
-              size={24}
-              // El estado ya lo dice la forma (✓ relleno frente a +). El
-              // verde de iOS no se lee sobre la barra amarilla de Android/web.
-              color={
-                isSelected && Platform.OS === 'ios'
-                  ? APPLE_SYSTEM_GREEN
-                  : headerIconColor
-              }
-            />
+            <Animated.View style={addPopStyle}>
+              <IconSymbol
+                name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
+                size={24}
+                // El estado ya lo dice la forma (✓ relleno frente a +). El
+                // verde de iOS no se lee sobre la barra amarilla de
+                // Android/web.
+                color={
+                  isSelected && Platform.OS === 'ios'
+                    ? APPLE_SYSTEM_GREEN
+                    : headerIconColor
+                }
+              />
+            </Animated.View>
           </TouchableOpacity>
         </View>
       ),
@@ -615,6 +631,9 @@ function SongDetailBody({
     removeSong,
     openFullscreen,
     toast,
+    reducedMotion,
+    addPop,
+    addPopStyle,
   ]);
 
   useEffect(() => {
