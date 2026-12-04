@@ -41,6 +41,7 @@ export const DEFAULT_SCHEDULE: SessionSchedule = {
     { at: '16:00', label: 'Llegada de monitores' },
     { at: '16:25', label: 'Apertura de puertas' },
     { at: '16:30', label: 'Llegan los participantes' },
+    { at: '16:35', label: 'Baile' },
     { at: '17:25', label: 'Momento de grupos' },
     { at: '17:45', label: 'Fin de la actividad' },
     { at: '18:00', label: 'Eucaristía' },
