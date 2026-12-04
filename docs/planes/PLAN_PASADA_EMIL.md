@@ -1,10 +1,8 @@
 # PLAN_PASADA_EMIL — Pasada de pulido con las skills de Emil Kowalski
 
-> **Estado (2026-12-04):** 🟡 en marcha. **Tandas 1, 2 y 4 hechas** (3-4/12,
+> **Estado (2026-12-04):** 🟡 en marcha. **Tandas 1, 2, 3 y 4 hechas** (3-4/12,
 > commits `polish(tanda N): …`, PR #407; la 4 se adelantó a la 3 a petición
-> del usuario). Siguiente: tanda 3 (Agenda y el resto público), **aparcada
-> para otro momento** por decisión del usuario (4/12, al cerrar la PR #407):
-> se hace en una PR nueva.
+> del usuario). Queda la 5 (Laboratorio), opcional.
 > Pedido por el usuario el 2026-12-03. El orden de tandas lo manda la tabla de
 > §4; este plan está en la Bolsa oportunista (`BACKLOG.md` §2.O).
 
@@ -97,7 +95,7 @@ las cinco skills seguidas sobre él. Una tanda por noche.
 | --- | --- | --- | --- |
 | **1** | **Lo de todos los días** | **Base compartida** (`components/ui/`, `components/tabs/` barra de pestañas, `app/_layout.tsx`, `app/+html.tsx`, `global.css`) + **Inicio** (`app/(tabs)/(inicio)`, `components/home`) + **Cancionero** (`app/(tabs)/cancionero`, `app/screens/` del cantoral, `SongListItem`, `SongDisplay`, `SongControls`, `components/song-sheet`, `song-sunday`, `song-tags`, sheets de transporte y letra) | ✅ 3/12/2026 (5 commits `polish(tanda 1)`) |
 | 2 | Contigo | `app/(tabs)/contigo`, `components/contigo` (territorio cálido; la tanda con más «uff» posible: racha, hábitos, temporizador, celebraciones) | ✅ 4/12/2026 (5 commits `polish(tanda 2)`) |
-| 3 | Agenda y el resto público | Calendario (`components/calendar`), Fotos, Más (`components/mas`), Notificaciones, eventos (`visitapapa`, Jubileo), encuestas | — |
+| 3 | Agenda y el resto público | Calendario (`components/calendar`), Fotos, Más (`components/mas`), Notificaciones, eventos (`visitapapa`, Jubileo), encuestas | ✅ 4/12/2026 (2 commits `polish(tanda 3)`: `break-ui` y `mobile-native`; CLS 0 en las 8 pantallas medidas, `fix-layout-shift`, `review-animations` y `emil-design-eng` sin cambios). Eventos de calendario de prueba en los fixtures (`calendarEvents`) |
 | 4 | Comunica | `app/(tabs)/comunica`, `components/comunica` (servidor falso `EXPO_PUBLIC_COMUNICA_API=fake`). Es donde `break-ui` rinde más: familias con tres hijos, nombres compuestos, correos largos, importes. Si no cabe en una noche, se parte en 4a (Yo, Actividades, Inscripciones, Pagos) y 4b (Coordinación, Grupos, Pasar lista, Gestión) | ✅ 4/12/2026 (4 commits `polish(tanda 4)`; `review-animations` sin cambios). Peor caso del falso con `EXPO_PUBLIC_FIREBASE_FIXTURES=worst` (`services/comunica/fake/worst.ts`) |
 | 5 | Laboratorio | Pañuelo 3D, Carismochito, Wordle, afinador. Opcional | — |
 

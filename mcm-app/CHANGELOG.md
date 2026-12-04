@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 07:40 — Pasada Emil, tanda 3: Agenda y el resto público
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Calendario, vista de mes**: como mucho 3 rayas de evento por día (primero las de varios días). Un día con 11 eventos apilaba 11 rayas y estiraba la semana entera.
+- **Detalle de evento**: la descripción se puede seleccionar y copiar (direcciones, teléfonos, horarios).
+- **Datos de prueba**: con `EXPO_PUBLIC_FIREBASE_FIXTURES` la Agenda usa eventos de prueba (`calendarEvents`: normal, peor caso con 11 eventos en un día y títulos larguísimos, y vacío) en vez de descargar los ICS de Google.
+- CLS medido a 0 en calendario, fotos, más, avisos, contactos, apps, evento y encuesta.
+
 ## 2026-12-04 02:10 — Pasada Emil, tanda 4: Comunica
 
 Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
