@@ -12,6 +12,14 @@ Solo JS (OTA a los binarios 2.7). Necesita el middleware nuevo (`comunicaMiddlew
 - **Monitor**: pantalla `comunica/sesion/[planId]` con su parte, documentos, horario con «Ahora» y «Ya la he leído» (cola `plan-read`); tarjeta en la portada de Comunica; aviso `session_plan`.
 - **Live Activity nueva `SesionHoyActivity`** (superficie `sesion`): «sin leer» con cuenta atrás hasta que se lee, y desde las 15:45 en qué punto de la tarde están, lo siguiente y una barra por tramos. Con la app cerrada: aviso local (iOS) o notificación fija programada (Android) a la hora del directo. Push-to-start queda para la fase 2.
 
+## 2026-12-04 10:30 — Temporizador: el final suena aunque otra app se quede con el audio; Live Activities más cuidadas
+
+Solo JS: llega por OTA a los binarios 2.7 (el diseño de las Live Activities viaja en el bundle).
+
+- **Campana final**: antes de quitar el aviso de fin con la app en el fondo, se comprueba que el audio está sonando de verdad (`bellAudioState`, `utils/prayerCapabilities.ts`; `isRunning`/`lag`/`wake` en `services/prayerTimer/audio.ts`). Si otra app, una llamada o Siri se quedó con el audio, se intenta reanudar, se reprograman las campanas y el aviso se queda. Antes se quitaba sin mirar y el final podía no sonar.
+- **Live Activities** (`widgets/*.tsx`): rato de oración con reloj grande redondeado en degradado de vela, cabecera en versalitas, frase entre comillas y un anillo que se llena solo en la Dynamic Island; en pausa la barra ya no sigue avanzando. Horario y coro con cabecera en versalitas, pastillas («AHORA», la cuenta atrás, «3/12») y líneas que no se parten.
+- `preview` recibe ya `main` (2.7.0): una OTA con runtime 2.7.0 solo la reciben los binarios 2.7. `production` sigue esperando a que la 2.7 esté en las tiendas.
+
 ## 2026-12-04 07:40 — Pasada Emil, tanda 3: Agenda y el resto público
 
 Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
@@ -31,14 +39,6 @@ Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
 - **Portada del equipo**: ya no salta al cargar (CLS 0,44 → 0 en monitor, 0,41 → 0 en coordinación). Espera a los eventos de hoy y a «Eventos que gestionas» antes de pintarse; lo de familia y el pie, detrás. `useManagedEvents` admite `enabled`.
 - Nombres de grupo y de hijos a dos líneas; sin autocorrector en los números de documento.
 - **Momento «uff»**: el ✓ de «Pago hecho» rebota y suelta una onda (sin confeti; nada con «reducir movimiento»).
-
-## 2026-12-04 10:30 — Temporizador: el final suena aunque otra app se quede con el audio; Live Activities más cuidadas
-
-Solo JS: llega por OTA a los binarios 2.7 (el diseño de las Live Activities viaja en el bundle).
-
-- **Campana final**: antes de quitar el aviso de fin con la app en el fondo, se comprueba que el audio está sonando de verdad (`bellAudioState`, `utils/prayerCapabilities.ts`; `isRunning`/`lag`/`wake` en `services/prayerTimer/audio.ts`). Si otra app, una llamada o Siri se quedó con el audio, se intenta reanudar, se reprograman las campanas y el aviso se queda. Antes se quitaba sin mirar y el final podía no sonar.
-- **Live Activities** (`widgets/*.tsx`): rato de oración con reloj grande redondeado en degradado de vela, cabecera en versalitas, frase entre comillas y un anillo que se llena solo en la Dynamic Island; en pausa la barra ya no sigue avanzando. Horario y coro con cabecera en versalitas, pastillas («AHORA», la cuenta atrás, «3/12») y líneas que no se parten.
-- `preview` recibe ya `main` (2.7.0): una OTA con runtime 2.7.0 solo la reciben los binarios 2.7. `production` sigue esperando a que la 2.7 esté en las tiendas.
 
 ## 2026-12-04 00:10 — Pasada Emil, tanda 2: Contigo
 
@@ -1418,6 +1418,7 @@ está en `mcm-app/TODO.md` («Restos del pulido de octubre»).
 ## Formato
 
 ```
+
 ## YYYY-MM-DD HH:MM — Descripción breve
 - Qué cambió y por qué
 - Archivos principales afectados
