@@ -16,6 +16,7 @@ jest.mock('@sentry/react-native', () => ({
   wrap: jest.fn((c) => c),
   captureMessage: jest.fn(),
   captureException: jest.fn(),
+  logger: { info: jest.fn() },
 }));
 
 jest.mock('expo-constants', () => ({
@@ -129,10 +130,42 @@ describe('enganche del logger', () => {
   it('logger.warn se reporta como warning', () => {
     const { Sentry, logger } = cargar({ dsn: DSN, debug: undefined });
     logger.warn('cuidado', { a: 1 });
-    expect(Sentry.captureMessage).toHaveBeenCalledWith(
-      'cuidado {"a":1}',
-      'warning',
+    // Sin pila y agrupado por el texto: el título es el mensaje.
+    expect(Sentry.captureMessage).toHaveBeenCalledWith('cuidado {"a":1}', {
+      level: 'warning',
+      fingerprint: ['cuidado {"a":1}'],
+    });
+  });
+
+  it('el ruido del entorno (sin red, FCM) no se manda', () => {
+    const { Sentry, logger } = cargar({ dsn: DSN, debug: undefined });
+    logger.error(
+      '[push] registerAndSaveToken:',
+      new Error(
+        'Error encountered while fetching Expo token: Error: fetch failed: La conexión de red se ha perdido..',
+      ),
     );
+    logger.warn('x', new Error('java.io.IOException: TOO_MANY_REGISTRATIONS'));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(Sentry.captureMessage).not.toHaveBeenCalled();
+  });
+
+  it('la query de una URL no llega a Sentry (datos de personas)', () => {
+    const { Sentry, logger } = cargar({ dsn: DSN, debug: undefined });
+    logger.warn('no abre https://crm.example.org/form?dni=00000000T&tel=600');
+    expect(Sentry.captureMessage).toHaveBeenCalledWith(
+      'no abre https://crm.example.org/form?…',
+      expect.anything(),
+    );
+  });
+
+  it('logger.observe va a los Logs, no abre issue', () => {
+    const { Sentry, logger } = cargar({ dsn: DSN, debug: undefined });
+    logger.observe('[comunica] lento', { ruta: '/v1/me' });
+    expect(Sentry.logger.info).toHaveBeenCalledWith('[comunica] lento', {
+      ruta: '/v1/me',
+    });
+    expect(Sentry.captureMessage).not.toHaveBeenCalled();
   });
 
   it('logger.error con Error usa captureException y adjunta el detalle', () => {
@@ -147,7 +180,10 @@ describe('enganche del logger', () => {
   it('logger.error sin Error usa captureMessage', () => {
     const { Sentry, logger } = cargar({ dsn: DSN, debug: undefined });
     logger.error('fallo suelto');
-    expect(Sentry.captureMessage).toHaveBeenCalledWith('fallo suelto', 'error');
+    expect(Sentry.captureMessage).toHaveBeenCalledWith('fallo suelto', {
+      level: 'error',
+      fingerprint: ['fallo suelto'],
+    });
     expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 
@@ -158,7 +194,7 @@ describe('enganche del logger', () => {
     expect(() => logger.error('ciclo', ciclico)).not.toThrow();
     expect(Sentry.captureMessage).toHaveBeenCalledWith(
       expect.stringContaining('ciclo'),
-      'error',
+      expect.objectContaining({ level: 'error' }),
     );
   });
 });

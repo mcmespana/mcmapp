@@ -91,6 +91,11 @@ jobs:
       # Aptabase: idéntico razonamiento — si falta aquí, la primera OTA apaga
       # la analítica en toda la base instalada.
       EXPO_PUBLIC_APTABASE_KEY: ${{ secrets.EXPO_PUBLIC_APTABASE_KEY }}
+      # Source maps de la OTA a Sentry (paso del final). Sin el secret, la OTA
+      # sale igual y solo avisa: los errores de esa OTA llegarían minificados.
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: mcm-developers
+      SENTRY_PROJECT: mcmapp
       # Área privada nativa de Comunica: el middleware de verdad (comunicaMiddleware).
       # La MISMA URL que eas.json (preview y production) y ota-production.yml: una
       # OTA sin ella apagaría el área en las builds que la llevan. Quién la ve lo
@@ -146,3 +151,18 @@ jobs:
             --platform all \
             --message "${{ steps.msg.outputs.message }}" \
             --non-interactive
+
+      # Cada bundle lleva un debug ID (`getSentryExpoConfig` en metro.config.js)
+      # y aquí se sube SU source map. Sin esto, Sentry desminificaba los errores
+      # de una OTA con el mapa de la build de tienda: títulos como «anonymous»
+      # y pilas de librerías que no tenían nada que ver. Si falla, la OTA ya
+      # está publicada: no se marca el run en rojo. Ver docs/desarrollo/SENTRY.md.
+      - name: Subir source maps a Sentry
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        continue-on-error: true
+        working-directory: ./mcm-app
+        run: npx sentry-expo-upload-sourcemaps dist
+
+      - name: Avisar si falta el token de Sentry
+        if: ${{ env.SENTRY_AUTH_TOKEN == '' }}
+        run: echo "::warning::Falta el secret SENTRY_AUTH_TOKEN; los errores de esta OTA llegarán a Sentry sin desminificar."

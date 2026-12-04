@@ -4,6 +4,18 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 12:30 — Sentry: solo errores reales, títulos legibles y sin datos personales
+
+Solo JS (más los workflows de OTA). Criterio completo en `docs/desarrollo/SENTRY.md`.
+
+- **Ruido fuera** (`utils/sentryFilter.ts`): sin red (también los mensajes de iOS en español y catalán), exp.host 5xx, FCM `TOO_MANY_REGISTRATIONS`/`SERVICE_NOT_AVAILABLE`, TLS de wifi con portal. Ni desde el `logger` ni sin capturar (`beforeSend`).
+- **Títulos y agrupación**: los `logger.warn` ya no llevan pila (`attachStacktrace: false`) y se agrupan por el texto sin ids. Se acabaron los «anonymous», «useEffect$argument_0», «setReporter$argument_0.warn».
+- **Source maps de cada OTA**: `metro.config.js` con `getSentryExpoConfig` (debug ID en cada bundle) y los workflows `ota-preview`/`ota-production` suben el mapa con `sentry-expo-upload-sourcemaps`. Necesita el secret de GitHub `SENTRY_AUTH_TOKEN`; sin él la OTA sale igual con un aviso.
+- **Datos personales**: se quita la query de las URLs en mensajes, excepciones y breadcrumbs. El formulario del CRM se abría con nombre, email, teléfono y DNI en la URL y llegaba a Sentry al fallar `Linking.openURL`.
+- **Lentitud a «Logs», no issues**: `logger.observe` (nuevo). Comunica sin respuesta a tiempo → `[comunica] lento` con ruta y método; el splash soltado por el tope → `[splash] …`. Los 403 y 5xx de Comunica siguen como issue, uno por ruta y móvil cada 10 min.
+- **Abrir un `.mcm` desde WhatsApp en Android** (Sentry MCMAPP-V): `useIncomingPlaylist` lee con la API nueva de `expo-file-system`, que entiende `content://`. Lo que no es una lista (Android ofrece la app para casi cualquier archivo) se ignora sin avisar.
+- **Canción sin letra**: aviso `[cantoral] canción sin letra: <fichero>` en vez de un error sin pistas.
+
 ## 2026-12-04 11:10 — Fix: Android se cerraba al abrir si el permiso de notificaciones estaba denegado
 
 Solo JS. Sentry MCMAPP-2T (SIGABRT en un Galaxy S24, Android 16, 2.6.0).

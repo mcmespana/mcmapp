@@ -26,7 +26,12 @@ type LogArgs = unknown[];
 export interface LogReporter {
   warn?: (...args: LogArgs) => void;
   error?: (...args: LogArgs) => void;
+  /** Ver `logger.observe`. */
+  observe?: (message: string, attributes: ObserveAttributes) => void;
 }
+
+/** Atributos de una observación: valores planos, nunca datos de personas. */
+export type ObserveAttributes = Record<string, string | number | boolean>;
 
 let reporter: LogReporter | null = null;
 
@@ -58,6 +63,16 @@ export const logger = {
   error: (...args: LogArgs): void => {
     console.error(...args);
     reporter?.error?.(...args);
+  },
+  /**
+   * Algo que conviene ir viendo pero que NO es un fallo de la app (el
+   * servidor tarda, el arranque fue lento…). No abre una issue en Sentry: va
+   * a sus «Logs», donde se puede contar y filtrar por atributo. Ver
+   * `docs/desarrollo/SENTRY.md`.
+   */
+  observe: (message: string, attributes: ObserveAttributes = {}): void => {
+    if (isDev()) console.info(message, attributes);
+    reporter?.observe?.(message, attributes);
   },
 };
 

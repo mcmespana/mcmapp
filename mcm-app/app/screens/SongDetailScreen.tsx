@@ -638,10 +638,12 @@ function SongDetailBody({
 
   useEffect(() => {
     if (content) return;
-    logger.error(
+    // Casi siempre es una canción del catálogo sin letra todavía (dato, no
+    // código): con el fichero para poder encontrarla.
+    logger.warn(
       filename
-        ? 'Error: Contenido de la canción no proporcionado.'
-        : 'Error: Sin contenido ni filename.',
+        ? `[cantoral] canción sin letra: ${filename}`
+        : '[cantoral] canción sin letra ni fichero',
     );
   }, [filename, content]);
 

@@ -495,9 +495,16 @@ export const WRITE_TIMEOUT_MS = 30_000;
 export const UPLOAD_TIMEOUT_MS = 90_000;
 
 /**
- * Avisos a Sentry de que el SERVIDOR falla (5xx) o no contesta a tiempo: sin
- * esto, una caída era invisible desde la app (6/11/2026). Uno por tipo cada
- * `REPORT_EVERY_MS` en cada móvil, con la ruta sin ids: ni nombres ni personas.
+ * Avisos de que el SERVIDOR falla (5xx), no contesta a tiempo o dice 403: sin
+ * esto, una caída era invisible desde la app (6/11/2026). Con la ruta sin ids
+ * (ni nombres ni personas) y uno por tipo y ruta cada `REPORT_EVERY_MS` en
+ * cada móvil.
+ *
+ * - 5xx y 403 → issue de Sentry (`logger.warn`): es un fallo, del servidor o
+ *   de alcance.
+ * - Plazo agotado → «Logs» de Sentry (`logger.observe`), NO issue: es
+ *   lentitud, no un fallo de la app. Se mira con `message:"[comunica] lento"`
+ *   (ver `docs/desarrollo/SENTRY.md`).
  */
 export const REPORT_EVERY_MS = 10 * 60_000;
 const lastReport = new Map<string, number>();
@@ -507,21 +514,31 @@ const CRM_ID =
 export const routeOf = (path: string) =>
   path.split('?')[0]!.replace(CRM_ID, '/:id');
 function reportTrouble(
-  kind: 'server' | 'timeout',
+  kind: 'server' | 'timeout' | 'forbidden',
   method: string,
   path: string,
   status: number,
   reason?: string,
 ) {
+  const route = routeOf(path);
+  const key = `${kind} ${method} ${route}`;
   const t = Date.now();
-  if ((lastReport.get(kind) ?? -Infinity) > t - REPORT_EVERY_MS) return;
-  lastReport.set(kind, t);
+  if ((lastReport.get(key) ?? -Infinity) > t - REPORT_EVERY_MS) return;
+  lastReport.set(key, t);
+  if (kind === 'timeout') {
+    logger.observe('[comunica] lento', {
+      metodo: method,
+      ruta: route,
+      plazo_ms: method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,
+    });
+    return;
+  }
   logger.warn(
-    `[comunica] ${kind === 'server' ? 'el servidor falla' : 'el servidor no contesta a tiempo'}`,
-    method,
-    routeOf(path),
-    status,
-    reason ?? '',
+    kind === 'server'
+      ? `[comunica] el servidor falla ${method} ${route} ${status} ${reason ?? ''}`.trim()
+      : // Un 403 que la app no esperaba suele ser un fallo de alcance: ids,
+        // nunca nombres (`01-cimientos.md` §6).
+        `[comunica] 403 ${method} ${route}`,
   );
 }
 /** Para los tests: olvida los avisos ya dados. */
@@ -641,9 +658,7 @@ export function createHttpClient({
         reportTrouble('server', method, path, res.status, err.reason);
       }
       if (code === 'forbidden') {
-        // Un 403 que la app no esperaba suele ser un fallo de alcance: ids,
-        // nunca nombres (`01-cimientos.md` §6).
-        logger.warn('[comunica] 403', method, path);
+        reportTrouble('forbidden', method, path, res.status);
       }
       throw err;
     }

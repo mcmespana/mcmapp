@@ -2,7 +2,7 @@ import { logger } from '@/utils/logger';
 import { useEffect, useCallback, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
-import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 
 type ImportCallback = (songs: string[]) => void;
 
@@ -27,21 +27,29 @@ export function useIncomingPlaylist(onImport: ImportCallback) {
 
       if (Platform.OS === 'web') return;
 
-      const content = await FileSystem.readAsStringAsync(url, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
-
-      const parsed = JSON.parse(content);
+      // La API nueva lee también los `content://` de Android (WhatsApp,
+      // Archivos…); la antigua (`legacy`) los rechazaba («Unsupported scheme»,
+      // Sentry MCMAPP-V), así que abrir un .mcm desde WhatsApp no funcionaba.
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(await new File(url).text());
+      } catch (err) {
+        // Android nos ofrece para abrir casi cualquier archivo (fotos,
+        // contactos…): si no se lee o no es JSON, no era una lista nuestra.
+        logger.debug('[playlist] el archivo no es una lista .mcm:', err);
+        return;
+      }
       let filenames: string[] | null = null;
+      const v2 = parsed as { version?: unknown; songs?: unknown } | null;
       if (Array.isArray(parsed) && parsed.length > 0) {
-        filenames = parsed;
+        filenames = parsed.filter((f): f is string => typeof f === 'string');
       } else if (
-        parsed &&
-        parsed.version === 2 &&
-        Array.isArray(parsed.songs) &&
-        parsed.songs.length > 0
+        v2 &&
+        v2.version === 2 &&
+        Array.isArray(v2.songs) &&
+        v2.songs.length > 0
       ) {
-        filenames = (parsed.songs as { filename: string }[])
+        filenames = (v2.songs as { filename: string }[])
           .map((s) => s.filename)
           .filter(Boolean);
       }
