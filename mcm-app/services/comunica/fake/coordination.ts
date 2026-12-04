@@ -63,6 +63,7 @@ import { compareGroups, proposeSession } from '@/utils/comunica/pasarLista';
 import { courseRank, schoolLevelFromText } from '@/utils/comunica/schoolLevels';
 import { isScoped, scopeMatches, type Scope } from '@/utils/comunica/scope';
 import { cleanPhone } from '@/utils/comunica/phone';
+import { createSessionPlanRoutes, type SessionPlanKeys } from './sessionPlans';
 
 /** Lo que el servidor comparte con estas rutas. */
 export interface CoordinationCtx {
@@ -96,6 +97,7 @@ type CoordinationApi = Pick<
   | 'getFollowUps'
   | 'createFollowUp'
   | 'createSessionToday'
+  | SessionPlanKeys
 >;
 
 const forbidden = () =>
@@ -395,7 +397,19 @@ export function createCoordinationRoutes(
     return result;
   };
 
+  // La sesión del sábado para monitores: en su propio fichero.
+  const sessionPlans = createSessionPlanRoutes(ctx, {
+    myGroups,
+    scopedGroups,
+    requireCoord,
+    personName: (id) => {
+      const p = person(id);
+      return { firstName: p?.firstName ?? '', lastName: p?.lastName ?? '' };
+    },
+  });
+
   return {
+    ...sessionPlans,
     async getCoordination() {
       await ctx.gate('coordination');
       requireCoordOrAcomp();

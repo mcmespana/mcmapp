@@ -5,6 +5,7 @@
 //   · `rollcall_due`   («¿Has pasado lista?») → marcar ese grupo en esa sesión.
 //   · `group_changed`  («Novedades en tu grupo») → la ficha del grupo.
 //   · `outbox_pending` («Tienes N listas sin subir») → la portada.
+//   · `session_plan`   («Ya tienes la sesión del sábado») → esa sesión.
 //   · Tipo o versión desconocidos, ids con forma rara → la portada.
 //   · Con el área nativa apagada (plan 01/10) → `/comunica`, que es la WebView.
 //
@@ -21,13 +22,15 @@ export type NoticeHref =
       pathname: '/comunica/pasar-lista/[groupId]';
       params: { groupId: string; sesion?: string };
     }
-  | { pathname: '/comunica/grupos/[groupId]'; params: { groupId: string } };
+  | { pathname: '/comunica/grupos/[groupId]'; params: { groupId: string } }
+  | { pathname: '/comunica/sesion/[planId]'; params: { planId: string } };
 
 /** Todas las rutas que puede devolver `routeForComunicaNotice` (guardarraíl). */
 export const NOTICE_PATHNAMES: readonly NoticeHref['pathname'][] = [
   '/comunica',
   '/comunica/pasar-lista/[groupId]',
   '/comunica/grupos/[groupId]',
+  '/comunica/sesion/[planId]',
 ];
 
 const HOME: NoticeHref = { pathname: '/comunica' };
@@ -72,6 +75,13 @@ export function routeForComunicaNotice(
             params: { groupId: n.groupId },
           }
         : HOME;
+    case 'session_plan':
+      return n.planId
+        ? {
+            pathname: '/comunica/sesion/[planId]',
+            params: { planId: n.planId },
+          }
+        : HOME;
     default:
       return HOME;
   }
@@ -95,6 +105,8 @@ export function queriesForNotice(n: ComunicaPushData): QueryKey[] {
         ...(n.groupId ? [['grupos', 'group', n.groupId]] : []),
         ['grupos', 'people'],
       ];
+    case 'session_plan':
+      return [['pasar-lista', 'session-plans']];
     default:
       return [];
   }

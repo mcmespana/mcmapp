@@ -35,6 +35,20 @@ import {
   MeetingWriteResult,
   RollReminderResult,
   RollReminderWrite,
+  MySessionPlansResponse,
+  SessionPlanDetail,
+  SessionPlanNudge,
+  SessionPlanNudgeResult,
+  SessionPlanReadResult,
+  SessionPlanReadWrite,
+  SessionPlansResponse,
+  SessionPlanSummary,
+  SessionPlanUpdate,
+  SessionPlanWrite,
+  SessionPlanWriteResult,
+  SessionSchedulesResponse,
+  SessionSchedulesResult,
+  SessionSchedulesWrite,
   MonitorDetail,
   MonitorsRoll,
   type MonitorsRollKind,
@@ -287,6 +301,29 @@ export interface ComunicaApi {
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
+  /** La sesión del sábado para monitores (coordinación). */
+  getSessionSchedules(opts?: ReadOptions): Promise<SessionSchedulesResponse>;
+  putSessionSchedules(
+    body: SessionSchedulesWrite,
+  ): Promise<SessionSchedulesResult>;
+  getSessionPlans(opts?: ReadOptions): Promise<SessionPlansResponse>;
+  getSessionPlan(id: string, opts?: ReadOptions): Promise<SessionPlanDetail>;
+  createSessionPlan(body: SessionPlanWrite): Promise<SessionPlanWriteResult>;
+  updateSessionPlan(
+    id: string,
+    body: SessionPlanUpdate,
+  ): Promise<SessionPlanWriteResult>;
+  withdrawSessionPlan(id: string): Promise<SessionPlanSummary>;
+  nudgeSessionPlan(
+    id: string,
+    body: SessionPlanNudge,
+  ): Promise<SessionPlanNudgeResult>;
+  /** La sesión del sábado (monitor): las de mis grupos y marcarla leída. */
+  getMySessionPlans(opts?: ReadOptions): Promise<MySessionPlansResponse>;
+  readSessionPlan(
+    id: string,
+    body: SessionPlanReadWrite,
+  ): Promise<SessionPlanReadResult>;
   getMonitor(monitorId: string, opts?: ReadOptions): Promise<MonitorDetail>;
   /** Nunca se guarda: lo que una persona escribió sobre otra. */
   getFollowUps(monitorId: string): Promise<FollowUpsResponse>;
@@ -784,6 +821,79 @@ export function createHttpClient({
         'POST',
         '/v1/coordination/roll-reminders',
         RollReminderResult,
+        body,
+      ),
+    getSessionSchedules: (opts) =>
+      request(
+        'GET',
+        `/v1/coordination/session-schedules${q(opts)}`,
+        SessionSchedulesResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    putSessionSchedules: (body) =>
+      request(
+        'PUT',
+        '/v1/coordination/session-schedules',
+        SessionSchedulesResult,
+        body,
+      ),
+    getSessionPlans: (opts) =>
+      request(
+        'GET',
+        `/v1/coordination/session-plans${q(opts)}`,
+        SessionPlansResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    getSessionPlan: (id, opts) =>
+      request(
+        'GET',
+        `/v1/coordination/session-plans/${enc(id)}${q(opts)}`,
+        SessionPlanDetail,
+        undefined,
+        READ_RETRIES,
+      ),
+    createSessionPlan: (body) =>
+      request(
+        'POST',
+        '/v1/coordination/session-plans',
+        SessionPlanWriteResult,
+        body,
+      ),
+    updateSessionPlan: (id, body) =>
+      request(
+        'PUT',
+        `/v1/coordination/session-plans/${enc(id)}`,
+        SessionPlanWriteResult,
+        body,
+      ),
+    withdrawSessionPlan: (id) =>
+      request(
+        'DELETE',
+        `/v1/coordination/session-plans/${enc(id)}`,
+        SessionPlanSummary,
+      ),
+    nudgeSessionPlan: (id, body) =>
+      request(
+        'POST',
+        `/v1/coordination/session-plans/${enc(id)}/nudge`,
+        SessionPlanNudgeResult,
+        body,
+      ),
+    getMySessionPlans: (opts) =>
+      request(
+        'GET',
+        `/v1/me/session-plans${q(opts)}`,
+        MySessionPlansResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    readSessionPlan: (id, body) =>
+      request(
+        'POST',
+        `/v1/me/session-plans/${enc(id)}/read`,
+        SessionPlanReadResult,
         body,
       ),
     getMonitor: (id, opts) =>

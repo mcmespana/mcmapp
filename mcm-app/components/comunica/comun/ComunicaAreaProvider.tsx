@@ -347,6 +347,12 @@ export default function ComunicaAreaProvider({
             e.meta.eventId,
             e.payload as RoomPayload,
           ),
+        // La sesión del sábado: «la he abierto» / «ya la he leído».
+        'plan-read': (e) =>
+          getComunicaApi().readSessionPlan(e.meta.planId, {
+            state: (e.payload as { state: 'seen' | 'read' }).state,
+            clientId: e.clientId,
+          }),
         // Mis datos de monitor (plan 09): solo lo que difiere de lo confirmado.
         'me-monitor': (e) =>
           getComunicaApi().updateMyMonitorProfile({
@@ -407,6 +413,11 @@ export default function ComunicaAreaProvider({
               : old,
           );
           void qc.invalidateQueries({ queryKey: [...key, 'followUps'] });
+        }
+        if (e.kind === 'plan-read') {
+          void qc.invalidateQueries({
+            queryKey: areaKey(['pasar-lista', 'session-plans']),
+          });
         }
         if (e.kind === 'event-roll') {
           void qc.invalidateQueries({

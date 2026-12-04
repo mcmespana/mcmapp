@@ -1,0 +1,80 @@
+# Sesión del sábado para monitores
+
+> Coordinación prepara la sesión del sábado en **Comunica** y les llega a los
+> monitores de los grupos que elija: la actividad, hasta 4 documentos por parte
+> y el horario de la tarde en la pantalla de bloqueo. Coordinación ve quién la
+> ha leído y puede recordárselo a quien no.
+>
+> Hecho el 2026-12-04. App: solo JS (OTA a los binarios 2.7). Servidor:
+> `comunicaMiddleware`, rama `claude/sesion-monitores` (tablas en
+> `supabase/migrations/20261204_comunica_mw_sesiones.sql`).
+
+## Lo que ve coordinación
+
+Coordinación → **Sesión del sábado** (`/comunica/coordinacion/sesiones`):
+
+- **Preparar la sesión** (`nueva-sesion`): el día (los sábados con sesión en
+  las listas salen primero; «Otro día» para lo demás), el título, el horario y
+  una o varias **partes**. Cada parte es para unos grupos (un atajo — «Todo el
+  MIC», «4º ESO»… — o grupos sueltos), con su actividad, una nota y hasta **4
+  documentos** (nombre + enlace https). Un monitor recibe **la suma** de las
+  partes de sus grupos: a todo el MIC un documento y a 4º de Primaria, además,
+  otro.
+- **El aviso**: _Ahora_, _El día antes_ o _Ese día_ (a las 9:00), y _Pantalla
+  de bloqueo_ (Live Activity) o _Solo aviso_. El texto sale de los
+  predefinidos (`NOTICE_TEXTS`, «Otro texto» los rota) y se puede tocar.
+  «Recordatorio la mañana de la sesión»: a las 9:00 del día, a quien no la ha
+  leído.
+- **El detalle** (`sesion/[planId]`): _Sin leer_ / _Leída_ con la hora;
+  «Recordárselo a N monitores» (textos `NUDGE_TEXTS`; una vez cada 10 min);
+  **Corregir** (si ya salió, se puede avisar «Ha cambiado…») y **Retirar**.
+- **Horarios de la tarde** (`horarios`): el de siempre y hasta 6 especiales;
+  uno es el de por defecto. Al preparar una sesión se puede cambiar el
+  horario **solo para ese día**.
+
+El horario de siempre (`DEFAULT_SCHEDULE`): en directo desde las 15:45 · 16:00
+llegada de monitores · 16:25 apertura de puertas · 16:30 llegan los participantes · 16:35 baile · 17:25 momento de grupos · 17:45 fin de la actividad · 18:00
+Eucaristía.
+
+## Lo que ve el monitor
+
+- Un aviso (`session_plan`) que abre `/comunica/sesion/[planId]`: la
+  actividad de cada parte, sus documentos, el horario con «Ahora» y el botón
+  **«Ya la he leído»**. Abrirla marca _vista_; el botón, _leída_ (cola
+  `plan-read`, funciona sin red).
+- En la portada de Comunica, la tarjeta de la sesión que viene.
+- **Pantalla de bloqueo** (`widgets/SesionHoyActivity.tsx`, superficie
+  `sesion`):
+  - _Sin leer_: «SIN LEER», el título y la cuenta atrás al primer momento.
+    Al leerla, desaparece. Con _Solo aviso_ sale solo la mañana de la sesión
+    desde las 9:00; con _Pantalla de bloqueo_, desde que llega.
+  - _En directo_ (desde `liveFrom` hasta 45 min después del último momento):
+    «AHORA: …», lo siguiente con su hora y una barra por tramos que avanza
+    sola. Caduca en cada cambio de momento: nunca enseña algo pasado.
+  - Android: notificación fija con lo mismo.
+
+### Con la app cerrada
+
+Sin push-to-start una Live Activity no puede arrancar sola. Mientras tanto:
+
+- **iOS**: aviso local a la hora del directo («La sesión empieza a las
+  16:00»); al tocarlo se abre la app y sale el horario. El push de la mañana
+  (9:00, servidor) hace lo mismo para «sin leer».
+- **Android**: notificación fija programada con el horario entero.
+
+Todos con el prefijo `comunica-` (se cancelan al salir del área).
+
+**Fase 2**: push-to-start (iOS 17.2+) desde el servidor hablando con APNs
+directamente — ver `docs/planes/PLAN_LIVE_ACTIVITIES.md`.
+
+## Piezas
+
+| Qué                 | Dónde                                                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contrato            | `services/comunica/contract.ts` (`SessionPlan*`, `MySessionPlan`, `SessionSchedule*`)                                                                                |
+| Lógica pura         | `utils/comunica/sessionPlans.ts` (horario, días, atajos, textos, fases) y `utils/comunica/sessionPlanDraft.ts` (el formulario)                                       |
+| Pantalla de bloqueo | `utils/liveActivity/sesionLive.ts`, `services/liveActivity/sesionLive.ts`, `widgets/SesionHoyActivity.tsx`                                                           |
+| Consultas           | `hooks/comunica/sessionPlans.ts`                                                                                                                                     |
+| Pantallas           | `components/comunica/coordinacion/Session*.tsx`, `ScheduleEditor.tsx`, `components/comunica/sesion/`                                                                 |
+| Tests               | `__tests__/comunica/sessionPlans.test.ts`                                                                                                                            |
+| Servidor            | `comunicaMiddleware`: `/v1/coordination/session-plans`, `/v1/coordination/session-schedules`, `/v1/me/session-plans`, cron `/internal/cron/session-plans` (8:00 UTC) |
