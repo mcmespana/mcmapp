@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 13:10 — Crash de cabecera en iOS (react-native-screens) y source maps de las OTA
+
+**Requiere build nativo** (parche de `react-native-screens`, commit con `[skip-ota]` si va solo). Los workflows son infraestructura.
+
+- **MCMAPP-X (iOS 26, 4+ personas en la 2.6.0)**: `NSGenericException: Collection was mutated while being enumerated` en `RNSScreenStackHeaderConfig updateHeaderStateInShadowTreeInContextOfNavigationBar:`. `react-native-screens` 4.30.1 es la última estable y no lo arregla; la 4.31 (nightly) itera sobre una copia de `reactSubviews` (upstream #4811). Parche equivalente en `patches/react-native-screens+4.30.1.patch`, con test-guardarraíl `__tests__/screensHeaderPatch.test.ts`. Al subir a una versión que ya lo traiga, se borra el parche.
+- `package.json`: `react-native-screens` `~4.30.0` → `~4.30.1` (lo que pide Expo 58 y lo que ya había instalado; sin cambio real).
+- **OTA → Sentry**: el paso «Subir source maps» de `ota-preview.yml`/`ota-production.yml` no encontraba `dist` (`eas update` exporta por dentro y no lo deja). Ahora se exporta antes con `expo export --source-maps` y `eas update --skip-bundler --input-dir dist` publica esa misma carpeta: bundle y mapa llevan el mismo debug ID (comprobado en local).
+
 ## 2026-12-04 12:30 — Sentry: solo errores reales, títulos legibles y sin datos personales
 
 Solo JS (más los workflows de OTA). Criterio completo en `docs/desarrollo/SENTRY.md`.

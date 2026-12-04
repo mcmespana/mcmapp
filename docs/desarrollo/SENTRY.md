@@ -30,7 +30,9 @@ real, no se silencia el `logger` que lo manda.
 - **Source maps de cada OTA.** `metro.config.js` usa `getSentryExpoConfig`,
   que mete un _debug ID_ en cada bundle, y los workflows `ota-preview.yml` y
   `ota-production.yml` suben el mapa de ESE bundle
-  (`npx sentry-expo-upload-sourcemaps dist`). Antes una OTA se desminificaba
+  (`npx sentry-expo-upload-sourcemaps dist`). Los workflows exportan antes con
+  `expo export --source-maps` y `eas update --skip-bundler --input-dir dist`
+  publica esa misma carpeta (`eas update` solo no deja `dist`). Antes una OTA se desminificaba
   con el mapa de la build de tienda (mismo release) y las pilas salían con
   funciones de librerías que no tenían nada que ver (`culori`, `reanimated`).
   - Necesita el secret de GitHub **`SENTRY_AUTH_TOKEN`** (el mismo tipo de
@@ -85,13 +87,13 @@ y domingo; está por confirmar con los logs de Vercel.
 
 ## Errores reales abiertos (4/12/2026)
 
-| Issue                   | Qué                                                                                       | Estado                                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| MCMAPP-2T               | Android se cerraba al abrir con el permiso de notificaciones denegado (bucle de permisos) | ✅ Arreglado (OTA 2.6.0 y 2.7.0). CHANGELOG 2026-12-04 11:10                                             |
-| MCMAPP-V                | Abrir un `.mcm` desde WhatsApp en Android fallaba («Unsupported scheme content://»)       | ✅ Arreglado: API nueva de `expo-file-system` en `useIncomingPlaylist`                                   |
-| MCMAPP-P                | Login con Google en Android: `DEVELOPER_ERROR` (5 personas en 2.6.0)                      | ⏳ Configuración, no código: falta la huella SHA-1 de la firma de Play. Ver `funcionalidades/LOGIN.md`   |
-| MCMAPP-1Y/1T            | Canción del catálogo sin letra                                                            | Ahora llega como `[cantoral] canción sin letra: <fichero>` para encontrarla                              |
-| MCMAPP-X                | iOS: `RNSScreenStackHeaderConfig` «Collection was mutated» (4 personas)                   | ⏳ Nativo de `react-native-screens`: mirar si hay versión que lo arregle en la próxima build             |
-| MCMAPP-1V, -24          | iOS: crashes en Hermes/JSI (1–2 personas)                                                 | ⏳ Vigilar                                                                                               |
-| MCMAPP-14, -29, -1Z     | iOS: «App Hang» (la app congelada de 3 s a 5 min)                                         | ⏳ Vigilar                                                                                               |
-| MCMAPP-E, -N, -1Q, -1S… | `[comunica] 403` en `/v1/today`, `/v1/groups`, `/v1/me/monitor`, `card-checkout`          | ⏳ Mirar en el middleware: ¿alcance mal calculado o la app pide lo que no toca? Ahora UNA issue por ruta |
+| Issue                   | Qué                                                                                       | Estado                                                                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCMAPP-2T               | Android se cerraba al abrir con el permiso de notificaciones denegado (bucle de permisos) | ✅ Arreglado (OTA 2.6.0 y 2.7.0). CHANGELOG 2026-12-04 11:10                                                                                      |
+| MCMAPP-V                | Abrir un `.mcm` desde WhatsApp en Android fallaba («Unsupported scheme content://»)       | ✅ Arreglado: API nueva de `expo-file-system` en `useIncomingPlaylist`                                                                            |
+| MCMAPP-P                | Login con Google en Android: `DEVELOPER_ERROR` (5 personas en 2.6.0)                      | ⏳ Configuración, no código: falta la huella SHA-1 de la firma de Play. Ver `funcionalidades/LOGIN.md`                                            |
+| MCMAPP-1Y/1T            | Canción del catálogo sin letra                                                            | Ahora llega como `[cantoral] canción sin letra: <fichero>` para encontrarla                                                                       |
+| MCMAPP-X                | iOS: `RNSScreenStackHeaderConfig` «Collection was mutated» (4 personas)                   | ✅ Parche `patches/react-native-screens+4.30.1.patch` (copia de `reactSubviews`, como la 4.31, upstream #4811). Va en la build nativa de la 2.7.0 |
+| MCMAPP-1V, -24          | iOS: crashes en Hermes/JSI (1–2 personas)                                                 | ⏳ Vigilar                                                                                                                                        |
+| MCMAPP-14, -29, -1Z     | iOS: «App Hang» (la app congelada de 3 s a 5 min)                                         | ⏳ Vigilar                                                                                                                                        |
+| MCMAPP-E, -N, -1Q, -1S… | `[comunica] 403` en `/v1/today`, `/v1/groups`, `/v1/me/monitor`, `card-checkout`          | ⏳ Mirar en el middleware: ¿alcance mal calculado o la app pide lo que no toca? Ahora UNA issue por ruta                                          |

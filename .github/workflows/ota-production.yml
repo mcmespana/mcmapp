@@ -149,12 +149,21 @@ jobs:
           SHORT_MSG="${COMMIT_MSG:0:200}"
           echo "message=🚀 ${SHORT_MSG} (${GITHUB_SHA:0:7})" >> "$GITHUB_OUTPUT"
 
+      # Se exporta AQUÍ (con source maps) y `eas update` publica esa misma carpeta
+      # (`--skip-bundler`): así el bundle que reciben los móviles y el mapa que se
+      # sube a Sentry llevan el mismo debug ID. `eas update` solo no deja `dist`.
+      - name: Exportar bundles con source maps
+        working-directory: ./mcm-app
+        run: npx expo export --platform ios --platform android --source-maps --output-dir dist
+
       - name: Publicar OTA en production
         working-directory: ./mcm-app
         run: |
           eas update \
             --branch production \
             --platform all \
+            --skip-bundler \
+            --input-dir dist \
             --message "${{ steps.msg.outputs.message }}" \
             --non-interactive
 
