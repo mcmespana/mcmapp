@@ -6,7 +6,7 @@
 > ha leído y puede recordárselo a quien no.
 >
 > Hecho el 2026-12-04. App: solo JS (OTA a los binarios 2.7). Servidor:
-> `comunicaMiddleware`, rama `claude/sesion-monitores` (tablas en
+> `comunicaMiddleware`, en `main` y desplegado en Vercel (tablas en
 > `supabase/migrations/20261204_comunica_mw_sesiones.sql`).
 
 ## Lo que ve coordinación

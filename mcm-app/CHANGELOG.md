@@ -18,7 +18,7 @@ Solo JS.
 
 ## 2026-12-04 13:50 — Sesión del sábado: «Y también a», acceso desde la portada y «Mis actividades»
 
-Solo JS. Necesita el servidor de `comunicaMiddleware` (rama `claude/sesion-monitores`, migración `20261204_comunica_mw_sesiones.sql` con la columna nueva `person_ids`); sin él, la app sigue funcionando como antes.
+Solo JS. Servidor desplegado el mismo día (`comunicaMiddleware` en `main`, Vercel) y columna `person_ids` aplicada en `comunica_mw.session_plans`.
 
 - **Preparar la sesión → «Y también a»**: «Mandármela a mí también» y «Añadir a alguien del equipo» (hoja `ExtraPeopleSheet`: buscador; primero Apoyo, Sin grupo y De otros grupos, luego por etapa). A esas personas les llega **la sesión entera**, con todas las partes. Así llega a monitores de apoyo o de refuerzo que no llevan grupo. Como mucho, `PLAN_EXTRA_MAX` = 30.
 - Contrato: `PlanBody.extraPersonIds` (opcional) y `PlanReader.extra`. El servidor solo acepta a quien prepara la sesión o a monitores con relación vigente en la delegación (`403 person_out_of_scope`). En el detalle, quien se añadió a mano sale como «Añadido a mano».
