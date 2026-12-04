@@ -615,11 +615,81 @@ const WORST_LECTURAS = {
   },
 };
 
+/**
+ * Eventos de calendario de prueba (pasada Emil, tanda 3): sin esto la Agenda
+ * dependía de que Google sirviera los ICS. Fechas relativas a hoy, por id de
+ * calendario (`fx-espana`, `fx-cristianos`, `fx-usa`).
+ */
+function calendarDay(offset: number, now = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function calendarEventsFixture() {
+  return {
+    'fx-espana': [
+      {
+        startDate: calendarDay(0),
+        title: 'Reunión de monitores',
+        startTime: '18:00',
+        endTime: '19:30',
+        location: 'Colegio',
+      },
+      { startDate: calendarDay(3), title: 'Festivo local', isAllDay: true },
+    ],
+    'fx-cristianos': [
+      {
+        startDate: calendarDay(0),
+        title: 'Eucaristía de familias',
+        startTime: '12:00',
+        endTime: '13:00',
+      },
+      {
+        startDate: calendarDay(7),
+        endDate: calendarDay(10),
+        title: 'Convivencia de grupos',
+        isAllDay: true,
+      },
+    ],
+    'fx-usa': [],
+  };
+}
+function worstCalendarEventsFixture() {
+  const LONG =
+    'Encuentro de familias, monitores y antiguos alumnos del Movimiento Consolación en la casa de espiritualidad';
+  const many = Array.from({ length: 9 }, (_, i) => ({
+    startDate: calendarDay(0),
+    title: i % 2 ? LONG : `Actividad ${i + 1}`,
+    startTime: `${String(8 + i).padStart(2, '0')}:00`,
+    endTime: `${String(9 + i).padStart(2, '0')}:30`,
+    location:
+      i % 3
+        ? undefined
+        : 'Casa de espiritualidad Nuestra Señora de la Consolación, San Sebastián de los Reyes',
+    description:
+      i === 1 ? Array.from({ length: 8 }, () => LONG).join('. ') : undefined,
+  }));
+  return {
+    'fx-espana': many,
+    'fx-cristianos': [
+      {
+        startDate: calendarDay(-2),
+        endDate: calendarDay(12),
+        title: LONG,
+        isAllDay: true,
+      },
+      { startDate: calendarDay(0), title: LONG, isAllDay: true },
+    ],
+    'fx-usa': [{ startDate: calendarDay(1), title: LONG, isAllDay: true }],
+  };
+}
+
 const FIXTURES: Record<string, unknown> = {
   recursos: RECURSOS,
   albums: ALBUMS,
   songs: SONGS,
   calendars: CALENDARS,
+  calendarEvents: calendarEventsFixture(),
   frases: FRASES,
   lecturas: LECTURAS,
 };
@@ -628,8 +698,19 @@ const VARIANTS: Record<
   Exclude<DevFixtureMode, 'demo'>,
   Record<string, unknown>
 > = {
-  worst: { songs: WORST_SONGS, albums: WORST_ALBUMS, lecturas: WORST_LECTURAS },
-  empty: { songs: {}, albums: [], lecturas: undefined, recursos: undefined },
+  worst: {
+    songs: WORST_SONGS,
+    albums: WORST_ALBUMS,
+    lecturas: WORST_LECTURAS,
+    calendarEvents: worstCalendarEventsFixture(),
+  },
+  empty: {
+    songs: {},
+    albums: [],
+    lecturas: undefined,
+    recursos: undefined,
+    calendarEvents: {},
+  },
   one: { songs: { salmos: WORST_SONGS.salmos }, albums: ALBUMS.slice(0, 1) },
   huge: { songs: { ...hugeSongs(), ...SONGS } },
 };
