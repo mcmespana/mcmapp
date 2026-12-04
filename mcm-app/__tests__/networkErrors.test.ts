@@ -42,3 +42,16 @@ describe('isOfflineError', () => {
     expect(isOfflineError('boom')).toBe(false);
   });
 });
+
+describe('isOfflineError — mensajes de iOS traducidos', () => {
+  it('reconoce los de Sentry en español y catalán', () => {
+    for (const msg of [
+      'Error encountered while fetching Expo token: Error: fetch failed: La conexión de red se ha perdido..',
+      'Error encountered while fetching Expo token: Error: fetch failed: La conexión a internet parece estar desactivada..',
+      'Error encountered while fetching Expo token: Error: fetch failed: La connexió a internet sembla desactivada..',
+      'Error encountered while fetching Expo token: Error: fetch failed: La connexió de xarxa s’ha perdut..',
+    ]) {
+      expect(isOfflineError(new Error(msg))).toBe(true);
+    }
+  });
+});

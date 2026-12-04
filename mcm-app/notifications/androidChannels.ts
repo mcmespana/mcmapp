@@ -37,8 +37,18 @@ const VIBRATION_PATTERN = [0, 250, 250, 250];
  * Crea (o actualiza el nombre/descripción de) todos los canales del catálogo, y
  * borra los que la app ya no declara. No hace nada fuera de Android.
  */
+/** Los canales se dan de alta una vez por sesión, no en cada vuelta a primer
+ * plano: son varias llamadas nativas y el catálogo no cambia en caliente. */
+let syncedThisSession = false;
+
+/** Solo para tests. */
+export function __resetChannelSyncForTests(): void {
+  syncedThisSession = false;
+}
+
 export async function syncAndroidNotificationChannels(): Promise<void> {
-  if (Platform.OS !== 'android') return;
+  if (Platform.OS !== 'android' || syncedThisSession) return;
+  syncedThisSession = true;
 
   try {
     for (const channel of NOTIFICATION_CHANNELS) {
@@ -64,7 +74,9 @@ export async function syncAndroidNotificationChannels(): Promise<void> {
   } catch (e) {
     // Que falle el alta de canales no puede tumbar el registro del token: sin
     // canales las notificaciones siguen llegando (al canal por defecto que
-    // crea Expo), solo que sin la separación por categoría.
-    logger.error('[push] syncAndroidNotificationChannels:', e);
+    // crea Expo), solo que sin la separación por categoría. Se reintenta en
+    // el siguiente registro.
+    syncedThisSession = false;
+    logger.warn('[push] syncAndroidNotificationChannels:', e);
   }
 }

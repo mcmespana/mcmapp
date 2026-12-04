@@ -25,6 +25,15 @@ const OFFLINE_PATTERNS = [
   'the network connection was lost', // iOS -1005
   'the request timed out', // iOS -1001
   'auth/network-request-failed',
+  // iOS los da TRADUCIDOS al idioma del móvil (Sentry MCMAPP-B, -2A, -2C,
+  // -2F, -2K: decenas de eventos que no eran fallos).
+  'la conexión de red se ha perdido', // es, -1005
+  'la conexión a internet parece estar desactivada', // es, -1009
+  'se ha agotado el tiempo de espera', // es, -1001
+  'no se ha podido encontrar un servidor', // es, -1003
+  'la connexió de xarxa s', // ca, -1005 («s’ha perdut», con apóstrofo curvo)
+  'la connexió a internet sembla desactivada', // ca, -1009
+  "s'ha esgotat el temps d'espera", // ca, -1001
 ];
 
 const OFFLINE_CODES = new Set([

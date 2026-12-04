@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 11:10 — Fix: Android se cerraba al abrir si el permiso de notificaciones estaba denegado
+
+Solo JS (hotfix OTA para los binarios 2.6.0, rama `hotfix/ota-rt-2.6.0`). Sentry MCMAPP-2T (SIGABRT en un Galaxy S24, Android 16, 2.6.0).
+
+- **Causa**: al volver a primer plano, `usePushNotifications` reintentaba el registro del token **pidiendo el permiso**. En Android pedirlo abre una actividad del sistema aunque esté denegado para siempre: la app se pausa y vuelve al instante, el listener lo volvía a pedir… ~25 veces por segundo (cada vuelta, además, intentaba mandar Aptabase y reportar a Sentry) hasta que Android mataba la app. Le pasa a quien deniega las notificaciones en Android 13+.
+- **Arreglo**: el permiso solo se pide al arrancar, una vez por sesión y si el sistema aún deja preguntar (`canAskAgain`); al volver a primer plano nunca (`prompt: false`) y no se repite si el token ya se guardó en la sesión. Registro de una sola vuelta a la vez. Canales de Android: una vez por sesión. Guardarraíl: `__tests__/pushRegistrationLoop.test.ts`.
+- **Ruido de Sentry fuera**: los fallos pasajeros al pedir el token (mensajes de iOS sin red traducidos al español/catalán, 5xx de exp.host, `TOO_MANY_REGISTRATIONS` de los móviles de prueba de Google Play) ya no se reportan (`isTransientPushTokenError`, `utils/networkErrors.ts`).
+- **Aptabase**: la App Key se recorta (`trim()`). Un salto de línea en el secreto hace que OkHttp rechace la cabecera en Android y no llegue ningún evento («Unexpected char … in header value», visto en el mismo crash).
+
 ## 2026-12-03 19:40 — Temporizador de oración: volumen, vibración de verdad y campanas algo más cortas
 
 Solo JS (OTA).
