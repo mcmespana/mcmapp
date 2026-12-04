@@ -12,6 +12,7 @@ import type { CalendarProps } from 'react-native-calendars';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import colors, { themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { capDayMarks } from '@/utils/calendarDayMarks';
 import useLargeText, { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import Animated from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -76,9 +77,6 @@ const addMonths = (dateStr: string, delta: number): string => {
  * Mes/Agenda dentro); `'stacked'` es la pantalla apilada del stack de «Más»,
  * con su back y su título, donde el conmutador se queda en el cuerpo.
  */
-/** Rayas de evento como mucho por día en la vista de mes. */
-const MAX_DAY_MARKS = 3;
-
 export function CalendarScreen({
   variant = 'tab',
 }: {
@@ -354,15 +352,7 @@ export function CalendarScreen({
           }
         });
 
-        // Tope de rayas por día: con 11 eventos se apilaban 11 y la semana
-        // entera crecía (pasada Emil, tanda 3). Primero las de varios días,
-        // para que una convivencia no se corte a la mitad; la lista de abajo
-        // sigue diciendo cuántos hay.
-        const multi = periods.filter((p) => !(p.startingDay && p.endingDay));
-        const single = periods.filter((p) => p.startingDay && p.endingDay);
-        marks[date] = {
-          periods: [...multi, ...single].slice(0, MAX_DAY_MARKS),
-        };
+        marks[date] = { periods: capDayMarks(periods) };
       }
     });
 
