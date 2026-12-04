@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 10:30 — Temporizador: el final suena aunque otra app se quede con el audio; Live Activities más cuidadas
+
+Solo JS: llega por OTA a los binarios 2.7 (el diseño de las Live Activities viaja en el bundle).
+
+- **Campana final**: antes de quitar el aviso de fin con la app en el fondo, se comprueba que el audio está sonando de verdad (`bellAudioState`, `utils/prayerCapabilities.ts`; `isRunning`/`lag`/`wake` en `services/prayerTimer/audio.ts`). Si otra app, una llamada o Siri se quedó con el audio, se intenta reanudar, se reprograman las campanas y el aviso se queda. Antes se quitaba sin mirar y el final podía no sonar.
+- **Live Activities** (`widgets/*.tsx`): rato de oración con reloj grande redondeado en degradado de vela, cabecera en versalitas, frase entre comillas y un anillo que se llena solo en la Dynamic Island; en pausa la barra ya no sigue avanzando. Horario y coro con cabecera en versalitas, pastillas («AHORA», la cuenta atrás, «3/12») y líneas que no se parten.
+- `preview` recibe ya `main` (2.7.0): una OTA con runtime 2.7.0 solo la reciben los binarios 2.7. `production` sigue esperando a que la 2.7 esté en las tiendas.
+
 ## 2026-12-04 00:10 — Pasada Emil, tanda 2: Contigo
 
 Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
@@ -24,6 +32,30 @@ Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md` (cinco skills, un commit 
 - **Web/PWA**: la barra del navegador toma el color de la cabecera de cada sección también en Android y en las subpáginas (`hooks/useStatusBarTheme.ts`); sin rebote del documento, sin resaltado gris al tocar y sin retraso de doble toque; el teclado redimensiona la página.
 - **Animaciones**: cambiar de canción con las flechas del teclado ya no anima; el aviso de notificaciones de Inicio late 3 veces al llegar (antes, sin fin) y nada con «reducir movimiento»; tokens nuevos `durations.pressIn/pressOut` y `springs.pop`; `noLooseMotion` 50 → 41.
 - **Momento «uff»**: el ✓ de «Añadir a tu selección» entra con rebote; enviar un aviso o una sugerencia confirma con háptica.
+
+## 2026-12-03 20:30 — Versión 2.7.0 en `main`: Live Activities y audio en segundo plano
+
+Requiere build nativo (`runtimeVersion` 2.7.0). Mergeada la rama `native/2.7.0` (PR #405).
+
+- iOS: Live Activities del rato de oración, del horario del evento y del coro en vivo (`expo-widgets`, `widgets/*Activity.tsx`, `services/liveActivity/*.ios.ts`); Android: notificación fija del temporizador.
+- Audio en segundo plano (`react-native-audio-api`): las campanas suenan con el móvil bloqueado; el aviso final usa la campana elegida (`assets/sounds/oracion_*.wav`).
+- `heroui-native` 1.1: las hojas inferiores son la hoja nativa del sistema (TrueSheet), ver `components/BottomSheet.tsx`.
+- La 2.6.0 recibió su última OTA el 3/12. **Hasta que la 2.7 esté en las tiendas, `main` no se empuja a `production`**: una OTA con runtime 2.7.0 solo la reciben los binarios 2.7.
+
+## 2026-12-03 19:40 — Temporizador de oración: volumen, vibración de verdad y campanas algo más cortas
+
+Solo JS (OTA).
+
+- **Volumen de la campana** (Suave / Medio / Fuerte, de serie Medio) en la preparación; suena al cambiarlo. Campo nuevo `volume` en `PrayerTimerConfig` (los ajustes guardados sin él toman «Medio»).
+- **Vibración**: ahora vibra de verdad con la vibración del sistema (`utils/prayerVibration.ts`; antes era el háptico, casi imperceptible). Solo con la app delante.
+- **Campanas un 25 % más cortas** (siguen siendo largas).
+- **«Pantalla encendida»** solo sale donde hace falta: binarios de antes de la 2.7 o con «Vibración» (`utils/prayerCapabilities.ts`, según `runtimeVersion`).
+- Fuera los textos de introducción y de pie («Elige cuánto tiempo…», «Al terminar, los minutos…»); el botón «Empezar» baja hasta la barra de pestañas. La frase del día sigue saliendo en el rato.
+
+## 2026-12-03 19:17 — Contigo: la frase del día, apagada en la portada hasta que haya frases de María Rosa Molas
+
+- La tarjeta «Palabra para hoy» de la portada de Contigo **no sale** hasta que el nodo `/frases` tenga alguna frase; entonces vuelve sola. Pendiente cambiarle el sitio y el diseño (ver `docs/funcionalidades/FRASE_DEL_DIA.md`). El temporizador y el aviso de la mañana siguen usando la frase.
+- iOS: la insignia litúrgica («Adviento») de la cabecera de Contigo va sin el cristal de iOS 26 alrededor (`hidesSharedBackground`, como el logo de Inicio).
 
 ## 2026-12-01 19:30 — Evaluación de evento: no desaparece al archivar, sale en la página del evento y el panel elige dónde
 
@@ -46,6 +78,18 @@ Solo JS (sale por OTA). Necesita el middleware del mismo día; con uno de antes,
 - **Comentarios** en lugar de «Necesidades especiales» sí/no + descripción: un solo cuadro; con texto, «sí» y el texto (`commentsToSpecialNeeds`).
 - **Un trozo de la información** del evento en su tarjeta de Eventos (`excerpt`, dos líneas) y al apuntarse.
 
+## 2026-12-01 16:57 — Las hojas inferiores pasan a ser las nativas del sistema (heroui 1.1 + TrueSheet)
+
+> Rama `native/2.7.0` (build nativa). Módulo nativo nuevo: commit con `[skip-ota]`. No toca `runtimeVersion` (ya es 2.7.0 en esta rama).
+
+- **`heroui-native` 1.0.11 → 1.1.1** y **`@lodev09/react-native-true-sheet` 4.1** (módulo nativo). Para web, `@radix-ui/react-dialog` y `@radix-ui/react-presence` (peers opcionales de TrueSheet, solo JS). Fuera `@gorhom/bottom-sheet`, que solo usaba el `BottomSheet` antiguo de heroui.
+- **`components/BottomSheet.tsx` reescrita por dentro sobre el `BottomSheet` de heroui**, que es la hoja NATIVA (el sheet de iOS, el de Android; un cajón de Radix en web). La usan casi 50 hojas y **su interfaz no cambia** (`visible`, `onClose`, `title`, `headerLeft/Right`, `onCloseComplete`, `height`, `safeAreaBottom`). Se van 650 líneas de hoja hecha a mano (`Modal` transparente, `Animated`, `PanResponder`, teclado a mano) y con ellas su colección de fallos. El arrastre, el teclado, la zona segura, el ancho máximo en pantalla ancha (`sheetMaxWidth`) y apilar hojas los pone el sistema. `onCloseComplete` sigue llegando una vez y con red de seguridad por tiempo; `onClose` solo cuando cierra el usuario. El contenido solo se monta mientras la hoja está abierta o cerrándose, como antes.
+- **`SheetScrollView`** (exportado por la hoja): el `ScrollView` de una hoja se registra como `scrollableRef` de TrueSheet, que sin él no coordina scroll, teclado ni altura. Cambiado en las 24 hojas con scroll. Guardarraíl: `__tests__/sheetScrollViewGuard.test.ts`.
+- Fuera la prop `dragFromContent` (ahora se arrastra desde cualquier sitio, como en el sistema).
+- **Parche `patches/heroui-native+1.1.1.patch`:** heroui 1.1.1 lee `Platform.constants.reactNativeVersion` al cargar y en web `Platform.constants` no existe: **toda la web se caía** en el render de servidor. Guardarraíl: `__tests__/herouiWebPlatformConstants.test.ts`.
+- Tests: mocks oficiales de TrueSheet en `jest.setup.js`; `bottomSheetLifecycle` reescrito para la hoja nueva; los tests que montan hojas llevan `HeroUINativeProvider` (como la app). Warnings del linter 33 → 28.
+- **Falta probarlo en iOS y Android** (build de desarrollo): en web abre, scrollea, cierra con Escape, tocando fuera y navegando, y vuelve a abrir.
+
 ## 2026-12-01 11:25 — Android: el horario del evento y el coro en vivo en la pantalla de bloqueo
 
 Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `native/2.7.0`.
@@ -55,12 +99,32 @@ Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `nati
 - Canal de Android nuevo, **`pantalla-bloqueo`** (importancia baja, sin sonido). Al tocar la notificación se abre su pantalla (rutas de lista cerrada, `isLiveSurfaceData`).
 - En iOS, con el binario 2.6, el botón no sale (no hay nada que hacer sin `expo-widgets`).
 
+## 2026-11-30 23:06 — Rama `native/2.7.0`: el horario del evento y el coro en vivo en la pantalla de bloqueo
+
+Solo en `native/2.7.0` (build 2.7). **No sale por OTA.**
+
+- **Horario del evento**: botón «Ver en la pantalla de bloqueo» en el horario. Live Activity con el color del evento: «ahora», lo siguiente con cuenta atrás y la lista; si se queda vieja, solo horas, sin mentir. Se recalcula al abrir la app, al volver y cada minuto; se quita sola al acabar el evento.
+- **Coro en vivo**: mientras hay sesión, la canción que suena, tono, «3/12» y la siguiente, con el amarillo del cantoral. Sale sola al entrar en el coro.
+- **Android**: notificación fija y silenciosa para las dos, en un canal nuevo, **`pantalla-bloqueo`** (importancia baja). Al tocarla, a su pantalla (rutas de lista cerrada).
+- El rato de oración en la pantalla de bloqueo lleva ahora su fondo de noche fijo (en modo claro no se leía).
+- Detalle: `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5 y §5-ter.
+
 ## 2026-11-30 22:49 — Rato de oración: luz de vela, «+1′», racha y «Empezar» siempre a mano
 
 - Durante el rato, el halo pasa a ser una **luz de vela** (degradado radial con `react-native-svg`, `CandleGlow`) que respira; el anillo de puntos, más legible.
 - **«+1′»**: un minuto más al rato en marcha (`extendSession`, solo esta vez; no cambia lo guardado).
 - Al terminar, el contenido va centrado y sale la **racha de oración** («N días seguidos rezando»).
 - Preparación: los sonidos en **rejilla de tres** con su icono; **«Empezar · N minutos» flota abajo**, siempre a mano; el interruptor de «pantalla encendida» se veía en blanco (el `Switch` de heroui) y pasa al del sistema.
+
+## 2026-11-30 21:53 — Rama `native/2.7.0`: el rato de oración con el móvil bloqueado y primera Live Activity
+
+Solo en la rama `native/2.7.0` (build 2.7, `runtimeVersion` 2.7.0). **No sale por OTA.**
+
+- **Live Activity del rato de oración** (iOS): cuenta atrás, barra de progreso y frase del día en la pantalla de bloqueo y en la Dynamic Island; avanza sola y se congela en pausa (`widgets/PrayerTimerActivity.tsx`, `services/liveActivity/prayerLive.ios.ts`). Es la **base nativa de Live Activities** (Fase 0 de `PLAN_LIVE_ACTIVITIES.md`): `expo-widgets` y `@expo/ui` `~58.0.30`, extensión `ExpoWidgetsTarget` y App Group `group.com.familiaconsolacion.mcmapp`.
+- **Android**: notificación de reproducción con progreso y «pausa / seguir» (`PlaybackNotificationManager` de `react-native-audio-api`), que arranca el servicio en primer plano `mediaPlayback`.
+- **Campanas con el móvil bloqueado**: `react-native-audio-api` con `iosBackgroundMode` y servicio en primer plano en Android. El aviso de fin suena con el gong elegido (`assets/sounds/oracion_<sonido>.wav`) y se quita solo si la app sigue despierta.
+- Nuevas dependencias: `expo-widgets`, `@expo/ui`. Permisos Android: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+- **Antes de compilar**: crear el App Group en Apple Developer y el identificador de la extensión (pasos en `PLAN_LIVE_ACTIVITIES.md` §5-bis).
 
 ## 2026-11-30 21:37 — Contigo: rato de oración con gong, frase del día y «Lecturas para seguir creciendo»
 

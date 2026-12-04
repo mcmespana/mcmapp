@@ -8,7 +8,7 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-import BottomSheet from './BottomSheet';
+import BottomSheet, { SheetScrollView } from './BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -126,7 +126,7 @@ export default function SuggestSongModal({
       }}
       paddingHorizontal={0}
     >
-      <ScrollView
+      <SheetScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         bounces={false}
@@ -256,7 +256,7 @@ export default function SuggestSongModal({
           Recibiremos tu sugerencia y, con algo de tiempo y suerte, la
           añadiremos al cantoral. ¡Gracias!
         </Text>
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

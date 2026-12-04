@@ -32,7 +32,23 @@ export interface PrayerTimerConfig {
   ambient: PrayerAmbientId;
   /** Que la pantalla no se apague mientras dura el rato. */
   keepAwake: boolean;
+  /** Volumen de las campanas (sobre el del móvil). */
+  volume: PrayerVolume;
 }
+
+/** Tres niveles: que la campana no dé un susto en mitad del silencio. */
+export type PrayerVolume = 'suave' | 'medio' | 'fuerte';
+export const VOLUME_OPTIONS: readonly PrayerVolume[] = [
+  'suave',
+  'medio',
+  'fuerte',
+];
+/** Multiplicador de cada nivel sobre la ganancia de las campanas. */
+export const VOLUME_GAIN: Record<PrayerVolume, number> = {
+  suave: 0.3,
+  medio: 0.55,
+  fuerte: 1,
+};
 
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 120;
@@ -48,6 +64,7 @@ export const DEFAULT_TIMER_CONFIG: PrayerTimerConfig = {
   sound: 'cuenco',
   ambient: 'silencio',
   keepAwake: true,
+  volume: 'medio',
 };
 
 /** Las campanadas del final, y cuánto se separan (s). */
@@ -93,6 +110,11 @@ export function normalizeTimerConfig(raw: unknown): PrayerTimerConfig {
         ? (o.ambient as PrayerAmbientId)
         : d.ambient,
     keepAwake: typeof o.keepAwake === 'boolean' ? o.keepAwake : d.keepAwake,
+    volume:
+      typeof o.volume === 'string' &&
+      (VOLUME_OPTIONS as readonly string[]).includes(o.volume)
+        ? (o.volume as PrayerVolume)
+        : d.volume,
   };
 }
 
@@ -329,4 +351,31 @@ export function parseSession(raw: unknown): PrayerSession | null {
     pausedMs: o.pausedMs,
     config: normalizeTimerConfig(o.config),
   };
+}
+
+// ── Pantalla de bloqueo (Live Activity / notificación de Android) ───────────
+
+export interface LiveWindow {
+  /** Inicio (ms) del tramo de oración: `endMs - minutos`. */
+  startMs: number;
+  /** Cuándo suena la campana final (ms), contando desde `now`. */
+  endMs: number;
+  /** Instante (ms) de la pausa, o 0 si corre. */
+  pausedAtMs: number;
+}
+
+/**
+ * La ventana que pinta la cuenta atrás del sistema (`Text(timerInterval:)` de
+ * SwiftUI): de `startMs` a `endMs`, parada en `pausedAtMs` si está en pausa.
+ * En pausa se calcula como si siguiera desde el instante de la pausa, así el
+ * reloj congelado marca justo lo que queda.
+ */
+export function liveWindow(s: PrayerSession, now: number): LiveWindow {
+  const at = s.pausedAt ?? now;
+  const totalMs = s.config.minutes * 60_000;
+  const leftMs =
+    (s.config.prepSeconds + s.config.minutes * 60) * 1000 -
+    sessionElapsedMs(s, at);
+  const endMs = at + Math.max(0, leftMs);
+  return { startMs: endMs - totalMs, endMs, pausedAtMs: s.pausedAt ?? 0 };
 }

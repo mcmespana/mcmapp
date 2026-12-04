@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import useAnimatedValue from '@/hooks/useAnimatedValue';
 import { durations } from '@/constants/animations';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { useAppSettings, ThemeScheme } from '@/contexts/AppSettingsContext';
 import SegmentedControl, {
   type SegmentedOption,
@@ -169,7 +169,7 @@ export default function ReaderSettingsSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Ajustes de lectura">
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: contentMaxHeight }}
         contentContainerStyle={styles.container}
         // Indicadores a la vista: el fallo que arregla esto se sentía como
@@ -290,7 +290,7 @@ export default function ReaderSettingsSheet({
           accentColor={W.accent}
           accessibilityLabel="Tema del lector"
         />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

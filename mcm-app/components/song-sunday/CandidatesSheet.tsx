@@ -4,9 +4,9 @@
  * del Universo»). Un toque la pone en la misa.
  */
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import EmptyState from '@/components/ui/EmptyState';
 import { MaterialIcons } from '@/components/ui/icons';
 import { themeColors } from '@/constants/colors';
@@ -52,7 +52,7 @@ export default function CandidatesSheet({
           title={suggestion.emptyReason ?? 'No hay canciones'}
         />
       ) : (
-        <ScrollView
+        <SheetScrollView
           style={styles.list}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
@@ -98,7 +98,7 @@ export default function CandidatesSheet({
               </PressableFeedback>
             );
           })}
-        </ScrollView>
+        </SheetScrollView>
       )}
     </BottomSheet>
   );

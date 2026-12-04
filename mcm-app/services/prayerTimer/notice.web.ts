@@ -9,6 +9,7 @@ export const prayerEndNoticeAvailable = false;
 export async function schedulePrayerEndNotice(
   _at: number,
   _minutes: number,
+  _sound: string,
 ): Promise<void> {}
 
 export async function cancelPrayerEndNotice(): Promise<void> {}

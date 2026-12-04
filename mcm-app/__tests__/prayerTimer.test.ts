@@ -3,6 +3,7 @@ import {
   addPrayerMinutes,
   extendSession,
   formatClock,
+  liveWindow,
   isResumable,
   minutesToRecord,
   normalizeTimerConfig,
@@ -48,7 +49,14 @@ describe('normalizeTimerConfig', () => {
       sound: 'gong',
       ambient: 'silencio',
       keepAwake: false,
+      volume: 'medio',
     });
+  });
+
+  it('volumen: de serie medio, y respeta suave/fuerte', () => {
+    expect(DEFAULT_TIMER_CONFIG.volume).toBe('medio');
+    expect(normalizeTimerConfig({ volume: 'suave' }).volume).toBe('suave');
+    expect(normalizeTimerConfig({ volume: 'atronador' }).volume).toBe('medio');
   });
 
   it('acepta «solo vibración»', () => {
@@ -176,6 +184,29 @@ describe('formatClock', () => {
     expect(formatClock(59_001)).toBe('01:00');
     expect(formatClock(600_000)).toBe('10:00');
     expect(formatClock(3_661_000)).toBe('1:01:01');
+  });
+});
+
+describe('liveWindow (cuenta atrás de la pantalla de bloqueo)', () => {
+  const s = startSession(
+    { ...DEFAULT_TIMER_CONFIG, minutes: 10, prepSeconds: 10 },
+    '2026-11-30',
+    T0,
+  );
+
+  it('corriendo: termina cuando suena la campana final', () => {
+    const w = liveWindow(s, T0 + 70_000);
+    expect(w.endMs).toBe(T0 + 610_000);
+    expect(w.startMs).toBe(T0 + 10_000);
+    expect(w.pausedAtMs).toBe(0);
+  });
+
+  it('en pausa: el reloj congelado marca lo que queda', () => {
+    const p = pauseSession(s, T0 + 70_000); // quedan 9 min
+    const w = liveWindow(p, T0 + 999_000);
+    expect(w.pausedAtMs).toBe(T0 + 70_000);
+    expect(w.endMs - w.pausedAtMs).toBe(540_000);
+    expect(w.endMs - w.startMs).toBe(600_000);
   });
 });
 

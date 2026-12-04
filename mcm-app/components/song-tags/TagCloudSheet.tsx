@@ -20,10 +20,10 @@
  *   discretas, en las filas de las listas.
  */
 import React, { useMemo, useState } from 'react';
-import { Dimensions, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useHiddenTags } from '@/hooks/useHiddenTags';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -195,7 +195,7 @@ export default function TagCloudSheet({
         />
       )}
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-      <ScrollView
+      <SheetScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -237,7 +237,7 @@ export default function TagCloudSheet({
             </PressableFeedback>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

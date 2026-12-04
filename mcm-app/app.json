@@ -2,8 +2,8 @@
   "expo": {
     "name": "MCM App",
     "slug": "mcm-app",
-    "version": "2.6.0",
-    "runtimeVersion": "2.6.0",
+    "version": "2.7.0",
+    "runtimeVersion": "2.7.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mcmapp",
@@ -157,12 +157,24 @@
         {
           "icon": "./assets/images/notification-icon.png",
           "color": "#253883",
-          "sounds": [],
+          "sounds": [
+            "./assets/sounds/oracion_cuenco.wav",
+            "./assets/sounds/oracion_gong.wav",
+            "./assets/sounds/oracion_campana.wav",
+            "./assets/sounds/oracion_cristal.wav"
+          ],
           "mode": "production"
         }
       ],
       "expo-asset",
       "./plugins/withNotificationServiceExtension",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.familiaconsolacion.mcmapp",
+          "enablePushNotifications": false
+        }
+      ],
       [
         "expo-alternate-app-icons",
         [
@@ -226,9 +238,14 @@
         "react-native-audio-api",
         {
           "iosMicrophonePermission": "MCM App usa el micrófono para el afinador del cantoral: escucha tu guitarra para decirte si está afinada. El sonido se analiza en el móvil y no se guarda ni se envía.",
-          "iosBackgroundMode": false,
-          "androidPermissions": ["android.permission.RECORD_AUDIO"],
-          "androidForegroundService": false,
+          "iosBackgroundMode": true,
+          "androidPermissions": [
+            "android.permission.RECORD_AUDIO",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+          ],
+          "androidForegroundService": true,
+          "androidFSTypes": ["mediaPlayback"],
           "enableFFmpeg": false
         }
       ],
@@ -256,6 +273,15 @@
                 {
                   "targetName": "MCMNotificationService",
                   "bundleIdentifier": "com.familiaconsolacion.mcmapp.MCMNotificationService"
+                },
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "com.familiaconsolacion.mcmapp.ExpoWidgetsTarget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.familiaconsolacion.mcmapp"
+                    ]
+                  }
                 }
               ]
             }

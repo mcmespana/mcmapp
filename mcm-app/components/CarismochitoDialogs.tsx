@@ -27,8 +27,8 @@ const G_DARK = CarismoColors.deep;
  * Tarjeta central con animación de entrada (escala + fade).
  *
  * Con el `Animated` de React Native, NO con Reanimated: esto vive dentro de un
- * `Modal` y ahí las animaciones de Reanimated no corren (ver el aviso de
- * `components/BottomSheet.tsx`). Como la tarjeta nace a opacidad 0, quedarse
+ * `Modal` y ahí las animaciones de Reanimated no corren (lo sufrió la hoja
+ * compartida antigua, `components/BottomSheet.tsx` antes de la 2.7.0). Como la tarjeta nace a opacidad 0, quedarse
  * sin animación no era "sale de golpe": era una tarjeta invisible.
  */
 function PopCard({ children }: { children: React.ReactNode }) {

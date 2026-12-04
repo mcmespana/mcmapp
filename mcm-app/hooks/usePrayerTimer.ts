@@ -11,7 +11,8 @@
  *   hoy en Contigo, con la emoción que ya hubiera apuntada.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import * as Updates from 'expo-updates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   PRAYER_TIMER_PREFS_KEY,
@@ -48,9 +49,32 @@ import {
   timerBells,
   type PrayerSession,
   type PrayerTimerConfig,
+  type PrayerVolume,
   type SessionView,
 } from '@/utils/prayerTimer';
 import { keepScreenAwake } from '@/utils/screenAwake';
+import {
+  endPrayerLive,
+  listenPrayerLive,
+  startPrayerLive,
+  updatePrayerLive,
+} from '@/services/liveActivity/prayerLive';
+import { vibrateBell } from '@/utils/prayerVibration';
+import {
+  bellAudioState,
+  bellsRingWhenLocked,
+  offerKeepAwake,
+} from '@/utils/prayerCapabilities';
+
+/** ¿Este binario deja sonar las campanas con el móvil bloqueado? (2.7+) */
+const RINGS_WHEN_LOCKED = bellsRingWhenLocked(
+  Updates.runtimeVersion,
+  Platform.OS,
+);
+
+/** ¿Hay que pedir pantalla encendida para este rato? */
+const wantsAwake = (c: PrayerTimerConfig) =>
+  c.keepAwake && offerKeepAwake(RINGS_WHEN_LOCKED, c.sound);
 
 /** Cada cuánto se repinta el reloj. */
 const TICK_MS = 250;
@@ -81,6 +105,8 @@ export function usePrayerTimer() {
   const finishingRef = useRef<string | null>(null);
   /** Campanas ya «sonadas» (por índice), para la vibración. */
   const firedRef = useRef<number>(-1);
+  /** Hay un aviso de fin programado (la app está en el fondo). */
+  const noticeRef = useRef(false);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -166,7 +192,7 @@ export function usePrayerTimer() {
       const audio = await getAudio();
       if (!audio || sessionRef.current?.id !== s.id) return;
       const at = Date.now();
-      audio.schedule(pendingBells(s, at), s.config.sound);
+      audio.schedule(pendingBells(s, at), s.config.sound, s.config.volume);
       if (sessionView(s, at).phase !== 'done') {
         audio.startAmbient(s.config.ambient);
       }
@@ -183,7 +209,8 @@ export function usePrayerTimer() {
     if (s && s.pausedAt === null) {
       firedRef.current = currentBellIndex(s, Date.now());
       void armAudio(s);
-      if (s.config.keepAwake) void keepScreenAwake(true);
+      startPrayerLive(s, '', Date.now());
+      if (wantsAwake(s.config)) void keepScreenAwake(true);
     }
   }, [loaded, armAudio]);
 
@@ -213,7 +240,9 @@ export function usePrayerTimer() {
     (s: PrayerSession, prayedMs: number, completed: boolean) => {
       void record(s, prayedMs, completed);
       audioRef.current?.stopAmbient(completed ? 9 : 0);
+      endPrayerLive(minutesToRecord(prayedMs));
       void keepScreenAwake(false);
+      noticeRef.current = false;
       void cancelPrayerEndNotice();
       setSession(null);
       persist(null);
@@ -235,13 +264,32 @@ export function usePrayerTimer() {
       firedRef.current = idx;
       if (s.config.sound === 'vibracion') {
         const kind = timerBells(s.config)[idx]?.kind;
-        if (kind === 'end') h.formSuccess();
-        else h.tap();
+        if (kind) vibrateBell(kind);
       }
     }
     const v = sessionView(s, t);
+    // ¿Va a sonar la campana de verdad? Si otra app se quedó con el audio, el
+    // contexto está parado: se intenta reanudar y, al volver, el reloj del
+    // audio va retrasado, así que se reprograman las campanas que falten.
+    const audio = audioRef.current;
+    const bell = bellAudioState(
+      s.config.sound,
+      audio ? { running: audio.isRunning(), lag: audio.lag() } : null,
+    );
+    if (bell === 'wake') audio?.wake();
+    if (bell === 'rearm') void armAudio(s);
+    const ringsOnTime = bell === 'ok';
+    // Con audio en segundo plano (binario 2.7) la app sigue viva con el móvil
+    // bloqueado y la campana suena sola: el aviso de fin, que también trae el
+    // gong, se quita justo antes para que no suene dos veces. SOLO si el audio
+    // está sonando de verdad: si no, el aviso es lo único que va a sonar. Si
+    // la app se hubiera dormido, este código no corre y el aviso suena.
+    if (noticeRef.current && v.remainingMs < 3000 && ringsOnTime) {
+      noticeRef.current = false;
+      void cancelPrayerEndNotice();
+    }
     if (v.phase === 'done') endSession(s, v.prayedMs, true);
-  }, [endSession]);
+  }, [endSession, armAudio]);
 
   const running = !!session && session.pausedAt === null;
   useEffect(() => {
@@ -259,8 +307,16 @@ export function usePrayerTimer() {
       if (!s || s.pausedAt !== null) return;
       if (state === 'background') {
         const endsAt = sessionEndsAt(s, Date.now());
-        if (endsAt) void schedulePrayerEndNotice(endsAt, s.config.minutes);
+        if (endsAt) {
+          noticeRef.current = true;
+          void schedulePrayerEndNotice(
+            endsAt,
+            s.config.minutes,
+            s.config.sound,
+          );
+        }
       } else if (state === 'active') {
+        noticeRef.current = false;
         void cancelPrayerEndNotice();
         tick();
         // El audio pudo dormirse con la app en el fondo: se reprograma con lo
@@ -272,20 +328,25 @@ export function usePrayerTimer() {
   }, [armAudio, tick]);
 
   // ── Acciones ──
-  const start = useCallback(async () => {
-    const at = Date.now();
-    const s = startSession(config, todayStr, at);
-    finishingRef.current = null;
-    firedRef.current = -1;
-    setResult(null);
-    setSession(s);
-    sessionRef.current = s;
-    setNow(at);
-    persist(s);
-    h.select();
-    if (config.keepAwake) void keepScreenAwake(true);
-    await armAudio(s);
-  }, [config, todayStr, persist, armAudio]);
+  /** `phrase`: la frase del día, para la pantalla de bloqueo. */
+  const start = useCallback(
+    async (phrase = '') => {
+      const at = Date.now();
+      const s = startSession(config, todayStr, at);
+      finishingRef.current = null;
+      firedRef.current = -1;
+      setResult(null);
+      setSession(s);
+      sessionRef.current = s;
+      setNow(at);
+      persist(s);
+      h.select();
+      if (wantsAwake(config)) void keepScreenAwake(true);
+      startPrayerLive(s, phrase, at);
+      await armAudio(s);
+    },
+    [config, todayStr, persist, armAudio],
+  );
 
   const pause = useCallback(() => {
     const s = sessionRef.current;
@@ -294,7 +355,9 @@ export function usePrayerTimer() {
     audioRef.current?.cancel();
     audioRef.current?.stopAmbient();
     setSession(p);
+    sessionRef.current = p;
     persist(p);
+    updatePrayerLive(p, Date.now());
     h.tap();
   }, [persist]);
 
@@ -306,6 +369,7 @@ export function usePrayerTimer() {
     sessionRef.current = r;
     setNow(Date.now());
     persist(r);
+    updatePrayerLive(r, Date.now());
     h.tap();
     void armAudio(r);
   }, [persist, armAudio]);
@@ -323,11 +387,16 @@ export function usePrayerTimer() {
     sessionRef.current = e;
     firedRef.current = currentBellIndex(e, Date.now());
     persist(e);
+    updatePrayerLive(e, Date.now());
     h.select();
     // La campana final se mueve: se reprograman las campanas que faltan (el
     // fondo sigue como estaba, sin cortarse).
     if (e.pausedAt === null) {
-      audioRef.current?.schedule(pendingBells(e, Date.now()), e.config.sound);
+      audioRef.current?.schedule(
+        pendingBells(e, Date.now()),
+        e.config.sound,
+        e.config.volume,
+      );
     }
   }, [persist]);
 
@@ -343,20 +412,29 @@ export function usePrayerTimer() {
   const discard = useCallback(() => {
     audioRef.current?.cancel();
     audioRef.current?.stopAmbient();
+    endPrayerLive(null);
     void keepScreenAwake(false);
+    noticeRef.current = false;
     void cancelPrayerEndNotice();
     setSession(null);
     persist(null);
   }, [persist]);
 
+  // «Pausa / seguir» desde la pantalla de bloqueo (Android).
+  useEffect(
+    () => listenPrayerLive({ onPause: pause, onResume: resume }),
+    [pause, resume],
+  );
+
   const resetResult = useCallback(() => setResult(null), []);
 
+  /** Suena una campanada, al volumen que se le diga (o al elegido). */
   const preview = useCallback(
-    async (sound: PrayerSoundId) => {
+    async (sound: PrayerSoundId, volume?: PrayerVolume) => {
       const audio = await getAudio();
-      audio?.preview(sound);
+      audio?.preview(sound, volume ?? config.volume);
     },
-    [getAudio],
+    [getAudio, config.volume],
   );
 
   /** La emoción de «¿cómo ha ido?», después del rato. */
@@ -374,6 +452,8 @@ export function usePrayerTimer() {
   );
 
   return {
+    /** Desde la 2.7 suenan con el móvil bloqueado: sobra «pantalla encendida». */
+    ringsWhenLocked: RINGS_WHEN_LOCKED,
     loaded,
     config,
     setConfig,

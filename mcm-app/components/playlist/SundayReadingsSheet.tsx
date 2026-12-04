@@ -5,9 +5,9 @@
  * palabras que coinciden y se añade a la playlist con un toque.
  */
 import React, { useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
 import { SwipeColors, themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
@@ -124,7 +124,7 @@ function Content({
   }, [parts, songs, readingsOnly]);
 
   return (
-    <ScrollView
+    <SheetScrollView
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
@@ -279,7 +279,7 @@ function Content({
           )}
         </>
       )}
-    </ScrollView>
+    </SheetScrollView>
   );
 }
 

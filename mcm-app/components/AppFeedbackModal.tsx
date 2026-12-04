@@ -3,7 +3,6 @@ import { useToast } from '@/contexts/AppToastContext';
 import React, { useRef, useState } from 'react';
 import {
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -11,7 +10,7 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 
-import BottomSheet from './BottomSheet';
+import BottomSheet, { SheetScrollView } from './BottomSheet';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import AppTextField from '@/components/ui/AppTextField';
 import SectionHeader from '@/components/ui/SectionHeader';
@@ -183,7 +182,7 @@ export default function AppFeedbackModal({
       }}
       paddingHorizontal={0}
     >
-      <ScrollView
+      <SheetScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         bounces={false}
@@ -294,7 +293,7 @@ export default function AppFeedbackModal({
             />
           </>
         )}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }
