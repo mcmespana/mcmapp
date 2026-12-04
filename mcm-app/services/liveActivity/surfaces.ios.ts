@@ -1,6 +1,6 @@
 // services/liveActivity/surfaces.ios.ts
 //
-// Horario del evento y coro en vivo como Live Activities (iOS 16.2+). Ver la
+// Horario del evento, coro en vivo y sesión del sábado como Live Activities (iOS 16.2+). Ver la
 // forma común en `surfaces.ts`.
 //
 // `expo-widgets` exige su módulo nativo al importarse: los layouts se cargan
@@ -32,7 +32,9 @@ function factoryFor(kind: LiveSurfaceKind): Factory | null {
       f =
         kind === 'horario'
           ? require('@/widgets/HorarioEventoActivity').default
-          : require('@/widgets/CoroEnVivoActivity').default;
+          : kind === 'coro'
+            ? require('@/widgets/CoroEnVivoActivity').default
+            : require('@/widgets/SesionHoyActivity').default;
       /* eslint-enable @typescript-eslint/no-require-imports */
     }
   } catch (e) {

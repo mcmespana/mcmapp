@@ -1,10 +1,12 @@
 /**
  * Las «superficies vivas» que no son el rato de oración: el horario del
- * evento y el coro en vivo. Aquí solo lo puro: sus tipos, adónde lleva cada
+ * evento, el coro en vivo y la sesión del sábado de los monitores. Aquí solo lo puro: sus tipos, adónde lleva cada
  * una al tocarla y cómo se reconoce su notificación (Android).
  */
 
-export type LiveSurfaceKind = 'horario' | 'coro';
+export type LiveSurfaceKind = 'horario' | 'coro' | 'sesion';
+
+const KINDS: readonly LiveSurfaceKind[] = ['horario', 'coro', 'sesion'];
 
 /**
  * Adónde lleva tocar cada una. Lista CERRADA: una notificación solo puede
@@ -13,12 +15,14 @@ export type LiveSurfaceKind = 'horario' | 'coro';
 export const LIVE_SURFACE_ROUTES: Record<LiveSurfaceKind, string> = {
   horario: '/mas/horario',
   coro: '/cancionero',
+  sesion: '/comunica/sesion',
 };
 
 /** Enlace profundo de la Live Activity (iOS), al tocarla. */
 export const LIVE_SURFACE_URLS: Record<LiveSurfaceKind, string> = {
   horario: 'mcmapp://mas/horario',
   coro: 'mcmapp://cancionero',
+  sesion: 'mcmapp://comunica/sesion',
 };
 
 /** Id fijo de la notificación fija de Android de cada una. */
@@ -39,7 +43,7 @@ export function isLiveSurfaceData(data: unknown): data is LiveSurfaceData {
   if (!data || typeof data !== 'object') return false;
   const d = data as Record<string, unknown>;
   return (
-    (d.liveSurface === 'horario' || d.liveSurface === 'coro') &&
-    d.internalRoute === LIVE_SURFACE_ROUTES[d.liveSurface]
+    KINDS.includes(d.liveSurface as LiveSurfaceKind) &&
+    d.internalRoute === LIVE_SURFACE_ROUTES[d.liveSurface as LiveSurfaceKind]
   );
 }

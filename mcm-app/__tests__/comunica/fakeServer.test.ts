@@ -105,7 +105,58 @@ describe('servidor falso', () => {
     });
     const managed = await gestor.getManagedEvent('f-ge-encuentro');
     const managedReg = managed.registrations[0];
+    // La sesión del sábado para monitores: coordinación prepara una; el
+    // monitor lee la de ejemplo.
+    const coordGroups = await gestor.getGroups();
+    const cgid = coordGroups.groups[0].id;
+    const planBody = {
+      date: '2099-01-02',
+      title: 'Sesión de prueba',
+      schedule: {
+        name: 'Sábado',
+        liveFrom: '15:45',
+        items: [{ at: '16:00', label: 'Llegada' }],
+      },
+      parts: [{ id: 'a', label: 'Uno', groupIds: [cgid], docs: [] }],
+      notice: { when: 'now' as const, style: 'live' as const, message: 'Hola' },
+      morningReminder: true,
+    };
+    const created = await gestor.createSessionPlan({
+      ...planBody,
+      clientId: CLIENT(70),
+    });
+    const myPlans = await s.getMySessionPlans();
     const results: Record<keyof typeof ROUTES, unknown> = {
+      sessionSchedules: await gestor.getSessionSchedules(),
+      putSessionSchedules: await gestor.putSessionSchedules({
+        clientId: CLIENT(71),
+        schedules: [
+          {
+            name: 'Sábado',
+            liveFrom: '15:45',
+            items: [{ at: '16:00', label: 'Llegada' }],
+            isDefault: true,
+          },
+        ],
+      }),
+      sessionPlans: await gestor.getSessionPlans(),
+      createSessionPlan: created,
+      sessionPlan: await gestor.getSessionPlan(created.plan.id),
+      mySessionPlans: myPlans,
+      readSessionPlan: await s.readSessionPlan(myPlans.plans[0].id, {
+        clientId: CLIENT(72),
+        state: 'read',
+      }),
+      nudgeSessionPlan: await gestor.nudgeSessionPlan(created.plan.id, {
+        clientId: CLIENT(73),
+        message: 'Léela',
+      }),
+      updateSessionPlan: await gestor.updateSessionPlan(created.plan.id, {
+        ...planBody,
+        clientId: CLIENT(74),
+        notify: true,
+      }),
+      withdrawSessionPlan: await gestor.withdrawSessionPlan(created.plan.id),
       managedEvents: await gestor.getManagedEvents(),
       managedEvent: managed,
       managedCheckins: await gestor.getManagedCheckins(

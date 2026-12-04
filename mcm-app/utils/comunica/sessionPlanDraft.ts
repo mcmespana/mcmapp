@@ -1,0 +1,254 @@
+// utils/comunica/sessionPlanDraft.ts
+//
+// El formulario «Preparar la sesión» (coordinación), sin React: el borrador,
+// lo que le falta y el cuerpo que se manda (`SessionPlanWrite` sin
+// `clientId`). Ver docs/funcionalidades/SESION_MONITORES.md.
+//
+//   · Una o varias PARTES: cada una para unos grupos (un atajo, «Todo el MIC»,
+//     o grupos sueltos), con su actividad, su nota y hasta 4 documentos. Un
+//     monitor recibe la suma de las partes de sus grupos: así a todo el MIC le
+//     va un documento y a 4º de Primaria, además, otro.
+//   · El aviso: ahora, la mañana de la sesión o la mañana de antes; normal o
+//     con Live Activity. El texto sale de los predefinidos y se puede tocar.
+
+import {
+  PLAN_DOCS_MAX,
+  PLAN_MESSAGE_MAX,
+  PLAN_NOTE_MAX,
+  PLAN_PARTS_MAX,
+  PLAN_TITLE_MAX,
+  type PlanNotice,
+  type ScheduleBody,
+  type SessionPlanDetail,
+  type SessionPlanWrite,
+} from '@/services/comunica/contract';
+import { addDays } from './madrid';
+import {
+  dayLabel,
+  fillText,
+  NOTICE_TEXTS,
+  normalizeSchedule,
+  oneLine,
+  partLabelFor,
+  type AudiencePreset,
+} from './sessionPlans';
+
+export type NoticeWhen = 'now' | 'day' | 'dayBefore';
+
+export interface DocDraft {
+  label: string;
+  url: string;
+}
+
+export interface PartDraft {
+  /** Id de la parte (se conserva al corregir). */
+  id: string;
+  /** El atajo elegido, o `null` si son grupos sueltos. */
+  presetKey: string | null;
+  groupIds: string[];
+  title: string;
+  note: string;
+  docs: DocDraft[];
+}
+
+export interface PlanDraft {
+  date: string;
+  title: string;
+  scheduleId: string;
+  schedule: ScheduleBody;
+  parts: PartDraft[];
+  when: NoticeWhen;
+  style: PlanNotice['style'];
+  message: string;
+  morningReminder: boolean;
+}
+
+let partSeq = 0;
+/** Un id corto para una parte nueva (`[A-Za-z0-9_-]{1,24}`). */
+export function newPartId(): string {
+  partSeq = (partSeq + 1) % 100_000;
+  return `p${Date.now().toString(36)}${partSeq.toString(36)}`.slice(0, 24);
+}
+
+export function emptyPart(preset?: AudiencePreset | null): PartDraft {
+  return {
+    id: newPartId(),
+    presetKey: preset?.key ?? null,
+    groupIds: preset ? [...preset.groupIds] : [],
+    title: '',
+    note: '',
+    docs: [],
+  };
+}
+
+/** El borrador de una sesión nueva: el día propuesto y el horario por defecto. */
+export function newDraft(input: {
+  date: string;
+  schedule: { id: string } & ScheduleBody;
+  firstPreset: AudiencePreset | null;
+  pick?: () => number;
+}): PlanDraft {
+  const style: PlanNotice['style'] = 'live';
+  return {
+    date: input.date,
+    title: '',
+    scheduleId: input.schedule.id,
+    schedule: {
+      name: input.schedule.name,
+      liveFrom: input.schedule.liveFrom,
+      items: input.schedule.items.map((i) => ({ ...i })),
+    },
+    parts: [emptyPart(input.firstPreset)],
+    when: 'now',
+    style,
+    message: pickText(style, input.pick),
+    morningReminder: true,
+  };
+}
+
+/** Corregir una ya mandada (o programada): lo que tenía. */
+export function draftFromDetail(
+  d: Pick<
+    SessionPlanDetail,
+    'date' | 'title' | 'schedule' | 'parts' | 'notice' | 'morningReminder'
+  >,
+  presets: readonly AudiencePreset[],
+): PlanDraft {
+  const sig = (ids: readonly string[]) => [...ids].sort().join('|');
+  return {
+    date: d.date,
+    title: d.title,
+    scheduleId: '',
+    schedule: d.schedule,
+    parts: d.parts.map((p) => ({
+      id: p.id,
+      presetKey:
+        presets.find((x) => sig(x.groupIds) === sig(p.groupIds))?.key ?? null,
+      groupIds: [...p.groupIds],
+      title: p.title ?? '',
+      note: p.note ?? '',
+      docs: p.docs.map((x) => ({ ...x })),
+    })),
+    when:
+      d.notice.when === 'now'
+        ? 'now'
+        : d.notice.day && d.notice.day < d.date
+          ? 'dayBefore'
+          : 'day',
+    style: d.notice.style,
+    message: d.notice.message,
+    morningReminder: d.morningReminder,
+  };
+}
+
+/** Un texto predefinido para el estilo, aún con `{t}` y `{d}`. */
+export function pickText(
+  style: PlanNotice['style'],
+  pick: () => number = Math.random,
+): string {
+  const list = NOTICE_TEXTS[style];
+  return list[Math.floor(pick() * list.length) % list.length]!;
+}
+
+/** El texto tal como llega («Sesión de mañana lista: …»). */
+export function messageText(draft: PlanDraft, today: string): string {
+  return fillText(
+    draft.message,
+    oneLine(draft.title) || 'la sesión',
+    dayLabel(draft.date, today),
+  );
+}
+
+/** El día en que sale el aviso, o `null` si sale al guardar. */
+export function noticeDay(
+  draft: Pick<PlanDraft, 'when' | 'date'>,
+): string | null {
+  if (draft.when === 'now') return null;
+  return draft.when === 'day' ? draft.date : addDays(draft.date, -1);
+}
+
+/** ¿Sale ya al darle? (también si la mañana elegida ya ha llegado). */
+export function sendsNow(
+  draft: Pick<PlanDraft, 'when' | 'date'>,
+  today: string,
+): boolean {
+  const d = noticeDay(draft);
+  return d === null || d <= today;
+}
+
+/** URL de un documento: solo https (como el servidor). */
+export const isDocUrl = (url: string) =>
+  /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(url.trim());
+
+/**
+ * Lo que falta, en palabras, para poder mandarla (vacío = se puede). Un
+ * documento a medias (con nombre y sin enlace, o al revés) cuenta como falta.
+ */
+export function draftProblems(draft: PlanDraft, today: string): string[] {
+  const out: string[] = [];
+  if (draft.date < today) out.push('Ese día ya ha pasado.');
+  if (!oneLine(draft.title)) out.push('Ponle un título a la sesión.');
+  if (oneLine(draft.title).length > PLAN_TITLE_MAX)
+    out.push('El título es demasiado largo.');
+  if (!normalizeSchedule(draft.schedule).items.length)
+    out.push('El horario necesita al menos un momento.');
+  if (!draft.parts.length) out.push('Falta para quién es.');
+  if (draft.parts.length > PLAN_PARTS_MAX)
+    out.push(`Como mucho ${PLAN_PARTS_MAX} partes.`);
+  draft.parts.forEach((p, i) => {
+    const n = draft.parts.length > 1 ? ` (parte ${i + 1})` : '';
+    if (!p.groupIds.length) out.push(`Elige para qué grupos${n}.`);
+    if (p.note.length > PLAN_NOTE_MAX) out.push(`La nota es muy larga${n}.`);
+    if (p.docs.length > PLAN_DOCS_MAX)
+      out.push(`Como mucho ${PLAN_DOCS_MAX} documentos${n}.`);
+    for (const d of p.docs) {
+      if (!oneLine(d.label) && !d.url.trim()) continue;
+      if (!oneLine(d.label)) out.push(`A un documento le falta el nombre${n}.`);
+      else if (!isDocUrl(d.url))
+        out.push(`«${oneLine(d.label)}» necesita un enlace https${n}.`);
+    }
+  });
+  const msg = messageText(draft, today);
+  if (!msg) out.push('Escribe el texto del aviso.');
+  if (msg.length > PLAN_MESSAGE_MAX) out.push('El aviso es demasiado largo.');
+  return [...new Set(out)];
+}
+
+/** El cuerpo para el servidor (sin `clientId`). */
+export function toPlanBody(
+  draft: PlanDraft,
+  today: string,
+  presets: readonly AudiencePreset[],
+  codeOf: (groupId: string) => string,
+): Omit<SessionPlanWrite, 'clientId'> {
+  const day = noticeDay(draft);
+  return {
+    date: draft.date,
+    title: oneLine(draft.title),
+    schedule: normalizeSchedule(draft.schedule),
+    parts: draft.parts.map((p) => {
+      const title = oneLine(p.title);
+      const note = p.note.trim();
+      return {
+        id: p.id,
+        label: partLabelFor(p.groupIds, presets, codeOf).slice(0, 40),
+        groupIds: [...new Set(p.groupIds)],
+        ...(title ? { title } : {}),
+        ...(note ? { note } : {}),
+        docs: p.docs
+          .filter((d) => oneLine(d.label) && isDocUrl(d.url))
+          .map((d) => ({
+            label: oneLine(d.label).slice(0, 60),
+            url: d.url.trim(),
+          })),
+      };
+    }),
+    notice: {
+      when: day === null ? 'now' : 'day',
+      ...(day !== null ? { day } : {}),
+      style: draft.style,
+      message: messageText(draft, today),
+    },
+    morningReminder: draft.morningReminder,
+  };
+}

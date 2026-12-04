@@ -2,7 +2,8 @@
 //
 // La pantalla «COORDINACIÓN» (plan 06, regla 11; `single_stic_coordinacion.php`):
 // lo que falta (la reunión sin pasar), las filas que dicen lo que hay —«Lista
-// de monitores» y «Reuniones de programación» solo para coordinación; «Resumen
+// de monitores», «Reuniones de programación» y «Sesión del sábado» solo para
+// coordinación; «Resumen
 // de grupos» para todos— y «TU EQUIPO»: «Sin grupo» (con «Vincular», solo
 // coordinación), Apoyo, por etapa y, plegados, los de grupos que no pasan
 // lista (plugin, 24/10/2026). El buscador de la cabecera filtra el equipo.
@@ -226,6 +227,14 @@ function Coordination({
             title="Reuniones de programación"
             subtitle="Crearlas y pasar lista"
             onPress={() => router.push('/comunica/coordinacion/reuniones')}
+          />
+        ) : null}
+        {access.coordination ? (
+          <NavRow
+            icon="paperplane.fill"
+            title="Sesión del sábado"
+            subtitle="Mandar la actividad a los monitores"
+            onPress={() => router.push('/comunica/coordinacion/sesiones')}
           />
         ) : null}
         <NavRow

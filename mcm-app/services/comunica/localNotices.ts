@@ -21,6 +21,9 @@ import {
 } from '@/utils/comunica/outboxReminder';
 import { uuidV4 } from '@/utils/comunica/uuid';
 import { logger } from '@/utils/logger';
+import { LIVE_SURFACE_CHANNEL_ID } from '@/constants/notificationChannels';
+import { liveSurfaceData } from '@/utils/liveActivity/surfaces';
+import type { SesionNotice } from '@/utils/liveActivity/sesionLive';
 
 /** El identificador fijo del recordatorio de listas sin subir. */
 export const OUTBOX_NOTICE_ID = 'comunica-outbox';
@@ -121,6 +124,72 @@ export async function cancelAreaNotices(): Promise<void> {
   }
 }
 
+/** Prefijo de los avisos de la sesión del sábado (`sesionNoticesFor`). */
+const SESION_PREFIX = `${AREA_PREFIX}sesion-`;
+
+/**
+ * Deja programados SOLO estos avisos de la sesión (lo de antes se cancela):
+ * el de iOS lleva el `data` de un aviso del área (abre la sesión); el fijo de
+ * Android, el de la superficie viva (abre «Sesión de hoy»). Sin permiso, nada.
+ */
+export async function syncSesionNotices(
+  list: readonly SesionNotice[],
+): Promise<void> {
+  try {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      all
+        .filter((n) => n.identifier.startsWith(SESION_PREFIX))
+        .map((n) =>
+          Notifications.cancelScheduledNotificationAsync(n.identifier),
+        ),
+    );
+    if (!list.length || (await readNoticePermission()) !== 'granted') return;
+    for (const n of list) {
+      const data = n.sticky
+        ? { ...liveSurfaceData('sesion') }
+        : ({
+            source: 'comunica',
+            v: 1,
+            id: `comunica:${uuidV4()}`,
+            type: 'session_plan',
+            planId: n.planId,
+          } satisfies ComunicaPushData);
+      await Notifications.scheduleNotificationAsync({
+        identifier: n.id,
+        content: {
+          title: n.title,
+          body: n.body,
+          data,
+          ...(n.sticky
+            ? {
+                sticky: true,
+                autoDismiss: false,
+                priority: Notifications.AndroidNotificationPriority.LOW,
+              }
+            : {}),
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: n.at,
+          channelId: n.sticky
+            ? LIVE_SURFACE_CHANNEL_ID
+            : COMUNICA_CHANNEL_IDS.rollCall,
+        },
+      });
+    }
+  } catch (e) {
+    logger.warn('[comunica] avisos de la sesión', e);
+  }
+}
+
+/** Quita la fija programada de Android si ya ha salido (la app pinta la suya). */
+export function dismissSesionSticky(): void {
+  Notifications.dismissNotificationAsync(`${SESION_PREFIX}live`).catch(
+    () => {},
+  );
+}
+
 /** Lo que dice cada aviso de prueba: los textos que mandará el servidor. */
 const SAMPLE_TEXT: Record<
   ComunicaPushData['type'],
@@ -137,6 +206,10 @@ const SAMPLE_TEXT: Record<
   outbox_pending: {
     title: 'Tienes 1 lista sin subir',
     body: 'Abre la app con cobertura y se suben solas.',
+  },
+  session_plan: {
+    title: 'Sesión del sábado 13',
+    body: 'Ya tienes la sesión del sábado. Échale un ojo con calma.',
   },
 };
 

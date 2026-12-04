@@ -7,6 +7,8 @@
 //   - Horario del evento: si está puesto, se recalcula al abrir la app, al
 //     volver a ella y cada minuto mientras está delante (con la app cerrada,
 //     la Live Activity no miente: ver `utils/liveActivity/horarioNowNext.ts`).
+//   - Sesión del sábado (monitores): «sin leer» y, por la tarde, en qué punto
+//     está; mismo reloj que el horario (`services/liveActivity/sesionLive.ts`).
 //   - Coro en vivo: mientras hay sesión (dirigiendo o siguiendo), la canción
 //     que suena y la siguiente. Se pone sola al entrar en el coro y se quita
 //     al salir.
@@ -21,6 +23,10 @@ import {
   loadHorarioLive,
   refreshHorarioLive,
 } from '@/services/liveActivity/horarioLive';
+import {
+  loadSesionLive,
+  refreshSesionLive,
+} from '@/services/liveActivity/sesionLive';
 import {
   endLiveSurface,
   liveSurfacesAvailable,
@@ -46,19 +52,24 @@ export default function LiveSurfacesBackground() {
   const choir = useChoirSession();
   const available = Platform.OS !== 'web' && liveSurfacesAvailable();
 
-  // ── Horario ──
+  // ── Horario y sesión del sábado ──
   useEffect(() => {
     if (!available) return;
+    const tick = () => {
+      refreshHorarioLive();
+      refreshSesionLive();
+    };
     void loadHorarioLive().then(() => refreshHorarioLive());
+    void loadSesionLive().then(() => refreshSesionLive());
     let timer: ReturnType<typeof setInterval> | null = setInterval(
-      () => refreshHorarioLive(),
+      tick,
       HORARIO_TICK_MS,
     );
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
-        refreshHorarioLive();
+        tick();
         if (!timer) {
-          timer = setInterval(() => refreshHorarioLive(), HORARIO_TICK_MS);
+          timer = setInterval(tick, HORARIO_TICK_MS);
         }
       } else if (timer) {
         clearInterval(timer);

@@ -7,6 +7,7 @@
 import type { ComunicaPushData } from './contract';
 import type { OutboxEntry } from './outbox';
 import type { OutboxReminder } from '@/utils/comunica/outboxReminder';
+import type { SesionNotice } from '@/utils/liveActivity/sesionLive';
 
 export const OUTBOX_NOTICE_ID = 'comunica-outbox';
 export const localNoticesAvailable = false;
@@ -35,3 +36,7 @@ export async function scheduleSampleNotice(
   _data: ComunicaPushData,
   _seconds?: number,
 ): Promise<void> {}
+export async function syncSesionNotices(
+  _list: readonly SesionNotice[],
+): Promise<void> {}
+export function dismissSesionSticky(): void {}

@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 11:00 — Sesión del sábado para monitores (Comunica + pantalla de bloqueo)
+
+Solo JS (OTA a los binarios 2.7). Necesita el middleware nuevo (`comunicaMiddleware`, rama `claude/sesion-monitores`, migración `20261204_comunica_mw_sesiones.sql`). Detalle en `docs/funcionalidades/SESION_MONITORES.md`.
+
+- **Coordinación → «Sesión del sábado»** (rutas nuevas `coordinacion/sesiones`, `nueva-sesion`, `sesion/[planId]`, `horarios`): preparar la sesión con una o varias partes por grupos (atajos por etapa/curso o grupos sueltos), actividad, nota y hasta 4 documentos por parte; aviso ahora / el día antes / ese día, con Live Activity o solo aviso, textos predefinidos variados; quién la ha leído, recordar, corregir y retirar. Horarios de la tarde editables (el de siempre y hasta 6 especiales; se puede cambiar solo para un día).
+- **Monitor**: pantalla `comunica/sesion/[planId]` con su parte, documentos, horario con «Ahora» y «Ya la he leído» (cola `plan-read`); tarjeta en la portada de Comunica; aviso `session_plan`.
+- **Live Activity nueva `SesionHoyActivity`** (superficie `sesion`): «sin leer» con cuenta atrás hasta que se lee, y desde las 15:45 en qué punto de la tarde están, lo siguiente y una barra por tramos. Con la app cerrada: aviso local (iOS) o notificación fija programada (Android) a la hora del directo. Push-to-start queda para la fase 2.
+
 ## 2026-12-04 02:10 — Pasada Emil, tanda 4: Comunica
 
 Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
