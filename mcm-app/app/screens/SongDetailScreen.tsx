@@ -66,7 +66,9 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
 import { hasArrangements, insertArrangementAtLine } from '@/utils/arrangements';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import ChoirSessionBanner from '@/components/playlist/ChoirSessionBanner';
+import ChoirSessionBanner, {
+  CHOIR_BANNER_SPACING,
+} from '@/components/playlist/ChoirSessionBanner';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
 import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
@@ -958,6 +960,20 @@ function SongDetailBody({
   // fondo (sin el efecto de "dos fondos").
   const screenBg = themeColors(isDark).background;
 
+  // Banner del coro. En iOS la cabecera es transparente y la letra empieza en
+  // y=0 (se desplaza con `topInset`): metido en el flujo, el banner caía bajo
+  // la hora y la batería y además empujaba la letra (hueco en blanco). Ahí
+  // flota justo debajo de la cabecera y la letra le deja su alto.
+  const headerInset = headerHeight > 0 ? headerHeight : insets.top + 44;
+  const choirBannerFloats =
+    Platform.OS === 'ios' && choir.mode !== 'off' && !!choir.code;
+  const [choirBannerHeight, setChoirBannerHeight] = useState(0);
+  const songTopInset =
+    headerInset +
+    (choirBannerFloats && choirBannerHeight > 0
+      ? choirBannerHeight + CHOIR_BANNER_SPACING
+      : 0);
+
   const slideStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: slideAnim.get() }],
   }));
@@ -966,7 +982,7 @@ function SongDetailBody({
     <Animated.View
       style={[styles.container, { backgroundColor: screenBg }, slideStyle]}
     >
-      <ChoirSessionBanner />
+      {choirBannerFloats ? null : <ChoirSessionBanner />}
       {/* Letra a pantalla completa: scrollea bajo el header transparente (en
           iOS, vía contentInset = altura del header). */}
       <SongDisplay
@@ -978,8 +994,15 @@ function SongDetailBody({
         // recargar la hoja (ni volver arriba).
         docKey={filename}
         fullBleed
-        topInset={headerHeight > 0 ? headerHeight : insets.top + 44}
+        topInset={songTopInset}
       />
+      {choirBannerFloats ? (
+        <ChoirSessionBanner
+          floating
+          topOffset={headerInset}
+          onHeightChange={setChoirBannerHeight}
+        />
+      ) : null}
       <SongControls
         chordsVisible={chordsVisible}
         hasArrangements={songHasArrangements}

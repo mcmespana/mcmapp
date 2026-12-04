@@ -1658,6 +1658,9 @@ const SelectedSongsScreen: React.FC = () => {
       contentInsetAdjustmentBehavior="automatic"
       showsVerticalScrollIndicator={false}
     >
+      {/* Dentro del scroll y no encima: en iOS la cabecera es transparente y
+          solo el scroll sabe dejarle hueco (antes caía bajo la hora). */}
+      <ChoirSessionBanner style={styles.emptyChoirBanner} />
       <View style={styles.emptyContent}>
         <View style={styles.emptyIconContainer}>
           <MaterialIcons
@@ -1844,10 +1847,7 @@ const SelectedSongsScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       {isEmpty ? (
-        <>
-          <ChoirSessionBanner />
-          {renderEmptyState()}
-        </>
+        renderEmptyState()
       ) : viewMode === 'manual' ? (
         Platform.OS === 'web' ? (
           // En web no hay drag & drop (la lista reordenable usa gestos

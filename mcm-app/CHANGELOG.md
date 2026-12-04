@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 13:05 — Coro: el banner ya no se monta sobre la barra de estado en iOS
+
+Solo JS.
+
+- En iOS la cabecera del cantoral es transparente y la letra empieza en y=0. El banner del coro iba en el flujo arriba del todo: se pintaba encima de la hora y la batería, y además empujaba la letra (dejaba un hueco en blanco antes del título).
+- En la letra (`SongDetailScreen`), en iOS el banner flota justo debajo de la cabecera y la letra suma su alto al `topInset`. En Android y web la cabecera es sólida y sigue en el flujo.
+- En «Tu selección» vacía, el banner va dentro del scroll, que ya deja el hueco de la cabecera.
+- Test: `__tests__/choirSessionBanner.test.tsx`.
+
 ## 2026-12-04 12:40 — Inicio: el aviso de «Novedades» ya no empuja la pantalla al cargar
 
 Solo JS.

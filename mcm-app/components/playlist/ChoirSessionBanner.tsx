@@ -15,6 +15,8 @@ import {
   TouchableOpacity,
   Platform,
   Share,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -30,11 +32,26 @@ import { radii } from '@/constants/uiStyles';
 interface Props {
   /** Si true, el banner se muestra en posición fija arriba (no en flujo). */
   floating?: boolean;
-  /** Margen superior cuando es floating (típicamente insets.top). */
+  /**
+   * Margen superior cuando es floating: el alto de la cabecera (que ya
+   * incluye la barra de estado). Con 0 el banner se pinta ENCIMA de la hora y
+   * la batería.
+   */
   topOffset?: number;
+  /** Para quien tenga que dejarle hueco (p. ej. la letra bajo él). */
+  onHeightChange?: (height: number) => void;
+  style?: StyleProp<ViewStyle>;
 }
 
-const ChoirSessionBanner: React.FC<Props> = ({ floating, topOffset = 0 }) => {
+/** Margen de arriba del banner (`marginTop`) + aire por debajo. */
+export const CHOIR_BANNER_SPACING = 12;
+
+const ChoirSessionBanner: React.FC<Props> = ({
+  floating,
+  topOffset = 0,
+  onHeightChange,
+  style,
+}) => {
   const {
     mode,
     code,
@@ -76,17 +93,23 @@ const ChoirSessionBanner: React.FC<Props> = ({ floating, topOffset = 0 }) => {
   return (
     <>
       <View
+        onLayout={
+          onHeightChange
+            ? (e) => onHeightChange(e.nativeEvent.layout.height)
+            : undefined
+        }
         style={[
           styles.banner,
           floating
             ? {
                 position: 'absolute',
                 top: topOffset,
-                left: 8,
-                right: 8,
+                left: 0,
+                right: 0,
                 zIndex: 50,
               }
             : undefined,
+          style,
         ]}
       >
         <View style={styles.left}>
