@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "build:sheet-bundle": "node scripts/build-sheet-bundle.js",
+    "build:abcjs": "node scripts/build-abcjs-inline.js",
     "build:panuelo": "node scripts/build-panuelo-viewer.js",
     "start": "expo start",
     "android": "expo run:android",
@@ -111,6 +112,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "~19.3.1",
     "@types/three": "0.180.0",
+    "abcjs": "6.7.3",
     "babel-plugin-react-compiler": "^1.0.0",
     "babel-preset-expo": "~58.0.22",
     "cross-env": "^10.1.0",

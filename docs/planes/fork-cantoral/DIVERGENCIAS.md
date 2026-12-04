@@ -61,7 +61,7 @@ sentido en MCM App) · ↩️ vino de MCM App después del fork.
 | DIV-008 | Directo por wifi local (TCP + Bonjour), equipo base y relevo entre maestros | 🟢 | ⏳ | `services/live/local/` | Requiere build nativo |
 | DIV-009 | Pedal Bluetooth nativo (`expo-key-event`) y botones de volumen con interruptor remoto | 🟢 | ⏳ | `hooks/usePedal.ts` | Requiere build nativo |
 | DIV-010 | Apuntes por capas (yo / instrumento / todos) | 🟢 | ⏳ | | |
-| DIV-011 | Riffs en ABC (abcjs) | 🟢 | ⏳ | zona espejo (hoja) | También requiere el generador del cantoral |
+| DIV-011 | Riffs en ABC (abcjs) | 🟢 | ✅ 2026-12-04 | zona espejo (hoja): `utils/songSheetAbc.ts`, `utils/songSheetAbcjs.ts` (`npm run build:abcjs`) | Ya se puede activar `APP_ABC` en el generador del cantoral |
 | DIV-012 | Admin por código (Auth anónimo + función) | 🔒 | — | | MCM App ya tiene login |
 | DIV-013 | Sin Contigo, Comunica, calendario, fotos, eventos, encuestas, pañuelo, notificaciones, perfiles | 🔒 | — | (borrado) | |
 | DIV-014 | App en la raíz del repo, sin `mcm-app/` | 🔒 | — | (estructura) | Por eso se porta con parches (§4) |

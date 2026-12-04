@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 13:00 — Hoja: partituras ABC (portado de MCM Cantoral)
+
+Solo JS. Zona espejo (DIV-011).
+
+- `{start_of_abc: Etiqueta}` … `{end_of_abc}` se pinta como partitura con abcjs 6.7.3 en línea (`utils/songSheetAbc.ts`, `utils/songSheetAbcjs.ts` generado con `npm run build:abcjs`) y sigue el tono (`visualTranspose`).
+- abcjs y su CSS solo entran en el HTML si la canción trae ABC: una canción sin ABC da exactamente el mismo HTML (lo comprueba `__tests__/songSheetAbc.test.ts`). Hoy ninguna canción trae ABC.
+- Dependencia de desarrollo: `abcjs` 6.7.3 (exacta).
+
 ## 2026-12-04 12:30 — Sentry: solo errores reales, títulos legibles y sin datos personales
 
 Solo JS (más los workflows de OTA). Criterio completo en `docs/desarrollo/SENTRY.md`.
