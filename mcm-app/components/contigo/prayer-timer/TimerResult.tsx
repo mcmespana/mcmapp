@@ -1,5 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { durations, motionEasings, springs } from '@/constants/animations';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
@@ -13,6 +21,11 @@ import { minutesLabel } from '@/utils/prayerTimer';
 import type { PrayerTimerResult } from '@/hooks/usePrayerTimer';
 
 const N = PRAYER_NIGHT;
+/** Desde qué tamaño rebota el ✓ al acabar. */
+const BADGE_POP_FROM = 0.6;
+/** Cuánto crece la onda (sobre su tamaño) y con qué opacidad sale. */
+const RIPPLE_GROW = 0.9;
+const RIPPLE_OPACITY = 0.6;
 
 /**
  * Después del rato: cuánto se ha rezado, que ya está apuntado, y la pregunta
@@ -39,6 +52,29 @@ export default function TimerResult({
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const recorded = result.minutes > 0;
 
+  // Acabar un rato de oración es el momento de esta pantalla: el ✓ entra con
+  // un rebote corto y suelta UNA onda dorada que se apaga, como la campana.
+  // Sin confeti: Contigo es contemplativo. Solo si se ha apuntado algo, y
+  // nada con «reducir movimiento» (pasada Emil, `emil-design-eng`).
+  const reducedMotion = useReducedMotion();
+  const celebrate = recorded && !reducedMotion;
+  const pop = useSharedValue(celebrate ? BADGE_POP_FROM : 1);
+  const ripple = useSharedValue(celebrate ? 0 : 1);
+  useEffect(() => {
+    if (!celebrate) return;
+    pop.set(withSpring(1, springs.pop));
+    ripple.set(
+      withTiming(1, { duration: durations.hero, easing: motionEasings.out }),
+    );
+  }, [celebrate, pop, ripple]);
+  const badgeStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pop.get() }],
+  }));
+  const rippleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + RIPPLE_GROW * ripple.get() }],
+    opacity: RIPPLE_OPACITY * (1 - ripple.get()),
+  }));
+
   return (
     <View
       style={[
@@ -48,12 +84,18 @@ export default function TimerResult({
     >
       <View style={styles.middle}>
         <View style={styles.top}>
-          <View style={styles.badge}>
-            <MaterialIcons
-              name={recorded ? 'check' : 'spa'}
-              size={30}
-              color={N.accent}
+          <View style={styles.badgeWrap}>
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.ripple, rippleStyle]}
             />
+            <Animated.View style={[styles.badge, badgeStyle]}>
+              <MaterialIcons
+                name={recorded ? 'check' : 'spa'}
+                size={30}
+                color={N.accent}
+              />
+            </Animated.View>
           </View>
           <Text style={styles.title} accessibilityRole="header">
             {recorded
@@ -171,6 +213,18 @@ const styles = StyleSheet.create({
     backgroundColor: N.surfaceActive,
   },
   streakText: { ...typography.footnote, fontWeight: '700', color: N.accent },
+  badgeWrap: {
+    width: 72,
+    height: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ripple: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radii.pillFull,
+    borderWidth: 2,
+    borderColor: N.accent,
+  },
   badge: {
     width: 72,
     height: 72,
