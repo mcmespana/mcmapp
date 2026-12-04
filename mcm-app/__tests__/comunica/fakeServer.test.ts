@@ -928,3 +928,43 @@ describe('Grupos y fichas en el servidor falso (plan 05)', () => {
     expect(src.uri.startsWith('data:image/svg+xml')).toBe(true);
   });
 });
+
+describe('«Y también a» en el servidor falso', () => {
+  it('quien coordina se la manda a sí misma: le llega entera; nadie de fuera', async () => {
+    const s = createFakeServer({ latencyMs: 0, persona: 'coordination' });
+    const { me } = await s.getMe();
+    const { groups } = await s.getGroups();
+    const body = {
+      date: '2099-01-02',
+      title: 'Sesión con refuerzo',
+      schedule: {
+        name: 'Sábado',
+        liveFrom: '15:45',
+        items: [{ at: '16:00', label: 'Llegada' }],
+      },
+      parts: [{ id: 'a', label: 'Uno', groupIds: [groups[0].id], docs: [] }],
+      notice: { when: 'now' as const, style: 'live' as const, message: 'Hola' },
+      morningReminder: true,
+    };
+    await expect(
+      s.createSessionPlan({
+        ...body,
+        clientId: CLIENT(90),
+        extraPersonIds: ['nadie-de-aqui'],
+      }),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    const created = await s.createSessionPlan({
+      ...body,
+      clientId: CLIENT(91),
+      extraPersonIds: [me.personId],
+    });
+    const mine = (await s.getMySessionPlans()).plans.find(
+      (p) => p.id === created.plan.id,
+    );
+    expect(mine?.parts.map((p) => p.id)).toEqual(['a']);
+    const detail = await s.getSessionPlan(created.plan.id);
+    expect(detail.readers.find((r) => r.personId === me.personId)?.extra).toBe(
+      true,
+    );
+  });
+});

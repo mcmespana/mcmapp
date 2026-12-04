@@ -15,6 +15,7 @@ import type {
   PlanNotice,
   PlanPart,
   ScheduleBody,
+  SessionPlanSummary,
   SessionPlanWriteResult,
   SessionSchedule,
   GroupsResponse,
@@ -277,6 +278,33 @@ export function planResultText(
   if (r.reached === r.monitors)
     return `Enviada a ${r.monitors} ${r.monitors === 1 ? 'monitor' : 'monitores'}.`;
   return `Enviada: le ha llegado a ${r.reached} de ${r.monitors} (el resto no tiene la app).`;
+}
+
+/**
+ * La línea de «Sesión del sábado» en la portada de coordinación: la próxima
+ * (hoy en adelante, sin las retiradas) y en qué punto está; sin ninguna, la
+ * invitación a prepararla.
+ */
+export function coordinationPlanLine(
+  plans: readonly Pick<
+    SessionPlanSummary,
+    'date' | 'status' | 'notice' | 'monitors' | 'read'
+  >[],
+  today: string,
+): string {
+  const next = plans
+    .filter((p) => p.status !== 'withdrawn' && p.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (!next) return 'Prepárala y mándasela a los monitores';
+  const day = dayLabel(next.date, today);
+  const head = `${day.charAt(0).toUpperCase()}${day.slice(1)}`;
+  if (next.status === 'scheduled') {
+    const out = next.notice.day ?? next.date;
+    return `${head} · sale ${dayLabel(out, today)} a las 9:00`;
+  }
+  if (next.monitors === 0) return `${head} · enviada`;
+  if (next.read === next.monitors) return `${head} · leída por todos`;
+  return `${head} · ${next.read} de ${next.monitors} la han leído`;
 }
 
 // ── El monitor: en qué punto está la tarde ─────────────────────────────────

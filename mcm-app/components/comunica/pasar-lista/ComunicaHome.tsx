@@ -14,7 +14,8 @@
 //   6. Tus otros grupos.
 //   7. «Pasar lista de otro grupo», por etapa.
 //   8. Grupos y fichas (plan 05), pasar lista en un evento y el resumen.
-//   9. Coordinación (solo a quien coordina).
+//   9. Coordinación (solo a quien coordina), con «Sesión del sábado» a mano
+//      debajo de «Tu equipo» y en qué punto está la próxima.
 //
 // Con conexión, precarga las listas del atajo y de lo que falta (cinco como
 // mucho), para el sábado sin red.
@@ -40,6 +41,7 @@ import { nativeHrefFor, type Destination } from '@/services/comunica/links';
 import { areaKey, STALE } from '@/hooks/comunica/useAreaQuery';
 import { useEvents, usePrefetchEventRolls } from '@/hooks/comunica/events';
 import { useManagedEvents } from '@/hooks/comunica/managedEvents';
+import { useSessionPlans } from '@/hooks/comunica/sessionPlans';
 import { useMe } from '@/hooks/comunica/useMe';
 import { useMyProfiles } from '@/hooks/comunica/useActiveProfile';
 import { TEAM_ROLES } from '@/services/comunica/contract';
@@ -71,6 +73,7 @@ import {
 import { pendingDisplay } from '@/utils/comunica/rollDraft';
 import { shortDate } from '@/utils/comunica/sessions';
 import { scopeLabel } from '@/utils/comunica/scope';
+import { coordinationPlanLine } from '@/utils/comunica/sessionPlans';
 import NotificationPermissionBanner from '@/components/NotificationPermissionBanner';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState, { AreaSkeleton } from '../comun/AreaState';
@@ -207,6 +210,9 @@ function HomeContent({
   const todayDay = madridDay(now);
   const coordination = !!me?.roles.includes('coordination');
   const accompaniment = !!me?.roles.includes('accompaniment');
+  // «Sesión del sábado» en la portada: en qué punto está la próxima. Mientras
+  // llega (o si falla), la línea de siempre: la fila no espera a nadie.
+  const plans = useSessionPlans(coordination);
 
   const queuedRolls = pending.filter((e) => e.kind === 'roll');
   const queuedEventRolls = pending.filter((e) => e.kind === 'event-roll');
@@ -590,6 +596,18 @@ function HomeContent({
             subtitle="Los monitores, sus fichas y seguimientos"
             onPress={() => router.push('/comunica/coordinacion')}
           />
+          {coordination ? (
+            <NavRow
+              icon="paperplane.fill"
+              title="Sesión del sábado"
+              subtitle={
+                plans.data
+                  ? coordinationPlanLine(plans.data.plans, todayDay)
+                  : 'Mandar la actividad a los monitores'
+              }
+              onPress={() => router.push('/comunica/coordinacion/sesiones')}
+            />
+          ) : null}
         </Section>
       ) : null}
     </>

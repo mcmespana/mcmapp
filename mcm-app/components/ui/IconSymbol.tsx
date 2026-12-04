@@ -88,6 +88,7 @@ type IconMapping = {
   'person.crop.circle.badge.checkmark': 'how-to-reg';
   'line.3.horizontal.decrease.circle': 'filter-list';
   'person.fill': 'person';
+  'person.badge.plus': 'person-add';
 };
 
 type IconSymbolName = keyof IconMapping;
@@ -180,6 +181,7 @@ const MAPPING: IconMapping = {
   'person.crop.circle.badge.checkmark': 'how-to-reg',
   'line.3.horizontal.decrease.circle': 'filter-list',
   'person.fill': 'person',
+  'person.badge.plus': 'person-add',
 };
 
 /**

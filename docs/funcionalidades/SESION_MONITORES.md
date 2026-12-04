@@ -11,7 +11,10 @@
 
 ## Lo que ve coordinación
 
-Coordinación → **Sesión del sábado** (`/comunica/coordinacion/sesiones`):
+**Sesión del sábado** (`/comunica/coordinacion/sesiones`): en la portada de
+Comunica, justo debajo de «Tu equipo», con el estado de la próxima sesión
+(«Mañana · 3 de 8 la han leído», «El sábado 12 · sale mañana a las 9:00»…;
+`coordinationPlanLine`). También desde Tu equipo → Coordinación.
 
 - **Preparar la sesión** (`nueva-sesion`): el día (los sábados con sesión en
   las listas salen primero; «Otro día» para lo demás), el título, el horario y
@@ -20,6 +23,14 @@ Coordinación → **Sesión del sábado** (`/comunica/coordinacion/sesiones`):
   documentos** (nombre + enlace https). Un monitor recibe **la suma** de las
   partes de sus grupos: a todo el MIC un documento y a 4º de Primaria, además,
   otro.
+- **Y también a**: «Mandármela a mí también» y «Añadir a alguien del equipo»
+  (`ExtraPeopleSheet`: primero Apoyo, Sin grupo y De otros grupos, luego por
+  etapa). Es para monitores de apoyo o de refuerzo que no llevan grupo. Les llega
+  **la sesión entera**, con todas las partes. Como mucho 30
+  (`PLAN_EXTRA_MAX`). En el contrato va como `extraPersonIds`; el servidor
+  solo admite a quien la prepara o a monitores con relación vigente en la
+  delegación (`403 person_out_of_scope`). En el detalle salen como «Añadido
+  a mano» (`PlanReader.extra`).
 - **El aviso**: _Ahora_, _El día antes_ o _Ese día_ (a las 9:00), y _Pantalla
   de bloqueo_ (Live Activity) o _Solo aviso_. El texto sale de los
   predefinidos (`NOTICE_TEXTS`, «Otro texto» los rota) y se puede tocar.
@@ -75,6 +86,6 @@ directamente — ver `docs/planes/PLAN_LIVE_ACTIVITIES.md`.
 | Lógica pura         | `utils/comunica/sessionPlans.ts` (horario, días, atajos, textos, fases) y `utils/comunica/sessionPlanDraft.ts` (el formulario)                                       |
 | Pantalla de bloqueo | `utils/liveActivity/sesionLive.ts`, `services/liveActivity/sesionLive.ts`, `widgets/SesionHoyActivity.tsx`                                                           |
 | Consultas           | `hooks/comunica/sessionPlans.ts`                                                                                                                                     |
-| Pantallas           | `components/comunica/coordinacion/Session*.tsx`, `ScheduleEditor.tsx`, `components/comunica/sesion/`                                                                 |
+| Pantallas           | `components/comunica/coordinacion/Session*.tsx`, `ExtraPeopleSheet.tsx`, `ScheduleEditor.tsx`, `components/comunica/sesion/`                                         |
 | Tests               | `__tests__/comunica/sessionPlans.test.ts`                                                                                                                            |
 | Servidor            | `comunicaMiddleware`: `/v1/coordination/session-plans`, `/v1/coordination/session-schedules`, `/v1/me/session-plans`, cron `/internal/cron/session-plans` (8:00 UTC) |
