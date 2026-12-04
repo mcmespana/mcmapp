@@ -433,7 +433,7 @@ móvil.
   `liveWindow()` (`utils/prayerTimer.ts`, con test).
 - **Pantalla bloqueada (lo nativo de esta rama)**:
   - `react-native-audio-api`: `iosBackgroundMode: true` (`UIBackgroundModes:
-    audio`) y servicio en primer plano en Android
+audio`) y servicio en primer plano en Android
     (`FOREGROUND_SERVICE_MEDIA_PLAYBACK`). Las campanas y el fondo siguen
     sonando con el móvil bloqueado.
   - Aviso de fin con el **gong elegido** (`assets/sounds/oracion_<sonido>.wav`,
@@ -470,6 +470,9 @@ viene después**, con el amarillo del cantoral de fondo. Se pone sola al entrar
 en el coro y se quita al salir; se actualiza cada vez que el líder cambia de
 canción (mientras la app está viva; el coro en vivo ya la tiene abierta).
 
+- Al tocarla (4/12/2026): abre **la canción que suena**, no la portada del
+  cantoral (`mcmapp://coro?ahora=1`; Android, `/coro?ahora=1`). Ver
+  `docs/funcionalidades/COROS.md`.
 - Lógica pura: `utils/liveActivity/choirLive.ts` (`choirLiveProps`, con tests).
 - Layout: `widgets/CoroEnVivoActivity.tsx`. Android: la misma notificación
   fija que el horario.

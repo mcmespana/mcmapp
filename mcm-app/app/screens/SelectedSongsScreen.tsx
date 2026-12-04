@@ -52,6 +52,7 @@ import {
   targetSunday,
 } from '@/utils/liturgicalDay';
 import { songRouteParams } from '@/utils/songNavList';
+import { choirCurrentSongParams } from '@/utils/choirNowPlaying';
 import ProgressWithMessage from '@/components/ProgressWithMessage';
 
 import { h } from '@/utils/haptics';
@@ -1169,6 +1170,34 @@ const SelectedSongsScreen: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoImportKey]);
 
+  // «?ahora=1»: la canción que SUENA en el coro en vivo (tocar la Live
+  // Activity, la notificación fija o el icono del coro de la cabecera). Si
+  // está en la lista se abre dentro de ella —quien dirige puede pasar a la
+  // siguiente deslizando—; si no, con los datos que publica el líder. Al
+  // abrir la app en frío la sesión tarda un momento: el efecto espera a que
+  // llegue (y al catálogo) en vez de rendirse.
+  const nowPlayingKey =
+    routeParams.ahora === '1' ? `ahora|${routeParams.t ?? ''}` : null;
+  const nowPlayingHandled = useRef<string | null>(null);
+  const nowPlayingCurrent = choir.session?.current ?? null;
+  useEffect(() => {
+    if (!nowPlayingKey || nowPlayingHandled.current === nowPlayingKey) return;
+    if (!nowPlayingCurrent || allSongsMap.size === 0) return;
+    nowPlayingHandled.current = nowPlayingKey;
+    const inList = allSongsMap.get(nowPlayingCurrent.filename);
+    if (inList && songIndexMap.has(nowPlayingCurrent.filename)) {
+      handleSongPress(inList);
+    } else {
+      openCantoral('SongDetail', choirCurrentSongParams(nowPlayingCurrent));
+    }
+  }, [
+    nowPlayingKey,
+    nowPlayingCurrent,
+    allSongsMap,
+    songIndexMap,
+    handleSongPress,
+  ]);
+
   // Desde la cabecera del cantoral: «?hoja=coro» abre la hoja del coro (por
   // su inicio, en cuanto se haya leído el coro guardado) y «?hoja=elegir-coro»
   // directamente en «elige tu coro», para quien aún no tiene ninguno.
@@ -1386,24 +1415,23 @@ const SelectedSongsScreen: React.FC = () => {
       // desataría de él y nadie del coro la encontraría.
       const key = choir.code ?? '';
       const esCoro = isChoirId(key);
-      const nombre = choir.session?.choirName ?? sharing.myChoir?.name;
-      enVivo.push({
-        id: 'show-qr-choir',
-        icon: 'qr-code-2',
-        label: 'QR de la sesión en vivo',
-        description: 'Quien lo escanee entra directamente',
-        onPress: () =>
-          setQrModal({
-            title: esCoro
-              ? `${nombre ?? 'Coro'} · en vivo`
-              : `Coro · Código ${key}`,
-            url: esCoro
-              ? `${WEB_BASE_URL}/coro?coro=${key}`
-              : `${WEB_BASE_URL}/coro?c=${key}`,
-            code: esCoro ? undefined : key,
-          }),
-      });
+      // Con un coro de verdad no hace falta QR: quien tiene ese coro elegido
+      // lo ve «en directo» en la cabecera del cantoral y entra con un toque.
+      // El QR queda para la sesión suelta por código (un ensayo fuera del
+      // coro), que no tiene otra forma de encontrarse.
       if (!esCoro) {
+        enVivo.push({
+          id: 'show-qr-choir',
+          icon: 'qr-code-2',
+          label: 'QR de la sesión en vivo',
+          description: 'Quien lo escanee entra directamente',
+          onPress: () =>
+            setQrModal({
+              title: `Coro · Código ${key}`,
+              url: `${WEB_BASE_URL}/coro?c=${key}`,
+              code: key,
+            }),
+        });
         enVivo.push({
           id: 'choir-change-code',
           icon: 'edit',

@@ -4,7 +4,19 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
-## 2026-12-04 13:05 — Coro: el banner ya no se monta sobre la barra de estado en iOS
+## 2026-12-04 12:50 — Coro en vivo: se entra por el coro, banner nuevo y la Live Activity abre la canción
+
+Solo JS.
+
+- **Entrar es darle a tu coro.** El icono del coro de la cabecera del cantoral lleva un punto rojo mientras alguien dirige tu coro; tocarlo te une (o, si ya estás dentro, te lleva a la canción que suena). En la hoja del coro, con alguien dirigiendo, lo destacado es «Seguir a Juan» con la canción que suena. En «Elige tu coro», los coros en directo salen marcados y elegirlos ya te une.
+- Nuevo `subscribeChoirLiveStatus` (`services/choirSessionService.ts`) + `hooks/useChoirLiveStatus.ts`: escucha solo `master` y `expiresAt` de `/choirSessions/{id}`, no la sesión entera (que trae la letra). Sin cambios en Firebase ni en las reglas.
+- **Banner del coro rehecho**: discreto (cristal en iOS, tarjeta en Android/web), con el punto de «en directo», quién dirige, el nombre del coro (antes salía su id, `coro-consolacion-castellon-np5k`) y el tono. Fuera el QR y compartir. Quien dirige confirma antes de cerrar (cierra el coro para todos).
+- Una sesión de coro ya no ofrece QR en el menú ⋯: solo las sueltas por código.
+- **La Live Activity y la notificación fija del coro abren la canción que suena** (`/coro?ahora=1` → «Tu selección» con `?ahora=1`), dentro de tu lista si está en ella. Antes llevaban a la portada del cantoral.
+- Nuevo token `LiveColors` / `liveDotColor` (rojo de sistema de Apple), que sustituye al verde escrito a mano de la hoja del coro.
+- Tests: `choirLiveStatus.test.ts`, `choirSessionBanner.test.tsx`.
+
+## 2026-12-04 12:45 — Coro: el banner ya no se monta sobre la barra de estado en iOS
 
 Solo JS.
 
@@ -35,6 +47,7 @@ Solo JS. Zona espejo (DIV-011).
 - `{start_of_abc: Etiqueta}` … `{end_of_abc}` se pinta como partitura con abcjs 6.7.3 en línea (`utils/songSheetAbc.ts`, `utils/songSheetAbcjs.ts` generado con `npm run build:abcjs`) y sigue el tono (`visualTranspose`).
 - abcjs y su CSS solo entran en el HTML si la canción trae ABC: una canción sin ABC da exactamente el mismo HTML (lo comprueba `__tests__/songSheetAbc.test.ts`). Hoy ninguna canción trae ABC.
 - Dependencia de desarrollo: `abcjs` 6.7.3 (exacta).
+
 ## 2026-12-04 13:10 — Crash de cabecera en iOS (react-native-screens) y source maps de las OTA
 
 **Requiere build nativo** (parche de `react-native-screens`, commit con `[skip-ota]` si va solo). Los workflows son infraestructura.

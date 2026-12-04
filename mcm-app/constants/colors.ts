@@ -384,6 +384,19 @@ export const SwipeColors = {
   remove: '#FF453A', // Apple system red — swipe izquierdo "Quitar"
 } as const;
 
+// «En directo» del coro en vivo: el punto de la cabecera del cantoral, de la
+// hoja del coro y del banner. El rojo de sistema de Apple (el de «grabando» y
+// «en directo» en todo el teléfono), no el rojo MIC: es un estado, no la
+// marca. Va siempre junto a un texto («En directo», «Dirigiendo»): el color
+// solo no dice nada.
+export const LiveColors = {
+  onAirLight: '#FF3B30',
+  onAirDark: '#FF453A',
+} as const;
+
+export const liveDotColor = (isDark: boolean) =>
+  isDark ? LiveColors.onAirDark : LiveColors.onAirLight;
+
 // Key pill background en SongListItem
 export const KeyPillColors = {
   bgLight: '#EEF4FF',

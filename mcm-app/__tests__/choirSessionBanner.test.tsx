@@ -11,22 +11,33 @@ import path from 'path';
 import { StyleSheet, View } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import ChoirSessionBanner from '@/components/playlist/ChoirSessionBanner';
+import ChoirSessionBanner, {
+  choirBannerName,
+} from '@/components/playlist/ChoirSessionBanner';
+import { confirmAsync } from '@/utils/confirmDialog';
 
 jest.mock('@expo/vector-icons', () => ({ MaterialIcons: () => null }));
-jest.mock('@/components/playlist/ShareQrModal', () => () => null);
-jest.mock('@/contexts/AppToastContext', () => ({
-  useToast: () => ({ toast: { show: jest.fn() } }),
+jest.mock('heroui-native', () => {
+  const { Pressable } = jest.requireActual('react-native');
+  return { PressableFeedback: Pressable };
+});
+jest.mock('@/utils/confirmDialog', () => ({
+  confirmAsync: jest.fn(() => Promise.resolve(false)),
 }));
 let mockMode: 'off' | 'master' | 'slave' = 'master';
+const mockLeave = jest.fn();
 jest.mock('@/contexts/ChoirSessionContext', () => ({
   useChoirSession: () => ({
     mode: mockMode,
-    code: 'coro-prueba',
-    session: { current: { transpose: 0 } },
+    code: 'coro-prueba-1a2b',
+    session: {
+      choirName: 'Coro Consolación Castellón',
+      master: { name: 'Juan' },
+      current: { transpose: 0 },
+    },
     overrideTranspose: null,
     setOverrideTranspose: jest.fn(),
-    leave: jest.fn(),
+    leave: mockLeave,
   }),
 }));
 
@@ -38,18 +49,20 @@ async function render(el: React.ReactElement) {
   return tree;
 }
 
-/** La caja del banner: la primera View con fondo (el azul del coro). */
 function bannerBox(tree: ReactTestRenderer) {
-  return tree.root.findAll(
-    (n) =>
-      n.type === View &&
-      !!StyleSheet.flatten(n.props.style)?.backgroundColor &&
-      n.props.style !== undefined,
-  )[0];
+  return tree.root.find(
+    (n) => n.type === View && n.props.testID === 'choir-session-banner',
+  );
 }
+
+const texts = (tree: ReactTestRenderer) =>
+  tree.root
+    .findAll((n) => typeof n.props.children === 'string')
+    .map((n) => n.props.children as string);
 
 beforeEach(() => {
   mockMode = 'master';
+  jest.clearAllMocks();
 });
 
 it('flotando, se coloca bajo la cabecera (topOffset), no en y=0', async () => {
@@ -70,6 +83,54 @@ it('avisa de su alto para que la letra le deje hueco', async () => {
     });
   });
   expect(onHeight).toHaveBeenCalledWith(52);
+});
+
+it('enseña el NOMBRE del coro, no su id con sufijo', async () => {
+  const tree = await render(<ChoirSessionBanner />);
+  const all = texts(tree).join(' | ');
+  expect(all).toContain('Dirigiendo');
+  expect(all).toContain('Coro Consolación Castellón · Tono original');
+  expect(all).not.toContain('coro-prueba-1a2b');
+});
+
+it('quien sigue ve a quién sigue', async () => {
+  mockMode = 'slave';
+  const tree = await render(<ChoirSessionBanner />);
+  expect(texts(tree)).toContain('Siguiendo a Juan');
+});
+
+it('quien dirige confirma antes de cerrar el coro para todos', async () => {
+  const tree = await render(<ChoirSessionBanner />);
+  const close = tree.root.find(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      n.props.accessibilityLabel === 'Cerrar el coro en vivo',
+  );
+  await act(async () => {
+    await close.props.onPress();
+  });
+  expect(confirmAsync).toHaveBeenCalled();
+  expect(mockLeave).not.toHaveBeenCalled();
+});
+
+it('quien sigue sale sin preguntar (puede volver a entrar desde su coro)', async () => {
+  mockMode = 'slave';
+  const tree = await render(<ChoirSessionBanner />);
+  const close = tree.root.find(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      n.props.accessibilityLabel === 'Dejar de seguir al coro',
+  );
+  await act(async () => {
+    await close.props.onPress();
+  });
+  expect(confirmAsync).not.toHaveBeenCalled();
+  expect(mockLeave).toHaveBeenCalled();
+});
+
+it('nombre de una sesión suelta por código', () => {
+  expect(choirBannerName(undefined, '1234')).toBe('Código 1234');
+  expect(choirBannerName('  ', 'algo-raro-1a2b')).toBe('Coro en vivo');
 });
 
 it('sin coro no pinta nada', async () => {
