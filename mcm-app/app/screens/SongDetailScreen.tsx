@@ -97,6 +97,8 @@ import SongLinkViewer, {
 // add/remove song button. Not part of the MCM brand palette: it's an
 // intentional native iOS convention preserved for visual consistency.
 const APPLE_SYSTEM_GREEN = SwipeColors.add;
+/** Desde qué tamaño rebota el ✓ al añadir la canción a tu selección. */
+const ADD_POP_FROM = 0.6;
 
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
 
@@ -355,6 +357,13 @@ function SongDetailBody({
   const swipeHint = useGestureHint('cantoral.swipeSong');
   const markSwipeLearned = swipeHint.markLearned;
   const reducedMotion = useReducedMotion();
+  // El ✓ de «Añadir a tu selección» entra con un rebote corto: guardar una
+  // canción es un momento ocasional y merece su pequeño «¡hecho!». Al quitarla
+  // no hay rebote (quitar no se celebra).
+  const addPop = useSharedValue(1);
+  const addPopStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: addPop.get() }],
+  }));
   const screenWidth = Dimensions.get('window').width;
 
   const {
@@ -574,6 +583,10 @@ function SongDetailBody({
               } else {
                 h.add();
                 addSong(filename);
+                if (!reducedMotion) {
+                  addPop.set(ADD_POP_FROM);
+                  addPop.set(withSpring(1, springs.pop));
+                }
                 toast.show({
                   label: 'Añadida a tu selección',
                   actionLabel: 'Ver',
@@ -590,17 +603,20 @@ function SongDetailBody({
               isSelected ? 'Quitar de tu selección' : 'Añadir a tu selección'
             }
           >
-            <IconSymbol
-              name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
-              size={24}
-              // El estado ya lo dice la forma (✓ relleno frente a +). El
-              // verde de iOS no se lee sobre la barra amarilla de Android/web.
-              color={
-                isSelected && Platform.OS === 'ios'
-                  ? APPLE_SYSTEM_GREEN
-                  : headerIconColor
-              }
-            />
+            <Animated.View style={addPopStyle}>
+              <IconSymbol
+                name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
+                size={24}
+                // El estado ya lo dice la forma (✓ relleno frente a +). El
+                // verde de iOS no se lee sobre la barra amarilla de
+                // Android/web.
+                color={
+                  isSelected && Platform.OS === 'ios'
+                    ? APPLE_SYSTEM_GREEN
+                    : headerIconColor
+                }
+              />
+            </Animated.View>
           </TouchableOpacity>
         </View>
       ),
@@ -615,6 +631,9 @@ function SongDetailBody({
     removeSong,
     openFullscreen,
     toast,
+    reducedMotion,
+    addPop,
+    addPopStyle,
   ]);
 
   useEffect(() => {
@@ -806,8 +825,17 @@ function SongDetailBody({
   const animateAndSet = (
     params: Pick<SongRouteParams, 'filename' | 'currentIndex'>,
     direction: 'next' | 'prev',
-    velocity = 0,
+    velocity?: number,
   ) => {
+    // Con el teclado (flechas, en web) no hay velocidad: se cambia la
+    // canción en seco. Es la tecla que se pulsa en ráfaga para buscar una
+    // canción, y una animación por pulsación solo estorba (pasada Emil,
+    // `review-animations`: lo del teclado no se anima).
+    if (velocity === undefined) {
+      navigation.setParams(params);
+      slideAnim.set(0);
+      return;
+    }
     const toValue = direction === 'next' ? -screenWidth : screenWidth;
     // La canción actual se va por un lado (acelerando: algo que se va sí
     // acelera); al terminar se cambian los params y la nueva entra desde el
@@ -818,9 +846,9 @@ function SongDetailBody({
       slideAnim.set(-toValue);
       slideAnim.set(withSpring(0, { ...springs.snap, velocity }));
     };
-    // Con el dedo (velocidad ≠ 0) sale con un muelle sembrado con la
-    // velocidad del flick, desde donde el dedo la dejó; sin dedo (flechas,
-    // teclado en web) con la curva corta de salida.
+    // Con un flick sale con un muelle sembrado con su velocidad, desde donde
+    // el dedo la dejó; si el dedo la arrastró despacio (velocidad 0), con la
+    // curva corta de salida.
     const done = (finished?: boolean) => {
       'worklet';
       if (finished) scheduleOnRN(swapAndSlideIn);
@@ -840,7 +868,7 @@ function SongDetailBody({
     );
   };
 
-  const handleSwipeLeft = (velocity = 0) => {
+  const handleSwipeLeft = (velocity?: number) => {
     if (
       navigationList &&
       typeof currentIndex === 'number' &&
@@ -859,7 +887,7 @@ function SongDetailBody({
     }
   };
 
-  const handleSwipeRight = (velocity = 0) => {
+  const handleSwipeRight = (velocity?: number) => {
     if (
       navigationList &&
       typeof currentIndex === 'number' &&

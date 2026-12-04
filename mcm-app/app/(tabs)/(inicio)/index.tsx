@@ -21,8 +21,8 @@ import Animated, {
   cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
+  useReducedMotion,
   withRepeat,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -57,7 +57,7 @@ import { useTabNavigation } from '@/hooks/useTabNavigation';
 import { localISO } from '@/utils/localDate';
 import { hexAlpha, readableOn } from '@/utils/colorUtils';
 import { tintedGlyph } from '@/utils/tintColors';
-import { motionEasings } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 import typography from '@/constants/typography';
 import HomeBrand from '@/components/home/HomeBrand';
 import SectionHeader from '@/components/ui/SectionHeader';
@@ -93,6 +93,8 @@ import { styles } from '@/components/home/homeStyles';
 
 /** AsyncStorage: la persona cerró el banner de «completa tu perfil». */
 const PROFILE_BANNER_CLOSED_KEY = 'homeProfileBannerClosed';
+/** Latidos del aviso de notificaciones cada vez que se llega a Inicio. */
+const PING_PULSES = 3;
 
 const MONTHS_SHORT = [
   'Ene',
@@ -402,50 +404,53 @@ export default function Home() {
     candidate !== null && crossCheck !== null && crossCheck.id === candidate.id
       ? crossCheck.unread
       : false;
+  // Mientras la comprobación cruzada no ha respondido, la etiqueta «NUEVO»
+  // ocupa ya su sitio (invisible): casi siempre acaba saliendo, y aparecer
+  // tarde empujaba 22 px la tarjeta y todo lo de debajo justo cuando ya se
+  // podía tocar (pasada Emil, `fix-layout-shift`).
+  const unreadPending =
+    candidate !== null &&
+    (crossCheck === null || crossCheck.id !== candidate.id);
 
-  // Ping animation for the notification badge (Reanimated 3). Solo late
-  // mientras la Home está en pantalla: las pestañas de Android y web mantienen
-  // las pantallas montadas, y un bucle infinito en segundo plano mantiene a la
-  // plataforma produciendo fotogramas (batería, y en web el hilo principal).
-  const pingScale = useSharedValue(1);
-  const pingOpacity = useSharedValue(0.6);
+  // Ping del aviso de notificaciones: una onda que sale de la campana y se
+  // desvanece. Late PING_PULSES veces cada vez que se llega a Inicio y se
+  // calla (pasada Emil, `review-animations`): Inicio se ve muchas veces al
+  // día, y un latido infinito deja de avisar a la tercera vez y se queda en
+  // ruido. El número del badge sigue ahí. Solo mientras Inicio está en
+  // pantalla (las pestañas de Android y web siguen montadas) y nunca con
+  // «reducir movimiento».
+  const reducedMotion = useReducedMotion();
+  const pingProgress = useSharedValue(1);
   useFocusEffect(
     useCallback(() => {
-      if (unreadCount === 0) {
-        pingScale.set(1);
-        pingOpacity.set(0.6);
+      if (unreadCount === 0 || reducedMotion) {
+        pingProgress.set(1);
         return;
       }
-      pingScale.set(
+      pingProgress.set(0);
+      pingProgress.set(
         withRepeat(
-          withSequence(
-            withTiming(1.8, { duration: 800, easing: motionEasings.out }),
-            withTiming(1, { duration: 0 }),
-          ),
-          -1,
-        ),
-      );
-      pingOpacity.set(
-        withRepeat(
-          withSequence(
-            withTiming(0, { duration: 800 }),
-            withTiming(0.6, { duration: 0 }),
-          ),
-          -1,
+          withTiming(1, {
+            duration: durations.hero,
+            easing: motionEasings.out,
+          }),
+          PING_PULSES,
+          false,
         ),
       );
       return () => {
-        cancelAnimation(pingScale);
-        cancelAnimation(pingOpacity);
-        pingScale.set(1);
-        pingOpacity.set(0.6);
+        cancelAnimation(pingProgress);
+        pingProgress.set(1);
       };
-    }, [unreadCount, pingScale, pingOpacity]),
+    }, [unreadCount, reducedMotion, pingProgress]),
   );
-  const animatedPingStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pingScale.get() }],
-    opacity: pingOpacity.get(),
-  }));
+  const animatedPingStyle = useAnimatedStyle(() => {
+    const p = pingProgress.get();
+    return {
+      transform: [{ scale: 1 + 0.8 * p }],
+      opacity: 0.6 * (1 - p),
+    };
+  });
 
   // Calendar events — filtered by user's visible calendars
   const { calendarConfigs, visibleCalendars } = useCalendarConfig();
@@ -961,7 +966,9 @@ export default function Home() {
                 <View style={{ flex: 1 }}>
                   <Text
                     style={[styles.eventBannerTitle, { color: theme.text }]}
-                    numberOfLines={large ? 3 : 1}
+                    // Dos líneas: el título identifica el evento
+                    // («Encuentro de monitores y coordinadores · Valladolid»).
+                    numberOfLines={large ? 3 : 2}
                   >
                     {activeEvent.title}
                   </Text>
@@ -1084,12 +1091,17 @@ export default function Home() {
                     <View style={styles.notifRow}>
                       {/* Content */}
                       <View style={styles.notifContent}>
-                        {isUnread && (
+                        {(isUnread || unreadPending) && (
                           <View
                             style={[
                               styles.newBadge,
                               { backgroundColor: hexAlpha(accentColor, '15') },
+                              !isUnread && styles.reservedHidden,
                             ]}
+                            accessibilityElementsHidden={!isUnread}
+                            importantForAccessibility={
+                              isUnread ? 'auto' : 'no-hide-descendants'
+                            }
                           >
                             <Text
                               style={[
@@ -1324,7 +1336,10 @@ export default function Home() {
                                   fontSize: 13 * fontScale,
                                 },
                               ]}
-                              numberOfLines={large ? 3 : 1}
+                              // Dos líneas, como el banner del evento: un
+                              // título largo en una se quedaba sin la parte
+                              // que lo distingue.
+                              numberOfLines={large ? 3 : 2}
                               maxFontSizeMultiplier={textCap}
                             >
                               {evt.title}

@@ -12,6 +12,7 @@ import type { CalendarProps } from 'react-native-calendars';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import colors, { themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { capDayMarks } from '@/utils/calendarDayMarks';
 import useLargeText, { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import Animated from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -351,7 +352,7 @@ export function CalendarScreen({
           }
         });
 
-        marks[date] = { periods };
+        marks[date] = { periods: capDayMarks(periods) };
       }
     });
 

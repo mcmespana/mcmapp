@@ -2,6 +2,7 @@ import {
   ScrollViewStyleReset,
   useServerDocumentContext,
 } from 'expo-router/html';
+import { Asset } from 'expo-asset';
 import { focusRing } from '@/constants/uiStyles';
 import { APP_TITLE } from '@/utils/documentTitle';
 
@@ -15,6 +16,26 @@ import { APP_TITLE } from '@/utils/documentTitle';
 // tiene que pintarlos (igual que la plantilla por defecto de expo-router). Sin
 // ellos la web exportada era una página en blanco. Lo vigila
 // `__tests__/htmlTemplateAssets.test.ts`.
+
+/**
+ * Las dos fuentes de iconos, precargadas desde el HTML para que bajen EN
+ * PARALELO al JS en vez de detrás de él (ver `iconFontsReady` en
+ * `components/ui/icons.web.ts`: la app las espera antes de pintar). La URL
+ * lleva el hash del fichero; se saca del propio asset para no copiarla.
+ */
+const ICON_FONT_MODULES = [
+  require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialIcons.ttf'),
+  require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
+];
+
+function assetHref(mod: unknown): string | null {
+  try {
+    return Asset.fromModule(mod as number).uri || null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Root({ children }: { children: React.ReactNode }) {
   const { bodyAttributes, bodyNodes, htmlAttributes, headNodes } =
     useServerDocumentContext();
@@ -26,10 +47,13 @@ export default function Root({ children }: { children: React.ReactNode }) {
 
         {/* Viewport — viewport-fit=cover habilita env(safe-area-inset-*) en
             iOS. SIN `user-scalable=no`: el zoom con pellizco es de quien lee
-            (WCAG 1.4.4), y iOS Safari ya lo ignoraba. */}
+            (WCAG 1.4.4), y iOS Safari ya lo ignoraba.
+            `interactive-widget=resizes-content`: en Chrome de Android el
+            teclado ENCOGE la página, así un campo abajo (la búsqueda, una
+            hoja) queda por encima del teclado en vez de debajo. */}
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+          content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
         />
 
         {/* Título inicial de la pestaña. Luego lo pone la app por pantalla
@@ -60,9 +84,12 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <meta name="format-detection" content="telephone=no" />
 
         {/* Theme Colors — separate light/dark for browser chrome */}
+        {/* Claro: blanco, como la cabecera de Inicio (antes azul MCM: la
+            barra del navegador salía azul encima de una cabecera blanca).
+            Luego cada sección pone la suya (`hooks/useStatusBarTheme.ts`). */}
         <meta
           name="theme-color"
-          content="#253883"
+          content="#ffffff"
           media="(prefers-color-scheme: light)"
         />
         <meta
@@ -133,6 +160,19 @@ export default function Root({ children }: { children: React.ReactNode }) {
         />
         <link rel="shortcut icon" href="/icons/favicon.png" />
 
+        {ICON_FONT_MODULES.map(assetHref).map((href) =>
+          href ? (
+            <link
+              key={href}
+              rel="preload"
+              as="font"
+              type="font/ttf"
+              href={href}
+              crossOrigin=""
+            />
+          ) : null,
+        )}
+
         {/* Manifest PWA */}
         <link rel="manifest" href="/manifest.json" />
 
@@ -148,13 +188,33 @@ export default function Root({ children }: { children: React.ReactNode }) {
             @media (prefers-color-scheme: dark) {
               html, body { background-color: #0F0D0A; }
             }
-            /* Evita el efecto de pull-to-refresh sobre el shell en standalone */
-            /* \`touch-action: manipulation\`: sin el doble toque que hace zoom
-               (el pellizco sigue funcionando). */
-            body {
+            /* Evita el pull-to-refresh y el rebote de la página entera: en
+               el elemento RAÍZ, que es el que manda (en \`body\` solo, Chrome
+               no lo aplica al viewport). Sin el destello gris al tocar y sin
+               que el texto engorde al girar el móvil. */
+            html, body {
               overscroll-behavior-y: none;
               -webkit-tap-highlight-color: transparent;
+              -webkit-text-size-adjust: 100%;
+              text-size-adjust: 100%;
+            }
+            /* \`touch-action: manipulation\`: sin el doble toque que hace zoom
+               (ni su espera de 300 ms; el pellizco sigue funcionando). Va en
+               los CONTROLES y no en \`body\`: \`touch-action\` no se hereda y
+               casi todo vive dentro de un ScrollView, que corta la cadena. */
+            a, button, input, select, textarea, label,
+            [role="button"], [role="link"], [role="tab"], [role="switch"],
+            [role="checkbox"], [role="radio"], [role="menuitem"] {
               touch-action: manipulation;
+            }
+            /* Mantener el dedo sobre un botón no selecciona su texto ni saca
+               el menú de copiar: un control no es contenido. La letra de una
+               canción, los avisos o una dirección SÍ se pueden seleccionar. */
+            [role="button"], [role="tab"], [role="switch"], [role="checkbox"],
+            [role="radio"], [role="menuitem"] {
+              -webkit-user-select: none;
+              user-select: none;
+              -webkit-touch-callout: none;
             }
             /* Anillo de foco de teclado (design.md §5): el token \`focusRing\`
                para toda la web, no el contorno de cada navegador, que se pierde

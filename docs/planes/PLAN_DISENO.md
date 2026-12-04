@@ -218,6 +218,14 @@ Piezas y reglas actuales: `docs/desarrollo/AREA_NATIVA_DISENO.md`.
 
 ### Mejoras, sin prisa
 
+- [ ] **H11. Texto blanco sobre el amarillo de marca.** `design.md` dice que
+      un color de marca vale de relleno con texto blanco «en cualquier modo»,
+      pero blanco sobre `yellow` (#FCD200) da ~1,4:1: no se lee. Se ve en la
+      tarjeta «Autobuses» de los grupos de un evento (`GruposScreen`,
+      `CATEGORY_CONFIG`). Hay que decidir: texto oscuro sobre amarillo (y
+      corregir la regla de `design.md`) u otro relleno. Apuntado en la pasada
+      Emil, tanda 3 (4/12/2026).
+
 - [ ] **H10. Filas pulsables corridas en web.** En web, una fila con
       `PressableFeedback` + `PressableFeedback.Highlight` dentro de un
       contenedor con `gap` sale ~12 px más a la derecha que una fila quieta

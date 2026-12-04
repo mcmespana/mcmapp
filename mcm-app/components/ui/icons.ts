@@ -63,3 +63,11 @@ export const Ionicons = createIconSet(
   'Ionicons',
   'Ionicons.ttf',
 ) as typeof ExpoIonicons;
+
+/**
+ * En iOS y Android las fuentes van dentro del binario: no hay nada que
+ * esperar. En web sí (ver `icons.web.ts`).
+ */
+export function iconFontsReady(): Promise<void> {
+  return Promise.resolve();
+}

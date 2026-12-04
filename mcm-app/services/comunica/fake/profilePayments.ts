@@ -30,6 +30,7 @@ import type { FakeData, PersonaId } from './fixtures';
 import { allowedProfile, FAKE_CHILDREN } from './profiles';
 import { EVENTS } from './profileEvents';
 import { registrationsOf } from './registrations';
+import { worstEnabled, worstPayment } from './worst';
 import { addDays } from '@/utils/comunica/madrid';
 
 export interface PaymentsCtx {
@@ -333,7 +334,12 @@ export function profilePaymentsRoutes(ctx: PaymentsCtx): PaymentsApi {
     let s = states.get(d);
     if (!s) {
       s = {
-        payments: new Map(SEED.map((p) => [p.id, { ...p }])),
+        payments: new Map(
+          SEED.map((p, i) => [
+            p.id,
+            worstEnabled() ? worstPayment(p, i) : { ...p },
+          ]),
+        ),
         attempts: new Map(),
         tx: 0,
       };

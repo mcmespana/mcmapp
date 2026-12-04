@@ -285,7 +285,11 @@ function StepperButton({
 
 // ─────────────────────────────────────────────────────────────────────────────
 /** Hueco bajo el navegador de días para la tarjeta del temporizador. */
-const timerEntryStyle = { marginBottom: spacing.md };
+// Con el mismo margen lateral que las demás tarjetas: iba pegada a los bordes.
+const timerEntryStyle = {
+  marginHorizontal: spacing.md,
+  marginBottom: spacing.md,
+};
 
 export default function OracionScreen() {
   useSuppressCarismochito();

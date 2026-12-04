@@ -1039,6 +1039,14 @@ export default function SongsListScreen() {
               title="Ninguna canción con estas etiquetas"
               subtitle="Suelta alguna de las etiquetas de arriba para ver más."
             />
+          ) : search.length === 0 ? (
+            // Categoría recién creada en el panel, sin canciones todavía:
+            // «Sin resultados» con una lupa hacía creer que se había buscado.
+            <EmptyState
+              icon="library-music"
+              title="Aún no hay canciones aquí"
+              subtitle="Cuando se añadan aparecerán en esta lista."
+            />
           ) : (
             <EmptyState
               icon="search-off"

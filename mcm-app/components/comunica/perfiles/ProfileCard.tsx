@@ -68,7 +68,9 @@ export default function ProfileCard({
       >
         <ProfileInitial profile={profile} selected={isActive} size={44} />
         <View style={styles.body}>
-          <Text style={[styles.name, { color: t.text }]} numberOfLines={1}>
+          {/* Dos líneas: un nombre con dos apellidos compuestos se cortaba en
+              «Lucía Messe…» al lado de «Ver su ficha». */}
+          <Text style={[styles.name, { color: t.text }]} numberOfLines={2}>
             {name}
           </Text>
           {tag ? (

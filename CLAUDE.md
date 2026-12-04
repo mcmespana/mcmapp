@@ -54,7 +54,10 @@
     incoherencias de diseño ya detectadas, con su destino decidido, están en
     `docs/planes/PLAN_DISENO.md` — no las arregles de paso: anótalas ahí.
     Las skills de diseño de `.agents/skills/` (`impeccable` para criticar y
-    pulir una pantalla, `make-interfaces-feel-better`, `baseline-ui`…) son
+    pulir una pantalla, `make-interfaces-feel-better`, `baseline-ui`, las de
+    Emil Kowalski —`break-ui`, `fix-layout-shift`, `review-animations`,
+    `emil-design-eng`, `animate-expo`…—; cómo se usan aquí, en
+    `docs/planes/PLAN_PASADA_EMIL.md` §1-3) son
     **asesoras**: si una choca con `design.md` o con los tokens, mandan
     `design.md` y los tokens. Muchas piensan en web (CSS, Tailwind, hover):
     traduce la idea a React Native, no copies el código.

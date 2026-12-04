@@ -176,7 +176,7 @@ function Tree({
         style={styles.row}
       >
         <View style={styles.rowBody}>
-          <Text style={[styles.rowTitle, { color: t.text }]} numberOfLines={1}>
+          <Text style={[styles.rowTitle, { color: t.text }]} numberOfLines={2}>
             {gt.code ? <Text style={styles.code}>{gt.code}</Text> : null}
             {gt.code && gt.name ? ' · ' : null}
             {gt.name}

@@ -16,6 +16,13 @@ export const durations = {
   /** Loops largos: breathing, splash, ping. */
   hero: 800,
   /**
+   * Press de un botón: hundirse rápido (el dedo ya está ahí y espera respuesta)
+   * y volver algo más despacio. Asimétrico a propósito; lo comparten
+   * `PressableScale` y los botones de paso de los sheets del cantoral.
+   */
+  pressIn: 90,
+  pressOut: 140,
+  /**
    * Una respiración lenta (inspirar o espirar) del halo del temporizador de
    * oración: 5 s de ida y 5 de vuelta, el ritmo de una respiración tranquila.
    */
@@ -88,4 +95,10 @@ export const springs = {
   snap: { duration: 400, dampingRatio: 0.8 },
   /** Sheet / drawer. */
   sheet: { duration: 300, dampingRatio: 0.8 },
+  /**
+   * Un «¡hecho!» con rebote: el icono que confirma algo que se ha guardado
+   * (añadir una canción a tu selección). Solo en momentos ocasionales: en lo
+   * de cada minuto, el rebote cansa (PLAN_PASADA_EMIL §2).
+   */
+  pop: { duration: 450, dampingRatio: 0.5 },
 } as const;

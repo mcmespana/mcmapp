@@ -185,7 +185,9 @@ function NotificationRow({
                 { color: roles.text, fontWeight: unread ? '700' : '500' },
                 large && styles.titleLarge,
               ]}
-              numberOfLines={large ? 3 : 1}
+              // Dos líneas: con una, «Cambio de sala para la reu…» se comía
+              // justo lo importante (pasada Emil, tanda 3).
+              numberOfLines={large ? 3 : 2}
             >
               {notification.title}
             </Text>

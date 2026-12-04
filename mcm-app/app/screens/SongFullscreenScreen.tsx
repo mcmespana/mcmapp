@@ -45,6 +45,7 @@ import {
   useAutoScroller,
 } from '@/hooks/useAutoScroller';
 import typography from '@/constants/typography';
+import { durations, motionEasings } from '@/constants/animations';
 import { radii } from '@/constants/uiStyles';
 import { useSuppressCarismochito } from '@/hooks/useSuppressCarismochito';
 import { useImmersiveChrome } from '@/hooks/useImmersiveChrome';
@@ -126,8 +127,11 @@ function AutoScrollControls({
 
   useEffect(() => {
     fadeAnim.set(
+      // Aparece rápido (lo ha pedido un toque) y se va algo más despacio
+      // (se va solo, sin que nadie lo mire).
       withTiming(expanded ? 1 : 0, {
-        duration: expanded ? 180 : 240,
+        duration: expanded ? durations.quick : durations.base,
+        easing: motionEasings.out,
       }),
     );
     if (!expanded) cancelHideTimer();
@@ -660,7 +664,9 @@ function SongFullscreenBody({
   // Fade-in de entrada
   const fadeAnim = useSharedValue(0);
   useEffect(() => {
-    fadeAnim.set(withTiming(1, { duration: 400 }));
+    fadeAnim.set(
+      withTiming(1, { duration: durations.slow, easing: motionEasings.out }),
+    );
   }, [fadeAnim]);
 
   const screenStyle = useAnimatedStyle(() => ({ opacity: fadeAnim.get() }));

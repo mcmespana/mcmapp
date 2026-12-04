@@ -20,6 +20,47 @@ Solo JS: llega por OTA a los binarios 2.7 (el diseño de las Live Activities via
 - **Live Activities** (`widgets/*.tsx`): rato de oración con reloj grande redondeado en degradado de vela, cabecera en versalitas, frase entre comillas y un anillo que se llena solo en la Dynamic Island; en pausa la barra ya no sigue avanzando. Horario y coro con cabecera en versalitas, pastillas («AHORA», la cuenta atrás, «3/12») y líneas que no se parten.
 - `preview` recibe ya `main` (2.7.0): una OTA con runtime 2.7.0 solo la reciben los binarios 2.7. `production` sigue esperando a que la 2.7 esté en las tiendas.
 
+## 2026-12-04 07:40 — Pasada Emil, tanda 3: Agenda y el resto público
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Calendario, vista de mes**: como mucho 3 rayas de evento por día (primero las de varios días). Un día con 11 eventos apilaba 11 rayas y estiraba la semana entera.
+- **Detalle de evento**: la descripción se puede seleccionar y copiar (direcciones, teléfonos, horarios).
+- **Notificaciones**: el título de un aviso puede ocupar dos líneas (con una, «Cambio de sala para la reu…» se comía lo importante).
+- **Datos de prueba**: con `EXPO_PUBLIC_FIREBASE_FIXTURES` la Agenda usa eventos de prueba (`calendarEvents`: normal, peor caso con 11 eventos en un día y títulos larguísimos, y vacío) en vez de descargar los ICS de Google; y las secciones del Jubileo y la Visita del Papa (horario, contactos, grupos, materiales, visitas, profundiza, apps, evaluación) salen de `firebase-seed/eventos`. Antes se quedaban en el esqueleto y no se podían mirar. El import de los datos de prueba es perezoso: no entran en producción.
+- CLS medido a 0 en calendario, fotos, más, avisos, contactos, apps, evento y encuesta.
+
+## 2026-12-04 02:10 — Pasada Emil, tanda 4: Comunica
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Peor caso del servidor falso**: con `EXPO_PUBLIC_FIREBASE_FIXTURES=worst` el falso de Comunica pone nombres compuestos con dos apellidos largos, grupos y eventos con nombres larguísimos, correos largos e importes de cuatro cifras (`services/comunica/fake/worst.ts`, test `worstFake`).
+- **Pagos y Actividades**: «Pagar con tarjeta» e «Inscribirme» ya no van dentro del botón que abre la tarjeta (era HTML inválido en web y, en el móvil, el lector de pantalla no llegaba al botón de dentro). Lo vigila un test.
+- **Portada del equipo**: ya no salta al cargar (CLS 0,44 → 0 en monitor, 0,41 → 0 en coordinación). Espera a los eventos de hoy y a «Eventos que gestionas» antes de pintarse; lo de familia y el pie, detrás. `useManagedEvents` admite `enabled`.
+- Nombres de grupo y de hijos a dos líneas; sin autocorrector en los números de documento.
+- **Momento «uff»**: el ✓ de «Pago hecho» rebota y suelta una onda (sin confeti; nada con «reducir movimiento»).
+
+## 2026-12-04 00:10 — Pasada Emil, tanda 2: Contigo
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Datos de prueba**: las lecturas del día (`seccion_oracion/lecturas`) también tienen fixture en desarrollo (`useDailyReadings`): normales, peor caso (citas y fiesta larguísimas) y vacío.
+- **Portada de Contigo sin saltos**: espera a saber qué lleva arriba (hábitos, sesión, lecturas y frases; `useDailyPhraseState` en `hooks/useDailyPhrase.ts`) como mucho 0,8 s y entra con un fundido corto. CLS 0,31 → 0.
+- **Huecos y vacíos**: la cita larga del evangelio ya no parte el título; sin lecturas, la tarjeta lo dice; «Tu año» no se anuncia con el año vacío y cada mes cabe en una fila; sin «Volver a hoy» cuando ya es hoy.
+- **Animaciones**: el brillo de «Tu año» solo corre con Contigo en pantalla; respiración y fundidos de la revisión con tokens; `noLooseMotion` 41 → 39.
+- **Momento «uff»**: al acabar un rato de oración con el temporizador, el ✓ rebota y suelta una onda dorada.
+
+## 2026-12-03 21:50 — Pasada Emil, tanda 1: base, Inicio y Cancionero
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md` (cinco skills, un commit cada una).
+
+- **Datos de prueba del peor caso** (solo desarrollo): `EXPO_PUBLIC_FIREBASE_FIXTURES` acepta `worst`, `empty`, `one` y `huge` además de `1`/`demo` (`utils/devFirebaseFixtures.ts`, `devFixtureMode()`). Títulos larguísimos, catalán/gallego/euskera, una categoría vacía, una con una sola canción y 1.284 canciones.
+- **Cancionero**: los títulos de canción y de categoría ocupan hasta 2 líneas (3 con letra grande) en vez de cortarse en una; una categoría sin canciones dice «Aún no hay canciones aquí».
+- **Web, sin saltos al cargar**: el arranque espera a las fuentes de iconos (máx. 1,5 s; `iconFontsReady()` en `components/ui/icons.web.ts`), que además se precargan desde `+html.tsx`; la etiqueta «NUEVO» de Inicio reserva su hueco mientras se comprueba. CLS de Inicio 0,017 → 0.
+- **Web/PWA**: la barra del navegador toma el color de la cabecera de cada sección también en Android y en las subpáginas (`hooks/useStatusBarTheme.ts`); sin rebote del documento, sin resaltado gris al tocar y sin retraso de doble toque; el teclado redimensiona la página.
+- **Animaciones**: cambiar de canción con las flechas del teclado ya no anima; el aviso de notificaciones de Inicio late 3 veces al llegar (antes, sin fin) y nada con «reducir movimiento»; tokens nuevos `durations.pressIn/pressOut` y `springs.pop`; `noLooseMotion` 50 → 41.
+- **Momento «uff»**: el ✓ de «Añadir a tu selección» entra con rebote; enviar un aviso o una sugerencia confirma con háptica.
+
 ## 2026-12-03 20:30 — Versión 2.7.0 en `main`: Live Activities y audio en segundo plano
 
 Requiere build nativo (`runtimeVersion` 2.7.0). Mergeada la rama `native/2.7.0` (PR #405).
@@ -1377,6 +1418,7 @@ está en `mcm-app/TODO.md` («Restos del pulido de octubre»).
 ## Formato
 
 ```
+
 ## YYYY-MM-DD HH:MM — Descripción breve
 - Qué cambió y por qué
 - Archivos principales afectados

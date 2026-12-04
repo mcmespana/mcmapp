@@ -342,6 +342,8 @@ const SongControls: React.FC<SongControlsProps> = ({
   const handleOpenFontPanel = () => setShowFontPanel(true);
 
   const handleReportSuccess = () => {
+    // Enviar un aviso es ocasional: se confirma también con la mano.
+    h.formSuccess();
     toast.show({
       variant: 'success',
       label: 'Gracias por tu aviso. Lo revisaremos pronto',

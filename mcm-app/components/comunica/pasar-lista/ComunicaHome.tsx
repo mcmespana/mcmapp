@@ -19,7 +19,7 @@
 // Con conexión, precarga las listas del atajo y de lo que falta (cinco como
 // mucho), para el sábado sin red.
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
@@ -39,6 +39,7 @@ import type {
 import { nativeHrefFor, type Destination } from '@/services/comunica/links';
 import { areaKey, STALE } from '@/hooks/comunica/useAreaQuery';
 import { useEvents, usePrefetchEventRolls } from '@/hooks/comunica/events';
+import { useManagedEvents } from '@/hooks/comunica/managedEvents';
 import { useMe } from '@/hooks/comunica/useMe';
 import { useMyProfiles } from '@/hooks/comunica/useActiveProfile';
 import { TEAM_ROLES } from '@/services/comunica/contract';
@@ -72,7 +73,7 @@ import { shortDate } from '@/utils/comunica/sessions';
 import { scopeLabel } from '@/utils/comunica/scope';
 import NotificationPermissionBanner from '@/components/NotificationPermissionBanner';
 import AreaScreen from '../comun/AreaScreen';
-import AreaState from '../comun/AreaState';
+import AreaState, { AreaSkeleton } from '../comun/AreaState';
 import DateCapsule from '../comun/DateCapsule';
 import DelegationSwitcher from '../comun/DelegationSwitcher';
 import { FeaturedRecordCard } from '../comun/RecordCard';
@@ -121,6 +122,16 @@ function TeamHome() {
   const groups = useGroups();
   const today = useToday();
   useFlushOutboxOnMount();
+  // Las tarjetas de arriba (eventos de hoy y los que gestionas) llegan en
+  // otras consultas: pintar sin ellas y meterlas luego empujaba la lista
+  // 285 px (CLS 0,44). La portada espera a que contesten —o fallen— y, una
+  // vez pintada, ya no vuelve al esqueleto (pasada Emil, `fix-layout-shift`).
+  const events = useEvents();
+  const managed = useManagedEvents(!!me.me?.managesEvents);
+  const [extrasShown, setExtrasShown] = useState(false);
+  if (!extrasShown && !events.isLoading && !managed.isLoading)
+    setExtrasShown(true);
+  const ready = extrasShown && !groups.isLoading && !today.isLoading;
 
   return (
     <AreaScreen
@@ -141,16 +152,28 @@ function TeamHome() {
       >
         {(g) => (
           <AreaState query={today} skeleton="cards">
-            {(td) => <HomeContent groups={g} today={td} me={me.me} />}
+            {(td) =>
+              extrasShown ? (
+                <HomeContent groups={g} today={td} me={me.me} />
+              ) : (
+                <AreaSkeleton />
+              )
+            }
           </AreaState>
         )}
       </AreaState>
-      {/* Lo de familia (plan 11), debajo de lo del equipo; si falla, no sale. */}
-      <MemberHome embedded />
-      <View style={styles.footer}>
-        <SyncBadge generatedAt={today.generatedAt} />
-        <SamplerLink />
-      </View>
+      {/* Lo de familia (plan 11), debajo de lo del equipo; si falla, no sale.
+          Espera a lo de arriba (y el pie con él): pintado bajo el esqueleto,
+          luego lo empujaba fuera de la pantalla (CLS 0,31 en coordinación). */}
+      {ready ? (
+        <>
+          <MemberHome embedded />
+          <View style={styles.footer}>
+            <SyncBadge generatedAt={today.generatedAt} />
+            <SamplerLink />
+          </View>
+        </>
+      ) : null}
     </AreaScreen>
   );
 }

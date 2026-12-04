@@ -60,6 +60,20 @@ export function useDailyReadings(dateStr: string) {
     async function load() {
       if (!dateStr) return;
 
+      // Datos de prueba en desarrollo, como `useFirebaseData`: las mismas
+      // lecturas para cualquier día (o ninguna, en el modo `empty`).
+      if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const fx = require('@/utils/devFirebaseFixtures').devFixtureFor(
+          'lecturas',
+        ) as DailyReadings | undefined;
+        if (isMounted) {
+          setReadings(fx ?? null);
+          setIsLoading(false);
+        }
+        return;
+      }
+
       try {
         setIsLoading(true);
         setError(null);

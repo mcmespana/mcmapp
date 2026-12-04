@@ -285,7 +285,7 @@ export function EvangelioTeaserCard({
       >
         <View style={styles.teaserBody}>
           <View style={styles.teaserHeaderRow}>
-            <View style={{ flex: 1, marginRight: 10 }}>
+            <View style={{ flex: 1, minWidth: 0, marginRight: 10 }}>
               <Text style={[styles.teaserKicker, { color: W.accentText }]}>
                 EVANGELIO DEL DÍA
               </Text>
@@ -310,7 +310,10 @@ export function EvangelioTeaserCard({
                   },
                 ]}
               >
-                <Text style={[styles.teaserCitaText, { color: W.accentText }]}>
+                <Text
+                  style={[styles.teaserCitaText, { color: W.accentText }]}
+                  numberOfLines={1}
+                >
                   {cita}
                 </Text>
               </View>
@@ -342,7 +345,14 @@ export function EvangelioTeaserCard({
                 pointerEvents="none"
               />
             </View>
-          ) : null}
+          ) : (
+            // Sin lecturas (aún no han llegado las de hoy): la tarjeta se
+            // quedaba en el título y un botón que llevaba a «No se
+            // encontraron lecturas».
+            <Text style={[styles.teaserEmpty, { color: W.textSec }]}>
+              Las lecturas de hoy aún no han llegado.
+            </Text>
+          )}
 
           <View style={styles.teaserActions}>
             <TouchableOpacity

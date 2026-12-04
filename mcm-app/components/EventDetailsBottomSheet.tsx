@@ -330,7 +330,12 @@ export default function EventDetailsBottomSheet({
             <Text style={[styles.sectionLabel, { color: theme.icon }]}>
               DESCRIPCIÓN
             </Text>
-            <Text style={[styles.descriptionText, { color: theme.text }]}>
+            {/* Seleccionable: aquí llegan direcciones, teléfonos y horarios
+                que la gente quiere copiar (pasada Emil, tanda 3). */}
+            <Text
+              selectable
+              style={[styles.descriptionText, { color: theme.text }]}
+            >
               {descriptionParts?.map((p) => {
                 if (p.isUrl) {
                   return (

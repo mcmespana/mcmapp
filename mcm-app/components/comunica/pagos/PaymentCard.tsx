@@ -40,17 +40,22 @@ export default function PaymentCard({
   const label = [chip?.label, p.title, ...lines, amountSpoken(p.amountCents)]
     .filter(Boolean)
     .join(', ');
+  const payable = canPay(p);
+  // «Pagar con tarjeta» va AL LADO del cuerpo que abre el pago, no dentro:
+  // un botón dentro de otro es HTML inválido en web y, en el móvil, el lector
+  // de pantalla no deja llegar al de dentro (pasada Emil, tanda 4).
   return (
-    <PressableFeedback
-      onPress={() => {
-        h.tap();
-        onOpen();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint="Abre el pago"
-    >
-      <CardSurface style={styles.card}>
+    <CardSurface clip>
+      <PressableFeedback
+        onPress={() => {
+          h.tap();
+          onOpen();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Abre el pago"
+        style={[styles.body, payable && styles.bodyWithAction]}
+      >
         <View style={styles.top}>
           {p.date ? (
             <DateCapsule
@@ -77,7 +82,9 @@ export default function PaymentCard({
             {centsToEuro(p.amountCents)}
           </Text>
         </View>
-        {canPay(p) ? (
+      </PressableFeedback>
+      {payable ? (
+        <View style={styles.footer}>
           <PressableFeedback
             onPress={() => {
               h.tap();
@@ -91,14 +98,16 @@ export default function PaymentCard({
               Pagar con tarjeta
             </Text>
           </PressableFeedback>
-        ) : null}
-      </CardSurface>
-    </PressableFeedback>
+        </View>
+      ) : null}
+    </CardSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 12 },
+  body: { padding: 16 },
+  bodyWithAction: { paddingBottom: 12 },
+  footer: { paddingHorizontal: 16, paddingBottom: 16 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   main: { flex: 1, gap: 6 },
   title: { ...typography.title },
