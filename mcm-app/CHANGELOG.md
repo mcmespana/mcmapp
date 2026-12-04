@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 02:10 — Pasada Emil, tanda 4: Comunica
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Peor caso del servidor falso**: con `EXPO_PUBLIC_FIREBASE_FIXTURES=worst` el falso de Comunica pone nombres compuestos con dos apellidos largos, grupos y eventos con nombres larguísimos, correos largos e importes de cuatro cifras (`services/comunica/fake/worst.ts`, test `worstFake`).
+- **Pagos y Actividades**: «Pagar con tarjeta» e «Inscribirme» ya no van dentro del botón que abre la tarjeta (era HTML inválido en web y, en el móvil, el lector de pantalla no llegaba al botón de dentro). Lo vigila un test.
+- **Portada del equipo**: ya no salta al cargar (CLS 0,44 → 0 en monitor, 0,41 → 0 en coordinación). Espera a los eventos de hoy y a «Eventos que gestionas» antes de pintarse; lo de familia y el pie, detrás. `useManagedEvents` admite `enabled`.
+- Nombres de grupo y de hijos a dos líneas; sin autocorrector en los números de documento.
+- **Momento «uff»**: el ✓ de «Pago hecho» rebota y suelta una onda (sin confeti; nada con «reducir movimiento»).
+
 ## 2026-12-04 10:30 — Temporizador: el final suena aunque otra app se quede con el audio; Live Activities más cuidadas
 
 Solo JS: llega por OTA a los binarios 2.7 (el diseño de las Live Activities viaja en el bundle).
