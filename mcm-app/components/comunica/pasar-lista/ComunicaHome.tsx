@@ -87,6 +87,7 @@ import { noticeFor } from './RollScreen';
 import HomeCertificateAlert from '../yo/HomeCertificateAlert';
 import MemberHome from '../inicio/MemberHome';
 import ManagedHomeEntry from '../gestor/ManagedHomeEntry';
+import SessionPlanHomeEntry from '../sesion/SessionPlanHomeEntry';
 
 /** Listas que se precargan como mucho. */
 const PREFETCH_MAX = 5;
@@ -354,6 +355,9 @@ function HomeContent({
 
       {/* Plan 18: el check-in de los eventos que te ha encargado Comunica Tools. */}
       <ManagedHomeEntry />
+
+      {/* La sesión del sábado que manda coordinación (la de hoy o la próxima). */}
+      <SessionPlanHomeEntry />
 
       {shortcut ? (
         <FeaturedRecordCard

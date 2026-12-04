@@ -11,6 +11,10 @@
 //   coordinacion, …/resumen, …/monitores, …/reuniones, …/monitor/[id]
 //            → Coordinación, el resumen, la lista de monitores, las reuniones
 //              y la ficha del monitor (plan 06).
+//   coordinacion/sesiones, …/nueva-sesion, …/sesion/[planId], …/horarios
+//            → la sesión del sábado para los monitores: la lista, prepararla,
+//              quién la ha leído y los horarios de la tarde.
+//   sesion, sesion/[planId] → la sesión que le llega al monitor.
 //   eventos, eventos/[eventId] → pasar lista en un evento y sus grupos de
 //            actividad (plan 07).
 //   gestion, gestion/[eventId], …/habitaciones, …/persona/[personId] → los
@@ -126,6 +130,27 @@ export default function ComunicaLayout() {
             name="coordinacion/monitor/[id]"
             options={{ title: 'Ficha' }}
           />
+          <Stack.Screen
+            name="coordinacion/sesiones"
+            options={{ title: 'Sesión del sábado' }}
+          />
+          <Stack.Screen
+            name="coordinacion/nueva-sesion"
+            options={{ title: 'Preparar la sesión' }}
+          />
+          <Stack.Screen
+            name="coordinacion/sesion/[planId]"
+            options={{ title: 'Sesión' }}
+          />
+          <Stack.Screen
+            name="coordinacion/horarios"
+            options={{ title: 'Horarios de la tarde' }}
+          />
+          <Stack.Screen
+            name="sesion/index"
+            options={{ title: 'Sesión del sábado' }}
+          />
+          <Stack.Screen name="sesion/[planId]" options={{ title: 'Sesión' }} />
           <Stack.Screen
             name="gestion/index"
             options={{ title: 'Eventos que gestionas' }}

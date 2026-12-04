@@ -23,8 +23,10 @@
 > Uso C (temporizador de oración, §5-bis) y Uso D (coro en vivo, §5-ter)
 > HECHOS y en `main` (2.7.0) desde el 3/12**; build 2.7 en TestFlight y
 > probándose en iPhone (4/12: diseño repasado y arreglo del sonido final). El B lo pidió el usuario el 30/11 (antes estaba para Ethan).
-> Queda el **Uso A** (la sesión de los sábados de los monitores), que necesita
-> el middleware: ya tiene la base puesta.
+> **Uso A HECHO el 2026-12-04** (fase a: sin push-to-start; aviso local en
+> iOS y notificación fija programada en Android) — ver
+> `docs/funcionalidades/SESION_MONITORES.md`. Falta desplegar el middleware
+> (rama `claude/sesion-monitores`). **Queda la fase (b): push-to-start real.**
 >
 > Escrito el 2026-11-16; **rehecho el mismo día** con las respuestas del
 > usuario (el Uso A pasa de «cada monitor pega su enlace» a «coordinación

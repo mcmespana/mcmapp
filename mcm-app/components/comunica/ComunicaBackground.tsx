@@ -9,6 +9,9 @@
 //     la pestaña aún no se ha abierto en este arranque, espera a que se abra.
 //   · El aviso local «Tienes N listas sin subir»: se programa al irse la app a
 //     segundo plano y se cancela al volver, al vaciarse la cola y al salir.
+//   · La sesión del sábado (monitores): «mis sesiones» para la pantalla de
+//     bloqueo, al abrir, al volver a la app y al llegar un aviso de sesión
+//     (`services/liveActivity/sesionLive.ts`).
 //   · Al salir del área: baja del móvil (antes del `logout`, 3 s de tope),
 //     olvidar el `deviceId` y cancelar los avisos locales.
 //
@@ -23,9 +26,15 @@ import { getCachedPushToken } from '@/services/pushNotificationService';
 import { getComunicaApi, isComunicaApiAvailable } from '@/services/comunica';
 import {
   getActiveOutbox,
+  onComunicaNotice,
   onDeviceSyncNudge,
   subscribeActiveOutbox,
 } from '@/services/comunica/bridge';
+import { TEAM_ROLES } from '@/services/comunica/contract';
+import {
+  clearSesionLive,
+  setSesionPlans,
+} from '@/services/liveActivity/sesionLive';
 import {
   installDeviceSignOut,
   syncDeviceRegistration,
@@ -66,6 +75,11 @@ function Engine() {
   const [wakes, setWakes] = useState(0);
   const personId =
     session.status === 'signedIn' ? (session.me?.personId ?? null) : null;
+  const isTeam =
+    session.status === 'signedIn' &&
+    !!session.me?.roles.some((r) => TEAM_ROLES.includes(r));
+  // Llega un aviso de sesión con la app abierta: se pide ya.
+  const [planNudges, setPlanNudges] = useState(0);
 
   // Salir: baja del móvil, olvidarlo y cancelar lo programado.
   useEffect(
@@ -75,6 +89,31 @@ function Engine() {
 
   // «Avisos en este móvil» acaba de conseguir el permiso: se mira ya.
   useEffect(() => onDeviceSyncNudge(() => setWakes((n) => n + 1)), []);
+
+  // La sesión del sábado en la pantalla de bloqueo.
+  useEffect(
+    () =>
+      onComunicaNotice((n) => {
+        if (n.type === 'session_plan') setPlanNudges((x) => x + 1);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (session.status === 'signedOut') clearSesionLive();
+  }, [session.status]);
+  useEffect(() => {
+    if (!personId || !isTeam) return;
+    let alive = true;
+    getComunicaApi()
+      .getMySessionPlans()
+      .then((r) => {
+        if (alive) setSesionPlans(r.plans);
+      })
+      .catch((e) => logger.warn('[comunica] sesiones del sábado', e));
+    return () => {
+      alive = false;
+    };
+  }, [personId, isTeam, wakes, planNudges]);
 
   // El alta, por la cola de esta persona.
   useEffect(() => {
