@@ -110,7 +110,8 @@ let latestMetadata: TokenProfileMetadata | null = null;
  * token quede registrado sin esperar al siguiente arranque de la app.
  */
 export async function tryRegisterPushToken(): Promise<void> {
-  await registerAndSaveToken(latestMetadata);
+  // Quien llama ya ha pedido el permiso (banner, avisos de Comunica).
+  await registerAndSaveToken(latestMetadata, { prompt: false });
 }
 
 export default function usePushNotifications() {
@@ -383,28 +384,78 @@ export default function usePushNotifications() {
   }, [profileMetadata]);
 
   // Al volver al foreground, reintenta el registro. Cubre el caso de
-  // "vuelvo de Ajustes tras conceder permisos": `registerAndSaveToken`
-  // es idempotente (no-op si los permisos siguen denegados, refresca
-  // token y guarda en Firebase si pasaron a granted).
+  // "vuelvo de Ajustes tras conceder permisos" y el de "arranqué sin red".
+  //
+  // ⚠️ AQUÍ NUNCA SE PIDE EL PERMISO (`prompt: false`). En Android, pedirlo
+  // abre una actividad del sistema aunque el usuario ya lo haya denegado para
+  // siempre: la app pasa a segundo plano y vuelve al instante, este listener
+  // lo volvía a pedir… y así ~25 veces por segundo hasta que Android mataba la
+  // app (Sentry MCMAPP-2T, 2026-12-04: «se cierra al abrir»). Lo vigila
+  // `__tests__/pushRegistrationLoop.test.ts`.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
-      if (next === 'active') {
-        registerAndSaveToken(metadataRef.current).catch(() => {});
+      if (next === 'active' && !registeredThisSession) {
+        registerAndSaveToken(metadataRef.current, { prompt: false }).catch(
+          () => {},
+        );
       }
     });
     return () => sub.remove();
   }, []);
 }
 
+/** ¿Ya se guardó el token en esta sesión? Entonces volver a primer plano no
+ * repite el registro (ni la petición a exp.host). */
+let registeredThisSession = false;
+/** El permiso se pide como mucho una vez por sesión. */
+let promptedThisSession = false;
+/** Registro en curso: las llamadas que se solapan esperan a la misma. */
+let inFlight: Promise<void> | null = null;
+
+/** Solo para tests. */
+export function __resetPushRegistrationForTests(): void {
+  registeredThisSession = false;
+  promptedThisSession = false;
+  inFlight = null;
+}
+
+/**
+ * ¿El fallo al pedir el token es pasajero (no es un bug nuestro)? Sin red,
+ * exp.host caído (5xx) o FCM rechazando el registro (`TOO_MANY_REGISTRATIONS`
+ * en los móviles de prueba de Google Play, `SERVICE_NOT_AVAILABLE`). Se
+ * reintenta solo al volver a abrir la app; no se manda a Sentry.
+ */
+export function isTransientPushTokenError(e: unknown): boolean {
+  if (isOfflineError(e)) return true;
+  const msg =
+    e && typeof e === 'object' && typeof (e as Error).message === 'string'
+      ? (e as Error).message
+      : String(e ?? '');
+  return /TOO_MANY_REGISTRATIONS|SERVICE_NOT_AVAILABLE|AUTHENTICATION_FAILED|PHONE_REGISTRATION_ERROR|received: 5\d\d|SETTINGS preface/i.test(
+    msg,
+  );
+}
+
 /**
  * Flujo completo: permisos → token → guardar en Firebase
  * Con logging detallado para diagnosticar problemas
  */
-async function registerAndSaveToken(
+export function registerAndSaveToken(
   profileMetadata: TokenProfileMetadata | null,
-) {
-  if (Platform.OS === 'web') return;
+  { prompt = true }: { prompt?: boolean } = {},
+): Promise<void> {
+  if (Platform.OS === 'web') return Promise.resolve();
+  if (inFlight) return inFlight;
+  inFlight = doRegisterAndSaveToken(profileMetadata, prompt).finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
 
+async function doRegisterAndSaveToken(
+  profileMetadata: TokenProfileMetadata | null,
+  prompt: boolean,
+): Promise<void> {
   try {
     // 1. Canales de Android. Antes que los permisos a propósito: crear canales
     // no requiere permiso, y así los ajustes del sistema ya salen poblados
@@ -418,7 +469,16 @@ async function registerAndSaveToken(
     const existing = (await Notifications.getPermissionsAsync()) as any;
     let granted: boolean = !!existing.granted;
 
-    if (!granted) {
+    // Pedirlo solo si toca: al arrancar (no al volver a primer plano), una
+    // vez por sesión y si el sistema aún deja preguntar. Ver el listener de
+    // AppState de arriba para el porqué.
+    if (
+      !granted &&
+      prompt &&
+      !promptedThisSession &&
+      existing.canAskAgain !== false
+    ) {
+      promptedThisSession = true;
       const requested = (await Notifications.requestPermissionsAsync()) as any;
       granted = !!requested.granted;
     }
@@ -446,11 +506,13 @@ async function registerAndSaveToken(
 
     // 5. Guardar en Firebase
     await saveTokenToFirebase(token, profileMetadata ?? undefined);
+    registeredThisSession = true;
   } catch (e) {
-    // Sin red (p. ej. `UnknownHostException` al pedir el token a exp.host) no
-    // es un fallo: se reintenta solo al volver la app al primer plano. No se
-    // manda a Sentry para no tapar los errores de verdad.
-    if (isOfflineError(e)) {
+    // Sin red (p. ej. `UnknownHostException` al pedir el token a exp.host) o
+    // exp.host/FCM con un mal momento no es un fallo: se reintenta solo al
+    // volver la app al primer plano. No se manda a Sentry para no tapar los
+    // errores de verdad.
+    if (isTransientPushTokenError(e)) {
       logger.debug('[push] registerAndSaveToken sin red, se reintentará:', e);
       return;
     }
