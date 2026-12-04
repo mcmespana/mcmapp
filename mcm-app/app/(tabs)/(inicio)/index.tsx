@@ -352,7 +352,12 @@ export default function Home() {
   const showStoreUpdateBadge = updateRequired && updateSkipped;
 
   // Notifications
-  const { firebaseNotifications, readIds, unreadCount } = useNotifications();
+  const {
+    firebaseNotifications,
+    readIds,
+    unreadCount,
+    pending: notificationsPending,
+  } = useNotifications();
   const latestNotification = firebaseNotifications[0] ?? null;
 
   // Lo que se sabe sin preguntar a disco: sin notificación, ya leída o de hace
@@ -1166,6 +1171,63 @@ export default function Home() {
                     {hasNotifAction ? null : notifCtaRow}
                   </TouchableOpacity>
                   {hasNotifAction ? notifCtaRow : null}
+                </View>
+              </View>
+            ) : notificationsPending ? (
+              /* Mientras no se sabe si hay aviso (primer arranque, sin copia
+                 en disco), su hueco se reserva con la forma de la tarjeta: si
+                 no, aparecía de golpe y empujaba hacia abajo todo lo demás
+                 (pasada Emil, `fix-layout-shift`). */
+              <View
+                style={styles.section}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <View
+                  style={StyleSheet.flatten([
+                    styles.notifCard,
+                    {
+                      backgroundColor: theme.card,
+                      borderColor:
+                        scheme === 'dark'
+                          ? 'rgba(255,255,255,0.09)'
+                          : 'rgba(0,0,0,0.07)',
+                    },
+                  ])}
+                >
+                  <View style={styles.notifRow}>
+                    <View style={styles.notifContent}>
+                      <Skeleton style={styles.notifSkeletonBadge} />
+                      <View
+                        style={[
+                          styles.notifSkeletonLines,
+                          { height: 44 * fontScale },
+                        ]}
+                      >
+                        <Skeleton
+                          style={[styles.notifSkeletonTitle, { width: '90%' }]}
+                        />
+                        <Skeleton
+                          style={[styles.notifSkeletonTitle, { width: '60%' }]}
+                        />
+                      </View>
+                      <View
+                        style={[
+                          styles.notifSkeletonLines,
+                          { height: 38 * fontScale },
+                        ]}
+                      >
+                        <Skeleton style={styles.notifSkeletonBody} />
+                        <Skeleton
+                          style={[styles.notifSkeletonBody, { width: '75%' }]}
+                        />
+                      </View>
+                    </View>
+                    <Skeleton style={styles.notifSkeletonIcon} />
+                  </View>
+                  <View style={styles.notifCtaRow}>
+                    <Skeleton style={styles.notifSkeletonPill} />
+                  </View>
                 </View>
               </View>
             ) : null}

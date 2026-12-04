@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 12:40 — Inicio: el aviso de «Novedades» ya no empuja la pantalla al cargar
+
+Solo JS.
+
+- `NotificationsContext` guarda en disco las 20 notificaciones más recientes (`@notifications_snapshot_v1`) y las pinta al arrancar, antes de que responda Firebase: la tarjeta de «Novedades» está desde el primer momento. Si Firebase llega antes que el disco, manda Firebase.
+- Nuevo `pending` en el contexto: mientras no hay ni copia ni respuesta (primer arranque), Inicio reserva el hueco con un skeleton con la forma y medidas de la tarjeta. Sin red, deja de reservarlo a los 4 s. Tests en `__tests__/notificationsContext.test.tsx`.
+
 ## 2026-12-04 12:20 — Dependencias al día para la build nativa (expo-doctor en verde)
 
 Requiere build nativa (commit con `[skip-ota]`).
