@@ -33,8 +33,7 @@ Coordinación → **Sesión del sábado** (`/comunica/coordinacion/sesiones`):
   horario **solo para ese día**.
 
 El horario de siempre (`DEFAULT_SCHEDULE`): en directo desde las 15:45 · 16:00
-llegada de monitores · 16:25 apertura de puertas · 16:30 llegan los
-participantes · 17:25 momento de grupos · 17:45 fin de la actividad · 18:00
+llegada de monitores · 16:25 apertura de puertas · 16:30 llegan los participantes · 16:35 baile · 17:25 momento de grupos · 17:45 fin de la actividad · 18:00
 Eucaristía.
 
 ## Lo que ve el monitor
