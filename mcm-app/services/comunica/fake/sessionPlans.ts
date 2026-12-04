@@ -2,7 +2,8 @@
 //
 // La sesión del sábado para monitores en el servidor falso: las mismas reglas
 // que `comunicaMiddleware:src/app/session-plans.ts` (alcance, partes por
-// grupos, avisos ahora o programados, lecturas, recordar cada 10 minutos).
+// grupos, personas sueltas con la sesión entera, avisos ahora o programados,
+// lecturas, recordar cada 10 minutos).
 // Arranca con un envío de ejemplo para el próximo sábado, para ver la
 // pantalla del monitor sin tener que montar uno.
 
@@ -55,6 +56,8 @@ interface FakePlan {
   parts: PlanPart[];
   notice: SessionPlanWrite['notice'];
   morningReminder: boolean;
+  /** «Y también a…»: reciben la sesión entera. */
+  extraPersonIds: string[];
   status: 'scheduled' | 'sent' | 'withdrawn';
   sentAt: string | null;
   createdBy: string;
@@ -75,6 +78,8 @@ export function createSessionPlanRoutes(
     /** Los del alcance de quien coordina. */
     scopedGroups: () => FakeGroup[];
     requireCoord: () => void;
+    /** Los monitores de la delegación, con o sin grupo (quién puede ir suelto). */
+    teamPersonIds: () => string[];
     personName: (id: string) => { firstName: string; lastName: string };
   },
 ): Pick<ComunicaApi, SessionPlanKeys> {
@@ -92,13 +97,21 @@ export function createSessionPlanRoutes(
     const g = helpers.myGroups().find((x) => x.id === id);
     return g?.code ?? g?.name ?? '';
   };
-  const recipients = (p: Pick<FakePlan, 'parts'>) => {
-    const out = new Map<string, string[]>();
+  /** Persona → sus grupos del envío y si va suelta. */
+  const recipients = (p: Pick<FakePlan, 'parts' | 'extraPersonIds'>) => {
+    const out = new Map<string, { groups: string[]; extra: boolean }>();
     for (const gid of groupsOf(p)) {
       const g = helpers.myGroups().find((x) => x.id === gid);
       for (const pid of g?.monitorIds ?? []) {
-        out.set(pid, [...(out.get(pid) ?? []), g?.code ?? g?.name ?? '']);
+        const r = out.get(pid) ?? { groups: [], extra: false };
+        r.groups.push(g?.code ?? g?.name ?? '');
+        out.set(pid, r);
       }
+    }
+    for (const pid of p.extraPersonIds) {
+      const r = out.get(pid) ?? { groups: [], extra: false };
+      r.extra = true;
+      out.set(pid, r);
     }
     return out;
   };
@@ -161,6 +174,7 @@ export function createSessionPlanRoutes(
       ],
       notice: { when: 'now', style: 'live', message: 'Ya tienes la sesión.' },
       morningReminder: true,
+      extraPersonIds: [],
       status: 'sent',
       sentAt: ctx.nowIso(),
       createdBy: 'f-coord',
@@ -201,7 +215,11 @@ export function createSessionPlanRoutes(
     return p;
   };
 
-  const checkBody = (w: SessionPlanWrite | SessionPlanUpdate) => {
+  /** `before`: quien ya iba suelto se puede quedar aunque haya dejado el equipo. */
+  const checkBody = (
+    w: SessionPlanWrite | SessionPlanUpdate,
+    before?: readonly string[],
+  ) => {
     const today = ctx.today();
     if (w.date < today) throw validation('bad_date', 'Ese día ya ha pasado');
     if (w.notice.when === 'day' && (!w.notice.day || w.notice.day > w.date))
@@ -211,6 +229,12 @@ export function createSessionPlanRoutes(
       );
     const scoped = new Set(helpers.scopedGroups().map((g) => g.id));
     if (groupsOf(w).some((g) => !scoped.has(g))) throw forbidden();
+    const extra = [...new Set(w.extraPersonIds ?? [])];
+    const team = new Set(helpers.teamPersonIds());
+    if (
+      extra.some((id) => id !== me() && !team.has(id) && !before?.includes(id))
+    )
+      throw forbidden();
     return {
       date: w.date,
       title: oneLine(w.title),
@@ -222,6 +246,7 @@ export function createSessionPlanRoutes(
       })),
       notice: { ...w.notice, message: oneLine(w.notice.message) },
       morningReminder: w.morningReminder,
+      extraPersonIds: extra,
     };
   };
   const dueNow = (n: SessionPlanWrite['notice']) =>
@@ -299,10 +324,11 @@ export function createSessionPlanRoutes(
       helpers.requireCoord();
       const p = inScope(id, false);
       const readers = [...recipients(p).entries()]
-        .map(([pid, groups]) => ({
+        .map(([pid, { groups, extra }]) => ({
           personId: pid,
           ...helpers.personName(pid),
           groups,
+          ...(extra ? { extra: true } : {}),
           reachable: !pid.endsWith('3'),
           seenAt: p.reads.get(pid)?.seenAt ?? null,
           readAt: p.reads.get(pid)?.readAt ?? null,
@@ -377,7 +403,7 @@ export function createSessionPlanRoutes(
           'plan_withdrawn',
         );
       const wasSent = p.status === 'sent';
-      Object.assign(p, checkBody(w));
+      Object.assign(p, checkBody(w, p.extraPersonIds));
       let sent = { monitors: 0, reached: 0 };
       if (!wasSent && dueNow(p.notice)) {
         p.status = 'sent';
@@ -461,7 +487,8 @@ export function createSessionPlanRoutes(
               p.delegationId === ctx.delegationId() &&
               p.status === 'sent' &&
               p.date >= from &&
-              groupsOf(p).some((g) => mine.includes(g)),
+              (p.extraPersonIds.includes(me()) ||
+                groupsOf(p).some((g) => mine.includes(g))),
           )
           .sort((a, b) => a.date.localeCompare(b.date))
           .map((p) => ({
@@ -469,9 +496,11 @@ export function createSessionPlanRoutes(
             date: p.date,
             title: p.title,
             schedule: p.schedule,
+            // Quien va suelto, la sesión entera.
             parts: p.parts.flatMap(({ groupIds, ...x }) => {
+              const all = p.extraPersonIds.includes(me());
               const groups = groupIds
-                .filter((g) => mine.includes(g))
+                .filter((g) => all || mine.includes(g))
                 .map(codeOf);
               return groups.length ? [{ ...x, groups }] : [];
             }),
@@ -494,7 +523,10 @@ export function createSessionPlanRoutes(
         !p ||
         p.delegationId !== ctx.delegationId() ||
         p.status !== 'sent' ||
-        !groupsOf(p).some((g) => myGroupIds().includes(g))
+        !(
+          p.extraPersonIds.includes(me()) ||
+          groupsOf(p).some((g) => myGroupIds().includes(g))
+        )
       )
         throw forbidden();
       const r = p.reads.get(me()) ?? { seenAt: null, readAt: null };

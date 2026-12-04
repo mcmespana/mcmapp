@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 13:50 — Sesión del sábado: «Y también a», acceso desde la portada y «Mis actividades»
+
+Solo JS. Necesita el servidor de `comunicaMiddleware` (rama `claude/sesion-monitores`, migración `20261204_comunica_mw_sesiones.sql` con la columna nueva `person_ids`); sin él, la app sigue funcionando como antes.
+
+- **Preparar la sesión → «Y también a»**: «Mandármela a mí también» y «Añadir a alguien del equipo» (hoja `ExtraPeopleSheet`: buscador; primero Apoyo, Sin grupo y De otros grupos, luego por etapa). A esas personas les llega **la sesión entera**, con todas las partes. Así llega a monitores de apoyo o de refuerzo que no llevan grupo. Como mucho, `PLAN_EXTRA_MAX` = 30.
+- Contrato: `PlanBody.extraPersonIds` (opcional) y `PlanReader.extra`. El servidor solo acepta a quien prepara la sesión o a monitores con relación vigente en la delegación (`403 person_out_of_scope`). En el detalle, quien se añadió a mano sale como «Añadido a mano».
+- **Portada de Comunica** (coordinación): fila «Sesión del sábado» justo debajo de «Tu equipo», con el estado de la próxima sesión («Mañana · 3 de 8 la han leído», «sale mañana a las 9:00»…; `coordinationPlanLine`). Antes había que entrar por Tu equipo → Coordinación.
+- La parte de participante, dentro de la portada de un monitor, se llama ahora **«Mis actividades»** y va separada por una línea fina de lo de monitores.
+
 ## 2026-12-04 13:05 — Coro: el banner ya no se monta sobre la barra de estado en iOS
 
 Solo JS.
@@ -35,6 +44,7 @@ Solo JS. Zona espejo (DIV-011).
 - `{start_of_abc: Etiqueta}` … `{end_of_abc}` se pinta como partitura con abcjs 6.7.3 en línea (`utils/songSheetAbc.ts`, `utils/songSheetAbcjs.ts` generado con `npm run build:abcjs`) y sigue el tono (`visualTranspose`).
 - abcjs y su CSS solo entran en el HTML si la canción trae ABC: una canción sin ABC da exactamente el mismo HTML (lo comprueba `__tests__/songSheetAbc.test.ts`). Hoy ninguna canción trae ABC.
 - Dependencia de desarrollo: `abcjs` 6.7.3 (exacta).
+
 ## 2026-12-04 13:10 — Crash de cabecera en iOS (react-native-screens) y source maps de las OTA
 
 **Requiere build nativo** (parche de `react-native-screens`, commit con `[skip-ota]` si va solo). Los workflows son infraestructura.

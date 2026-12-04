@@ -9,6 +9,8 @@
 //     envío va ligado a que ese sábado haya sesión. «Otro día», a mano.
 //   · El horario es el de la delegación (Horarios); se puede retocar solo
 //     para ese día sin cambiar el de siempre.
+//   · «Y también a»: personas sueltas del equipo (apoyo, refuerzo, sin grupo)
+//     y «A mí también». Les llega la sesión entera.
 //   · El aviso: ahora, la mañana de la sesión o la de antes; normal o con la
 //     Live Activity «sin leer». El texto sale de los predefinidos («Otro»).
 //
@@ -41,6 +43,7 @@ import {
   useSessionSchedules,
 } from '@/hooks/comunica/sessionPlans';
 import { useGroups } from '@/hooks/comunica/usePasarLista';
+import { useMe } from '@/hooks/comunica/useMe';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { madridDay } from '@/utils/comunica/madrid';
@@ -53,7 +56,9 @@ import {
   newDraft,
   pickText,
   sendsNow,
+  toggleExtra,
   toPlanBody,
+  type ExtraPerson,
   type NoticeWhen,
   type PartDraft,
   type PlanDraft,
@@ -79,11 +84,14 @@ import DateTimeField from '../comun/DateTimeField';
 import FilterChips from '../comun/FilterChips';
 import CheckListField from '../comun/form/CheckListField';
 import FormSection from '../comun/form/FormSection';
+import PersonRow from '../comun/PersonRow';
+import { memberAsPerson } from '../pasar-lista/RollRow';
 import SelectField from '../comun/form/SelectField';
 import SwitchField from '../comun/form/SwitchField';
 import { TextFormField } from '../comun/form/FormField';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { FORBIDDEN_COORDINATION } from './MonitorsRollScreen';
+import ExtraPeopleSheet from './ExtraPeopleSheet';
 import ScheduleEditor from './ScheduleEditor';
 
 const WHEN_OPTIONS: { value: NoticeWhen; label: string }[] = [
@@ -169,6 +177,8 @@ function Composer({
           firstPreset: presets[0] ?? null,
         }),
   );
+  const { me } = useMe();
+  const [picking, setPicking] = useState(false);
   const [editHours, setEditHours] = useState(false);
   const [notify, setNotify] = useState(true);
   const [sending, setSending] = useState(false);
@@ -184,6 +194,23 @@ function Composer({
     set({
       parts: draft.parts.map((p, j) => (j === i ? { ...p, ...patch } : p)),
     });
+
+  // «A mí también»: quien prepara la sesión, como una persona suelta más.
+  const self: ExtraPerson | null = me
+    ? {
+        id: me.personId,
+        firstName: me.name.split(' ')[0] ?? me.name,
+        lastName: me.name.split(' ').slice(1).join(' '),
+        detail: 'Tú',
+      }
+    : null;
+  const selfIn = !!self && draft.extras.some((x) => x.id === self.id);
+  const others = draft.extras.filter((x) => x.id !== self?.id);
+  // Funcional: en la hoja se tocan varios seguidos antes de que se pinte.
+  const toggle = (p: ExtraPerson) => {
+    clientId.current = null;
+    setDraft((d) => ({ ...d, extras: toggleExtra(d.extras, p) }));
+  };
 
   const dayKeys = days.map((d) => d.date);
   const dayChip = dayKeys.includes(draft.date) ? draft.date : OTHER_DAY;
@@ -219,11 +246,13 @@ function Composer({
       logger.warn('[comunica] mandar la sesión', e);
       h.error();
       setError(
-        isComunicaApiError(e) && e.code === 'forbidden'
-          ? 'Solo puedes mandarla a los grupos que coordinas.'
-          : isComunicaApiError(e) && e.code === 'validation'
-            ? e.message
-            : 'No se ha podido enviar. Comprueba la conexión y prueba otra vez.',
+        isComunicaApiError(e) && e.reason === 'person_out_of_scope'
+          ? 'Alguien de «Y también a» ya no está en el equipo. Quítalo y prueba otra vez.'
+          : isComunicaApiError(e) && e.code === 'forbidden'
+            ? 'Solo puedes mandarla a los grupos que coordinas.'
+            : isComunicaApiError(e) && e.code === 'validation'
+              ? e.message
+              : 'No se ha podido enviar. Comprueba la conexión y prueba otra vez.',
       );
     } finally {
       setSending(false);
@@ -391,6 +420,63 @@ function Composer({
           />
         </FormSection>
       ) : null}
+
+      {/* ── Personas sueltas ── */}
+      <FormSection
+        title="Y también a"
+        footer="Monitores de apoyo o de refuerzo, alguien sin grupo… Les llega la sesión entera, con todas las partes."
+      >
+        {self ? (
+          <SwitchField
+            label="Mandármela a mí también"
+            value={selfIn}
+            onChange={() => {
+              h.toggle();
+              toggle(self);
+            }}
+          />
+        ) : null}
+        {others.map((x) => (
+          <PersonRow
+            key={x.id}
+            person={memberAsPerson(x)}
+            subtitle={x.detail || undefined}
+            right={
+              <PressableFeedback
+                onPress={() => {
+                  h.remove();
+                  toggle(x);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Quitar a ${x.firstName}`}
+                style={styles.iconButton}
+              >
+                <IconSymbol
+                  name="minus.circle"
+                  size={22}
+                  color={t.dangerText}
+                />
+              </PressableFeedback>
+            }
+          />
+        ))}
+        <LinkRow
+          icon="person.badge.plus"
+          label={
+            others.length
+              ? 'Añadir a alguien más'
+              : 'Añadir a alguien del equipo'
+          }
+          onPress={() => setPicking(true)}
+        />
+      </FormSection>
+      <ExtraPeopleSheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        selected={draft.extras}
+        onToggle={toggle}
+        meId={self?.id ?? null}
+      />
 
       {/* ── Aviso ── */}
       <FormSection

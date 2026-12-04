@@ -4,7 +4,8 @@
 //   2. El saludo (sin ×: siempre dice a quién se ve). No sale debajo de lo del equipo, que ya empieza con su propio encabezado.
 //   2b. A quien es gestor/a de un evento (plan 18), «Eventos que gestionas» (debajo de lo del equipo ya sale allí).
 //   3. «A quién tienes a cargo» (solo el familiar a secas): las mismas tarjetas de «¿A quién ves?» con «Ver su ficha».
-//   4. «Actividades» (o «Tus pagos» para el familiar a secas), con la descripción de cada sección.
+//   4. «Actividades» (o «Tus pagos» para el familiar a secas), con la descripción de cada sección. Debajo de lo del equipo, con una
+//      raya antes, «Mis actividades»: ahí ya empieza lo tuyo como participante, no lo de monitor (usuario, 4/12/2026).
 //   4b. «Próximas actividades» (si hay Calendario y algo cerca) y «Ver calendario».
 //   5. «Tu perfil»: «Mis datos» o «Datos de Lucía» y, a un monitor viéndose a sí mismo, «Monitor/a».
 //
@@ -35,6 +36,7 @@ import AreaHero from '../comun/AreaHero';
 import AreaState from '../comun/AreaState';
 import NavRow, { type NavIcon } from '../comun/NavRow';
 import Section from '../comun/Section';
+import { useComunicaTheme } from '../comun/useComunicaTheme';
 import ActiveProfileBar from '../perfiles/ActiveProfileBar';
 import ProfileCard from '../perfiles/ProfileCard';
 import UpcomingAgenda from './UpcomingAgenda';
@@ -83,6 +85,7 @@ export default function MemberHome({
 }
 
 function Content({ embedded }: { embedded: boolean }) {
+  const t = useComunicaTheme();
   const router = useRouter();
   const meQuery = useMe();
   const { me } = meQuery;
@@ -103,9 +106,21 @@ function Content({ embedded }: { embedded: boolean }) {
   const activeFirst = firstNameOf(active);
   // El saludo no se cierra: así siempre queda claro a quién se está viendo.
   const showGreeting = !embedded;
+  // Debajo de lo del equipo, lo de cada uno se llama por su nombre: «Mis
+  // actividades» (viendo a un hijo, siguen siendo las suyas).
+  const sectionsTitle =
+    embedded && audience === 'member' ? 'Mis actividades' : sections.title;
 
   return (
     <View style={styles.wrap}>
+      {/* Debajo de lo del equipo, una raya: de aquí para abajo, lo tuyo. */}
+      {embedded ? (
+        <View
+          style={[styles.divider, { backgroundColor: t.cardBorder }]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+      ) : null}
       {/* Solo debajo de lo del equipo: en la portada de familia la barra va
           FIJA arriba (`AreaScreen profileBar`). */}
       {embedded ? <ActiveProfileBar scope="personal" /> : null}
@@ -141,7 +156,7 @@ function Content({ embedded }: { embedded: boolean }) {
         </Section>
       ) : null}
 
-      <Section title={sections.title}>
+      <Section title={sectionsTitle}>
         {sections.rows.map((r) => (
           <NavRow
             key={r.section}
@@ -185,4 +200,5 @@ function Content({ embedded }: { embedded: boolean }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 24 },
+  divider: { height: StyleSheet.hairlineWidth, marginTop: 8 },
 });

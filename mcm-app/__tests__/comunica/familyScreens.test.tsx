@@ -388,7 +388,9 @@ describe('la portada de familia', () => {
     const { tree } = await setup('monitorMom', <MemberHome />);
     await until(() => texts(tree).includes('Monitor/a'));
     const emb = await mount(<MemberHome embedded />);
-    await until(() => texts(emb.tree).includes('Actividades'));
+    // Debajo de lo del equipo, lo suyo se llama «Mis actividades».
+    await until(() => texts(emb.tree).includes('Mis actividades'));
+    expect(texts(emb.tree)).not.toContain('Actividades');
     expect(texts(emb.tree)).not.toContain('Hola, Laura');
   });
 
@@ -402,7 +404,7 @@ describe('la portada de familia', () => {
 
   it('si el CRM no contesta a los hijos, debajo de lo del equipo no sale nada (y no rompe la portada)', async () => {
     const { fake, tree } = await setup('monitorMom', <MemberHome embedded />);
-    await until(() => texts(tree).includes('Actividades'));
+    await until(() => texts(tree).includes('Mis actividades'));
     const down = await (async () => {
       fake.setControls({ profilesDown: true });
       await act(async () => {
@@ -411,7 +413,7 @@ describe('la portada de familia', () => {
       return mount(<MemberHome embedded />);
     })();
     await wait(200);
-    expect(texts(down.tree)).not.toContain('Actividades');
+    expect(texts(down.tree)).not.toContain('Mis actividades');
   });
 });
 

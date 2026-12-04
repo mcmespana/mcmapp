@@ -8,11 +8,15 @@
 //     o grupos sueltos), con su actividad, su nota y hasta 4 documentos. Un
 //     monitor recibe la suma de las partes de sus grupos: así a todo el MIC le
 //     va un documento y a 4º de Primaria, además, otro.
+//   · «Y también a…»: personas sueltas del equipo (un monitor de apoyo o de
+//     refuerzo sin grupo, otra coordinadora, una misma con «A mí también»).
+//     Les llega la sesión entera, con todas las partes.
 //   · El aviso: ahora, la mañana de la sesión o la mañana de antes; normal o
 //     con Live Activity. El texto sale de los predefinidos y se puede tocar.
 
 import {
   PLAN_DOCS_MAX,
+  PLAN_EXTRA_MAX,
   PLAN_MESSAGE_MAX,
   PLAN_NOTE_MAX,
   PLAN_PARTS_MAX,
@@ -51,12 +55,22 @@ export interface PartDraft {
   docs: DocDraft[];
 }
 
+/** Una persona suelta («Y también a…»): el nombre y su línea, para pintarla sin volver a buscarla. */
+export interface ExtraPerson {
+  id: string;
+  firstName: string;
+  lastName: string;
+  /** «Apoyo», «C2 · 4º EP», «Sin grupo asignado»… */
+  detail: string;
+}
+
 export interface PlanDraft {
   date: string;
   title: string;
   scheduleId: string;
   schedule: ScheduleBody;
   parts: PartDraft[];
+  extras: ExtraPerson[];
   when: NoticeWhen;
   style: PlanNotice['style'];
   message: string;
@@ -99,6 +113,7 @@ export function newDraft(input: {
       items: input.schedule.items.map((i) => ({ ...i })),
     },
     parts: [emptyPart(input.firstPreset)],
+    extras: [],
     when: 'now',
     style,
     message: pickText(style, input.pick),
@@ -111,7 +126,8 @@ export function draftFromDetail(
   d: Pick<
     SessionPlanDetail,
     'date' | 'title' | 'schedule' | 'parts' | 'notice' | 'morningReminder'
-  >,
+  > &
+    Partial<Pick<SessionPlanDetail, 'readers'>>,
   presets: readonly AudiencePreset[],
 ): PlanDraft {
   const sig = (ids: readonly string[]) => [...ids].sort().join('|');
@@ -129,6 +145,14 @@ export function draftFromDetail(
       note: p.note ?? '',
       docs: p.docs.map((x) => ({ ...x })),
     })),
+    extras: (d.readers ?? [])
+      .filter((r) => r.extra)
+      .map((r) => ({
+        id: r.personId,
+        firstName: r.firstName,
+        lastName: r.lastName,
+        detail: r.groups.join(', '),
+      })),
     when:
       d.notice.when === 'now'
         ? 'now'
@@ -139,6 +163,17 @@ export function draftFromDetail(
     message: d.notice.message,
     morningReminder: d.morningReminder,
   };
+}
+
+/** Añade o quita a una persona suelta (sin repetir, hasta el máximo). */
+export function toggleExtra(
+  extras: readonly ExtraPerson[],
+  person: ExtraPerson,
+): ExtraPerson[] {
+  if (extras.some((x) => x.id === person.id))
+    return extras.filter((x) => x.id !== person.id);
+  if (extras.length >= PLAN_EXTRA_MAX) return [...extras];
+  return [...extras, person];
 }
 
 /** Un texto predefinido para el estilo, aún con `{t}` y `{d}`. */
@@ -250,5 +285,8 @@ export function toPlanBody(
       message: messageText(draft, today),
     },
     morningReminder: draft.morningReminder,
+    ...(draft.extras.length
+      ? { extraPersonIds: [...new Set(draft.extras.map((x) => x.id))] }
+      : {}),
   };
 }

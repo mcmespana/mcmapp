@@ -1,19 +1,26 @@
 // La sesión del sábado para monitores: horario, fases de la Live Activity,
 // el borrador de «Preparar la sesión» y los avisos programados.
 
-import type { MySessionPlan } from '@/services/comunica/contract';
+import {
+  PLAN_EXTRA_MAX,
+  SessionPlanWrite,
+  type MySessionPlan,
+} from '@/services/comunica/contract';
 import {
   DEFAULT_SCHEDULE,
+  coordinationPlanLine,
   dayLabel,
   normalizeSchedule,
   parseClock,
   planPhase,
 } from '@/utils/comunica/sessionPlans';
 import {
+  draftFromDetail,
   draftProblems,
   newDraft,
   noticeDay,
   sendsNow,
+  toggleExtra,
   toPlanBody,
 } from '@/utils/comunica/sessionPlanDraft';
 import {
@@ -228,5 +235,144 @@ describe('«Preparar la sesión»', () => {
     });
     expect(b.notice).toMatchObject({ when: 'day', day: '2026-12-11' });
     expect(b.notice.message).not.toMatch(/\{[td]\}/);
+  });
+});
+
+describe('«Y también a»: personas sueltas', () => {
+  const lucia = {
+    id: 'p-lucia',
+    firstName: 'Lucía',
+    lastName: 'Gil',
+    detail: 'Apoyo',
+  };
+  const yo = { id: 'p-yo', firstName: 'Ana', lastName: 'Coord', detail: 'Tú' };
+  const base = () => {
+    const d = newDraft({
+      date: SAT,
+      schedule: DEFAULT_SCHEDULE,
+      firstPreset: { key: 'mic', label: 'Todo el MIC', groupIds: ['g1'] },
+      pick: () => 0,
+    });
+    d.title = 'Gymkana';
+    return d;
+  };
+
+  it('añadir y quitar, sin repetir y con tope', () => {
+    let x = toggleExtra([], lucia);
+    x = toggleExtra(x, yo);
+    expect(x.map((p) => p.id)).toEqual(['p-lucia', 'p-yo']);
+    expect(toggleExtra(x, lucia).map((p) => p.id)).toEqual(['p-yo']);
+    const full = Array.from({ length: PLAN_EXTRA_MAX }, (_, i) => ({
+      ...lucia,
+      id: `p${i}`,
+    }));
+    expect(toggleExtra(full, yo)).toHaveLength(PLAN_EXTRA_MAX);
+  });
+
+  it('el cuerpo lleva sus ids (y nada si no hay nadie)', () => {
+    const d = base();
+    const presets = [{ key: 'mic', label: 'Todo el MIC', groupIds: ['g1'] }];
+    const none = toPlanBody(d, '2026-12-10', presets, (id) => id);
+    expect('extraPersonIds' in none).toBe(false);
+    d.extras = [lucia, yo];
+    const b = toPlanBody(d, '2026-12-10', presets, (id) => id);
+    expect(b.extraPersonIds).toEqual(['p-lucia', 'p-yo']);
+    expect(
+      SessionPlanWrite.safeParse({
+        ...b,
+        clientId: '00000000-0000-4000-8000-000000000001',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('al corregir, vuelven los que iban sueltos (y solo ellos)', () => {
+    const d = draftFromDetail(
+      {
+        date: SAT,
+        title: 'Gymkana',
+        schedule: DEFAULT_SCHEDULE,
+        parts: [{ id: 'a', label: 'Todo el MIC', groupIds: ['g1'], docs: [] }],
+        notice: { when: 'now', style: 'live', message: 'Hola' },
+        morningReminder: true,
+        readers: [
+          {
+            personId: 'p-mon',
+            firstName: 'Mon',
+            lastName: 'A',
+            groups: ['M1'],
+            reachable: true,
+            seenAt: null,
+            readAt: null,
+          },
+          {
+            personId: 'p-lucia',
+            firstName: 'Lucía',
+            lastName: 'Gil',
+            groups: [],
+            extra: true,
+            reachable: true,
+            seenAt: null,
+            readAt: null,
+          },
+        ],
+      },
+      [],
+    );
+    expect(d.extras).toEqual([
+      { id: 'p-lucia', firstName: 'Lucía', lastName: 'Gil', detail: '' },
+    ]);
+  });
+});
+
+describe('«Sesión del sábado» en la portada de coordinación', () => {
+  const TODAY = '2026-12-10'; // jueves
+  const p = (
+    over: Partial<Parameters<typeof coordinationPlanLine>[0][number]> = {},
+  ) => ({
+    date: SAT,
+    status: 'sent' as const,
+    notice: { when: 'now' as const, style: 'live' as const, message: 'x' },
+    monitors: 12,
+    read: 5,
+    ...over,
+  });
+
+  it('sin ninguna por delante, invita a prepararla', () => {
+    expect(coordinationPlanLine([], TODAY)).toBe(
+      'Prepárala y mándasela a los monitores',
+    );
+    expect(
+      coordinationPlanLine(
+        [p({ date: '2026-12-05' }), p({ status: 'withdrawn' })],
+        TODAY,
+      ),
+    ).toBe('Prepárala y mándasela a los monitores');
+  });
+  it('la próxima: quién la ha leído o cuándo sale', () => {
+    expect(coordinationPlanLine([p()], TODAY)).toBe(
+      'El sábado 12 · 5 de 12 la han leído',
+    );
+    expect(coordinationPlanLine([p({ read: 12 })], TODAY)).toBe(
+      'El sábado 12 · leída por todos',
+    );
+    expect(
+      coordinationPlanLine(
+        [
+          p({
+            status: 'scheduled',
+            notice: {
+              when: 'day',
+              day: '2026-12-11',
+              style: 'push',
+              message: 'x',
+            },
+          }),
+        ],
+        TODAY,
+      ),
+    ).toBe('El sábado 12 · sale mañana a las 9:00');
+    expect(
+      coordinationPlanLine([p({ date: TODAY, monitors: 0, read: 0 })], TODAY),
+    ).toBe('Hoy · enviada');
   });
 });

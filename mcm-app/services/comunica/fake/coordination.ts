@@ -402,6 +402,7 @@ export function createCoordinationRoutes(
     myGroups,
     scopedGroups,
     requireCoord,
+    teamPersonIds: () => teamIds(false, true),
     personName: (id) => {
       const p = person(id);
       return { firstName: p?.firstName ?? '', lastName: p?.lastName ?? '' };
