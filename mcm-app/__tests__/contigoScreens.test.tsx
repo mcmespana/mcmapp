@@ -20,6 +20,7 @@ import {
 } from '@/utils/contigoDayComplete';
 import { ContigoHabitsProvider } from '@/contexts/ContigoHabitsContext';
 import { __resetMockDb, __setMockSnapshot } from '@/__mocks__/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import IndexScreen from '@/app/(tabs)/contigo/index';
 import OracionScreen from '@/app/(tabs)/contigo/oracion';
 import RevisionScreen from '@/app/(tabs)/contigo/revision';
@@ -105,6 +106,15 @@ afterEach(() => {
 });
 
 beforeEach(async () => {
+  // «Sin sesión», respondido: la portada de Contigo espera a saber si hay
+  // sesión antes de pintarse (por el aviso de iniciar sesión), y el mock por
+  // defecto no responde nunca.
+  (onAuthStateChanged as jest.Mock).mockImplementation(
+    (_auth: unknown, cb: (u: null) => void) => {
+      cb(null);
+      return jest.fn();
+    },
+  );
   resetDayCompleteSession();
   await AsyncStorage.clear();
   __resetMockDb();
