@@ -45,7 +45,7 @@
 | **Eventos restringidos (26/11)** | 📝 Plan escrito, **sin empezar; no se ejecuta antes del 1/12/2026** (el Congreso M+C ocupa el hueco del evento hasta el 29/11). Toca los tres repos (middleware, panel, app por OTA). Decisiones con recomendación. Detalle §M |
 | **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 Rama `native/2.7.0`: pantalla bloqueada + Live Activity del temporizador (base nativa de Live Activities). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
-| **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tanda 1 hecha; sigue la 2, Contigo)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
+| **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tandas 1-2 hechas; sigue la 3, Agenda)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
 | **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio)                                                                                                                                                                                                                                   |
 | **Cerrado**                  | Pulido de octubre (12 paquetes, 2026-10-17) · Etiquetas del cantoral (app + cantoral) · los 8 planes tácticos · los 15 de la auditoría `/improve` · UI Nativa Fase 1 · PR #298                                                                                                       |
 
@@ -540,7 +540,8 @@ exageradas»; se casa con Emil por la **regla de la frecuencia** (seco en lo de
 todos los días, «uff» en lo ocasional y lo raro). Todo en
 [`PLAN_PASADA_EMIL.md`](PLAN_PASADA_EMIL.md). **Tanda 1 hecha el 3/12**
 (base + Inicio + Cancionero; fixtures `worst`/`empty`/`one`/`huge` para
-probar el peor caso). **Siguiente: tanda 2, Contigo.**
+probar el peor caso) y **tanda 2 el 4/12** (Contigo; lecturas del día en
+los fixtures). **Siguiente: tanda 3, Agenda y el resto público.**
 
 **Anotado para cuando sobren tokens (usuario, 03/12/2026):**
 `npx skills add felipebasurto/unslop-ui -g`, una pasada que limpia texto de

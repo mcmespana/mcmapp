@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 00:10 — Pasada Emil, tanda 2: Contigo
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Datos de prueba**: las lecturas del día (`seccion_oracion/lecturas`) también tienen fixture en desarrollo (`useDailyReadings`): normales, peor caso (citas y fiesta larguísimas) y vacío.
+- **Portada de Contigo sin saltos**: espera a saber qué lleva arriba (hábitos, sesión, lecturas y frases; `useDailyPhraseState` en `hooks/useDailyPhrase.ts`) como mucho 0,8 s y entra con un fundido corto. CLS 0,31 → 0.
+- **Huecos y vacíos**: la cita larga del evangelio ya no parte el título; sin lecturas, la tarjeta lo dice; «Tu año» no se anuncia con el año vacío y cada mes cabe en una fila; sin «Volver a hoy» cuando ya es hoy.
+- **Animaciones**: el brillo de «Tu año» solo corre con Contigo en pantalla; respiración y fundidos de la revisión con tokens; `noLooseMotion` 41 → 39.
+- **Momento «uff»**: al acabar un rato de oración con el temporizador, el ✓ rebota y suelta una onda dorada.
+
 ## 2026-12-03 21:50 — Pasada Emil, tanda 1: base, Inicio y Cancionero
 
 Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md` (cinco skills, un commit cada una).
