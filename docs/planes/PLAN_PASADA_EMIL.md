@@ -2,7 +2,9 @@
 
 > **Estado (2026-12-04):** 🟡 en marcha. **Tandas 1, 2 y 4 hechas** (3-4/12,
 > commits `polish(tanda N): …`, PR #407; la 4 se adelantó a la 3 a petición
-> del usuario). Siguiente: tanda 3 (Agenda y el resto público).
+> del usuario). Siguiente: tanda 3 (Agenda y el resto público), **aparcada
+> para otro momento** por decisión del usuario (4/12, al cerrar la PR #407):
+> se hace en una PR nueva.
 > Pedido por el usuario el 2026-12-03. El orden de tandas lo manda la tabla de
 > §4; este plan está en la Bolsa oportunista (`BACKLOG.md` §2.O).
 
