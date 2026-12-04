@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useFocusEffect, Stack } from 'expo-router';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { MaterialIcons } from '@/components/ui/icons';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { durations } from '@/constants/animations';
@@ -70,6 +71,9 @@ export default function ContigoScreen() {
   const { scrollRef, onScroll, contentPaddingBottom } = useTabScroll('contigo');
   const router = useRouter();
   const recap = useRecapSeason();
+  // El brillo de «Tu año» es un bucle: solo con Contigo en pantalla (las
+  // pestañas de Android y web siguen montadas detrás).
+  const isFocused = useIsFocused();
   // Al volver de «Tu año», recontar visitas: a la tercera se apaga el brillo.
   const refreshRecap = recap.refresh;
   useFocusEffect(useCallback(() => refreshRecap(), [refreshRecap]));
@@ -424,7 +428,7 @@ export default function ContigoScreen() {
                 <RecapFeatured
                   year={recap.season.year}
                   months={recapMonths}
-                  animate={recap.animate}
+                  animate={recap.animate && isFocused}
                   isDark={isDark}
                   onPress={openRecap}
                 />

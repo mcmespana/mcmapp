@@ -388,7 +388,7 @@ export default function RevisionScreen() {
             <Animated.View
               key={step}
               entering={FadeIn.duration(durations.base)}
-              exiting={FadeOut.duration(120)}
+              exiting={FadeOut.duration(durations.quick)}
             >
               {step === 0 ? (
                 <GratefulStep
@@ -428,7 +428,7 @@ export default function RevisionScreen() {
         <View style={wideWrapperStyle}>
           {saved ? (
             <Animated.View
-              entering={FadeIn.duration(220)}
+              entering={FadeIn.duration(durations.base)}
               style={styles.savedRow}
             >
               <MaterialIcons name="check-circle" size={22} color={W.green} />

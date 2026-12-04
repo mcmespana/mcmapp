@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import useAnimatedValue from '@/hooks/useAnimatedValue';
+import { durations } from '@/constants/animations';
 import BottomSheet from '@/components/BottomSheet';
 import { useAppSettings, ThemeScheme } from '@/contexts/AppSettingsContext';
 import SegmentedControl, {
@@ -106,7 +107,7 @@ export default function ReaderSettingsSheet({
   const grabKnob = (grabbed: boolean) => {
     Animated.timing(knobScale, {
       toValue: grabbed ? 1.35 : 1,
-      duration: grabbed ? 110 : 160,
+      duration: grabbed ? durations.pressIn : durations.pressOut,
       useNativeDriver: Platform.OS !== 'web',
     }).start();
   };
