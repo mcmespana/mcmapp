@@ -18,7 +18,8 @@ Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
 
 - **Calendario, vista de mes**: como mucho 3 rayas de evento por día (primero las de varios días). Un día con 11 eventos apilaba 11 rayas y estiraba la semana entera.
 - **Detalle de evento**: la descripción se puede seleccionar y copiar (direcciones, teléfonos, horarios).
-- **Datos de prueba**: con `EXPO_PUBLIC_FIREBASE_FIXTURES` la Agenda usa eventos de prueba (`calendarEvents`: normal, peor caso con 11 eventos en un día y títulos larguísimos, y vacío) en vez de descargar los ICS de Google.
+- **Notificaciones**: el título de un aviso puede ocupar dos líneas (con una, «Cambio de sala para la reu…» se comía lo importante).
+- **Datos de prueba**: con `EXPO_PUBLIC_FIREBASE_FIXTURES` la Agenda usa eventos de prueba (`calendarEvents`: normal, peor caso con 11 eventos en un día y títulos larguísimos, y vacío) en vez de descargar los ICS de Google; y las secciones del Jubileo y la Visita del Papa (horario, contactos, grupos, materiales, visitas, profundiza, apps, evaluación) salen de `firebase-seed/eventos`. Antes se quedaban en el esqueleto y no se podían mirar. El import de los datos de prueba es perezoso: no entran en producción.
 - CLS medido a 0 en calendario, fotos, más, avisos, contactos, apps, evento y encuesta.
 
 ## 2026-12-04 02:10 — Pasada Emil, tanda 4: Comunica

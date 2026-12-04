@@ -684,7 +684,45 @@ function worstCalendarEventsFixture() {
   };
 }
 
+/**
+ * Secciones de los eventos (Jubileo y Visita del Papa) con los datos semilla
+ * de `firebase-seed/eventos` (pasada Emil, tanda 3): sin esto, Horario,
+ * Contactos, Grupos… se quedaban en el esqueleto y no había nada que mirar.
+ * La Visita del Papa reutiliza los del Jubileo salvo sus materiales.
+ */
+const JUBILEO_SEED: Record<string, unknown> = {
+  horario: require('../firebase-seed/eventos/jubileo-2025/jubileo-horario.json'),
+  materiales: require('../firebase-seed/eventos/jubileo-2025/jubileo-materiales.json'),
+  visitas: require('../firebase-seed/eventos/jubileo-2025/jubileo-visitas.json'),
+  profundiza: require('../firebase-seed/eventos/jubileo-2025/jubileo-profundiza.json'),
+  grupos: require('../firebase-seed/eventos/jubileo-2025/jubileo-grupos.json'),
+  contactos: require('../firebase-seed/eventos/jubileo-2025/jubileo-contactos.json'),
+  apps: require('../firebase-seed/eventos/jubileo-2025/jubileo-apps.json'),
+};
+/** Evaluación del congreso, abierta y sin ventana, para poder rellenarla. */
+const EVALUACION_SEED = (() => {
+  const {
+    opensAt: _o,
+    closesAt: _c,
+    ...rest
+  } = require('../firebase-seed/eventos/congresomc26-evaluacion.json').data;
+  return { ...rest, status: 'open' };
+})();
+const VISITA_SEED: Record<string, unknown> = {
+  ...JUBILEO_SEED,
+  evaluacion: EVALUACION_SEED,
+  materiales: require('../firebase-seed/eventos/visita-papa-2026/visitapapa-materiales.json'),
+};
+const EVENT_FIXTURES: Record<string, unknown> = Object.fromEntries([
+  ...Object.entries(JUBILEO_SEED).map(([k, v]) => [`jubileo/${k}`, v]),
+  ...Object.entries(VISITA_SEED).map(([k, v]) => [
+    `activities/visitapapa26/${k}`,
+    v,
+  ]),
+]);
+
 const FIXTURES: Record<string, unknown> = {
+  ...EVENT_FIXTURES,
   recursos: RECURSOS,
   albums: ALBUMS,
   songs: SONGS,
