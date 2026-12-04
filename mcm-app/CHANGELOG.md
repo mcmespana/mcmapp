@@ -12,6 +12,15 @@ Solo JS (OTA a los binarios 2.7). Necesita el middleware nuevo (`comunicaMiddlew
 - **Monitor**: pantalla `comunica/sesion/[planId]` con su parte, documentos, horario con «Ahora» y «Ya la he leído» (cola `plan-read`); tarjeta en la portada de Comunica; aviso `session_plan`.
 - **Live Activity nueva `SesionHoyActivity`** (superficie `sesion`): «sin leer» con cuenta atrás hasta que se lee, y desde las 15:45 en qué punto de la tarde están, lo siguiente y una barra por tramos. Con la app cerrada: aviso local (iOS) o notificación fija programada (Android) a la hora del directo. Push-to-start queda para la fase 2.
 
+## 2026-12-04 07:40 — Pasada Emil, tanda 3: Agenda y el resto público
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Calendario, vista de mes**: como mucho 3 rayas de evento por día (primero las de varios días). Un día con 11 eventos apilaba 11 rayas y estiraba la semana entera.
+- **Detalle de evento**: la descripción se puede seleccionar y copiar (direcciones, teléfonos, horarios).
+- **Datos de prueba**: con `EXPO_PUBLIC_FIREBASE_FIXTURES` la Agenda usa eventos de prueba (`calendarEvents`: normal, peor caso con 11 eventos en un día y títulos larguísimos, y vacío) en vez de descargar los ICS de Google.
+- CLS medido a 0 en calendario, fotos, más, avisos, contactos, apps, evento y encuesta.
+
 ## 2026-12-04 02:10 — Pasada Emil, tanda 4: Comunica
 
 Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.

@@ -45,7 +45,7 @@
 | **Eventos restringidos (26/11)** | 📝 Plan escrito, **sin empezar; no se ejecuta antes del 1/12/2026** (el Congreso M+C ocupa el hueco del evento hasta el 29/11). Toca los tres repos (middleware, panel, app por OTA). Decisiones con recomendación. Detalle §M |
 | **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 `main` ya es 2.7.0 (rama nativa mergeada el 3/12): pantalla bloqueada + Live Activities del rato de oración, del **horario del evento** y del **coro en vivo** (base nativa hecha; falta la build 2.7 y probar en iPhone). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
-| **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tandas 1, 2 y 4 hechas; sigue la 3, Agenda)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
+| **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tandas 1-4 hechas; queda la 5, Laboratorio, opcional)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
 | **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio)                                                                                                                                                                                                                                   |
 | **Cerrado**                  | Pulido de octubre (12 paquetes, 2026-10-17) · Etiquetas del cantoral (app + cantoral) · los 8 planes tácticos · los 15 de la auditoría `/improve` · UI Nativa Fase 1 · PR #298                                                                                                       |
 
@@ -542,8 +542,9 @@ todos los días, «uff» en lo ocasional y lo raro). Todo en
 (base + Inicio + Cancionero; fixtures `worst`/`empty`/`one`/`huge` para
 probar el peor caso), **tanda 2 el 4/12** (Contigo; lecturas del día en
 los fixtures) y **tanda 4 el 4/12** (Comunica, adelantada a petición del
-usuario; peor caso también en el servidor falso). **Siguiente: tanda 3,
-Agenda y el resto público.**
+usuario; peor caso también en el servidor falso) y **tanda 3 el 4/12**
+(Agenda y el resto público; eventos de calendario en los fixtures).
+**Queda la tanda 5, Laboratorio, opcional.**
 
 **Anotado para cuando sobren tokens (usuario, 03/12/2026):**
 `npx skills add felipebasurto/unslop-ui -g`, una pasada que limpia texto de

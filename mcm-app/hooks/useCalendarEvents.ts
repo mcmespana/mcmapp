@@ -14,6 +14,7 @@ import {
   type PortableEvent,
 } from '@/utils/icsParser';
 import type { CalendarConfig } from './useCalendarConfigs';
+import { devFixtureFor } from '@/utils/devFirebaseFixtures';
 
 // El parser vive en `utils/icsParser.ts` (módulo puro, compartido con la Cloud
 // Function que precachea los ICS). Se re-exporta aquí porque media app —y los
@@ -279,6 +280,27 @@ export default function useCalendarEvents(calendars: CalendarConfig[]) {
     let mounted = true;
     async function load() {
       setLoading(true);
+
+      // 0. Datos de prueba (solo con EXPO_PUBLIC_FIREBASE_FIXTURES): ni caché
+      //    ni red, para poder mirar la Agenda con el peor caso sin Google.
+      if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
+        const fx = (devFixtureFor('calendarEvents') ?? {}) as Record<
+          string,
+          PortableEvent[]
+        >;
+        const map = buildEventsByDate(
+          // Por id y, si los calendarios son los reales (sin datos de
+          // prueba de `calendars`), por posición.
+          calendars.map((c, i) =>
+            localizeEvents(fx[c.id] ?? Object.values(fx)[i] ?? []),
+          ),
+        );
+        if (mounted) {
+          setEventsByDate(map);
+          setLoading(false);
+        }
+        return;
+      }
 
       // 1. Caché primero SIEMPRE (online u offline): stale-while-revalidate.
       //    Va ANTES de preguntar por el estado de la red: `getNetworkStateAsync`
