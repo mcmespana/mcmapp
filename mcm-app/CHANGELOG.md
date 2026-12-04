@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-04 12:20 — Dependencias al día para la build nativa (expo-doctor en verde)
+
+Requiere build nativa (commit con `[skip-ota]`).
+
+- Alineadas con lo que pide `expo doctor` para el SDK 58: `expo` 58.1.1, `@expo/ui` 58.1.0, `expo-observe` 58.1.0 y parches de `expo-dev-client`, `expo-file-system`, `expo-glass-effect`, `expo-image`, `expo-network`, `expo-notifications`, `expo-router`, `expo-sharing`, `expo-splash-screen`, `expo-updates` y `expo-widgets`.
+- Subidas menores dentro de su rango: `@lodev09/react-native-true-sheet` 4.2.0, `react-native-audio-api` 1.0.2, `react-native-qrcode-svg` 6.3.57, `uniwind` 1.14.0 y herramientas de desarrollo (babel, prettier, tipos, sharp…).
+- No se tocan los paquetes que fija Expo (react, reanimated, gesture-handler, svg, sentry…) ni los saltos de versión mayor (google-signin 17, eslint 10, TypeScript 7, babel 8, three 0.187, expo-alternate-app-icons 11): llevan cambios incompatibles y van aparte.
+
 ## 2026-12-04 13:20 — Hoja: partituras ABC (portado de MCM Cantoral)
 
 Solo JS. Zona espejo (DIV-011).
