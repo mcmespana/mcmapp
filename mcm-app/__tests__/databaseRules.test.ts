@@ -86,6 +86,8 @@ describe('app: lecturas públicas', () => {
     ['choirs/coro-1', 'choirDirectoryService.fetchChoir'],
     ['playlistShares/1234', 'cloudPlaylistService'],
     ['choirSessions/coro-1', 'choirSessionService'],
+    ['montajes/lista', 'MCM Cantoral · lista de montajes'],
+    ['montajes/datos/vs26', 'MCM Cantoral · un montaje'],
     [`pushTokens/${DEVICE}`, 'pushNotificationService (el suyo)'],
     [
       `${EV}/evaluacion/respuestas/${DEVICE}`,
@@ -138,6 +140,10 @@ describe('app: escrituras sin login', () => {
     ['choirs/coro-1', 'choirDirectoryService.createChoir'],
     ['choirs/coro-1/name', 'choirDirectoryService.renameChoir'],
     ['choirs/coro-1/playlists/1234', 'choirDirectoryService.upsertPlaylist'],
+    ['montajes/lista/vs26', 'MCM Cantoral · montajes (crear)'],
+    ['montajes/lista/vs26/updatedAt', 'MCM Cantoral · montajes (cola)'],
+    ['montajes/datos/vs26', 'MCM Cantoral · montajes (crear)'],
+    ['montajes/datos/vs26/marks/ida/a1', 'MCM Cantoral · montajes (check)'],
   ];
 
   it.each(writes)('escribe %s (%s) con las banderas puestas', (path) => {
@@ -348,6 +354,13 @@ describe('siempre denegado', () => {
     // raíz no se puede machacar de una sentada.
     expect(can('choirs', 'read', FLAGS_ON)).toBe(true);
     expect(can('choirs', 'write', FLAGS_ON)).toBe(false);
+    // /montajes: el índice se lista; los datos, solo de uno en uno; y nada
+    // se machaca de una sentada.
+    expect(can('montajes', 'read', FLAGS_ON)).toBe(false);
+    expect(can('montajes', 'write', FLAGS_ON)).toBe(false);
+    expect(can('montajes/datos', 'read', FLAGS_ON)).toBe(false);
+    expect(can('montajes/datos', 'write', FLAGS_ON)).toBe(false);
+    expect(can('montajes/lista', 'write', FLAGS_ON)).toBe(false);
   });
 
   it('un path que no existe en las reglas queda bloqueado', () => {

@@ -87,6 +87,8 @@ o borra el bloque: el resto sigue funcionando.
 | `/playlistShares/<code>`             | Por código | Sí (compartir playlist)                      | Usuario                 |
 | `/choirSessions/<clave>`             | Por clave  | Sí (coro en vivo; clave = id de coro o código) | Usuario               |
 | `/choirs/<choirId>`                  | Pública    | Sí (crear coro y subirle playlists)          | Usuario                 |
+| `/montajes/lista/<id>`               | Pública    | Sí (equipo técnico de MCM Cantoral)          | Usuario (MCM Cantoral)  |
+| `/montajes/datos/<id>`               | Por id     | Sí (material, equipos y tareas del montaje)  | Usuario (MCM Cantoral)  |
 | `/users/<uid>/**`                    | Solo dueño (auth) | Solo dueño (auth)                     | Usuario autenticado     |
 
 Notas:
@@ -101,6 +103,13 @@ Notas:
   escritura es por coro (`$choirId`), nunca en la raíz, así que nadie puede
   borrar el directorio entero de una sentada. Ver
   `docs/funcionalidades/COROS.md`.
+- **`montajes` (MCM Cantoral, 05/12/2026)**: el área del equipo técnico. El
+  índice (`lista`: título, fecha, sitio) se lista como `choirs`; el contenido
+  de cada montaje (`datos/<id>`) solo se lee por su id. Se escribe montaje a
+  montaje, nunca la raíz. La app pide una contraseña compartida para entrar,
+  que no es seguridad de verdad: aquí no hay nada privado (material y nombres
+  de pila). Plan en el repo `mcmcantoral`,
+  `docs/planes/fork-cantoral/10-material-y-montaje.md`.
 - **`notifications` es solo-lectura**: ningún cliente puede crear/borrar
   notificaciones; solo el panel con Admin SDK.
 

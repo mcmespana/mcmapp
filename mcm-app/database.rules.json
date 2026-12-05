@@ -522,6 +522,41 @@
     },
 
     /* ------------------------------------------------------------------ *
+     *  MATERIAL Y MONTAJE  (/montajes/lista/<id>, /montajes/datos/<id>)
+     *  El área del equipo técnico de MCM Cantoral (repo mcmcantoral,
+     *  docs/planes/fork-cantoral/10-material-y-montaje.md): cada evento con
+     *  su material, sus equipos y sus tareas de montaje y desmontaje.
+     *
+     *  `lista` es el índice (título, fecha, sitio, archivado): pocos y
+     *  enumerables, como `choirs`. `datos/<id>` es el contenido de uno: no
+     *  se puede listar, solo leer por su id. Misma confianza que los coros:
+     *  la entrada de la app va con una contraseña compartida (no es
+     *  seguridad de verdad), y se escribe montaje a montaje, nunca la raíz.
+     *  La app manda varios cambios a la vez con un `update` en `/montajes`
+     *  (cada ruta se comprueba por separado).
+     * ------------------------------------------------------------------ */
+    "montajes": {
+      ".read": false,
+      ".write": false,
+      "lista": {
+        ".read": true,
+        "$id": {
+          ".write": true,
+          ".validate": "!newData.exists() || newData.child('title').exists()",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+          }
+        }
+      },
+      "datos": {
+        "$id": {
+          ".read": true,
+          ".write": true
+        }
+      }
+    },
+
+    /* ------------------------------------------------------------------ *
      *  INTERCAMBIOS DEL PAÑUELO  (/panueloTrades/<código>)
      *  Dos personas con sesión se cambian una pieza en persona: una abre el
      *  intercambio (código de 6, caduca a los 10 min), la otra lo contesta y
