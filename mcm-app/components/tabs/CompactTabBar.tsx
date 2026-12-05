@@ -27,6 +27,7 @@ import { CarismoColors, Colors } from '@/constants/colors';
 import { tabBarController } from '@/components/tabs/tabBarController';
 import { h } from '@/utils/haptics';
 import {
+  ANDROID_EXPANDED_HORIZONTAL_INSET,
   compactTabBarFrame,
   hidesTabBarOnAndroid,
   hrefForTab,
@@ -142,7 +143,16 @@ export default function CompactTabBar({ tabs }: CompactTabBarProps) {
       inactiveTintColor={inactiveTintColor}
       expandedHeight={TAB_BAR_HEIGHT}
       compactHeight={TAB_BAR_COMPACT_HEIGHT}
+      // Android: la vista va recortada a lo que mide la cápsula (si no, su
+      // rectángulo transparente se traga los toques) y este margen negativo
+      // la devuelve a su ancho de siempre. Ver `compactTabBarFrame`.
+      expandedHorizontalInset={
+        Platform.OS === 'android'
+          ? ANDROID_EXPANDED_HORIZONTAL_INSET
+          : undefined
+      }
       onTabSelected={onTabSelected}
+      // Solo vale en iOS: en Android la vista nativa no lo respeta.
       pointerEvents="box-none"
       style={[
         styles.bar,
@@ -158,7 +168,5 @@ export default function CompactTabBar({ tabs }: CompactTabBarProps) {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: 0,
-    right: 0,
   },
 });

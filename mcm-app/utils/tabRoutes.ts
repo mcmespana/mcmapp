@@ -20,7 +20,33 @@ export function routeNameForTab(name: string): string {
 }
 
 /**
- * Dónde se coloca la vista de la barra flotante (`bottom` y `height`).
+ * Medidas de la cápsula de Android, copiadas de `targetSurfaceGeometry` en
+ * `expo-native-compact-tabs/android/.../ExpoNativeCompactTabsView.kt` (las
+ * vigila `__tests__/tabBarAndroidModals.test.ts` contra ese fichero).
+ */
+export const ANDROID_PILL = {
+  /** Alto de la cápsula expandida (la compacta mide 44 y va 6 más arriba). */
+  height: 58,
+  /** Separación mínima del borde de abajo cuando no hay barra de navegación. */
+  minBottom: 12,
+  /** `expandedHorizontalInset` por defecto. */
+  sideInset: 12,
+  /** Recorte «óptico» de la cápsula expandida por cada lado. */
+  opticalInset: 18,
+} as const;
+
+/**
+ * `expandedHorizontalInset` que se le pasa a la barra en Android. Como la
+ * vista ya viene recortada `sideInset + opticalInset` por cada lado (ver
+ * `compactTabBarFrame`), un margen negativo de `opticalInset` hace que la
+ * cápsula expandida ocupe la vista de lado a lado, con el mismo ancho y en el
+ * mismo sitio que antes. La compacta también sale igual:
+ * `min(352, ancho de la vista + 36) − 42`, centrada.
+ */
+export const ANDROID_EXPANDED_HORIZONTAL_INSET = -ANDROID_PILL.opticalInset;
+
+/**
+ * Dónde se coloca la vista de la barra flotante.
  *
  * En las DOS plataformas la vista nativa ya aparta ella sola la cápsula de lo
  * que hay abajo del sistema, así que la vista va pegada al borde de abajo:
@@ -32,19 +58,33 @@ export function routeNameForTab(name: string): string {
  *
  * En Android la vista se subía además `insets.bottom`, y la barra de
  * navegación se contaba DOS veces: con los tres botones la cápsula flotaba
- * ~48dp más arriba de la cuenta, tapaba los botones de abajo de la pantalla
- * (el «Empezar» del rato de oración) y su parte de arriba se salía de la
- * vista, así que ahí ni se podía pulsar. En Android la vista crece lo que
- * ocupa la barra de navegación para que quepa la cápsula entera.
+ * ~48dp más arriba de la cuenta y tapaba los botones de abajo de la pantalla
+ * (el «Empezar» del rato de oración).
+ *
+ * Y en Android la vista mide JUSTO lo que la cápsula, sin franja transparente
+ * encima ni márgenes a los lados. Ahí el `pointerEvents="box-none"` no hace
+ * nada: la vista nativa de Expo no implementa `ReactPointerEventsView`, así
+ * que React Native la toma por destino de TODO toque que caiga en su
+ * rectángulo. Con la vista a lo ancho de la pantalla, la franja de ~20dp que
+ * quedaba encima de la cápsula y los ~30dp de cada lado se tragaban los
+ * toques: lo que asomaba justo encima de la barra (una fila de una lista, un
+ * botón) parecía pulsable y no respondía. En iOS el `box-none` sí funciona y
+ * la vista sigue a lo ancho.
  */
 export function compactTabBarFrame(
   os: string,
   insetBottom: number,
   barHeight: number,
-): { bottom: number; height: number } {
+): { bottom: number; left: number; right: number; height: number } {
+  if (os !== 'android') {
+    return { bottom: 0, left: 0, right: 0, height: barHeight };
+  }
+  const side = ANDROID_PILL.sideInset + ANDROID_PILL.opticalInset;
   return {
     bottom: 0,
-    height: os === 'android' ? barHeight + insetBottom : barHeight,
+    left: side,
+    right: side,
+    height: ANDROID_PILL.height + Math.max(insetBottom, ANDROID_PILL.minBottom),
   };
 }
 

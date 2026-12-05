@@ -35,7 +35,14 @@ export default function AndroidTabsLayout({ barTabs }: AndroidTabsLayoutProps) {
 
   return (
     <ThemeProvider value={theme}>
-      <View style={styles.container}>
+      {/* `collapsable={false}`: la vista de la barra mide justo la cápsula
+          (`compactTabBarFrame`) y la sombra de la cápsula se sale de ella.
+          Sin esto Fabric puede aplanar este View (solo lleva `flex: 1`) y el
+          padre real de la barra pasar a ser una `Screen` de
+          react-native-screens, que recorta a sus hijos como cualquier
+          `ViewGroup`. Un View de React Native no recorta: la sombra se ve
+          entera. */}
+      <View style={styles.container} collapsable={false}>
         <Tabs
           // La barra del navegador desaparece: la que se ve es CompactTabBar.
           // Sigue siendo `Tabs` para conservar headers y el estado por pestaña.

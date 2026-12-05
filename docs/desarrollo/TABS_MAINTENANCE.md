@@ -120,14 +120,31 @@ nativa ya aparta la cápsula de lo que el sistema tiene abajo:
 - **iOS**: la `UITabBar` reserva el home indicator por dentro.
 - **Android**: la librería coloca la cápsula a `max(barra de navegación, 12dp)`
   del borde inferior de su vista (`stableInsetBottom`, en
-  `targetSurfaceGeometry`). La vista mide `TAB_BAR_HEIGHT + insets.bottom`
-  para que quepa la cápsula entera.
+  `targetSurfaceGeometry`).
 
 ⚠️ **No la levantes `insets.bottom` en Android.** Hasta diciembre de 2026 se
 hacía, y la barra de navegación se contaba dos veces: con los tres botones la
 cápsula flotaba ~48dp más arriba, tapaba los botones pegados a la barra (el
 «Empezar» del rato de oración) y su parte de arriba se salía de la vista, sin
-poder pulsarse. Lo vigila `__tests__/tabBarAndroidModals.test.ts`.
+poder pulsarse.
+
+⚠️ **En Android la vista mide JUSTO la cápsula expandida**: 30dp menos por
+cada lado y `58 + max(insets.bottom, 12)` de alto. Ahí `pointerEvents="box-none"`
+no sirve de nada: la vista nativa de Expo no implementa
+`ReactPointerEventsView`, así que React Native la toma por destino de todo
+toque que caiga en su rectángulo, transparente o no. Con la vista a lo ancho
+de la pantalla, la franja de ~20dp de encima de la cápsula y los márgenes de
+los lados se tragaban los toques: una fila o un botón que asomaba justo encima
+de la barra parecía pulsable y no respondía. Para que la cápsula no cambie de
+ancho, en Android se le pasa `expandedHorizontalInset = -18`, que anula el
+recorte «óptico» de la librería. Y el contenedor de `AndroidTabsLayout` lleva
+`collapsable={false}` para que la sombra de la cápsula, que ahora se sale de
+la vista, no la recorte el padre.
+
+Lo vigila `__tests__/tabBarAndroidModals.test.ts`: replica en TS la geometría
+del Kotlin, comprueba que la cápsula llena la vista y queda en el mismo sitio
+que con la vista a lo ancho, y se pone en rojo si una versión nueva de
+`expo-native-compact-tabs` cambia esas medidas.
 
 ### En Android, los modales de una pestaña van sin barra
 
