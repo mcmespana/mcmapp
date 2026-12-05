@@ -9,7 +9,7 @@
  * `__tests__/liveActivityLayouts.test.ts`.
  *
  * Nunca miente aunque la app no se abra: horas en absoluto, cuenta atrás que
- * lleva iOS (`Text` con `timerInterval`) y, pasada la hora de lo siguiente
+ * lleva iOS (`Text` con `dateStyle: 'timer'`) y, pasada la hora de lo siguiente
  * (`staleDate`), `environment.isStale` y deja de decir «ahora»: solo la lista
  * con horas. Ver `utils/liveActivity/horarioNowNext.ts`.
  */
@@ -19,9 +19,12 @@ import {
   background,
   font,
   foregroundStyle,
+  frame,
   kerning,
   lineLimit,
+  minimumScaleFactor,
   monospacedDigit,
+  multilineTextAlignment,
   opacity,
   padding,
   shapes,
@@ -59,10 +62,30 @@ const HorarioEventoActivity = (
   const ink = props.ink;
   const bg = props.bg;
   const today = props.nextDay === 'hoy';
-  const countdown = {
-    lower: new Date(props.updatedAt),
-    upper: new Date(props.nextAt),
-  };
+  // La cuenta atrás: `dateStyle: 'timer'` enseña las horas solo si quedan
+  // («27:57», nunca «0:27:57») y termina cuando caduca (`staleAt` = la hora
+  // de lo siguiente), así que no se pasa de cero. Ancho fijo: sin él SwiftUI
+  // le da al reloj todo el ancho que encuentra y la pastilla salía con un
+  // trozo en blanco.
+  // Ancho en «ems» según cuántas cifras tenga al empezar («27:57»,
+  // «2:27:57», «12:27:57»), con margen: mejor un pelo de aire que «27:5…».
+  const remaining = props.nextAt - props.updatedAt;
+  const timerEms =
+    remaining >= 36000000 ? 4.9 : remaining >= 3600000 ? 4.2 : 3.2;
+  const timer = (size: number, weight: 'bold' | 'semibold', color: string) => (
+    <Text
+      date={new Date(props.nextAt)}
+      dateStyle="timer"
+      modifiers={[
+        font({ size, weight, design: 'rounded' }),
+        monospacedDigit(),
+        foregroundStyle(color),
+        multilineTextAlignment('trailing'),
+        minimumScaleFactor(0.8),
+        frame({ width: Math.ceil(size * timerEms), alignment: 'trailing' }),
+      ]}
+    />
+  );
   const showNow = !stale && props.nowName !== '';
   const island = props.accentOnDark;
 
@@ -84,15 +107,7 @@ const HorarioEventoActivity = (
       pill(
         <HStack spacing={3}>
           <Text modifiers={[font({ size: 12 }), foregroundStyle(bg)]}>en</Text>
-          <Text
-            timerInterval={countdown}
-            countsDown
-            modifiers={[
-              font({ size: 12, weight: 'bold', design: 'rounded' }),
-              monospacedDigit(),
-              foregroundStyle(bg),
-            ]}
-          />
+          {timer(12, 'bold', bg)}
         </HStack>,
       )
     ) : (
@@ -254,16 +269,9 @@ const HorarioEventoActivity = (
     ),
     expandedTrailing:
       !stale && today ? (
-        <Text
-          timerInterval={countdown}
-          countsDown
-          modifiers={[
-            font({ size: 14, weight: 'semibold', design: 'rounded' }),
-            monospacedDigit(),
-            foregroundStyle('#FFFFFF'),
-            padding({ trailing: 8, top: 4 }),
-          ]}
-        />
+        <HStack modifiers={[padding({ trailing: 8, top: 4 })]}>
+          {timer(14, 'semibold', '#FFFFFF')}
+        </HStack>
       ) : (
         <Text
           modifiers={[

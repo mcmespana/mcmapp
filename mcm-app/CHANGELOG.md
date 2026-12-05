@@ -4,6 +4,20 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-05 13:50 — Barra de Android en su sitio y Live Activity de la sesión rehecha (con «campanita»)
+
+Solo JS.
+
+- **Android: la barra de pestañas flotaba demasiado alta y tapaba botones** (el «Empezar» del rato de oración, y en general lo pegado a la barra). La vista nativa de `expo-native-compact-tabs` ya aparta la cápsula de la barra de navegación del sistema (`stableInsetBottom`), y `CompactTabBar` levantaba además la vista `insets.bottom`: con los tres botones de Android la barra se contaba dos veces (~48dp de más) y la parte de arriba de la cápsula se salía de su vista (ni se podía pulsar). Ahora la vista va pegada abajo y crece lo que mide la barra de navegación (`compactTabBarFrame`, `utils/tabRoutes.ts`).
+- **Android: la barra ya no se queda encima de los modales de una pestaña.** En Android la barra es una capa sobre el navegador y un `fullScreenModal`/`formSheet` del stack se pinta debajo (en iOS el modal la tapa). Solo estaba resuelto para la canción a pantalla completa; ahora también el editor de canciones, ordenar, el afinador y las hojas de Comunica (subir un documento, sesión del calendario). Lista única `ANDROID_TABLESS_ROUTES` y guardarraíl `__tests__/tabBarAndroidModals.test.ts`: un modal nuevo dentro de una pestaña que no esté en la lista lo pone en rojo.
+- **Live Activity de la sesión del sábado** (`widgets/SesionHoyActivity.tsx`):
+  - Isla compacta discreta: el reloj lleva ancho fijo (sin él SwiftUI le daba todo el ancho y la isla salía estirada con un hueco enorme).
+  - El reloj enseña las horas solo si quedan («27:57», nunca «0:27:57»): `Text` con `dateStyle: 'timer'`.
+  - Pantalla de bloqueo: fuera la pastilla blanca estirada; la cuenta atrás va grande a la derecha («empieza en» / «quedan»).
+  - **La campanita**: a la hora de lo siguiente (`staleDate`, sin que la app esté abierta) el icono se transforma en una campana y dice «Es la hora» y lo que toca, con lo que queda detrás y sus horas (props `ringKicker`, `ringClock`, `ringLabel`, `ringAfter` de `sesionLiveUpdate`). Al acabar la tarde, «Sesión terminada».
+- La Live Activity del **horario de un evento** tenía la misma pastilla estirada: mismo reloj con ancho justo.
+- Tests: `tabBarAndroidModals.test.ts`, `sesionActivityRender.test.ts` (evalúa el layout compilado con solo los globales de la extensión, en todos sus estados) y la campanita en `comunica/sessionPlans.test.ts`.
+
 ## 2026-12-04 12:50 — Coro en vivo: se entra por el coro, banner nuevo y la Live Activity abre la canción
 
 Solo JS.

@@ -60,8 +60,19 @@ Eucaristía.
     Al leerla, desaparece. Con _Solo aviso_ sale solo la mañana de la sesión
     desde las 9:00; con _Pantalla de bloqueo_, desde que llega.
   - _En directo_ (desde `liveFrom` hasta 45 min después del último momento):
-    «AHORA: …», lo siguiente con su hora y una barra por tramos que avanza
-    sola. Caduca en cada cambio de momento: nunca enseña algo pasado.
+    «AHORA: …», lo siguiente con su hora, «quedan» con la cuenta atrás grande
+    a la derecha y una barra por tramos que avanza sola. Caduca en cada cambio
+    de momento: nunca enseña algo pasado.
+  - **La campanita**: al caducar (a la hora de lo siguiente, con la app
+    cerrada) el icono se transforma en una campana y dice «Es la hora» y lo
+    que toca, con lo que queda detrás y sus horas (`ring*` en
+    `sesionLiveUpdate`). Sin leer, a las 15:45 dice «Ya empieza la tarde»; al
+    acabar, «Sesión terminada». La isla compacta: campana y «¡Ya!».
+  - El reloj es `Text` con `dateStyle: 'timer'` y **ancho fijo**: horas solo
+    si quedan («27:57», nunca «0:27:57») y la isla no se estira.
+  - No hay «aviso» que despliegue la isla al cambiar de momento: `expo-widgets`
+    no expone la `alertConfiguration` de `Activity.update`, y sin la app
+    abierta solo vale con push (fase 2).
   - Android: notificación fija con lo mismo.
 
 ### Con la app cerrada
