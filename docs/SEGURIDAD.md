@@ -81,6 +81,8 @@ o borra el bloque: el resto sigue funcionando.
 | `/surveys/<id>/respuestas/<id>`      | **Solo la suya** | Sí (una por dispositivo)               | Usuario                 |
 | `/surveyReports/<slug>`              | Por slug (raíz no enumerable) | No (solo panel)           | mcmpanel (bandera)      |
 | `/_config`                           | **Nadie** | **Nadie** (solo consola / Admin SDK)          | Tú                      |
+| `/_config/cantoral/adminCodes/<id>`  | Bandera | No (nombre y caducidad de la contraseña de edición de MCM Cantoral) | mcmpanel (bandera) |
+| `/_config/cantoral/adminCodeHashes/<id>` | **Nadie** | No (solo la huella SHA-256; el panel la escribe sin poder leerla) | mcmpanel (bandera) |
 | `/wordle/*`                          | Pública | Sí (stats/users/partida); `daily-words` no      | App / Admin SDK         |
 | `/app/feedback`                      |    —    | Sí (reportar bug)                               | Usuario                 |
 | `/app/evaluations/<id>`              | Por id  | Sí (encuesta de la app)                         | Usuario                 |
@@ -159,6 +161,23 @@ en RTDB `.read`/`.write` cascadean y un `false` más abajo **no revoca** el `tru
 del padre. Lo que sí corta es un `.validate`, que no cascadea y se evalúa en el
 path escrito; ahora exige que quien escribe sea ya admin. El primer admin se
 pone a mano desde la consola.
+
+### 3.1.ter. La contraseña de edición de MCM Cantoral
+
+MCM Cantoral (repo `mcmcantoral`) no tiene login: abre una sesión anónima de
+Firebase Auth y, con la contraseña de edición o con el código para dirigir el
+evento, la Cloud Function `claimCantoralAdmin` (codebase `cantoral`) le pone
+`users/<uid>/isAdmin = true`. La función compara con credencial de servidor
+contra `/_config/cantoral/adminCodeHashes/<id>` (solo la huella SHA-256 del
+código en minúsculas y sin espacios a los lados), que **nadie puede leer**. El
+panel escribe la huella y, aparte, el nombre y la caducidad en
+`/_config/cantoral/adminCodes/<id>`; cada hora, `expireCantoralAdmins` quita
+la marca a quien entró con un código caducado o borrado, y a quien entró con
+el del evento pasado el día siguiente al evento.
+
+Mientras `legacyPanelWrites` esté en `true`, quien escriba como el panel puede
+crear un código (igual que hoy puede reescribir `/songs/data`). Cuando el panel
+tenga login, las reglas de `adminCodes` y `adminCodeHashes` pasan a exigirlo.
 
 ### 3.2. Otros nodos de escritura pública
 

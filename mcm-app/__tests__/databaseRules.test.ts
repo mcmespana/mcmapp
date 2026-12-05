@@ -345,6 +345,42 @@ describe('siempre denegado', () => {
     expect(can('_config/legacyPanelWrites', 'write', ALICE)).toBe(false);
   });
 
+  it('/_config/cantoral: el panel pone la contraseña, nadie lee la huella', () => {
+    const HASHES = '_config/cantoral/adminCodeHashes';
+    const CODES = '_config/cantoral/adminCodes';
+    // Con la bandera del panel: escribe la huella y la ficha; lee la ficha.
+    expect(can(`${HASHES}/coco`, 'write', FLAGS_ON)).toBe(true);
+    expect(isAllowed(rules, `${HASHES}/coco`, 'write', FLAGS_ON, true)).toBe(
+      true,
+    );
+    expect(can(`${CODES}/coco`, 'write', FLAGS_ON)).toBe(true);
+    expect(can(CODES, 'read', FLAGS_ON)).toBe(true);
+    // La huella no se lee NUNCA (ni el panel), ni se machaca la lista entera.
+    expect(can(HASHES, 'read', FLAGS_ON)).toBe(false);
+    expect(can(`${HASHES}/coco`, 'read', FLAGS_ON)).toBe(false);
+    expect(can(HASHES, 'write', FLAGS_ON)).toBe(false);
+    // Quién entró y los intentos: solo la función (Admin SDK).
+    expect(can('_config/cantoral/admins/alice', 'write', ALICE)).toBe(false);
+    expect(can('_config/cantoral/admins', 'read', FLAGS_ON)).toBe(false);
+    expect(can('_config/cantoral/adminAttempts/x', 'write', FLAGS_ON)).toBe(
+      false,
+    );
+    // Abrir `cantoral` no abre las banderas de al lado.
+    expect(can('_config/cantoral', 'write', FLAGS_ON)).toBe(false);
+    expect(can('_config/legacyPanelWrites', 'write', FLAGS_ON)).toBe(false);
+    // Sin la bandera, nada.
+    expect(can(`${HASHES}/coco`, 'write', FLAGS_OFF)).toBe(false);
+    expect(can(CODES, 'read', FLAGS_OFF)).toBe(false);
+    expect(can(`${CODES}/coco`, 'write', NO_CONFIG)).toBe(false);
+  });
+
+  it('la sesión anónima del Cantoral lee su isAdmin pero no se lo pone', () => {
+    const anon: RulesContext = { auth: { uid: 'anon-1' } };
+    expect(can('users/anon-1/isAdmin', 'read', anon)).toBe(true);
+    expect(can('users/anon-1/isAdmin', 'write', anon)).toBe(false);
+    expect(can('users/otro/isAdmin', 'read', anon)).toBe(false);
+  });
+
   it('las raíces no enumerables siguen sin serlo', () => {
     expect(can('playlistShares', 'read', FLAGS_ON)).toBe(false);
     expect(can('choirSessions', 'read', FLAGS_ON)).toBe(false);
