@@ -46,12 +46,14 @@ export function useSessionSchedules(enabled = true) {
   });
 }
 
-export function useSessionPlans() {
+/** `enabled`: la portada solo la pide a quien coordina. */
+export function useSessionPlans(enabled = true) {
   return useAreaQuery({
     key: SESSION_PLAN_KEYS.plans,
     route: 'sessionPlans',
     fetch: () => getComunicaApi().getSessionPlans(),
     staleTime: STALE.state,
+    enabled,
   });
 }
 

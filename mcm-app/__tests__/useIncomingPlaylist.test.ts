@@ -14,16 +14,18 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useIncomingPlaylist } from '@/hooks/useIncomingPlaylist';
 
 jest.mock('expo-linking', () => ({
   getInitialURL: jest.fn(() => Promise.resolve(null)),
   addEventListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
-jest.mock('expo-file-system/legacy', () => ({
-  readAsStringAsync: jest.fn(),
-  EncodingType: { UTF8: 'utf8' },
+// La API nueva (`File`): la legacy no leía los `content://` de Android.
+const mockText = jest.fn();
+jest.mock('expo-file-system', () => ({
+  File: jest.fn().mockImplementation((uri: string) => ({
+    text: () => mockText(uri),
+  })),
 }));
 
 function setPlatform(os: string) {
@@ -50,9 +52,7 @@ describe('cold start (getInitialURL)', () => {
     (Linking.getInitialURL as jest.Mock).mockResolvedValue(
       'file:///tmp/lista.mcm',
     );
-    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValue(
-      JSON.stringify(['a.cho', 'b.cho']),
-    );
+    mockText.mockResolvedValue(JSON.stringify(['a.cho', 'b.cho']));
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
     await waitFor(() =>
@@ -67,7 +67,7 @@ describe('cold start (getInitialURL)', () => {
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
     await waitFor(() => expect(Linking.getInitialURL).toHaveBeenCalled());
-    expect(FileSystem.readAsStringAsync).not.toHaveBeenCalled();
+    expect(mockText).not.toHaveBeenCalled();
     expect(onImport).not.toHaveBeenCalled();
   });
 
@@ -75,9 +75,7 @@ describe('cold start (getInitialURL)', () => {
     (Linking.getInitialURL as jest.Mock).mockResolvedValue(
       'content://com.android.providers/lista.mcm',
     );
-    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValue(
-      JSON.stringify(['c.cho']),
-    );
+    mockText.mockResolvedValue(JSON.stringify(['c.cho']));
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
     await waitFor(() => expect(onImport).toHaveBeenCalledWith(['c.cho']));
@@ -96,7 +94,7 @@ describe('formatos del fichero', () => {
     (Linking.getInitialURL as jest.Mock).mockResolvedValue(
       'file:///tmp/lista.mcm',
     );
-    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValue(
+    mockText.mockResolvedValue(
       JSON.stringify({
         version: 2,
         songs: [{ filename: 'a.cho' }, { filename: 'b.cho' }],
@@ -113,14 +111,10 @@ describe('formatos del fichero', () => {
     (Linking.getInitialURL as jest.Mock).mockResolvedValue(
       'file:///tmp/lista.mcm',
     );
-    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValue(
-      JSON.stringify([]),
-    );
+    mockText.mockResolvedValue(JSON.stringify([]));
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
-    await waitFor(() =>
-      expect(FileSystem.readAsStringAsync).toHaveBeenCalled(),
-    );
+    await waitFor(() => expect(mockText).toHaveBeenCalled());
     expect(onImport).not.toHaveBeenCalled();
   });
 
@@ -128,12 +122,10 @@ describe('formatos del fichero', () => {
     (Linking.getInitialURL as jest.Mock).mockResolvedValue(
       'file:///tmp/lista.mcm',
     );
-    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValue('no-json');
+    mockText.mockResolvedValue('no-json');
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
-    await waitFor(() =>
-      expect(FileSystem.readAsStringAsync).toHaveBeenCalled(),
-    );
+    await waitFor(() => expect(mockText).toHaveBeenCalled());
     expect(onImport).not.toHaveBeenCalled();
   });
 });
@@ -145,9 +137,7 @@ describe('warm start (evento "url" en caliente)', () => {
       handler = cb;
       return { remove: jest.fn() };
     });
-    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValue(
-      JSON.stringify(['x.cho']),
-    );
+    mockText.mockResolvedValue(JSON.stringify(['x.cho']));
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
     await waitFor(() => expect(handler).not.toBeNull());
@@ -161,9 +151,7 @@ describe('warm start (evento "url" en caliente)', () => {
       handler = cb;
       return { remove: jest.fn() };
     });
-    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValue(
-      JSON.stringify(['y.cho']),
-    );
+    mockText.mockResolvedValue(JSON.stringify(['y.cho']));
     const onImportA = jest.fn();
     const onImportB = jest.fn();
     const { rerender } = await renderHook(
@@ -194,5 +182,28 @@ describe('en web', () => {
     await renderHook(() => useIncomingPlaylist(onImport));
     expect(Linking.getInitialURL).not.toHaveBeenCalled();
     expect(Linking.addEventListener).not.toHaveBeenCalled();
+  });
+});
+
+describe('Android ofrece la app para abrir cualquier archivo (Sentry MCMAPP-V)', () => {
+  it('lee un content:// de WhatsApp y, si no es una lista, no avisa a Sentry', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { logger } = require('@/utils/logger');
+    const errorSpy = jest.spyOn(logger, 'error').mockImplementation(() => {});
+    setPlatform('android');
+    (Linking.getInitialURL as jest.Mock).mockResolvedValue(
+      'content://com.whatsapp.provider.media/item/abc',
+    );
+    mockText.mockRejectedValue(new Error('Unsupported scheme'));
+    const onImport = jest.fn();
+    await renderHook(() => useIncomingPlaylist(onImport));
+    await waitFor(() =>
+      expect(mockText).toHaveBeenCalledWith(
+        'content://com.whatsapp.provider.media/item/abc',
+      ),
+    );
+    expect(onImport).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 });

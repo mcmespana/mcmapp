@@ -53,7 +53,12 @@ export function holdSplash(safetyMs: number = SPLASH_SAFETY_MS): void {
   });
   safetyTimer = setTimeout(() => {
     safetyTimer = null;
-    if (!released) logger.warn('[splash] soltado por el tope de seguridad');
+    // Arranque lento: es para ir viendo (Logs de Sentry), no un fallo.
+    if (!released) {
+      logger.observe('[splash] soltado por el tope de seguridad', {
+        tope_ms: safetyMs,
+      });
+    }
     releaseSplash();
   }, safetyMs);
 }

@@ -190,6 +190,8 @@ export const createStyles = (
       flexGrow: 1,
     },
     emptySunday: { marginTop: 10 },
+    // El contenedor ya pone 20 de margen: el banner no suma el suyo.
+    emptyChoirBanner: { marginHorizontal: 0, marginTop: 0 },
     emptyContent: {
       alignItems: 'center',
       paddingHorizontal: 24,

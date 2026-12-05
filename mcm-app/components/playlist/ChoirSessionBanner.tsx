@@ -1,40 +1,75 @@
 /**
- * Banner persistente del modo Coro. Se muestra en SongDetailScreen
- * (y desde cualquier sitio donde lo añadamos). Indica:
- *   - el código activo,
- *   - el rol (maestro o esclavo),
- *   - el tono que está dictando el maestro (si hay canción actual),
- *   - botón "Usar mi tono" para que el esclavo se desincronice del tono,
- *   - botón "Salir" / "Cerrar sesión".
+ * Banner del coro en vivo: está en la letra y en «Tu selección» mientras
+ * diriges o sigues a alguien.
+ *
+ * Rehecho en diciembre de 2026 para que sea discreto: va justo debajo de la
+ * cabecera, donde ya hay atrás, pantalla completa y añadir, y antes sumaba un
+ * bloque azul macizo con cuatro botones. Ahora dice solo lo que importa
+ * —quién dirige, qué coro, en qué tono— con el punto de «en directo», y
+ * deja dos acciones:
+ *   - «Mi tono» / «Sincronizar» (solo quien sigue, con canción puesta);
+ *   - salir (quien dirige lo confirma: cierra el coro para todos).
+ *
+ * El QR y compartir ya no están aquí: entrar en el coro en vivo es darle a tu
+ * coro (cabecera del cantoral u hoja del coro) y, si alguien dirige, seguirle.
+ * Siguen en el menú ⋯ de «Tu selección» para quien no tiene coro.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
   Platform,
-  Share,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
+import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
-import { useToast } from '@/contexts/AppToastContext';
+import GlassSurface from '@/components/ui/GlassSurface';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { transposeLabel } from '@/utils/transposeKey';
-import ShareQrModal from '@/components/playlist/ShareQrModal';
-import colors from '@/constants/colors';
+import { isValidCode } from '@/utils/playlistCodes';
+import { confirmAsync } from '@/utils/confirmDialog';
+import { h } from '@/utils/haptics';
+import { hexAlpha } from '@/utils/colorUtils';
+import { liveDotColor, themeColors } from '@/constants/colors';
 import typography from '@/constants/typography';
-import { radii } from '@/constants/uiStyles';
+import spacing from '@/constants/spacing';
+import { radii, shadows } from '@/constants/uiStyles';
 
 interface Props {
   /** Si true, el banner se muestra en posición fija arriba (no en flujo). */
   floating?: boolean;
-  /** Margen superior cuando es floating (típicamente insets.top). */
+  /**
+   * Margen superior cuando es floating: el alto de la cabecera (que ya
+   * incluye la barra de estado). Con 0 el banner se pinta ENCIMA de la hora y
+   * la batería.
+   */
   topOffset?: number;
+  /** Para quien tenga que dejarle hueco (p. ej. la letra bajo él). */
+  onHeightChange?: (height: number) => void;
+  style?: StyleProp<ViewStyle>;
 }
 
-const ChoirSessionBanner: React.FC<Props> = ({ floating, topOffset = 0 }) => {
+/** Margen de arriba del banner (`marginTop`) + aire por debajo. */
+export const CHOIR_BANNER_SPACING = spacing.sm * 2;
+
+/** Nombre a enseñar: el del coro, o el código de una sesión suelta. */
+export function choirBannerName(
+  choirName: string | undefined,
+  code: string,
+): string {
+  if (choirName?.trim()) return choirName.trim();
+  return isValidCode(code) ? `Código ${code}` : 'Coro en vivo';
+}
+
+const ChoirSessionBanner: React.FC<Props> = ({
+  floating,
+  topOffset = 0,
+  onHeightChange,
+  style,
+}) => {
   const {
     mode,
     code,
@@ -43,217 +78,181 @@ const ChoirSessionBanner: React.FC<Props> = ({ floating, topOffset = 0 }) => {
     setOverrideTranspose,
     leave,
   } = useChoirSession();
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const isDark = useColorScheme() === 'dark';
   const styles = useMemo(() => createStyles(isDark), [isDark]);
-  const { toast } = useToast();
-  const [showQr, setShowQr] = useState(false);
 
   if (mode === 'off' || !code) return null;
 
-  const handleShare = () => {
-    const url = `https://mcm.expo.app/coro?c=${code}`;
-    const desktopLike =
-      Platform.OS === 'web' ||
-      Platform.OS === 'windows' ||
-      Platform.OS === 'macos';
-    if (desktopLike) {
-      void Clipboard.setStringAsync(url);
-      toast.show({ label: 'Enlace copiado' });
-    } else {
-      Share.share({ message: `Únete al coro con este enlace:\n${url}` }).catch(
-        () => {},
-      );
-    }
-  };
-
+  const theme = themeColors(isDark);
+  const leading = mode === 'master';
+  const leaderName = session?.master?.name?.trim();
   const masterTranspose = session?.current?.transpose ?? 0;
   const isOverriding = overrideTranspose !== null;
   const effectiveTranspose = isOverriding
     ? overrideTranspose!
     : masterTranspose;
 
-  return (
-    <>
-      <View
-        style={[
-          styles.banner,
-          floating
-            ? {
-                position: 'absolute',
-                top: topOffset,
-                left: 8,
-                right: 8,
-                zIndex: 50,
-              }
-            : undefined,
-        ]}
-      >
-        <View style={styles.left}>
-          <View style={styles.icon}>
-            <MaterialIcons
-              name={mode === 'master' ? 'campaign' : 'headphones'}
-              size={16}
-              color="#fff"
-            />
-          </View>
-          <View style={styles.textBlock}>
-            <Text style={styles.role}>
-              {mode === 'master' ? 'Líder de coro' : 'Coro'} · {code}
-            </Text>
-            <Text style={styles.detail}>
-              {session?.current ? (
-                <>
-                  Tono:{' '}
-                  {effectiveTranspose === 0
-                    ? 'original'
-                    : `${transposeLabel(effectiveTranspose)} st`}
-                  {isOverriding ? ' (local)' : ''}
-                </>
-              ) : (
-                <>Sin canción aún</>
-              )}
-            </Text>
-          </View>
-        </View>
+  const title = leading
+    ? 'Dirigiendo'
+    : leaderName
+      ? `Siguiendo a ${leaderName}`
+      : 'Siguiendo al coro';
+  const tone = session?.current
+    ? `${isOverriding ? 'Tu tono' : 'Tono'} ${
+        effectiveTranspose === 0
+          ? 'original'
+          : `${transposeLabel(effectiveTranspose)} st`
+      }`
+    : leading
+      ? 'Abre una canción para empezar'
+      : 'Esperando la primera canción';
+  const detail = `${choirBannerName(session?.choirName, code)} · ${tone}`;
 
-        <View style={styles.right}>
-          <TouchableOpacity
-            style={styles.leaveBtn}
-            onPress={() => setShowQr(true)}
-            hitSlop={6}
-            accessibilityLabel="Mostrar QR del coro"
-          >
-            <MaterialIcons name="qr-code-2" size={16} color="#fff" />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.leaveBtn}
-            onPress={handleShare}
-            hitSlop={6}
-            accessibilityLabel="Compartir enlace del coro"
-          >
-            <MaterialIcons name="share" size={16} color="#fff" />
-          </TouchableOpacity>
-          {mode === 'slave' && session?.current ? (
-            isOverriding ? (
-              <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={() => setOverrideTranspose(null)}
-              >
-                <MaterialIcons name="sync" size={16} color="#fff" />
-                <Text style={styles.actionText}>Sincronizar</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={() => setOverrideTranspose(masterTranspose)}
-              >
-                <MaterialIcons name="tune" size={16} color="#fff" />
-                <Text style={styles.actionText}>Mi tono</Text>
-              </TouchableOpacity>
-            )
-          ) : null}
-          <TouchableOpacity
-            style={styles.leaveBtn}
-            onPress={() => leave()}
-            hitSlop={6}
-            accessibilityLabel="Salir del coro"
-          >
-            <MaterialIcons name="close" size={18} color="#fff" />
-          </TouchableOpacity>
-        </View>
+  const handleLeave = async () => {
+    h.tap();
+    if (leading) {
+      const ok = await confirmAsync({
+        title: '¿Cerrar el coro en vivo?',
+        message: 'Quienes te siguen dejarán de ver tus canciones.',
+        confirmLabel: 'Cerrar',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    void leave();
+  };
+
+  return (
+    <View
+      testID="choir-session-banner"
+      onLayout={
+        onHeightChange
+          ? (e) => onHeightChange(e.nativeEvent.layout.height)
+          : undefined
+      }
+      style={[
+        styles.banner,
+        floating
+          ? {
+              position: 'absolute',
+              top: topOffset,
+              left: 0,
+              right: 0,
+              zIndex: 50,
+            }
+          : undefined,
+        style,
+      ]}
+      accessibilityRole="summary"
+      accessibilityLabel={`En directo. ${title}. ${detail}`}
+    >
+      {Platform.OS === 'ios' ? (
+        <GlassSurface variant="regular" style={styles.glass} />
+      ) : null}
+
+      <View style={styles.dot} />
+      <View style={styles.textBlock}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.detail} numberOfLines={1}>
+          {detail}
+        </Text>
       </View>
 
-      <ShareQrModal
-        visible={showQr}
-        title="QR del coro"
-        url={`https://mcm.expo.app/coro?c=${code}`}
-        code={code}
-        onClose={() => setShowQr(false)}
-      />
-    </>
+      {!leading && session?.current ? (
+        <PressableFeedback
+          style={styles.toneChip}
+          onPress={() => {
+            h.tap();
+            setOverrideTranspose(isOverriding ? null : masterTranspose);
+          }}
+          hitSlop={spacing.sm}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isOverriding
+              ? 'Volver al tono de quien dirige'
+              : 'Usar mi propio tono'
+          }
+        >
+          <Text style={styles.toneChipText}>
+            {isOverriding ? 'Sincronizar' : 'Mi tono'}
+          </Text>
+        </PressableFeedback>
+      ) : null}
+
+      <PressableFeedback
+        style={styles.close}
+        onPress={handleLeave}
+        hitSlop={spacing.sm}
+        accessibilityRole="button"
+        accessibilityLabel={
+          leading ? 'Cerrar el coro en vivo' : 'Dejar de seguir al coro'
+        }
+      >
+        <MaterialIcons name="close" size={18} color={theme.textSecondary} />
+      </PressableFeedback>
+    </View>
   );
 };
 
-const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
+const createStyles = (isDark: boolean) => {
+  const theme = themeColors(isDark);
+  return StyleSheet.create({
     banner: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: colors.primary,
-      borderRadius: radii.md,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      marginHorizontal: 12,
-      marginTop: 6,
-      gap: 8,
-      ...Platform.select({
-        web: { boxShadow: '0 2px 10px rgba(37,56,131,0.35)' },
-        default: {
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.18,
-          shadowRadius: 6,
-          elevation: 4,
-        },
-      }),
-    },
-    left: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      flex: 1,
-    },
-    icon: {
-      width: 28,
-      height: 28,
+      gap: spacing.sm,
+      marginHorizontal: spacing.md,
+      marginTop: spacing.sm,
+      paddingLeft: spacing.md,
+      paddingRight: spacing.xs,
+      paddingVertical: spacing.xs,
+      minHeight: 48,
       borderRadius: radii.lg,
-      backgroundColor: 'rgba(255,255,255,0.18)',
-      alignItems: 'center',
-      justifyContent: 'center',
+      // En iOS el fondo es el cristal (como la cabecera, que está justo
+      // encima); en Android y web, la superficie de tarjeta.
+      backgroundColor: Platform.OS === 'ios' ? 'transparent' : theme.card,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.separator,
+      ...shadows.card,
     },
-    textBlock: {
-      flex: 1,
+    glass: { borderRadius: radii.lg },
+    dot: {
+      width: spacing.sm,
+      height: spacing.sm,
+      borderRadius: radii.pillFull,
+      backgroundColor: liveDotColor(isDark),
     },
-    role: {
-      ...typography.caption,
-      fontWeight: '700',
-      color: '#fff',
-      letterSpacing: 0.2,
+    textBlock: { flex: 1, minWidth: 0 },
+    title: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: theme.text,
     },
     detail: {
       ...typography.footnote,
-      color: 'rgba(255,255,255,0.85)',
+      color: theme.textSecondary,
       marginTop: 1,
     },
-    right: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    actionBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      paddingVertical: 5,
-      paddingHorizontal: 9,
+    toneChip: {
+      paddingVertical: spacing.xs + 2,
+      paddingHorizontal: spacing.sm + 2,
       borderRadius: radii.sm,
-      backgroundColor: 'rgba(255,255,255,0.18)',
+      backgroundColor: hexAlpha(theme.link, '1A'),
     },
-    actionText: {
-      color: '#fff',
+    toneChipText: {
       ...typography.footnote,
-      fontWeight: '700',
+      fontWeight: '600',
+      color: theme.link,
     },
-    leaveBtn: {
-      width: 28,
-      height: 28,
-      borderRadius: radii.lg,
-      backgroundColor: 'rgba(255,255,255,0.18)',
+    close: {
+      width: 40,
+      height: 40,
       alignItems: 'center',
       justifyContent: 'center',
     },
   });
+};
 
 export default ChoirSessionBanner;

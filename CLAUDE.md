@@ -100,6 +100,7 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | Reglas de Firebase RTDB: qué falta y cómo desplegarlas                   | `docs/desarrollo/FIREBASE_REGLAS.md`                                         |
 | **OTA: `main` → `preview` → `production`, cuándo no empujar y rollback** | `docs/desarrollo/OTA.md`                                                     |
 | Contrato de notificaciones con el panel                                  | `docs/contratos/NOTIFICACIONES_CONTRATO.md`                                  |
+| **Sentry**: qué llega (solo fallos reales), source maps de OTA, lentitud | `docs/desarrollo/SENTRY.md`                                                  |
 | Eventos (Jubileo, encuentros, retiros…)                                  | `docs/funcionalidades/EVENTOS.md`                                            |
 | **Compartiendo** (muro de reflexiones de un evento, historias)           | `docs/funcionalidades/COMPARTIENDO.md`                                       |
 | Calendarios ICS y su precacheo (Cloud Function)                          | `docs/funcionalidades/CALENDARIOS.md`                                        |

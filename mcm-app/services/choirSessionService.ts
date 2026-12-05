@@ -310,6 +310,69 @@ export function subscribeChoirSession(
   return unsubscribe;
 }
 
+/** Lo justo para saber si un coro está EN DIRECTO y quién dirige. */
+export interface ChoirLiveStatus {
+  leaderName?: string;
+  leaderDeviceId?: string;
+  expiresAt: number;
+}
+
+/**
+ * ¿Está el coro en directo? Escucha solo `master` y `expiresAt` de la sesión,
+ * no la sesión entera: la cabecera del cantoral lo vigila siempre que está
+ * montada, y la sesión completa trae la letra de la canción que suena cada vez
+ * que el líder cambia de canción.
+ */
+export function subscribeChoirLiveStatus(
+  key: string,
+  onChange: (status: ChoirLiveStatus | null) => void,
+): () => void {
+  if (!isSessionKey(key)) {
+    onChange(null);
+    return () => {};
+  }
+  const db = getDatabase(getFirebaseApp());
+  let master: ChoirSessionMaster | null = null;
+  let expiresAt: number | null = null;
+  let gotMaster = false;
+  let gotExpiry = false;
+  const emit = () => {
+    if (!gotMaster || !gotExpiry) return;
+    onChange(
+      master && expiresAt && expiresAt > Date.now()
+        ? {
+            leaderName: master.name?.trim() || undefined,
+            leaderDeviceId: master.deviceId,
+            expiresAt,
+          }
+        : null,
+    );
+  };
+  const offMaster = onValue(
+    ref(db, `${ROOT}/${key}/master`),
+    (snap) => {
+      gotMaster = true;
+      master = snap.exists() ? (snap.val() as ChoirSessionMaster) : null;
+      emit();
+    },
+    () => onChange(null),
+  );
+  const offExpiry = onValue(
+    ref(db, `${ROOT}/${key}/expiresAt`),
+    (snap) => {
+      gotExpiry = true;
+      const v = snap.val();
+      expiresAt = typeof v === 'number' ? v : null;
+      emit();
+    },
+    () => onChange(null),
+  );
+  return () => {
+    offMaster();
+    offExpiry();
+  };
+}
+
 /** Borra la sesión (cierre manual por el líder). */
 export async function closeChoirSession(key: string): Promise<void> {
   await remove(getRef(key));

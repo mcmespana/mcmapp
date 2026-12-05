@@ -1797,6 +1797,8 @@ export const PLAN_SCHEDULES_MAX = 6;
 export const PLAN_TITLE_MAX = 80;
 export const PLAN_NOTE_MAX = 600;
 export const PLAN_MESSAGE_MAX = 120;
+/** Personas sueltas de un envío («Y también a…»). */
+export const PLAN_EXTRA_MAX = 30;
 
 /** Una hora del día, «16:25» (hora de Madrid). */
 export const ClockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -1889,6 +1891,12 @@ const PlanBody = z.object({
   notice: PlanNotice,
   /** La mañana de la sesión, a las 9:00, un aviso a quien aún no la ha leído. */
   morningReminder: z.boolean(),
+  /**
+   * Además de los monitores de las partes, personas sueltas del equipo de la delegación: un monitor de apoyo o de refuerzo
+   * que no lleva grupo, otra persona de coordinación, una misma. Les llega la sesión ENTERA, con todas las partes. Ausente =
+   * nadie (los envíos de antes no lo traen).
+   */
+  extraPersonIds: z.array(Id).max(PLAN_EXTRA_MAX).optional(),
 });
 
 /** `POST /v1/coordination/session-plans` — prepara (y manda, o programa) la sesión. Grupos fuera de tu alcance, 403. */
@@ -1941,6 +1949,8 @@ export const PlanReader = z.object({
   /** Los códigos de sus grupos a los que va el envío. */
   groups: z.array(z.string()),
   /** Tiene algún móvil con la app (le pudo llegar el aviso). */
+  /** Va por «Y también a…» (aunque además lleve alguno de los grupos). */
+  extra: z.boolean().optional(),
   reachable: z.boolean(),
   seenAt: Instant.nullable(),
   readAt: Instant.nullable(),
@@ -1980,7 +1990,7 @@ export const SessionPlanNudgeResult = WriteResult.extend({
 });
 export type SessionPlanNudgeResult = z.infer<typeof SessionPlanNudgeResult>;
 
-/** Lo que recibe un monitor: solo las partes de sus grupos, sin listas de grupos. */
+/** Lo que recibe un monitor: solo las partes de sus grupos, sin listas de grupos. A quien va suelto («Y también a…»), todas. */
 export const MySessionPlan = z.object({
   id: Id,
   date: Day,
@@ -1996,7 +2006,7 @@ export const MySessionPlan = z.object({
 });
 export type MySessionPlan = z.infer<typeof MySessionPlan>;
 
-/** `GET /v1/me/session-plans` — las mandadas a mis grupos, de ayer en adelante. */
+/** `GET /v1/me/session-plans` — las mandadas a mis grupos o a mí («Y también a…»), de ayer en adelante. */
 export const MySessionPlansResponse = read({
   plans: z.array(MySessionPlan),
 });

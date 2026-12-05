@@ -31,10 +31,14 @@ import { logger } from '@/utils/logger';
  * App Key de Aptabase, con el formato `A-<REGION>-<id>`. La región va dentro
  * de la propia clave: `A-EU-…` manda a los servidores europeos.
  */
-const APP_KEY = process.env.EXPO_PUBLIC_APTABASE_KEY ?? '';
+// `trim()`: un salto de línea al pegar el secreto (las OTA lo toman de los
+// secrets de GitHub) acaba en la cabecera `App-Key`, y en Android OkHttp
+// rechaza la petición entera («Unexpected char … in header value»): no llega
+// ni un evento. Visto en Sentry MCMAPP-2T (2026-12-04).
+const APP_KEY = (process.env.EXPO_PUBLIC_APTABASE_KEY ?? '').trim();
 
 /** Host propio, solo si algún día se autoaloja (claves `A-SH-…`). */
-const SELF_HOSTED_HOST = process.env.EXPO_PUBLIC_APTABASE_HOST;
+const SELF_HOSTED_HOST = process.env.EXPO_PUBLIC_APTABASE_HOST?.trim();
 
 /** ¿Está la analítica configurada en esta build? */
 export const isAnalyticsEnabled = APP_KEY.length > 0;

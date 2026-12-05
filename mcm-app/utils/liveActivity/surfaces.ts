@@ -11,17 +11,22 @@ const KINDS: readonly LiveSurfaceKind[] = ['horario', 'coro', 'sesion'];
 /**
  * Adónde lleva tocar cada una. Lista CERRADA: una notificación solo puede
  * abrir estas rutas (`isLiveSurfaceData`).
+ *
+ * El coro va a la canción que SUENA, no al cantoral: el puente `app/coro.tsx`
+ * con `?ahora=1` la abre dentro de «Tu selección» (así quien dirige puede
+ * pasar a la siguiente). Antes llevaba a la portada del cantoral y había que
+ * buscarla.
  */
 export const LIVE_SURFACE_ROUTES: Record<LiveSurfaceKind, string> = {
   horario: '/mas/horario',
-  coro: '/cancionero',
+  coro: '/coro?ahora=1',
   sesion: '/comunica/sesion',
 };
 
 /** Enlace profundo de la Live Activity (iOS), al tocarla. */
 export const LIVE_SURFACE_URLS: Record<LiveSurfaceKind, string> = {
   horario: 'mcmapp://mas/horario',
-  coro: 'mcmapp://cancionero',
+  coro: 'mcmapp://coro?ahora=1',
   sesion: 'mcmapp://comunica/sesion',
 };
 

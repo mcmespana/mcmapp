@@ -30,6 +30,7 @@ import colors, {
   Colors,
   KeyPillColors,
   SystemGray,
+  liveDotColor,
   themeColors,
 } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
@@ -42,6 +43,8 @@ import ContextMenuSheet, {
   type ContextMenuAction,
 } from '@/components/ContextMenuSheet';
 import { useMyChoir } from '@/hooks/useMyChoir';
+import { useChoirLiveStatus } from '@/hooks/useChoirLiveStatus';
+import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { filterSongsData } from '@/utils/filterSongsData';
 import { extractTrailingEmoji, stripCategoryPrefix } from '@/utils/songUtils';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
@@ -244,9 +247,23 @@ export default function CategoriesScreen() {
   const hasSongs = sortedCategories.length > 0;
   const headerIconColor = cantoralHeaderTint(isDark);
 
+  // Coro en vivo: si alguien dirige tu coro, el icono lo marca «en directo»
+  // y tocarlo te une (sin códigos ni QR). Si ya estás dentro, te lleva a la
+  // canción que suena. Si no hay nadie, lo de siempre: la última playlist.
+  const choirSession = useChoirSession();
+  const choirLive = useChoirLiveStatus(myChoir?.id);
+  const inChoirSession = choirSession.mode !== 'off' && !!choirSession.code;
+  const choirIsLive = inChoirSession || !!choirLive;
+
   const onChoirPress = useCallback(() => {
     h.tap();
-    if (myChoir) {
+    if (inChoirSession) {
+      openCantoral('SelectedSongs', { ahora: '1', t: String(Date.now()) });
+    } else if (myChoir && choirLive) {
+      // Mismo camino que el enlace `/coro?coro=<id>`: se une y reemplaza la
+      // selección por la del líder (10 s de «Deshacer»).
+      openCantoral('SelectedSongs', { c: myChoir.id, t: String(Date.now()) });
+    } else if (myChoir) {
       // Mismo camino que el enlace `?coro=<id>`: reemplaza la selección con
       // la última del coro y deja 10 s de «Deshacer».
       openCantoral('SelectedSongs', { coro: myChoir.id });
@@ -256,7 +273,19 @@ export default function CategoriesScreen() {
         choirHydrated ? { hoja: 'elegir-coro' } : undefined,
       );
     }
-  }, [myChoir, choirHydrated]);
+  }, [myChoir, choirHydrated, choirLive, inChoirSession]);
+
+  const choirButtonLabel = inChoirSession
+    ? choirSession.mode === 'master'
+      ? 'Estás dirigiendo el coro. Ir a la canción que suena'
+      : 'Estás siguiendo al coro. Ir a la canción que suena'
+    : myChoir && choirLive
+      ? `${myChoir.name}, en directo${
+          choirLive.leaderName ? `: dirige ${choirLive.leaderName}` : ''
+        }. Toca para seguirle`
+      : myChoir
+        ? `Traer la última playlist de ${myChoir.name}`
+        : 'Elegir tu coro';
 
   const menuActions = useMemo<(ContextMenuAction & { sfSymbol: string })[]>(
     () => [
@@ -388,13 +417,17 @@ export default function CategoriesScreen() {
           style={styles.headerNativeButton}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={
-            myChoir
-              ? `Traer la última playlist de ${myChoir.name}`
-              : 'Elegir tu coro'
-          }
+          accessibilityLabel={choirButtonLabel}
         >
           <MaterialIcons name="groups" size={24} color={headerIconColor} />
+          {choirIsLive ? (
+            <View
+              style={[
+                styles.choirLiveDot,
+                { backgroundColor: liveDotColor(isDark) },
+              ]}
+            />
+          ) : null}
         </PressableFeedback>
       ),
       // En iOS la derecha la pone `Stack.Toolbar` (más abajo), con el menú del
@@ -440,7 +473,15 @@ export default function CategoriesScreen() {
             </View>
           ),
     });
-  }, [navigation, styles, headerIconColor, onChoirPress, myChoir]);
+  }, [
+    navigation,
+    styles,
+    headerIconColor,
+    onChoirPress,
+    choirButtonLabel,
+    choirIsLive,
+    isDark,
+  ]);
 
   // En iPad/web amplio rendiriamos la "Tu selección" en una card destacada
   // de ancho completo arriba, y las categorías reales en un grid de 2-3 cols
@@ -805,6 +846,17 @@ const createStyles = (
     },
     headerNativeButton: {
       padding: 6,
+    },
+    // «En directo» sobre el icono del coro: un punto en su esquina. Sin aro:
+    // la cabecera es cristal en iOS y amarilla en Android, y un aro de un
+    // color fijo solo encajaría en una de las dos.
+    choirLiveDot: {
+      position: 'absolute',
+      top: spacing.xs,
+      right: spacing.xs,
+      width: spacing.sm,
+      height: spacing.sm,
+      borderRadius: radii.pillFull,
     },
     listContent: {
       paddingHorizontal: isWide ? 24 : 16,

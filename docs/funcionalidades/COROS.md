@@ -15,6 +15,12 @@ Los códigos y los QR **siguen existiendo** como opción secundaria: para el
 que no está en ningún coro, para un ensayo puntual, o para compartir por
 WhatsApp una lista suelta.
 
+**Coro en vivo sin códigos (diciembre de 2026):** entrar es darle a tu coro.
+Si alguien dirige, se ve «en directo» (punto rojo en el icono del coro de la
+cabecera del cantoral, «Seguir a Juan» arriba del todo en la hoja del coro y
+«En directo · dirige Juan» en la lista de coros) y un toque te une. Una sesión
+de coro ya no ofrece QR: solo las sueltas por código.
+
 ---
 
 ## Modelo de datos (Firebase RTDB)
@@ -163,7 +169,23 @@ En la hoja del coro, un coro **sin playlists** ya no enseña «Importar la
 
 ### Coro en vivo
 
-- Se entra por el coro: **Dirigir yo** / **Unirme · dirige Juan**.
+- Se entra por el coro, sin códigos ni QR:
+  - **Icono del coro de la cabecera del cantoral**: lleva un punto rojo
+    mientras alguien dirige tu coro (`useChoirLiveStatus`, que escucha solo
+    `master` y `expiresAt` de la sesión: `subscribeChoirLiveStatus`). Tocarlo
+    te une (`seleccion?c=<id>`); si ya estás dentro, te lleva a la canción que
+    suena (`seleccion?ahora=1`); si nadie dirige, trae la última playlist como
+    siempre.
+  - **Hoja del coro**: con alguien dirigiendo, la acción destacada pasa a ser
+    **«Seguir a Juan»** (con la canción que suena) e «Importar la última» baja
+    a una fila. «Tomar el mando» sigue en la sección «Coro en vivo».
+  - **«Elige tu coro»**: los coros en directo salen con «En directo · dirige
+    Juan», y elegir uno de ellos ya te une.
+- **El banner** (letra y «Tu selección»): discreto, con el punto de «en
+  directo», quién dirige, el nombre del coro (no su id) y el tono. Solo dos
+  acciones: «Mi tono»/«Sincronizar» (quien sigue) y salir; quien dirige
+  confirma antes de cerrar, porque cierra el coro para todos. En iOS flota
+  justo debajo de la cabecera transparente y la letra le deja su hueco.
 - La sesión **se cierra sola 12 h después de empezar**. Si el líder publica
   algo (canción o playlist) en las **2 h antes de caducar**, se alarga **12 h
   más** desde ese momento: una celebración larga no se corta a media canción,
@@ -177,6 +199,10 @@ En la hoja del coro, un coro **sin playlists** ya no enseña «Importar la
 - **En la pantalla de bloqueo** (Android ya, por OTA; iOS desde la 2.7): mientras dura la sesión, la
   canción que suena, su tono, «3/12» y la siguiente (Live Activity en iOS,
   notificación fija en Android). Sale sola y se quita al salir del coro.
+  **Tocarla abre la canción que suena** (`/coro?ahora=1` → «Tu selección»
+  con `?ahora=1`): dentro de tu lista si está en ella —quien dirige puede
+  pasar a la siguiente deslizando— y, si no, con los datos que publica el
+  líder (`utils/choirNowPlaying.ts`).
   Detalle en `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5-ter.
 
 ---
@@ -189,6 +215,7 @@ En la hoja del coro, un coro **sin playlists** ya no enseña «Importar la
 | `https://mcm.expo.app/playlist?coro=<choirId>` | Importa **la última** playlist del coro. No caduca: el mismo QR pegado en la carpeta sirve todos los domingos |
 | `https://mcm.expo.app/coro?coro=<choirId>`     | Se une a la sesión en vivo de ese coro                                                                        |
 | `https://mcm.expo.app/coro?c=1234`             | Sesión suelta por código (formato antiguo, sigue valiendo)                                                    |
+| `mcmapp://coro?ahora=1`                        | La canción que suena en el coro en vivo (lo abre la Live Activity / notificación fija)                        |
 | `mcmapp://playlist?d=<payload>`                | Playlist offline embebida en el propio QR                                                                     |
 
 El escáner (`utils/qrScan.ts`) reconoce los cinco y avisa cuando enseñas el QR
@@ -253,14 +280,14 @@ login, grupo pequeño y conocido. Ver `docs/SEGURIDAD.md`.
 
 ## Archivos principales
 
-| Archivo                                            | Qué es                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------- |
-| `utils/choirIds.ts`                                | Id/slug/nombre de un coro (lógica pura)                             |
-| `utils/playlistSync.ts`                            | Firma de la playlist, orden del histórico, fechas relativas         |
-| `services/choirDirectoryService.ts`                | CRUD de `/choirs` y su índice de playlists                          |
-| `services/cloudPlaylistService.ts`                 | Contenido en `/playlistShares` + `allocateFreeCode`                 |
+| Archivo                                            | Qué es                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| `utils/choirIds.ts`                                | Id/slug/nombre de un coro (lógica pura)                                    |
+| `utils/playlistSync.ts`                            | Firma de la playlist, orden del histórico, fechas relativas                |
+| `services/choirDirectoryService.ts`                | CRUD de `/choirs` y su índice de playlists                                 |
+| `services/cloudPlaylistService.ts`                 | Contenido en `/playlistShares` + `allocateFreeCode`                        |
 | `services/choirSessionService.ts`                  | Sesión en vivo, caducidad (12 h + 12 h con actividad), identidad del líder |
-| `hooks/usePlaylistSharing.ts`                      | Todos los flujos (importar, guardar, dirigir, deshacer, contraseña) |
-| `hooks/useMyChoir.ts` / `hooks/usePlaylistLink.ts` | Estado persistido                                                   |
-| `components/playlist/ChoirSheet.tsx`               | La hoja de coro con sus pasos                                       |
-| `app/playlist.tsx` / `app/coro.tsx`                | Pantallas puente de los deep links                                  |
+| `hooks/usePlaylistSharing.ts`                      | Todos los flujos (importar, guardar, dirigir, deshacer, contraseña)        |
+| `hooks/useMyChoir.ts` / `hooks/usePlaylistLink.ts` | Estado persistido                                                          |
+| `components/playlist/ChoirSheet.tsx`               | La hoja de coro con sus pasos                                              |
+| `app/playlist.tsx` / `app/coro.tsx`                | Pantallas puente de los deep links                                         |

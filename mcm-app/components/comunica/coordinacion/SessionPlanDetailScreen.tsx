@@ -71,7 +71,12 @@ export default function SessionPlanDetailScreen({
 }
 
 function readerLine(r: PlanReader, today: string): string {
-  const groups = r.groups.join(', ');
+  // Quien va suelto («Y también a») y no lleva ninguno de los grupos.
+  const groups = r.groups.length
+    ? r.groups.join(', ')
+    : r.extra
+      ? 'Añadido a mano'
+      : '';
   const state = r.readAt
     ? `leída ${dayLabel(madridDay(new Date(r.readAt)), today)} a las ${madridTime(r.readAt)}`
     : r.seenAt

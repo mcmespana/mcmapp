@@ -12,8 +12,9 @@
  *     llena sola (cada tramo es un `ProgressView` con su intervalo).
  *
  * Nunca miente aunque la app no se abra: horas en absoluto, la cuenta atrás y
- * la barra las lleva iOS, y pasada la hora de lo siguiente (`staleAt`) la
- * actividad deja de decir «ahora» y enseña el horario con sus horas.
+ * la barra las lleva iOS, y a la hora de lo siguiente (`staleAt`) la
+ * actividad hace de campanita: «Es la hora», lo que toca y lo que queda, con
+ * sus horas (los `ring*`).
  */
 import type { MySessionPlan } from '@/services/comunica/contract';
 import {
@@ -44,10 +45,25 @@ export interface SesionActivityProps {
   today: boolean;
   /** Límites de los tramos de la barra, en ms: `[m0, m1, …, fin]`. */
   marks: number[];
-  /** El horario entero, «16:00 Llegada de monitores» (lo que se ve caducada). */
+  /** El horario entero, «16:00 Llegada de monitores». */
   lines: string[];
   /** Cuándo se calculó (ms): inicio de la cuenta atrás. */
   updatedAt: number;
+  /**
+   * «¡Ya es la hora!»: lo que se ve en cuanto caduca (`staleAt`), sin que la
+   * app tenga que estar abierta. Suena a campanita: la isla cambia el icono
+   * por una campana y la tarjeta dice qué toca ahora.
+   *
+   *   · `ringKicker`: «ES LA HORA», «YA EMPIEZA LA TARDE», «SESIÓN TERMINADA».
+   *   · `ringClock` / `ringLabel`: lo que empieza a esa hora.
+   *   · `ringAfter`: lo que queda, con sus horas («17:25 Momento de grupos ·
+   *     17:45 Fin…»). Con las horas delante nunca miente, aunque la app tarde
+   *     en abrirse.
+   */
+  ringKicker: string;
+  ringClock: string;
+  ringLabel: string;
+  ringAfter: string;
 }
 
 const WEEKDAYS = [
@@ -93,6 +109,13 @@ export function sesionLiveUpdate(
     updatedAt: now,
   };
 
+  /** Lo que queda después del momento `i`, con sus horas. */
+  const after = (i: number) =>
+    moments
+      .slice(i + 1)
+      .map((m) => `${m.clock} ${m.label}`)
+      .join(' · ');
+
   if (phase.kind === 'pending') {
     const first = moments[0]!;
     const props: SesionActivityProps = {
@@ -103,6 +126,11 @@ export function sesionLiveUpdate(
       nextAt: first.at,
       nextClock: first.clock,
       nextLabel: first.label,
+      // Caduca a la hora del «en directo» (las 15:45): empieza la tarde.
+      ringKicker: 'YA EMPIEZA LA TARDE',
+      ringClock: first.clock,
+      ringLabel: first.label,
+      ringAfter: after(0),
     };
     return {
       props,
@@ -126,6 +154,21 @@ export function sesionLiveUpdate(
     nextAt: next?.at ?? end,
     nextClock: next?.clock ?? '',
     nextLabel: next?.label ?? '',
+    // Caduca justo cuando empieza lo siguiente: «¡es la hora de…!». Sin nada
+    // detrás, caduca al acabar la tarde.
+    ...(next
+      ? {
+          ringKicker: 'ES LA HORA',
+          ringClock: next.clock,
+          ringLabel: next.label,
+          ringAfter: after(phase.nowIdx + 1),
+        }
+      : {
+          ringKicker: 'SESIÓN TERMINADA',
+          ringClock: '',
+          ringLabel: plan.title,
+          ringAfter: '',
+        }),
   };
   return {
     props,

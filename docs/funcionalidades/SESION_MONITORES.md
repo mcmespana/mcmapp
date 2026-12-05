@@ -6,12 +6,15 @@
 > ha leído y puede recordárselo a quien no.
 >
 > Hecho el 2026-12-04. App: solo JS (OTA a los binarios 2.7). Servidor:
-> `comunicaMiddleware`, rama `claude/sesion-monitores` (tablas en
+> `comunicaMiddleware`, en `main` y desplegado en Vercel (tablas en
 > `supabase/migrations/20261204_comunica_mw_sesiones.sql`).
 
 ## Lo que ve coordinación
 
-Coordinación → **Sesión del sábado** (`/comunica/coordinacion/sesiones`):
+**Sesión del sábado** (`/comunica/coordinacion/sesiones`): en la portada de
+Comunica, justo debajo de «Tu equipo», con el estado de la próxima sesión
+(«Mañana · 3 de 8 la han leído», «El sábado 12 · sale mañana a las 9:00»…;
+`coordinationPlanLine`). También desde Tu equipo → Coordinación.
 
 - **Preparar la sesión** (`nueva-sesion`): el día (los sábados con sesión en
   las listas salen primero; «Otro día» para lo demás), el título, el horario y
@@ -20,6 +23,14 @@ Coordinación → **Sesión del sábado** (`/comunica/coordinacion/sesiones`):
   documentos** (nombre + enlace https). Un monitor recibe **la suma** de las
   partes de sus grupos: a todo el MIC un documento y a 4º de Primaria, además,
   otro.
+- **Y también a**: «Mandármela a mí también» y «Añadir a alguien del equipo»
+  (`ExtraPeopleSheet`: primero Apoyo, Sin grupo y De otros grupos, luego por
+  etapa). Es para monitores de apoyo o de refuerzo que no llevan grupo. Les llega
+  **la sesión entera**, con todas las partes. Como mucho 30
+  (`PLAN_EXTRA_MAX`). En el contrato va como `extraPersonIds`; el servidor
+  solo admite a quien la prepara o a monitores con relación vigente en la
+  delegación (`403 person_out_of_scope`). En el detalle salen como «Añadido
+  a mano» (`PlanReader.extra`).
 - **El aviso**: _Ahora_, _El día antes_ o _Ese día_ (a las 9:00), y _Pantalla
   de bloqueo_ (Live Activity) o _Solo aviso_. El texto sale de los
   predefinidos (`NOTICE_TEXTS`, «Otro texto» los rota) y se puede tocar.
@@ -49,8 +60,19 @@ Eucaristía.
     Al leerla, desaparece. Con _Solo aviso_ sale solo la mañana de la sesión
     desde las 9:00; con _Pantalla de bloqueo_, desde que llega.
   - _En directo_ (desde `liveFrom` hasta 45 min después del último momento):
-    «AHORA: …», lo siguiente con su hora y una barra por tramos que avanza
-    sola. Caduca en cada cambio de momento: nunca enseña algo pasado.
+    «AHORA: …», lo siguiente con su hora, «quedan» con la cuenta atrás grande
+    a la derecha y una barra por tramos que avanza sola. Caduca en cada cambio
+    de momento: nunca enseña algo pasado.
+  - **La campanita**: al caducar (a la hora de lo siguiente, con la app
+    cerrada) el icono se transforma en una campana y dice «Es la hora» y lo
+    que toca, con lo que queda detrás y sus horas (`ring*` en
+    `sesionLiveUpdate`). Sin leer, a las 15:45 dice «Ya empieza la tarde»; al
+    acabar, «Sesión terminada». La isla compacta: campana y «¡Ya!».
+  - El reloj es `Text` con `dateStyle: 'timer'` y **ancho fijo**: horas solo
+    si quedan («27:57», nunca «0:27:57») y la isla no se estira.
+  - No hay «aviso» que despliegue la isla al cambiar de momento: `expo-widgets`
+    no expone la `alertConfiguration` de `Activity.update`, y sin la app
+    abierta solo vale con push (fase 2).
   - Android: notificación fija con lo mismo.
 
 ### Con la app cerrada
@@ -75,6 +97,6 @@ directamente — ver `docs/planes/PLAN_LIVE_ACTIVITIES.md`.
 | Lógica pura         | `utils/comunica/sessionPlans.ts` (horario, días, atajos, textos, fases) y `utils/comunica/sessionPlanDraft.ts` (el formulario)                                       |
 | Pantalla de bloqueo | `utils/liveActivity/sesionLive.ts`, `services/liveActivity/sesionLive.ts`, `widgets/SesionHoyActivity.tsx`                                                           |
 | Consultas           | `hooks/comunica/sessionPlans.ts`                                                                                                                                     |
-| Pantallas           | `components/comunica/coordinacion/Session*.tsx`, `ScheduleEditor.tsx`, `components/comunica/sesion/`                                                                 |
+| Pantallas           | `components/comunica/coordinacion/Session*.tsx`, `ExtraPeopleSheet.tsx`, `ScheduleEditor.tsx`, `components/comunica/sesion/`                                         |
 | Tests               | `__tests__/comunica/sessionPlans.test.ts`                                                                                                                            |
 | Servidor            | `comunicaMiddleware`: `/v1/coordination/session-plans`, `/v1/coordination/session-schedules`, `/v1/me/session-plans`, cron `/internal/cron/session-plans` (8:00 UTC) |

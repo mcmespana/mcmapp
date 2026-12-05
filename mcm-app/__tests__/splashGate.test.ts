@@ -22,6 +22,7 @@ jest.mock('expo-splash-screen', () => ({
 jest.mock('@/utils/logger', () => ({
   logger: {
     warn: jest.fn(),
+    observe: jest.fn(),
     debug: jest.fn(),
     info: jest.fn(),
     error: jest.fn(),

@@ -13,12 +13,22 @@
 //     `setReporter` que ya existía en `utils/logger.ts`.
 //   - El `ErrorBoundary` de la app, que ya llama a `logger.error`.
 //
-// Qué NO se reporta: nada de `logger.debug/info/log` (solo salen en dev).
+// Qué NO se reporta: nada de `logger.debug/info/log` (solo salen en dev), ni
+// el ruido del entorno (sin red, exp.host/FCM caídos: `utils/sentryFilter.ts`).
+// `logger.observe` va a los «Logs» de Sentry, no abre issues.
+// Criterio completo: `docs/desarrollo/SENTRY.md`.
 
 import * as Sentry from '@sentry/react-native';
 import Constants from 'expo-constants';
 
 import { logger, setReporter } from '@/utils/logger';
+import {
+  filterEvent,
+  formatArgs,
+  groupingKey,
+  isNoise,
+  scrubUrls,
+} from '@/utils/sentryFilter';
 
 /**
  * DSN del proyecto de Sentry. Vacío = Sentry apagado (comportamiento por
@@ -83,23 +93,54 @@ export function initSentry(): void {
     tracesSampleRate: 0,
     // El breadcrumb de cada petición de red puede arrastrar URLs con tokens.
     sendDefaultPii: false,
-    attachStacktrace: true,
+    // Sin pila en los MENSAJES (`logger.warn`): con ella Sentry los titulaba
+    // con la función de arriba de la pila («anonymous», «useEffect$argument_0»)
+    // y los agrupaba por sitio, no por lo que dicen. Las excepciones llevan
+    // siempre la suya.
+    attachStacktrace: false,
+    // «Logs» de Sentry para `logger.observe` (lentitud del servidor, arranques
+    // lentos): se pueden contar sin abrir una issue por cada uno. Solo lo que
+    // se manda a mano: nada de capturar la consola entera.
+    enableLogs: true,
+    logsOrigin: 'js',
+    enableAutoConsoleLogs: false,
+    beforeSend: (event) => filterEvent(event),
+    beforeBreadcrumb: (crumb) => {
+      // Las URLs de las peticiones pueden llevar datos en la query.
+      const url = (crumb.data as { url?: unknown } | undefined)?.url;
+      if (typeof url === 'string') {
+        crumb.data = { ...crumb.data, url: scrubUrls(url) };
+      }
+      if (crumb.message) crumb.message = scrubUrls(crumb.message);
+      return crumb;
+    },
   });
 
   // Todo lo que ya pasaba por el logger central se reporta también a Sentry.
   setReporter({
     warn: (...args) => {
-      Sentry.captureMessage(formatArgs(args), 'warning');
+      if (isNoise(args)) return;
+      const message = scrubUrls(formatArgs(args));
+      Sentry.captureMessage(message, {
+        level: 'warning',
+        fingerprint: [groupingKey(message)],
+      });
     },
     error: (...args) => {
+      if (isNoise(args)) return;
+      const message = scrubUrls(formatArgs(args));
       const error = args.find((arg) => arg instanceof Error);
       if (error) {
-        Sentry.captureException(error, {
-          extra: { detalle: formatArgs(args) },
-        });
+        Sentry.captureException(error, { extra: { detalle: message } });
       } else {
-        Sentry.captureMessage(formatArgs(args), 'error');
+        Sentry.captureMessage(message, {
+          level: 'error',
+          fingerprint: [groupingKey(message)],
+        });
       }
+    },
+    observe: (message, attributes) => {
+      Sentry.logger.info(message, attributes);
     },
   });
 
@@ -126,18 +167,3 @@ export function wrapRoot(
 }
 
 initSentry();
-
-/** Aplana los argumentos de un `logger.warn/error` en un mensaje legible. */
-function formatArgs(args: unknown[]): string {
-  return args
-    .map((arg) => {
-      if (typeof arg === 'string') return arg;
-      if (arg instanceof Error) return `${arg.name}: ${arg.message}`;
-      try {
-        return JSON.stringify(arg);
-      } catch {
-        return String(arg);
-      }
-    })
-    .join(' ');
-}
