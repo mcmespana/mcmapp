@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-05 20:52 — Android: la barra de pestañas ya no se traga los toques de alrededor
+
+Solo JS.
+
+- **Lo que asomaba justo encima de la barra (y a sus lados) no se podía pulsar en Android.** `CompactTabBar` le pasa `pointerEvents="box-none"` a la vista nativa, pero en Android no llega: la vista de Expo no implementa `ReactPointerEventsView` y React Native la toma por destino de todo toque dentro de su rectángulo. La vista iba a lo ancho de la pantalla, así que la franja transparente de ~20dp encima de la cápsula y los ~30dp de cada lado eran zona muerta: filas de listas, botones o tarjetas que pasaban por ahí no respondían. Ahora en Android la vista mide justo la cápsula expandida (`compactTabBarFrame`, `utils/tabRoutes.ts`), con `expandedHorizontalInset = -18` para que la cápsula conserve su ancho y su sitio. El contenedor de `AndroidTabsLayout` lleva `collapsable={false}` para que no se recorte la sombra. En iOS no cambia nada (ahí `box-none` sí funciona).
+- Guardarraíl en `__tests__/tabBarAndroidModals.test.ts`: replica la geometría del Kotlin de `expo-native-compact-tabs`, comprueba que la cápsula llena su vista y queda donde estaba, y falla si una versión nueva de la librería cambia esas medidas. `__tests__/CompactTabBar.test.tsx` comprueba las props por plataforma.
+
 ## 2026-12-05 13:50 — Barra de Android en su sitio y Live Activity de la sesión rehecha (con «campanita»)
 
 Solo JS.

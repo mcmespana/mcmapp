@@ -6,6 +6,9 @@
  *    `insets.bottom` contaba esa barra dos veces: con los tres botones la
  *    cápsula flotaba ~48dp más arriba y tapaba el «Empezar» del rato de
  *    oración (y cualquier botón pegado a la barra).
+ *    Y la vista mide justo la cápsula: en Android `pointerEvents="box-none"`
+ *    no llega a la vista nativa, y su rectángulo transparente se tragaba los
+ *    toques de lo que asomaba encima y a los lados de la cápsula.
  * 2. **Cuándo se quita.** En Android la barra es una capa por encima del
  *    navegador: un modal u hoja de una pestaña se pinta DEBAJO de ella (en iOS
  *    el modal nativo la tapa). Toda ruta con `presentation` dentro de
@@ -16,26 +19,36 @@ import path from 'path';
 
 import { CANTORAL_SLUGS } from '@/utils/eventRoutes';
 import {
+  ANDROID_EXPANDED_HORIZONTAL_INSET,
+  ANDROID_PILL,
   ANDROID_TABLESS_ROUTES,
   compactTabBarFrame,
   hidesTabBarOnAndroid,
 } from '@/utils/tabRoutes';
 
 describe('compactTabBarFrame', () => {
-  it('Android: pegada abajo y crece lo que mide la barra de navegación', () => {
+  it('Android: pegada abajo y del tamaño de la cápsula expandida', () => {
+    // Tres botones (48dp): cápsula de 58 + la barra de navegación debajo.
     expect(compactTabBarFrame('android', 48, 78)).toEqual({
       bottom: 0,
-      height: 126,
+      left: 30,
+      right: 30,
+      height: 106,
     });
+    // Sin barra de navegación la cápsula queda a 12dp del borde.
     expect(compactTabBarFrame('android', 0, 78)).toEqual({
       bottom: 0,
-      height: 78,
+      left: 30,
+      right: 30,
+      height: 70,
     });
   });
 
-  it('iOS: pegada abajo, UIKit reserva el home indicator por dentro', () => {
+  it('iOS: pegada abajo y a lo ancho, UIKit reserva el home indicator', () => {
     expect(compactTabBarFrame('ios', 34, 78)).toEqual({
       bottom: 0,
+      left: 0,
+      right: 0,
       height: 78,
     });
   });
@@ -45,6 +58,169 @@ describe('compactTabBarFrame', () => {
       expect(compactTabBarFrame(os, 48, 78).bottom).toBe(0);
     }
   });
+});
+
+// ── La cápsula de Android dentro de su vista ───────────────────────────────
+
+/**
+ * `targetSurfaceGeometry` de ExpoNativeCompactTabsView.kt, en dp. El
+ * guardarraíl de abajo comprueba que el Kotlin sigue diciendo lo mismo.
+ */
+function nativePill(opts: {
+  viewWidth: number;
+  viewHeight: number;
+  navBottom: number;
+  inset: number;
+  compact: boolean;
+}) {
+  const { viewWidth, viewHeight, navBottom, inset, compact } = opts;
+  const expandedTarget = Math.max(viewWidth - inset * 2, 0);
+  const target = compact ? Math.min(352, expandedTarget) : expandedTarget;
+  const optical = compact ? 21 : 18;
+  const width = Math.max(target - Math.min(optical, target / 2) * 2, 0);
+  const height = compact ? 44 : 58;
+  const bottomOffset = Math.max(navBottom, 12) + (compact ? 6 : 0);
+  return {
+    left: (viewWidth - width) / 2,
+    top: viewHeight - bottomOffset - height,
+    width,
+    height,
+  };
+}
+
+/** La cápsula en coordenadas de pantalla (y medida desde ARRIBA del todo). */
+function pillOnScreen(
+  screenW: number,
+  screenH: number,
+  frame: { bottom: number; left: number; right: number; height: number },
+  navBottom: number,
+  inset: number,
+  compact: boolean,
+) {
+  const viewWidth = screenW - frame.left - frame.right;
+  const viewTop = screenH - frame.bottom - frame.height;
+  const p = nativePill({
+    viewWidth,
+    viewHeight: frame.height,
+    navBottom,
+    inset,
+    compact,
+  });
+  return {
+    view: { left: frame.left, top: viewTop, width: viewWidth },
+    pill: { ...p, left: frame.left + p.left, top: viewTop + p.top },
+  };
+}
+
+describe('la cápsula de Android llena su vista y no cambia de sitio', () => {
+  const SCREENS = [360, 393, 411, 480, 800];
+  const NAV = [0, 16, 24, 48];
+
+  it('expandida: ocupa la vista de lado a lado y desde arriba', () => {
+    for (const w of SCREENS) {
+      for (const nav of NAV) {
+        const frame = compactTabBarFrame('android', nav, 78);
+        const { view, pill } = pillOnScreen(
+          w,
+          800,
+          frame,
+          nav,
+          ANDROID_EXPANDED_HORIZONTAL_INSET,
+          false,
+        );
+        expect(pill.left).toBeCloseTo(view.left);
+        expect(pill.width).toBeCloseTo(view.width);
+        expect(pill.top).toBeCloseTo(view.top);
+      }
+    }
+  });
+
+  it('en el mismo sitio y con el mismo tamaño que a pantalla completa', () => {
+    // Referencia: la vista a lo ancho y con el inset por defecto (12).
+    for (const w of SCREENS) {
+      for (const nav of NAV) {
+        for (const compact of [false, true]) {
+          const fullWidth = {
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 78 + nav,
+          };
+          const before = pillOnScreen(w, 800, fullWidth, nav, 12, compact);
+          const after = pillOnScreen(
+            w,
+            800,
+            compactTabBarFrame('android', nav, 78),
+            nav,
+            ANDROID_EXPANDED_HORIZONTAL_INSET,
+            compact,
+          );
+          expect(after.pill.left).toBeCloseTo(before.pill.left);
+          expect(after.pill.width).toBeCloseTo(before.pill.width);
+          expect(after.pill.top).toBeCloseTo(before.pill.top);
+          expect(after.pill.height).toBe(before.pill.height);
+        }
+      }
+    }
+  });
+
+  it('compacta: cabe dentro de la vista', () => {
+    for (const w of SCREENS) {
+      for (const nav of NAV) {
+        const { view, pill } = pillOnScreen(
+          w,
+          800,
+          compactTabBarFrame('android', nav, 78),
+          nav,
+          ANDROID_EXPANDED_HORIZONTAL_INSET,
+          true,
+        );
+        expect(pill.left).toBeGreaterThanOrEqual(view.left);
+        expect(pill.left + pill.width).toBeLessThanOrEqual(
+          view.left + view.width + 1e-9,
+        );
+        expect(pill.top).toBeGreaterThanOrEqual(view.top);
+      }
+    }
+  });
+});
+
+it('las medidas de la cápsula siguen siendo las del Kotlin de la librería', () => {
+  const kt = fs.readFileSync(
+    path.join(
+      __dirname,
+      '..',
+      'node_modules/expo-native-compact-tabs/android/src/main/java',
+      'expo/modules/nativecompacttabs/ExpoNativeCompactTabsView.kt',
+    ),
+    'utf8',
+  );
+  // Si una versión nueva cambia esto, revisa `ANDROID_PILL` y
+  // `compactTabBarFrame` (y el modelo `nativePill` de este test).
+  for (const line of [
+    'var expandedHorizontalInset = 12f',
+    'var compactWidth = 352f',
+    'val expandedTargetWidth = max(width - dp(expandedHorizontalInset) * 2f, 0f)',
+    'min(dp(compactWidth), expandedTargetWidth)',
+    'val opticalInset = dp(if (isCompact) 21f else 18f)',
+    'val resolvedWidth = max(targetWidth - min(opticalInset, targetWidth / 2f) * 2f, 0f)',
+    'val resolvedHeight = dp(if (isCompact) 44f else 58f)',
+    'val compactLift = if (isCompact) dp(6f) else 0f',
+    'val bottomOffset = max(navigationBottom, dp(12f)) + compactLift',
+    'left = (width - resolvedWidth) / 2f,',
+    'top = height - bottomOffset - resolvedHeight,',
+  ]) {
+    expect({ line, found: kt.includes(line) }).toEqual({ line, found: true });
+  }
+  expect(ANDROID_PILL).toEqual({
+    height: 58,
+    minBottom: 12,
+    sideInset: 12,
+    opticalInset: 18,
+  });
+  // Si algún día la vista respeta `pointerEvents`, recortarla ya no hace
+  // falta (pero tampoco estorba).
+  expect(kt.includes('ReactPointerEventsView')).toBe(false);
 });
 
 describe('hidesTabBarOnAndroid', () => {
