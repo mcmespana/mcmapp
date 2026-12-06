@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-06 22:31 — Comunica: eventos de «sí / no» (con y sin precio)
+
+Solo JS.
+
+- **Un evento de sí / no ya no se pinta como inscripción.** Con `yesNo` en la ficha (`EventDetail`) la acción dice «Responder si vienes» / «Responder si viene Lucía» (`utils/comunica/eventSignup.ts`). En el alta (`SignupScreen`) el botón es «Sí, vamos» (el alta de siempre: preguntas y, con precio, el pago; con la domiciliación guardada basta un toque) y debajo va «No podemos ir», que pide confirmación, anota el no sin cobrar nada y vuelve.
+- **El «no» queda guardado** (`useDeclineEvent` → `POST /v1/profiles/:pid/events/:eventId/decline` del middleware, que lo anota como «No participa»). Al volver a entrar sale «Anotado: no puedes venir» y solo queda el «sí»: si se apunta, el middleware aprovecha esa inscripción en vez de crear otra. Con precio y plaza no hay «no» suelto: se cancela la inscripción.
+- Contrato: `SignupForm.yesNo`, `EventDetail.yesNo` (los dos con valor por defecto: un middleware de antes sigue valiendo), `DeclineWrite` / `DeclineResult` y la ruta `declineEvent`. El servidor falso lo imita (`yesNo` en `FakeEvent`). Pruebas en `registrationsScreen.test.tsx` y `activityLogic.test.ts`.
+- Es lo mismo que la web desde el 06/12/2026 (comunicaAreaPrivada #252, #256) y necesita comunicaMiddleware #41.
+
 ## 2026-12-05 20:52 — Android: la barra de pestañas ya no se traga los toques de alrededor
 
 Solo JS.

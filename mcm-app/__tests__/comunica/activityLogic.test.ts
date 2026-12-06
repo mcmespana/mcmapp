@@ -377,6 +377,15 @@ describe('la acción de la ficha: pasado → plaza → audiencia → plazo → a
       note: 'La inscripción se hace en el formulario de la actividad. Te lo abrimos con tus datos ya puestos.',
     });
   });
+  it('sí / no (06/12/2026): se responde, para uno mismo o para un hijo', () => {
+    expect(signupAction(base({ yesNo: true }), TODAY, null)).toMatchObject({
+      kind: 'open',
+      label: 'Responder si vienes',
+    });
+    expect(signupAction(base({ yesNo: true }), TODAY, 'Lucía')).toMatchObject({
+      label: 'Responder si viene Lucía',
+    });
+  });
 });
 
 describe('enlaces del cuerpo', () => {

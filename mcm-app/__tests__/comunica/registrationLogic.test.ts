@@ -90,6 +90,7 @@ describe('el alta: validar y armar el envío', () => {
       yesValue: '1',
       descriptionLabel: 'Descripción',
     },
+    yesNo: null,
     ...over,
   });
   it('sin contestar una pregunta no se envía (y es lo primero que se muestra)', () => {

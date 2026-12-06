@@ -34,7 +34,8 @@ type Input = Pick<
   | 'myRegistrationId'
   | 'hasAdvancedForm'
   | 'signup'
->;
+> &
+  Partial<Pick<EventDetail, 'yesNo'>>;
 
 /** `childName`: el nombre de pila del hijo que se ve, o `null` si se ve a uno mismo (o no tiene nombre). */
 export function signupAction(
@@ -86,7 +87,12 @@ export function signupAction(
 
   return {
     kind: 'open',
-    label: 'Inscribirme en esta actividad',
+    // Sí / no (06/12/2026): se contesta, no se «inscribe»; la pantalla de alta enseña «Sí, vamos» y «No podemos».
+    label: e.yesNo
+      ? childName
+        ? `Responder si viene ${childName}`
+        : 'Responder si vienes'
+      : 'Inscribirme en esta actividad',
     note: e.hasAdvancedForm
       ? 'La inscripción se hace en el formulario de la actividad. Te lo abrimos con tus datos ya puestos.'
       : null,

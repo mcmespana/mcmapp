@@ -482,6 +482,7 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     ),
     getSignupForm: authed((pid, e) => api.getSignupForm(pid, e)),
     signUp: authed((pid, b) => api.signUp(pid, b)),
+    declineEvent: authed((pid, e, b) => api.declineEvent(pid, e, b)),
     updateRegistration: authed((pid, rid, b) =>
       api.updateRegistration(pid, rid, b),
     ),
