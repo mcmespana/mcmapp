@@ -6,6 +6,7 @@ import {
 import { healthBadgesOf } from '@/utils/comunica/health';
 import { ComunicaApiError } from '@/services/comunica/client';
 import { ROUTES } from '@/services/comunica/contract';
+import { EVENTS } from '@/services/comunica/fake/profileEvents';
 
 const CLIENT = (n: number) =>
   `3b241101-e2bb-4255-8caf-${String(n).padStart(12, '0')}`;
@@ -242,6 +243,18 @@ describe('servidor falso', () => {
         { clientId: CLIENT(65) },
       ),
       advancedForm: await fam.getAdvancedFormUrl(LUCIA, 'pev-fwa'),
+      // Sí / no (06/12/2026): ningún evento de ejemplo lo es; se marca uno solo para esta llamada.
+      declineEvent: await (async () => {
+        const ev = EVENTS.find((e) => e.id === 'pev-sinc')!;
+        ev.yesNo = true;
+        try {
+          return await fam.declineEvent(LUCIA, 'pev-sinc', {
+            clientId: CLIENT(97),
+          });
+        } finally {
+          delete ev.yesNo;
+        }
+      })(),
       profilePayments: await fam.getProfilePayments(famId),
       profilePayment: await fam.getProfilePayment(LUCIA, 'pay-rejected'),
       cardCheckout: await fam.getCardCheckout(LUCIA, {
