@@ -97,6 +97,8 @@ import {
   SignupForm,
   type SignupWrite,
   SignupResult,
+  DeclineResult,
+  type DeclineWrite,
   DetailsWriteResult,
   EventDetail,
   type HealthWrite,
@@ -208,6 +210,12 @@ export interface ComunicaApi {
   getSignupForm(pid: string, eventId: string): Promise<SignupForm>;
   /** Apuntarse. DIRECTO y con conexión (nunca por la cola: lleva el IBAN). `clientId` en memoria para reintentar sin duplicar. */
   signUp(pid: string, body: SignupWrite): Promise<SignupResult>;
+  /** «No podemos ir» a un evento de sí / no. Directo y con conexión, como apuntarse. */
+  declineEvent(
+    pid: string,
+    eventId: string,
+    body: DeclineWrite,
+  ): Promise<DeclineResult>;
   updateRegistration(
     pid: string,
     rid: string,
@@ -1146,6 +1154,13 @@ export function createHttpClient({
         'POST',
         `/v1/profiles/${enc(pid)}/registrations`,
         SignupResult,
+        body,
+      ),
+    declineEvent: (pid, eventId, body) =>
+      request(
+        'POST',
+        `/v1/profiles/${enc(pid)}/events/${enc(eventId)}/decline`,
+        DeclineResult,
         body,
       ),
     updateRegistration: (pid, rid, body) =>

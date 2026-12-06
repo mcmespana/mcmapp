@@ -58,6 +58,8 @@ export interface FakeEvent {
   opens: number | null;
   closes: number | null;
   advancedForm?: boolean;
+  /** Evento de sí / no (06/12/2026). */
+  yesNo?: boolean;
   hidden?: boolean;
   tagline?: string | null;
   description?: string | null;
@@ -440,6 +442,7 @@ export function profileEventsRoutes(ctx: EventsCtx): EventsApi {
             kind: 'area',
           },
       signup: { audience: audienceOf(pid, self, e) },
+      yesNo: !!e.yesNo,
     });
   };
 
