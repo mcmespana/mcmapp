@@ -60,14 +60,19 @@ Eucaristía.
     Al leerla, desaparece. Con _Solo aviso_ sale solo la mañana de la sesión
     desde las 9:00; con _Pantalla de bloqueo_, desde que llega.
   - _En directo_ (desde `liveFrom` hasta 45 min después del último momento):
-    «AHORA: …», lo siguiente con su hora, «quedan» con la cuenta atrás grande
-    a la derecha y una barra por tramos que avanza sola. Caduca en cada cambio
-    de momento: nunca enseña algo pasado.
-  - **La campanita**: al caducar (a la hora de lo siguiente, con la app
-    cerrada) el icono se transforma en una campana y dice «Es la hora» y lo
-    que toca, con lo que queda detrás y sus horas (`ring*` en
-    `sesionLiveUpdate`). Sin leer, a las 15:45 dice «Ya empieza la tarde»; al
-    acabar, «Sesión terminada». La isla compacta: campana y «¡Ya!».
+    la fase en grande («AHORA · Momento de grupos»), «quedan» con la cuenta
+    atrás grande a la derecha, «para Fin de la actividad · 17:45» y una
+    barra por tramos que avanza sola. Antes del primer momento, «YA CASI» y
+    el título.
+  - **Nunca el horario entero** (propietario, 6/12: se lo saben; lo que
+    quieren es ver cuánto queda). Lo vigila `__tests__/sesionActivityRender.test.ts`.
+  - **Con la app cerrada** nadie la repinta: lleva la fase de ahora y la
+    siguiente (`then*` en `sesionLiveUpdate`). A la hora de lo siguiente
+    caduca y pasa sola a la siguiente, con el mismo aspecto y su cuenta
+    atrás. Si nadie abre la app en dos fases seguidas, la segunda cuenta
+    atrás pasa de cero: para que la tarde entera avance sola hacen falta
+    pushes de ActivityKit desde el servidor (fase 2). Al acabar, «Sesión
+    terminada».
   - El reloj es `Text` con `dateStyle: 'timer'` y **ancho fijo**: horas solo
     si quedan («27:57», nunca «0:27:57») y la isla no se estira.
   - No hay «aviso» que despliegue la isla al cambiar de momento: `expo-widgets`
@@ -80,9 +85,10 @@ Eucaristía.
 Sin push-to-start una Live Activity no puede arrancar sola. Mientras tanto:
 
 - **iOS**: aviso local a la hora del directo («La sesión empieza a las
-  16:00»); al tocarlo se abre la app y sale el horario. El push de la mañana
+  16:00»); al tocarlo se abre la app y sale la sesión en directo. El push de la mañana
   (9:00, servidor) hace lo mismo para «sin leer».
-- **Android**: notificación fija programada con el horario entero.
+- **Android**: notificación fija programada que dice a qué hora empieza; al
+  abrir la app la sustituye la de verdad, con la fase y lo que queda.
 
 Todos con el prefijo `comunica-` (se cancelan al salir del área).
 

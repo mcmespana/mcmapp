@@ -83,7 +83,7 @@ function nodes(n: unknown, out: Node[] = []): Node[] {
 const words = (n: unknown) =>
   nodes(n)
     .map((x) =>
-      x.type === 'Text' && !x.props.date
+      x.type === 'Text' && !x.props.date && !x.props.timerInterval
         ? String(x.props.children)
         : x.type === 'Image'
           ? `[${x.props.systemName}]`
@@ -93,7 +93,15 @@ const words = (n: unknown) =>
     .join(' ');
 
 const timers = (n: unknown) =>
-  nodes(n).filter((x) => x.type === 'Text' && x.props.date);
+  nodes(n).filter(
+    (x) => x.type === 'Text' && (x.props.date || x.props.timerInterval),
+  );
+
+/** Todo el texto de la actividad, en todas sus partes. */
+const allWords = (l: Record<string, Node>) =>
+  Object.values(l)
+    .map((part) => words(part))
+    .join(' ');
 
 const frameWidth = (t: Node) =>
   (t.props.modifiers as { $type: string; width?: number }[]).find(
@@ -119,37 +127,67 @@ describe('sin leer', () => {
     expect(frameWidth(sinHoras)!).toBeLessThan(frameWidth(conHoras)!);
   });
 
-  it('a las 15:45 sin abrir la app: campana y «ya empieza la tarde»', () => {
+  it('a las 15:45 sin abrir la app: pasa sola a «ya casi» con su cuenta atrás', () => {
     const l = paint(at('13:32'), true);
-    expect(words(l.banner)).toContain('[bell.fill] YA EMPIEZA LA TARDE');
-    expect(words(l.banner)).toContain('SIN LEER');
-    expect(timers(l.banner)).toHaveLength(0);
+    expect(words(l.banner)).toContain('YA CASI Desigualdades');
+    expect(words(l.banner)).toContain('empieza en');
+    expect(words(l.banner)).toContain('para Llegada de monitores · 16:00');
+    expect(words(l.banner)).not.toContain('SIN LEER');
+    const [big] = timers(l.banner);
+    expect(big!.props.date).toEqual(new Date(at('16:00')));
   });
 });
 
 describe('en directo', () => {
-  it('ahora, luego y lo que queda', () => {
+  it('la fase en grande, lo que queda en grande y para qué', () => {
     const l = paint(at('16:10'), false);
     expect(words(l.banner)).toContain('AHORA Llegada de monitores');
-    expect(words(l.banner)).toContain('Luego 16:25 Apertura de puertas');
     expect(words(l.banner)).toContain('quedan');
+    expect(words(l.banner)).toContain('para Apertura de puertas · 16:25');
+    const [big] = timers(l.banner);
+    expect(big!.props.date).toEqual(new Date(at('16:25')));
     expect(timers(l.compactTrailing)).toHaveLength(1);
   });
 
-  it('la campanita: al llegar la hora, campana y qué toca, sin reloj', () => {
+  it('caducada sin abrir la app: pasa sola a la fase siguiente, igual de aspecto', () => {
     const l = paint(at('16:10'), true);
-    expect(words(l.banner)).toContain('[bell.fill] ES LA HORA');
-    expect(words(l.banner)).toContain('16:25 Apertura de puertas');
-    expect(words(l.banner)).toContain('Luego: 16:30 Llegan los participantes');
-    expect(words(l.compactLeading)).toBe('[bell.fill]');
-    expect(words(l.compactTrailing)).toBe('¡Ya!');
-    // Pasada la hora no hay cuenta atrás que pueda contar hacia arriba.
-    for (const part of Object.values(l)) expect(timers(part)).toHaveLength(0);
+    expect(words(l.banner)).toContain('AHORA Apertura de puertas');
+    expect(words(l.banner)).toContain('quedan');
+    expect(words(l.banner)).toContain('para Llegan los participantes · 16:30');
+    // La cuenta atrás, a lo que viene después de esa fase.
+    for (const part of [l.banner, l.compactTrailing, l.expandedTrailing]) {
+      const [t] = timers(part);
+      expect(t!.props.date).toEqual(new Date(at('16:30')));
+    }
+  });
+
+  it('NUNCA enseña el horario entero', () => {
+    for (const [t, stale] of [
+      ['13:32', false],
+      ['13:32', true],
+      ['15:50', false],
+      ['16:10', false],
+      ['16:10', true],
+      ['17:30', true],
+    ] as const) {
+      const text = allWords(paint(at(t), stale));
+      // Como mucho, la fase de ahora y la siguiente: nunca la tercera.
+      const hours = text.match(/\b\d{1,2}:\d{2}\b/g) ?? [];
+      expect(new Set(hours).size).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('el último momento: sin cuenta atrás, «último momento»', () => {
+    const l = paint(at('18:10'), false);
+    expect(words(l.banner)).toContain('AHORA Eucaristía');
+    expect(words(l.banner)).toContain('Último momento de la tarde');
+    expect(timers(l.banner)).toHaveLength(0);
   });
 
   it('el icono cambia con transición de símbolo, no de golpe', () => {
-    const l = paint(at('16:10'), true);
+    const l = paint(at('18:10'), true);
     const icon = nodes(l.compactLeading).find((x) => x.type === 'Image')!;
+    expect(icon.props.systemName).toBe('checkmark.circle.fill');
     expect(icon.props.modifiers).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -170,14 +208,12 @@ describe('en directo', () => {
 });
 
 it('ningún reloj usa `timerInterval` (enseñaría las horas a cero)', () => {
-  for (const [t, stale] of [
-    ['13:32', false],
-    ['15:50', false],
-    ['16:10', false],
-  ] as const) {
-    for (const part of Object.values(paint(at(t), stale))) {
-      for (const n of nodes(part)) {
-        if (n.type === 'Text') expect(n.props.timerInterval).toBeUndefined();
+  for (const t of ['13:32', '15:50', '16:10', '17:30'] as const) {
+    for (const stale of [false, true]) {
+      for (const part of Object.values(paint(at(t), stale))) {
+        for (const n of nodes(part)) {
+          if (n.type === 'Text') expect(n.props.timerInterval).toBeUndefined();
+        }
       }
     }
   }

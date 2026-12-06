@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-07 00:57 — Sesión del sábado: la Live Activity ya no enseña el horario entero
+
+Solo JS: el diseño de la Live Activity viaja en el bundle.
+
+- Antes, con la app cerrada, al llegar cada momento la actividad caducaba y pasaba a la «campanita»: «Es la hora» con todo lo que quedaba de tarde y sus horas. Por eso «de vez en cuando» salía el horario completo.
+- Ahora solo se ve la fase en grande, «quedan» con la cuenta atrás grande, «para X · hh:mm» y la barra por tramos. Al caducar pasa sola a la fase siguiente con el mismo aspecto, con su propia cuenta atrás (`then*` en `sesionLiveUpdate`).
+- La notificación fija programada de Android ya no lleva el horario: solo a qué hora empieza.
+- Para que la tarde entera avance con la app cerrada hacen falta pushes de ActivityKit desde el servidor (fase 2 de `PLAN_LIVE_ACTIVITIES.md`).
+
 ## 2026-12-06 22:31 — Comunica: eventos de «sí / no» (con y sin precio)
 
 Solo JS.

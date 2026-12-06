@@ -7,14 +7,17 @@
  *
  *   · `pending`: «SIN LEER», el título y cuándo empieza. Al marcarla leída
  *     se quita.
- *   · `live`: desde las 15:45 (`liveFrom`), en qué punto está la tarde: lo de
- *     ahora, lo siguiente con su cuenta atrás y la barra por tramos, que se
- *     llena sola (cada tramo es un `ProgressView` con su intervalo).
+ *   · `live`: desde las 15:45 (`liveFrom`), en qué fase está la tarde y
+ *     cuánto queda para la siguiente, en grande, con la barra por tramos que
+ *     se llena sola (cada tramo es un `ProgressView` con su intervalo).
  *
- * Nunca miente aunque la app no se abra: horas en absoluto, la cuenta atrás y
- * la barra las lleva iOS, y a la hora de lo siguiente (`staleAt`) la
- * actividad hace de campanita: «Es la hora», lo que toca y lo que queda, con
- * sus horas (los `ring*`).
+ * NUNCA el horario entero: los monitores se lo saben (decisión del
+ * propietario, 6/12). Solo «estamos aquí, quedan tantos minutos para esto».
+ *
+ * Sin la app abierta nadie la repinta, así que lleva DOS fotos: la de ahora
+ * y la de la fase siguiente (`then*`). A la hora de lo siguiente (`staleAt`)
+ * iOS la da por caducada y el widget pasa solo a la segunda, igual de
+ * aspecto: la tarde avanza sin saltos ni avisos.
  */
 import type { MySessionPlan } from '@/services/comunica/contract';
 import {
@@ -45,25 +48,24 @@ export interface SesionActivityProps {
   today: boolean;
   /** Límites de los tramos de la barra, en ms: `[m0, m1, …, fin]`. */
   marks: number[];
-  /** El horario entero, «16:00 Llegada de monitores». */
-  lines: string[];
   /** Cuándo se calculó (ms): inicio de la cuenta atrás. */
   updatedAt: number;
   /**
-   * «¡Ya es la hora!»: lo que se ve en cuanto caduca (`staleAt`), sin que la
-   * app tenga que estar abierta. Suena a campanita: la isla cambia el icono
-   * por una campana y la tarjeta dice qué toca ahora.
+   * La fase SIGUIENTE, la que se ve sola en cuanto caduca (`staleAt`) sin
+   * que la app la repinte. Mismo aspecto que la de ahora:
    *
-   *   · `ringKicker`: «ES LA HORA», «YA EMPIEZA LA TARDE», «SESIÓN TERMINADA».
-   *   · `ringClock` / `ringLabel`: lo que empieza a esa hora.
-   *   · `ringAfter`: lo que queda, con sus horas («17:25 Momento de grupos ·
-   *     17:45 Fin…»). Con las horas delante nunca miente, aunque la app tarde
-   *     en abrirse.
+   *   · `thenNowLabel`: lo que empieza a esa hora (vacío: «Ya casi»).
+   *   · `thenNextClock` / `thenNextLabel` / `thenNextAt`: lo que viene
+   *     después; vacío (y 0) si es el último momento.
+   *   · `thenFrom`: cuándo empieza (= `staleAt`), inicio de su cuenta atrás.
+   *   · `thenOver`: la tarde ha terminado.
    */
-  ringKicker: string;
-  ringClock: string;
-  ringLabel: string;
-  ringAfter: string;
+  thenNowLabel: string;
+  thenNextClock: string;
+  thenNextLabel: string;
+  thenNextAt: number;
+  thenFrom: number;
+  thenOver: boolean;
 }
 
 const WEEKDAYS = [
@@ -96,7 +98,6 @@ export function sesionLiveUpdate(
   const moments = planMoments(plan);
   if (!moments.length) return null;
   const end = moments.at(-1)!.at + LAST_ITEM_MS;
-  const lines = moments.map((m) => `${m.clock} ${m.label}`);
   const today = plan.date === madridDay(new Date(now));
   const kicker = sesionKicker(plan.date, now);
   const base = {
@@ -104,17 +105,22 @@ export function sesionLiveUpdate(
     title: plan.title,
     ...liveColors(colors.tint),
     marks: [...moments.map((m) => m.at), end],
-    lines,
     today,
     updatedAt: now,
   };
 
-  /** Lo que queda después del momento `i`, con sus horas. */
-  const after = (i: number) =>
-    moments
-      .slice(i + 1)
-      .map((m) => `${m.clock} ${m.label}`)
-      .join(' · ');
+  /** La foto de la fase que empieza en `moments[i]` (-1: antes del primero). */
+  const phaseFrom = (i: number, from: number) => {
+    const following = moments[i + 1] ?? null;
+    return {
+      thenNowLabel: i >= 0 ? moments[i]!.label : '',
+      thenNextClock: following?.clock ?? '',
+      thenNextLabel: following?.label ?? '',
+      thenNextAt: following?.at ?? 0,
+      thenFrom: from,
+      thenOver: false,
+    };
+  };
 
   if (phase.kind === 'pending') {
     const first = moments[0]!;
@@ -126,16 +132,13 @@ export function sesionLiveUpdate(
       nextAt: first.at,
       nextClock: first.clock,
       nextLabel: first.label,
-      // Caduca a la hora del «en directo» (las 15:45): empieza la tarde.
-      ringKicker: 'YA EMPIEZA LA TARDE',
-      ringClock: first.clock,
-      ringLabel: first.label,
-      ringAfter: after(0),
+      // Caduca a la hora del «en directo» (las 15:45): ya casi empieza.
+      ...phaseFrom(-1, phase.until),
     };
     return {
       props,
       // Al llegar las 15:45 la app pasa a «en directo»; si no se abre, la
-      // actividad caduca y enseña el horario con sus horas.
+      // actividad caduca y pasa sola a la cuenta atrás del primer momento.
       staleAt: phase.until,
       android: {
         title: `${cap(kicker)} · sin leer`,
@@ -154,20 +157,17 @@ export function sesionLiveUpdate(
     nextAt: next?.at ?? end,
     nextClock: next?.clock ?? '',
     nextLabel: next?.label ?? '',
-    // Caduca justo cuando empieza lo siguiente: «¡es la hora de…!». Sin nada
-    // detrás, caduca al acabar la tarde.
+    // Caduca justo cuando empieza lo siguiente y pasa sola a esa fase. Sin
+    // nada detrás, caduca al acabar la tarde: «Sesión terminada».
     ...(next
-      ? {
-          ringKicker: 'ES LA HORA',
-          ringClock: next.clock,
-          ringLabel: next.label,
-          ringAfter: after(phase.nowIdx + 1),
-        }
+      ? phaseFrom(phase.nowIdx + 1, next.at)
       : {
-          ringKicker: 'SESIÓN TERMINADA',
-          ringClock: '',
-          ringLabel: plan.title,
-          ringAfter: '',
+          thenNowLabel: '',
+          thenNextClock: '',
+          thenNextLabel: '',
+          thenNextAt: 0,
+          thenFrom: end,
+          thenOver: true,
         }),
   };
   return {
@@ -186,15 +186,19 @@ export function sesionLiveUpdate(
 
 /**
  * El texto de la notificación fija de Android PROGRAMADA a la hora del
- * «en directo»: no se puede actualizar sin la app, así que lleva el horario
- * entero con sus horas (nunca miente).
+ * «en directo»: no se puede actualizar sin la app, así que dice lo único que
+ * no caduca (a qué hora empieza). Al abrir la app la sustituye la de verdad,
+ * con la fase y lo que queda.
  */
 export function sesionScheduledText(
   plan: Pick<MySessionPlan, 'title' | 'schedule'>,
 ): { title: string; body: string } {
+  const first = plan.schedule.items[0];
   return {
     title: `Sesión de hoy · ${plan.title}`,
-    body: plan.schedule.items.map((i) => `${i.at} ${i.label}`).join(' · '),
+    body: first
+      ? `Empieza a las ${first.at}: ${first.label}. Ábrela para ver cuánto queda.`
+      : 'Ábrela para ver cuánto queda.',
   };
 }
 
@@ -209,7 +213,7 @@ export interface SesionNotice {
   title: string;
   body: string;
   planId: string;
-  /** Android: la notificación fija con el horario entero (en vez del aviso). */
+  /** Android: la notificación fija de la sesión (en vez del aviso). */
   sticky: boolean;
 }
 
@@ -220,9 +224,9 @@ const NOTICE_PLANS_MAX = 3;
  * Lo que se deja programado en el móvil a la hora del «en directo» de cada
  * sesión que viene (la app puede estar cerrada a esa hora):
  *   · iOS: un aviso «La sesión empieza a las 16:00» que, al tocarlo, abre la
- *     app y pone el horario en la pantalla de bloqueo (sin push-to-start no
+ *     app y pone la sesión en la pantalla de bloqueo (sin push-to-start no
  *     hay otra forma de arrancar la Live Activity).
- *   · Android: la notificación fija con el horario entero, de la sesión más
+ *   · Android: la notificación fija de la sesión más
  *     cercana (el id es uno: no caben dos).
  */
 export function sesionNoticesFor(
@@ -253,7 +257,7 @@ export function sesionNoticesFor(
       id: `comunica-sesion-${p.id}`,
       at,
       title: `La sesión empieza a las ${first.at}`,
-      body: `«${p.title}». Tócala y tendrás el horario en la pantalla de bloqueo.`,
+      body: `«${p.title}». Tócala y verás en la pantalla de bloqueo cuánto queda.`,
       planId: p.id,
       sticky: false,
     };
