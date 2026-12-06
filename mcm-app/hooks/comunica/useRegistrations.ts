@@ -111,6 +111,34 @@ export function useSignUp(pid: string) {
   return { submit, sending };
 }
 
+/** «No podemos ir» a un evento de sí / no (06/12/2026): directo, con conexión, como apuntarse. Lanza el error. */
+export function useDeclineEvent(pid: string, eventId: string) {
+  const qc = useQueryClient();
+  const id = useClientId();
+  const [declining, setDeclining] = useState(false);
+  const decline = useCallback(
+    async () => {
+      setDeclining(true);
+      try {
+        await getComunicaApi().declineEvent(pid, eventId, {
+          clientId: id.get(),
+        });
+        id.done();
+        invalidateAfterRegistration(qc, pid);
+        void qc.invalidateQueries({ queryKey: areaKey(['signup', pid]) });
+      } catch (e) {
+        id.after(e);
+        throw e;
+      } finally {
+        setDeclining(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pid, eventId, qc],
+  );
+  return { decline, declining };
+}
+
 /** Modificar y cancelar una inscripción: directos, con conexión. */
 export function useRegistrationWrites(pid: string, rid: string) {
   const qc = useQueryClient();

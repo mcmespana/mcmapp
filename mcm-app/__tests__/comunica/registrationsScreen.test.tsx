@@ -494,6 +494,53 @@ describe('el alta corta: rellenar y enviar', () => {
   });
 });
 
+describe('el alta de un evento de sí / no (06/12/2026)', () => {
+  const { EVENTS } = require('@/services/comunica/fake/profileEvents');
+  const sinc = EVENTS.find((e: { id: string }) => e.id === 'pev-sinc');
+  beforeEach(() => {
+    sinc.yesNo = true;
+  });
+  afterEach(() => {
+    delete sinc.yesNo;
+  });
+  it('«Sí, vamos» es el alta de siempre (una escritura) y «No podemos ir» va debajo', async () => {
+    const { tree, fake } = await setup('monitorMom', signup('pev-sinc'));
+    await until(() => has(tree, 'Sí, vamos'));
+    expect(has(tree, 'No podemos ir')).toBe(true);
+    expect(has(tree, 'Apuntarme')).toBe(false);
+    await press(tree, 'Sí, vamos');
+    await until(() => mockRouter.replace.mock.calls.length > 0);
+    expect(fake.writeCount).toBe(1);
+  });
+  it('«No podemos ir» pregunta, anota el no sin cobro y vuelve; al volver a entrar, lo recuerda y solo queda el «sí»', async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    const { tree, fake, qc } = await setup('monitorMom', signup('pev-sinc'));
+    await until(() => has(tree, 'No podemos ir'));
+    await press(tree, 'No podemos ir');
+    await until(() => mockRouter.back.mock.calls.length > 0);
+    expect(mockConfirm).toHaveBeenCalled();
+    expect(fake.writeCount).toBe(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ label: 'Anotado. Gracias por avisar.' }),
+    );
+    await act(async () => {
+      await qc.refetchQueries({ queryKey: ['comunica', 'signup'] });
+    });
+    await until(() => texts(tree).includes('Anotado: no puedes venir'));
+    expect(has(tree, 'No podemos ir')).toBe(false);
+    expect(has(tree, 'Sí, vamos')).toBe(true);
+  });
+  it('si no se confirma, no se escribe nada', async () => {
+    mockConfirm.mockResolvedValueOnce(false);
+    const { tree, fake } = await setup('monitorMom', signup('pev-sinc'));
+    await until(() => has(tree, 'No podemos ir'));
+    await press(tree, 'No podemos ir');
+    await wait(50);
+    expect(fake.writeCount).toBe(0);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+});
+
 describe('«Mis inscripciones»', () => {
   it('lo abierto primero, lo cerrado después, el título de arriba y lo oculto plegado en «Otros eventos»', async () => {
     const { tree } = await setup('family', <RegistrationsScreen />, {

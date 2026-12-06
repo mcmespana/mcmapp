@@ -415,6 +415,8 @@ export const EventDetail = read({
     .strictObject({ url: z.string(), kind: z.enum(['public', 'area']) })
     .nullable(),
   signup: z.strictObject({ audience: EventAudience }).nullable(),
+  /** Evento de sí / no (06/12/2026): la acción es «Responder» y el alta enseña «Sí, vamos» / «No podemos». */
+  yesNo: z.boolean().default(false),
 });
 export type EventDetail = z.infer<typeof EventDetail>;
 
@@ -615,8 +617,25 @@ export const SignupForm = read({
     .nullable()
     .default(null),
   specialNeeds: SpecialNeedsDef,
+  /**
+   * Evento de SÍ / NO (06/12/2026), con o sin precio: «Sí, vamos» es el alta de siempre (con su pago si hay precio) y «No podemos»,
+   * `POST …/events/:eventId/decline`. `declined`: ya dijo que no (si dice que sí, se aprovecha esa inscripción). `null` = evento normal.
+   */
+  yesNo: z.object({ declined: z.boolean() }).nullable().default(null),
 });
 export type SignupForm = z.infer<typeof SignupForm>;
+
+/**
+ * `POST /v1/profiles/:pid/events/:eventId/decline`: «no podemos ir» a un evento de sí / no. «No participa», sin cobro. Con precio y plaza,
+ * `conflict` `already_registered` (tiene un pago: se cancela la inscripción).
+ */
+export const DeclineWrite = z.strictObject({
+  clientId: ClientId,
+  note: z.string().max(1000).optional(),
+});
+export type DeclineWrite = z.infer<typeof DeclineWrite>;
+export const DeclineResult = WriteResult.extend({ registrationId: Id });
+export type DeclineResult = z.infer<typeof DeclineResult>;
 
 /**
  * `POST /v1/profiles/:pid/registrations`: la persona inscrita es SIEMPRE `pid`; paga quien ha entrado (y el hijo, si es el caso, es el
@@ -3172,6 +3191,12 @@ export const ROUTES = {
     method: 'POST',
     path: '/v1/profiles/:pid/registrations/:rid/cancel',
     response: WriteResult,
+    persist: false,
+  },
+  declineEvent: {
+    method: 'POST',
+    path: '/v1/profiles/:pid/events/:eventId/decline',
+    response: DeclineResult,
     persist: false,
   },
   advancedForm: {

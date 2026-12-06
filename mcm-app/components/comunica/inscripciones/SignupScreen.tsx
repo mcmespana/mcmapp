@@ -7,16 +7,21 @@
 //     el resto de medios, plegados bajo «Pagar de otra forma» (01/12/2026). Al final, «Comentarios» (un cuadro, no necesidades sí/no).
 //   · «Apuntarme» / «Apuntar a Lucía»: si falta algo no se envía (error en su campo y `h.error`). Directo, con conexión, sin cola: el IBAN solo vive aquí.
 //   · Al aplicarse, a la ficha nueva con «Listo: …»; con tarjeta, además el pago.
+//   · Evento de SÍ / NO (06/12/2026, `form.yesNo`): el botón es «Sí, vamos» (el alta de siempre, con su pago) y debajo «No podemos ir», que anota
+//     el no sin cobro y vuelve. Si ya dijo que no, se recuerda arriba y solo queda el «sí» (se aprovecha esa inscripción).
 
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import { PressableFeedback } from 'heroui-native';
 import EmptyState from '@/components/ui/EmptyState';
 import type { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
+import { useToast } from '@/contexts/AppToastContext';
 import { isComunicaApiError } from '@/services/comunica/client';
 import type { SignupForm } from '@/services/comunica/contract';
 import {
+  useDeclineEvent,
   useOpenAdvancedForm,
   useSignUp,
   useSignupForm,
@@ -44,6 +49,7 @@ import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
 import { AreaSkeleton, isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
+import { confirmAction } from '../comun/confirm';
 import RecordNote from '../comun/record/RecordNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { TextFormField } from '../comun/form/FormField';
@@ -181,6 +187,8 @@ function Form({
   const t = useComunicaTheme();
   const router = useRouter();
   const { submit, sending } = useSignUp(pid);
+  const { decline, declining } = useDeclineEvent(pid, eventId);
+  const { toast } = useToast();
   const openAdvanced = useOpenAdvancedForm(pid);
   const { pay } = usePayLink();
   const [draft, setDraft] = useState<SignupDraft>(() => initialDraft(form));
@@ -201,6 +209,21 @@ function Form({
   };
   const blocked = form.blocked;
   const pays = needsPayment(form);
+  const yesNo = form.yesNo;
+  const declinedNote = yesNo?.declined ? (
+    <RecordNote
+      title={
+        childName
+          ? `Anotado: ${childName} no puede venir`
+          : 'Anotado: no puedes venir'
+      }
+      text={
+        blocked
+          ? 'Gracias por avisar.'
+          : 'Si cambia, contesta que sí aquí abajo mientras esté abierto el plazo.'
+      }
+    />
+  ) : null;
 
   // ── Con bloqueo, ni un campo ──
   if (blocked) {
@@ -220,6 +243,7 @@ function Form({
       >
         <Stack.Screen options={{ title: 'Inscripción' }} />
         <Summary form={form} childName={childName} onSee={seeEvent} />
+        {declinedNote}
         {blocked.reason === 'already_registered' ? (
           <RecordNote
             tone="ok"
@@ -311,7 +335,45 @@ function Form({
     }
   };
 
-  const label = childName ? `Apuntar a ${childName}` : 'Apuntarme';
+  const onDecline = async () => {
+    const ok = await confirmAction(
+      childName ? `¿${childName} no puede venir?` : '¿No puedes venir?',
+      'Lo anotamos sin cobrar nada. Si cambia, podrás decir que sí mientras esté abierto el plazo.',
+      'No podemos ir',
+      false,
+      'Volver',
+    );
+    if (!ok) return;
+    setFailed(null);
+    try {
+      await decline();
+      h.formSuccess();
+      toast.show({ variant: 'success', label: 'Anotado. Gracias por avisar.' });
+      router.back();
+    } catch (e2) {
+      h.error();
+      if (
+        isComunicaApiError(e2) &&
+        (e2.code === 'conflict' || e2.code === 'forbidden')
+      ) {
+        await refetch();
+        return;
+      }
+      setFailed(
+        isNetwork(e2)
+          ? SIGNUP_NEEDS_CONNECTION
+          : 'No se ha podido guardar tu respuesta. Inténtalo de nuevo.',
+      );
+    }
+  };
+
+  const label = yesNo
+    ? childName
+      ? `Sí, va ${childName}`
+      : 'Sí, vamos'
+    : childName
+      ? `Apuntar a ${childName}`
+      : 'Apuntarme';
   return (
     <AreaScreen
       profileBar={{ scope: 'shared', section: 'events' }}
@@ -321,13 +383,23 @@ function Form({
           label={label}
           onPress={() => void onSend()}
           note={offline ? SIGNUP_NEEDS_CONNECTION : undefined}
-          disabled={offline}
+          disabled={offline || declining}
           loading={sending}
+          secondary={
+            yesNo && !yesNo.declined
+              ? {
+                  label: declining ? 'Guardando…' : 'No podemos ir',
+                  onPress: () => void onDecline(),
+                  disabled: offline || sending || declining,
+                }
+              : undefined
+          }
         />
       }
     >
-      <Stack.Screen options={{ title: 'Inscripción' }} />
+      <Stack.Screen options={{ title: yesNo ? 'Respuesta' : 'Inscripción' }} />
       <Summary form={form} childName={childName} onSee={seeEvent} />
+      {declinedNote}
 
       {form.questions.map((q, i) => (
         <ChoiceGroup
@@ -442,12 +514,15 @@ function PrimaryFooter({
   note,
   disabled,
   loading,
+  secondary,
 }: {
   label: string;
   onPress: () => void;
   note?: string;
   disabled?: boolean;
   loading?: boolean;
+  /** Una segunda acción, en texto debajo del botón (el «No podemos ir» de un sí / no). */
+  secondary?: { label: string; onPress: () => void; disabled?: boolean };
 }) {
   const t = useComunicaTheme();
   return (
@@ -462,6 +537,19 @@ function PrimaryFooter({
         loading={loading}
         haptic
       />
+      {secondary ? (
+        <PressableFeedback
+          onPress={secondary.onPress}
+          isDisabled={secondary.disabled}
+          accessibilityRole="button"
+          accessibilityLabel={secondary.label}
+          style={styles.secondary}
+        >
+          <Text style={[styles.secondaryLabel, { color: t.accentText }]}>
+            {secondary.label}
+          </Text>
+        </PressableFeedback>
+      ) : null}
     </BottomActionBar>
   );
 }
@@ -512,4 +600,6 @@ const styles = StyleSheet.create({
   price: { ...typography.title, fontVariant: ['tabular-nums'] },
   note: { ...typography.caption, textAlign: 'center' },
   back: { gap: 4 },
+  secondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  secondaryLabel: { ...typography.button },
 });
