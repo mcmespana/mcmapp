@@ -285,7 +285,7 @@ export const subscribeToNotifications = (
 ): (() => void) => {
   // Datos de prueba de desarrollo: solo con `EXPO_PUBLIC_FIREBASE_FIXTURES=1`.
   // Sin la variable, esta rama no existe y todo va a Firebase.
-  if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES === '1') {
+  if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { devNotificationsFixture } = require('@/utils/devFirebaseFixtures');
     callback(

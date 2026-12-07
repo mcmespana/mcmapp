@@ -16,15 +16,9 @@
 // en la cola y enseña el «Deshacer».
 
 import React, { useMemo, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -206,7 +200,7 @@ function Chooser({
           placeholder="Buscar habitación (101, P1…)"
         />
       ) : null}
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: height * LIST_MAX_SHARE }}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
@@ -255,7 +249,7 @@ function Chooser({
             </PressableFeedback>
           )
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
       {anyRoom ? (
         <PressableFeedback
           onPress={() => {

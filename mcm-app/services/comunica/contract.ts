@@ -415,6 +415,8 @@ export const EventDetail = read({
     .strictObject({ url: z.string(), kind: z.enum(['public', 'area']) })
     .nullable(),
   signup: z.strictObject({ audience: EventAudience }).nullable(),
+  /** Evento de sí / no (06/12/2026): la acción es «Responder» y el alta enseña «Sí, vamos» / «No podemos». */
+  yesNo: z.boolean().default(false),
 });
 export type EventDetail = z.infer<typeof EventDetail>;
 
@@ -615,8 +617,25 @@ export const SignupForm = read({
     .nullable()
     .default(null),
   specialNeeds: SpecialNeedsDef,
+  /**
+   * Evento de SÍ / NO (06/12/2026), con o sin precio: «Sí, vamos» es el alta de siempre (con su pago si hay precio) y «No podemos»,
+   * `POST …/events/:eventId/decline`. `declined`: ya dijo que no (si dice que sí, se aprovecha esa inscripción). `null` = evento normal.
+   */
+  yesNo: z.object({ declined: z.boolean() }).nullable().default(null),
 });
 export type SignupForm = z.infer<typeof SignupForm>;
+
+/**
+ * `POST /v1/profiles/:pid/events/:eventId/decline`: «no podemos ir» a un evento de sí / no. «No participa», sin cobro. Con precio y plaza,
+ * `conflict` `already_registered` (tiene un pago: se cancela la inscripción).
+ */
+export const DeclineWrite = z.strictObject({
+  clientId: ClientId,
+  note: z.string().max(1000).optional(),
+});
+export type DeclineWrite = z.infer<typeof DeclineWrite>;
+export const DeclineResult = WriteResult.extend({ registrationId: Id });
+export type DeclineResult = z.infer<typeof DeclineResult>;
 
 /**
  * `POST /v1/profiles/:pid/registrations`: la persona inscrita es SIEMPRE `pid`; paga quien ha entrado (y el hijo, si es el caso, es el
@@ -1781,6 +1800,249 @@ export const RollReminderResult = WriteResult.extend({
 });
 export type RollReminderResult = z.infer<typeof RollReminderResult>;
 
+// ── La sesión del sábado para monitores (horarios, envíos y lecturas) ───────
+
+/**
+ * Coordinación prepara la sesión de un día (normalmente el sábado) y se la manda a los monitores de sus grupos: un título,
+ * el horario de la tarde y una o varias PARTES, cada una para unos grupos (todo el MIC, o solo los de 4º de ESO) con su
+ * actividad y hasta 4 documentos (enlaces). Cada monitor recibe la suma de las partes de sus grupos, la marca como leída y
+ * coordinación ve quién la ha leído. El horario alimenta la Live Activity de la tarde. Todo vive en el almacén del
+ * middleware (`comunica_mw`), nada en el CRM. docs/funcionalidades/SESION_MONITORES.md (app).
+ */
+export const PLAN_ITEMS_MAX = 12;
+export const PLAN_PARTS_MAX = 6;
+export const PLAN_DOCS_MAX = 4;
+export const PLAN_SCHEDULES_MAX = 6;
+export const PLAN_TITLE_MAX = 80;
+export const PLAN_NOTE_MAX = 600;
+export const PLAN_MESSAGE_MAX = 120;
+/** Personas sueltas de un envío («Y también a…»). */
+export const PLAN_EXTRA_MAX = 30;
+
+/** Una hora del día, «16:25» (hora de Madrid). */
+export const ClockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+export const ScheduleItem = z.object({
+  at: ClockTime,
+  label: z.string().trim().min(1).max(40),
+});
+export type ScheduleItem = z.infer<typeof ScheduleItem>;
+
+/** Lo que lleva un horario: los momentos de la tarde (en orden) y desde qué hora se enseña en directo. */
+export const ScheduleBody = z.object({
+  name: z.string().trim().min(1).max(40),
+  /** Desde cuándo la Live Activity pasa a «en directo» (por defecto, 15 minutos antes del primer momento). */
+  liveFrom: ClockTime,
+  items: z.array(ScheduleItem).min(1).max(PLAN_ITEMS_MAX),
+});
+export type ScheduleBody = z.infer<typeof ScheduleBody>;
+
+/** Un horario guardado de la delegación. Sin ninguno guardado, el servidor devuelve el de siempre (`id: 'default'`). */
+export const SessionSchedule = ScheduleBody.extend({
+  id: z.string().min(1).max(40),
+  isDefault: z.boolean(),
+});
+export type SessionSchedule = z.infer<typeof SessionSchedule>;
+
+/** `GET /v1/coordination/session-schedules` */
+export const SessionSchedulesResponse = read({
+  schedules: z.array(SessionSchedule).min(1).max(PLAN_SCHEDULES_MAX),
+});
+export type SessionSchedulesResponse = z.infer<typeof SessionSchedulesResponse>;
+
+/** `PUT /v1/coordination/session-schedules` — la lista entera (uno, y solo uno, por defecto). Solo coordinación. */
+export const SessionSchedulesWrite = z.object({
+  clientId: ClientId,
+  schedules: z
+    .array(
+      ScheduleBody.extend({
+        id: z.string().min(1).max(40).optional(),
+        isDefault: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(PLAN_SCHEDULES_MAX),
+});
+export type SessionSchedulesWrite = z.infer<typeof SessionSchedulesWrite>;
+export const SessionSchedulesResult = WriteResult.extend({
+  schedules: z.array(SessionSchedule),
+});
+export type SessionSchedulesResult = z.infer<typeof SessionSchedulesResult>;
+
+/** Un documento de la sesión: un enlace (Google Docs, Drive, un PDF…). Solo https. */
+export const PlanDoc = z.object({
+  label: z.string().trim().min(1).max(60),
+  url: z.url({ protocol: /^https$/ }).max(2000),
+});
+export type PlanDoc = z.infer<typeof PlanDoc>;
+
+/** Una parte del envío: para quién (grupos), qué actividad y qué documentos. */
+export const PlanPart = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,24}$/),
+  /** Para quién, tal como lo leerá el monitor: «Todo el MIC», «4º de ESO». */
+  label: z.string().trim().min(1).max(40),
+  groupIds: z.array(Id).min(1).max(ROLL_REMINDER_GROUPS_MAX),
+  /** La actividad de esta parte; sin ella, la del envío. */
+  title: z.string().trim().max(PLAN_TITLE_MAX).optional(),
+  note: z.string().trim().max(PLAN_NOTE_MAX).optional(),
+  docs: z.array(PlanDoc).max(PLAN_DOCS_MAX),
+});
+export type PlanPart = z.infer<typeof PlanPart>;
+
+/**
+ * Cuándo y cómo se avisa. `now`: al guardar. `day`: la mañana de ese día (el reloj de las 9:00 de Madrid). `push` es un aviso
+ * normal; `live` además pone la Live Activity «sin leer» en cuanto el monitor toca el aviso o abre la app.
+ */
+export const PlanNotice = z.object({
+  when: z.enum(['now', 'day']),
+  day: Day.optional(),
+  style: z.enum(['push', 'live']),
+  message: z.string().trim().min(1).max(PLAN_MESSAGE_MAX),
+});
+export type PlanNotice = z.infer<typeof PlanNotice>;
+
+const PlanBody = z.object({
+  /** El día de la sesión. */
+  date: Day,
+  title: z.string().trim().min(1).max(PLAN_TITLE_MAX),
+  schedule: ScheduleBody,
+  parts: z.array(PlanPart).min(1).max(PLAN_PARTS_MAX),
+  notice: PlanNotice,
+  /** La mañana de la sesión, a las 9:00, un aviso a quien aún no la ha leído. */
+  morningReminder: z.boolean(),
+  /**
+   * Además de los monitores de las partes, personas sueltas del equipo de la delegación: un monitor de apoyo o de refuerzo
+   * que no lleva grupo, otra persona de coordinación, una misma. Les llega la sesión ENTERA, con todas las partes. Ausente =
+   * nadie (los envíos de antes no lo traen).
+   */
+  extraPersonIds: z.array(Id).max(PLAN_EXTRA_MAX).optional(),
+});
+
+/** `POST /v1/coordination/session-plans` — prepara (y manda, o programa) la sesión. Grupos fuera de tu alcance, 403. */
+export const SessionPlanWrite = PlanBody.extend({ clientId: ClientId });
+export type SessionPlanWrite = z.infer<typeof SessionPlanWrite>;
+
+/** `PUT /v1/coordination/session-plans/:id` — corregir. `notify`: avisar otra vez («Ha cambiado la sesión»). */
+export const SessionPlanUpdate = PlanBody.extend({
+  clientId: ClientId,
+  notify: z.boolean(),
+});
+export type SessionPlanUpdate = z.infer<typeof SessionPlanUpdate>;
+
+export const PLAN_STATUSES = ['scheduled', 'sent', 'withdrawn'] as const;
+
+export const SessionPlanSummary = z.object({
+  id: Id,
+  date: Day,
+  title: z.string(),
+  status: z.enum(PLAN_STATUSES),
+  notice: PlanNotice,
+  morningReminder: z.boolean(),
+  sentAt: Instant.nullable(),
+  /** Partes, sin la lista de grupos: «Todo el MIC · 2 documentos». */
+  parts: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      groups: z.number().int(),
+      docs: z.number().int(),
+    }),
+  ),
+  /** Monitores a los que va y cuántos la han leído (contados con los monitores de HOY de esos grupos). */
+  monitors: z.number().int().nonnegative(),
+  read: z.number().int().nonnegative(),
+  byMe: z.boolean(),
+});
+export type SessionPlanSummary = z.infer<typeof SessionPlanSummary>;
+
+/** `GET /v1/coordination/session-plans` — las de los últimos 14 días y las que vienen, de tu alcance. */
+export const SessionPlansResponse = read({
+  plans: z.array(SessionPlanSummary),
+});
+export type SessionPlansResponse = z.infer<typeof SessionPlansResponse>;
+
+export const PlanReader = z.object({
+  personId: Id,
+  firstName: z.string(),
+  lastName: z.string(),
+  /** Los códigos de sus grupos a los que va el envío. */
+  groups: z.array(z.string()),
+  /** Tiene algún móvil con la app (le pudo llegar el aviso). */
+  /** Va por «Y también a…» (aunque además lleve alguno de los grupos). */
+  extra: z.boolean().optional(),
+  reachable: z.boolean(),
+  seenAt: Instant.nullable(),
+  readAt: Instant.nullable(),
+});
+export type PlanReader = z.infer<typeof PlanReader>;
+
+/** `GET /v1/coordination/session-plans/:id` — el envío entero y quién lo ha leído. */
+export const SessionPlanDetail = SessionPlanSummary.omit({
+  parts: true,
+}).extend({
+  generatedAt: Instant,
+  schedule: ScheduleBody,
+  parts: z.array(PlanPart),
+  readers: z.array(PlanReader),
+});
+export type SessionPlanDetail = z.infer<typeof SessionPlanDetail>;
+
+export const SessionPlanWriteResult = WriteResult.extend({
+  plan: SessionPlanSummary,
+  /** Monitores avisados ahora (0 si se programa) y, de ellos, los que tienen la app. */
+  monitors: z.number().int().nonnegative(),
+  reached: z.number().int().nonnegative(),
+});
+export type SessionPlanWriteResult = z.infer<typeof SessionPlanWriteResult>;
+
+/** `POST /v1/coordination/session-plans/:id/nudge` — recordar a quien no la ha leído. Uno cada 10 minutos por envío. */
+export const SessionPlanNudge = z.object({
+  clientId: ClientId,
+  message: z.string().trim().min(1).max(PLAN_MESSAGE_MAX),
+});
+export type SessionPlanNudge = z.infer<typeof SessionPlanNudge>;
+export const SessionPlanNudgeResult = WriteResult.extend({
+  monitors: z.number().int().nonnegative(),
+  reached: z.number().int().nonnegative(),
+  /** Ya se recordó hace menos de 10 minutos: no se manda nada. */
+  recent: z.boolean(),
+});
+export type SessionPlanNudgeResult = z.infer<typeof SessionPlanNudgeResult>;
+
+/** Lo que recibe un monitor: solo las partes de sus grupos, sin listas de grupos. A quien va suelto («Y también a…»), todas. */
+export const MySessionPlan = z.object({
+  id: Id,
+  date: Day,
+  title: z.string(),
+  schedule: ScheduleBody,
+  parts: z.array(
+    PlanPart.omit({ groupIds: true }).extend({ groups: z.array(z.string()) }),
+  ),
+  style: z.enum(['push', 'live']),
+  sentAt: Instant,
+  seenAt: Instant.nullable(),
+  readAt: Instant.nullable(),
+});
+export type MySessionPlan = z.infer<typeof MySessionPlan>;
+
+/** `GET /v1/me/session-plans` — las mandadas a mis grupos o a mí («Y también a…»), de ayer en adelante. */
+export const MySessionPlansResponse = read({
+  plans: z.array(MySessionPlan),
+});
+export type MySessionPlansResponse = z.infer<typeof MySessionPlansResponse>;
+
+/** `POST /v1/me/session-plans/:id/read` — `seen` al abrirla, `read` al tocar «Ya la he leído». No se desmarca. */
+export const SessionPlanReadWrite = z.object({
+  clientId: ClientId,
+  state: z.enum(['seen', 'read']),
+});
+export type SessionPlanReadWrite = z.infer<typeof SessionPlanReadWrite>;
+export const SessionPlanReadResult = WriteResult.extend({
+  seenAt: Instant.nullable(),
+  readAt: Instant.nullable(),
+});
+export type SessionPlanReadResult = z.infer<typeof SessionPlanReadResult>;
+
 /** Un teléfono ya preparado por el servidor. */
 export const Phone = z.object({
   /** Como está escrito: es lo que se reconoce. */
@@ -2156,6 +2418,7 @@ export const COMUNICA_PUSH_TYPES = [
   'rollcall_due',
   'group_changed',
   'outbox_pending',
+  'session_plan',
 ] as const;
 
 /** Un id que viene en un aviso: corto y sin nada raro (si no, a la portada). */
@@ -2175,6 +2438,8 @@ export const ComunicaPushData = z.object({
   type: z.enum(COMUNICA_PUSH_TYPES),
   groupId: NoticeRef.optional(),
   sessionId: NoticeRef.optional(),
+  /** La sesión del sábado (`session_plan`). */
+  planId: NoticeRef.optional(),
 });
 export type ComunicaPushData = z.infer<typeof ComunicaPushData>;
 
@@ -2656,6 +2921,66 @@ export const ROUTES = {
     response: RollReminderResult,
     persist: false,
   },
+  sessionSchedules: {
+    method: 'GET',
+    path: '/v1/coordination/session-schedules',
+    response: SessionSchedulesResponse,
+    persist: true,
+  },
+  putSessionSchedules: {
+    method: 'PUT',
+    path: '/v1/coordination/session-schedules',
+    response: SessionSchedulesResult,
+    persist: false,
+  },
+  sessionPlans: {
+    method: 'GET',
+    path: '/v1/coordination/session-plans',
+    response: SessionPlansResponse,
+    persist: true,
+  },
+  createSessionPlan: {
+    method: 'POST',
+    path: '/v1/coordination/session-plans',
+    response: SessionPlanWriteResult,
+    persist: false,
+  },
+  sessionPlan: {
+    method: 'GET',
+    path: '/v1/coordination/session-plans/:id',
+    response: SessionPlanDetail,
+    persist: true,
+  },
+  updateSessionPlan: {
+    method: 'PUT',
+    path: '/v1/coordination/session-plans/:id',
+    response: SessionPlanWriteResult,
+    persist: false,
+  },
+  withdrawSessionPlan: {
+    method: 'DELETE',
+    path: '/v1/coordination/session-plans/:id',
+    response: SessionPlanSummary,
+    persist: false,
+  },
+  nudgeSessionPlan: {
+    method: 'POST',
+    path: '/v1/coordination/session-plans/:id/nudge',
+    response: SessionPlanNudgeResult,
+    persist: false,
+  },
+  mySessionPlans: {
+    method: 'GET',
+    path: '/v1/me/session-plans',
+    response: MySessionPlansResponse,
+    persist: true,
+  },
+  readSessionPlan: {
+    method: 'POST',
+    path: '/v1/me/session-plans/:id/read',
+    response: SessionPlanReadResult,
+    persist: false,
+  },
   monitor: {
     method: 'GET',
     path: '/v1/monitors/:id',
@@ -2866,6 +3191,12 @@ export const ROUTES = {
     method: 'POST',
     path: '/v1/profiles/:pid/registrations/:rid/cancel',
     response: WriteResult,
+    persist: false,
+  },
+  declineEvent: {
+    method: 'POST',
+    path: '/v1/profiles/:pid/events/:eventId/decline',
+    response: DeclineResult,
     persist: false,
   },
   advancedForm: {

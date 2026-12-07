@@ -18,13 +18,15 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useFocusEffect, Stack } from 'expo-router';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { MaterialIcons } from '@/components/ui/icons';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { durations } from '@/constants/animations';
 import { useTabScroll } from '@/components/tabs/useTabScroll';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useContigoHabits } from '@/hooks/useContigoHabits';
 import { useDailyReadings } from '@/hooks/useDailyReadings';
-import { useDailyPhrase, usePhraseCatalog } from '@/hooks/useDailyPhrase';
+import { useDailyPhraseState, usePhraseCatalog } from '@/hooks/useDailyPhrase';
 import DailyPhraseCard from '@/components/contigo/DailyPhraseCard';
 import LecturasShelf from '@/components/contigo/lecturas/LecturasShelf';
 import { useRecursos } from '@/hooks/useRecursos';
@@ -69,6 +71,9 @@ export default function ContigoScreen() {
   const { scrollRef, onScroll, contentPaddingBottom } = useTabScroll('contigo');
   const router = useRouter();
   const recap = useRecapSeason();
+  // El brillo de «Tu año» es un bucle: solo con Contigo en pantalla (las
+  // pestañas de Android y web siguen montadas detrás).
+  const isFocused = useIsFocused();
   // Al volver de «Tu año», recontar visitas: a la tercera se apaga el brillo.
   const refreshRecap = recap.refresh;
   useFocusEffect(useCallback(() => refreshRecap(), [refreshRecap]));
@@ -77,7 +82,7 @@ export default function ContigoScreen() {
     [router],
   );
   const scheme = useColorScheme();
-  const { user: authUser } = useAuth();
+  const { user: authUser, loading: authLoading } = useAuth();
   const isDark = scheme === 'dark';
   const headerInset = useContigoHeaderInset();
   const W = warm(isDark);
@@ -97,6 +102,7 @@ export default function ContigoScreen() {
     getActiveDaysMonth,
     reloadRecords,
     isRevisionDone,
+    isLoading: habitsLoading,
   } = useContigoHabits();
   const recapMonths = useMemo(
     () =>
@@ -107,9 +113,27 @@ export default function ContigoScreen() {
         : undefined,
     [records, recap.season],
   );
+  // Sin nada en todo el año, «Ya está aquí tu año» llevaba a una pantalla
+  // vacía: no se anuncia.
+  const recapHasData = recapMonths?.some((v) => v > 0) ?? false;
 
-  const { readings } = useDailyReadings(todayStr);
-  const phrase = useDailyPhrase(todayStr);
+  const { readings, isLoading: readingsLoading } = useDailyReadings(todayStr);
+  const { phrase, settled: phraseSettled } = useDailyPhraseState(todayStr);
+  // La portada no se pinta hasta saber qué lleva arriba (frase, aviso de
+  // iniciar sesión, evangelio): cada pieza llegaba un instante tarde y
+  // empujaba todo lo de debajo, 210 px de golpe (CLS 0,31). Casi siempre es
+  // local e inmediato; si algo tarda (sin red ni caché), se pinta igual al
+  // cabo de CONTENT_MAX_WAIT_MS (pasada Emil, `fix-layout-shift`).
+  const dataSettled =
+    !habitsLoading && !authLoading && !readingsLoading && phraseSettled;
+  const [waitedEnough, setWaitedEnough] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWaitedEnough(true), CONTENT_MAX_WAIT_MS);
+    return () => clearTimeout(t);
+  }, []);
+  // Una vez pintada, se queda (un refresco no la vuelve a esconder).
+  const [contentShown, setContentShown] = useState(false);
+  if (!contentShown && (dataSettled || waitedEnough)) setContentShown(true);
   const phraseCatalog = usePhraseCatalog();
   const phraseCardOn = (phraseCatalog?.frases.length ?? 0) > 0;
   const lecturas = useRecursos();
@@ -309,281 +333,286 @@ export default function ContigoScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={
-            isWide
-              ? {
-                  width: '100%',
-                  maxWidth: contentMaxWidth,
-                  alignSelf: 'center',
-                }
-              : undefined
-          }
-        >
-          {/* Fecha (el título y acciones están ahora en el header nativo) */}
-          <Text style={[styles.dateLine, { color: W.textSec }]}>
-            {formatDateLong(todayStr)}
-          </Text>
-
-          {/* ── Login nudge (solo si hay hábitos y no hay sesión) ── */}
-          {!authUser && Object.keys(records).length > 0 && (
-            <View style={[styles.section, { alignItems: 'center' }]}>
-              <LoginNudgeBanner />
-            </View>
-          )}
-
-          {/* ── Frase del día ──────────────────────────── */}
-          {/* APAGADA hasta que estén cargadas las frases de María Rosa Molas
-              (decisión del usuario, 3/12/2026), y entonces con otro sitio y
-              otro diseño: aquí arriba quedaba fea. Ver FRASE_DEL_DIA.md. */}
-          {phrase && phraseCardOn ? (
-            <View style={styles.section}>
-              <DailyPhraseCard
-                phrase={phrase}
-                isDark={isDark}
-                onPress={
-                  phrase.kind === 'evangelio'
-                    ? () => router.push('/(tabs)/contigo/evangelio')
-                    : undefined
-                }
-              />
-            </View>
-          ) : null}
-
-          {/* ── Hero card ──────────────────────────────── */}
-          <View style={styles.section}>
-            <HeroCard
-              doneCount={doneCount}
-              prayStreak={prayStreak}
-              totalMins={totalMins}
-              isDark={isDark}
-            />
-          </View>
-
-          {/* ── Three habit tiles ──────────────────────── */}
-          <View style={[styles.section, styles.tilesRow]}>
-            <HabitTile
-              habitKey="evangelio"
-              done={readingDone}
-              onPress={() => router.push('/(tabs)/contigo/evangelio')}
-              isDark={isDark}
-            />
-            <HabitTile
-              habitKey="oracion"
-              done={prayerDone}
-              onPress={() => router.push('/(tabs)/contigo/oracion')}
-              isDark={isDark}
-            />
-            <HabitTile
-              habitKey="revision"
-              done={revisionDone}
-              onPress={() => router.push('/(tabs)/contigo/revision' as never)}
-              isDark={isDark}
-            />
-          </View>
-
-          {/* ── Rato de oración con temporizador ───────── */}
-          <View style={styles.section}>
-            <TimerEntryCard
-              isDark={isDark}
-              onPress={() =>
-                router.push('/(tabs)/contigo/temporizador' as never)
-              }
-            />
-          </View>
-
-          {/* ── Evangelio teaser ───────────────────────── */}
-          <View style={styles.section}>
-            <EvangelioTeaserCard
-              titulo={readings?.info?.titulo}
-              cita={readings?.evangelio?.cita}
-              texto={readings?.evangelio?.texto}
-              readingDone={readingDone}
-              onOpen={() => router.push('/(tabs)/contigo/evangelio')}
-              isDark={isDark}
-            />
-          </View>
-
-          {/* ── Tu año (solo en Adviento y comienzo de año) ── */}
-          {recap.season ? (
-            <View style={styles.section}>
-              <RecapFeatured
-                year={recap.season.year}
-                months={recapMonths}
-                animate={recap.animate}
-                isDark={isDark}
-                onPress={openRecap}
-              />
-            </View>
-          ) : null}
-
-          {/* ── Esta semana ────────────────────────────── */}
-          <View style={[styles.section, { paddingTop: 18 }]}>
-            <Text style={[styles.smallLabel, { color: W.textSec }]}>
-              ÚLTIMOS 7 DÍAS
+        {contentShown ? (
+          <Animated.View
+            entering={FadeIn.duration(durations.quick)}
+            style={
+              isWide
+                ? {
+                    width: '100%',
+                    maxWidth: contentMaxWidth,
+                    alignSelf: 'center',
+                  }
+                : undefined
+            }
+          >
+            {/* Fecha (el título y acciones están ahora en el header nativo) */}
+            <Text style={[styles.dateLine, { color: W.textSec }]}>
+              {formatDateLong(todayStr)}
             </Text>
-            <View
-              style={[
-                styles.cardSurface,
-                {
-                  backgroundColor: W.bgCard,
-                  borderColor: W.border,
-                  shadowColor: W.shadow,
-                },
-              ]}
-            >
-              <WeekStrip
-                records={records}
-                todayStr={todayStr}
-                isDark={isDark}
-                onDayPress={handleDayPress}
-              />
-            </View>
-          </View>
 
-          {/* ── Stats ──────────────────────────────────── */}
-          {/* Tres ceros seguidos no informan: la fila sale cuando hay algo que contar. */}
-          {prayStreak > 0 || totalMins > 0 || totalReads > 0 ? (
-            <View style={[styles.section, styles.statsRow]}>
-              <StatCard
-                icon="local-fire-department"
-                value={prayStreak}
-                label={'racha de\noración'}
-                color={W.fire}
-                isDark={isDark}
-              />
-              <StatCard
-                icon="timer"
-                value={`${totalMins}'`}
-                label={'min\nesta sem.'}
-                color={W.accentText}
-                isDark={isDark}
-              />
-              <StatCard
-                icon="menu-book"
-                value={totalReads}
-                label={'lecturas\neste mes'}
-                color={W.blue}
+            {/* ── Login nudge (solo si hay hábitos y no hay sesión) ── */}
+            {!authUser && Object.keys(records).length > 0 && (
+              <View style={[styles.section, { alignItems: 'center' }]}>
+                <LoginNudgeBanner />
+              </View>
+            )}
+
+            {/* ── Frase del día ──────────────────────────── */}
+            {/* APAGADA hasta que estén cargadas las frases de María Rosa Molas
+                (decisión del usuario, 3/12/2026), y entonces con otro sitio y
+                otro diseño: aquí arriba quedaba fea. Ver FRASE_DEL_DIA.md. */}
+            {phrase && phraseCardOn ? (
+              <View style={styles.section}>
+                <DailyPhraseCard
+                  phrase={phrase}
+                  isDark={isDark}
+                  onPress={
+                    phrase.kind === 'evangelio'
+                      ? () => router.push('/(tabs)/contigo/evangelio')
+                      : undefined
+                  }
+                />
+              </View>
+            ) : null}
+
+            {/* ── Hero card ──────────────────────────────── */}
+            <View style={styles.section}>
+              <HeroCard
+                doneCount={doneCount}
+                prayStreak={prayStreak}
+                totalMins={totalMins}
                 isDark={isDark}
               />
             </View>
-          ) : null}
 
-          {/* ── Calendario completo ────────────────────── */}
-          <View style={[styles.section, { paddingTop: 18 }]}>
-            <View style={styles.monthHdr}>
-              <View style={styles.monthNavGroup}>
-                <TouchableOpacity
-                  onPress={() => shiftMonth(-1)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 6 }}
-                  accessibilityLabel="Mes anterior"
-                >
-                  <MaterialIcons
-                    name="chevron-left"
-                    size={20}
-                    color={W.textSec}
-                  />
-                </TouchableOpacity>
-                <Text
-                  style={[
-                    styles.smallLabel,
-                    styles.monthNavLabel,
-                    { color: W.textSec },
-                  ]}
-                >
-                  {monthLabel.toUpperCase()}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => shiftMonth(1)}
-                  hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
-                  accessibilityLabel="Mes siguiente"
-                >
-                  <MaterialIcons
-                    name="chevron-right"
-                    size={20}
-                    color={W.textSec}
-                  />
-                </TouchableOpacity>
-                {!isCurrentMonth ? (
+            {/* ── Three habit tiles ──────────────────────── */}
+            <View style={[styles.section, styles.tilesRow]}>
+              <HabitTile
+                habitKey="evangelio"
+                done={readingDone}
+                onPress={() => router.push('/(tabs)/contigo/evangelio')}
+                isDark={isDark}
+              />
+              <HabitTile
+                habitKey="oracion"
+                done={prayerDone}
+                onPress={() => router.push('/(tabs)/contigo/oracion')}
+                isDark={isDark}
+              />
+              <HabitTile
+                habitKey="revision"
+                done={revisionDone}
+                onPress={() => router.push('/(tabs)/contigo/revision' as never)}
+                isDark={isDark}
+              />
+            </View>
+
+            {/* ── Rato de oración con temporizador ───────── */}
+            <View style={styles.section}>
+              <TimerEntryCard
+                isDark={isDark}
+                onPress={() =>
+                  router.push('/(tabs)/contigo/temporizador' as never)
+                }
+              />
+            </View>
+
+            {/* ── Evangelio teaser ───────────────────────── */}
+            <View style={styles.section}>
+              <EvangelioTeaserCard
+                titulo={readings?.info?.titulo}
+                cita={readings?.evangelio?.cita}
+                texto={readings?.evangelio?.texto}
+                readingDone={readingDone}
+                onOpen={() => router.push('/(tabs)/contigo/evangelio')}
+                isDark={isDark}
+              />
+            </View>
+
+            {/* ── Tu año (solo en Adviento y comienzo de año) ── */}
+            {recap.season && recapHasData ? (
+              <View style={styles.section}>
+                <RecapFeatured
+                  year={recap.season.year}
+                  months={recapMonths}
+                  animate={recap.animate && isFocused}
+                  isDark={isDark}
+                  onPress={openRecap}
+                />
+              </View>
+            ) : null}
+
+            {/* ── Esta semana ────────────────────────────── */}
+            <View style={[styles.section, { paddingTop: 18 }]}>
+              <Text style={[styles.smallLabel, { color: W.textSec }]}>
+                ÚLTIMOS 7 DÍAS
+              </Text>
+              <View
+                style={[
+                  styles.cardSurface,
+                  {
+                    backgroundColor: W.bgCard,
+                    borderColor: W.border,
+                    shadowColor: W.shadow,
+                  },
+                ]}
+              >
+                <WeekStrip
+                  records={records}
+                  todayStr={todayStr}
+                  isDark={isDark}
+                  onDayPress={handleDayPress}
+                />
+              </View>
+            </View>
+
+            {/* ── Stats ──────────────────────────────────── */}
+            {/* Tres ceros seguidos no informan: la fila sale cuando hay algo que contar. */}
+            {prayStreak > 0 || totalMins > 0 || totalReads > 0 ? (
+              <View style={[styles.section, styles.statsRow]}>
+                <StatCard
+                  icon="local-fire-department"
+                  value={prayStreak}
+                  label={'racha de\noración'}
+                  color={W.fire}
+                  isDark={isDark}
+                />
+                <StatCard
+                  icon="timer"
+                  value={`${totalMins}'`}
+                  label={'min\nesta sem.'}
+                  color={W.accentText}
+                  isDark={isDark}
+                />
+                <StatCard
+                  icon="menu-book"
+                  value={totalReads}
+                  label={'lecturas\neste mes'}
+                  color={W.blue}
+                  isDark={isDark}
+                />
+              </View>
+            ) : null}
+
+            {/* ── Calendario completo ────────────────────── */}
+            <View style={[styles.section, { paddingTop: 18 }]}>
+              <View style={styles.monthHdr}>
+                <View style={styles.monthNavGroup}>
                   <TouchableOpacity
-                    onPress={() => {
-                      h.select();
-                      setMonthKey(todayStr.slice(0, 7));
-                    }}
-                    hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                    accessibilityLabel="Volver al mes de hoy"
+                    onPress={() => shiftMonth(-1)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 6 }}
+                    accessibilityLabel="Mes anterior"
                   >
                     <MaterialIcons
-                      name="today"
-                      size={16}
-                      color={W.accentText}
+                      name="chevron-left"
+                      size={20}
+                      color={W.textSec}
                     />
                   </TouchableOpacity>
+                  <Text
+                    style={[
+                      styles.smallLabel,
+                      styles.monthNavLabel,
+                      { color: W.textSec },
+                    ]}
+                  >
+                    {monthLabel.toUpperCase()}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => shiftMonth(1)}
+                    hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+                    accessibilityLabel="Mes siguiente"
+                  >
+                    <MaterialIcons
+                      name="chevron-right"
+                      size={20}
+                      color={W.textSec}
+                    />
+                  </TouchableOpacity>
+                  {!isCurrentMonth ? (
+                    <TouchableOpacity
+                      onPress={() => {
+                        h.select();
+                        setMonthKey(todayStr.slice(0, 7));
+                      }}
+                      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                      accessibilityLabel="Volver al mes de hoy"
+                    >
+                      <MaterialIcons
+                        name="today"
+                        size={16}
+                        color={W.accentText}
+                      />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                {activeDays > 0 ? (
+                  <View
+                    style={[
+                      styles.monthBadge,
+                      {
+                        backgroundColor: isDark
+                          ? 'rgba(218,165,32,0.12)'
+                          : 'rgba(196,146,42,0.10)',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.monthBadgeText, { color: W.accentText }]}
+                    >
+                      {activeDays}{' '}
+                      {activeDays === 1 ? 'día activo' : 'días activos'}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
-              {activeDays > 0 ? (
-                <View
-                  style={[
-                    styles.monthBadge,
-                    {
-                      backgroundColor: isDark
-                        ? 'rgba(218,165,32,0.12)'
-                        : 'rgba(196,146,42,0.10)',
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[styles.monthBadgeText, { color: W.accentText }]}
-                  >
-                    {activeDays}{' '}
-                    {activeDays === 1 ? 'día activo' : 'días activos'}
-                  </Text>
-                </View>
-              ) : null}
+              <View
+                style={[
+                  styles.cardSurface,
+                  {
+                    backgroundColor: W.bgCard,
+                    borderColor: W.border,
+                    shadowColor: W.shadow,
+                  },
+                ]}
+              >
+                <MonthHeatmap
+                  records={records}
+                  todayStr={todayStr}
+                  monthDate={`${monthKey}-01`}
+                  isDark={isDark}
+                  onDayPress={handleDayPress}
+                />
+              </View>
             </View>
-            <View
-              style={[
-                styles.cardSurface,
-                {
-                  backgroundColor: W.bgCard,
-                  borderColor: W.border,
-                  shadowColor: W.shadow,
-                },
-              ]}
-            >
-              <MonthHeatmap
-                records={records}
-                todayStr={todayStr}
-                monthDate={`${monthKey}-01`}
+            {/* ── Lecturas para seguir creciendo ─────────── */}
+            <View style={[styles.section, { paddingTop: 24 }]}>
+              <LecturasShelf
+                oficiales={lecturas.oficiales}
+                propuestas={lecturas.propuestas}
                 isDark={isDark}
-                onDayPress={handleDayPress}
+                onOpen={(id) =>
+                  router.push({
+                    pathname: '/(tabs)/contigo/lectura',
+                    params: { id },
+                  } as never)
+                }
+                onOpenAll={() =>
+                  router.push('/(tabs)/contigo/lecturas' as never)
+                }
+                onPropose={() =>
+                  router.push('/(tabs)/contigo/proponer-lectura' as never)
+                }
               />
             </View>
-          </View>
-          {/* ── Lecturas para seguir creciendo ─────────── */}
-          <View style={[styles.section, { paddingTop: 24 }]}>
-            <LecturasShelf
-              oficiales={lecturas.oficiales}
-              propuestas={lecturas.propuestas}
-              isDark={isDark}
-              onOpen={(id) =>
-                router.push({
-                  pathname: '/(tabs)/contigo/lectura',
-                  params: { id },
-                } as never)
-              }
-              onOpenAll={() => router.push('/(tabs)/contigo/lecturas' as never)}
-              onPropose={() =>
-                router.push('/(tabs)/contigo/proponer-lectura' as never)
-              }
-            />
-          </View>
 
-          {/* Tu año, el resto del tiempo: una línea discreta al final. */}
-          {!recap.season ? (
-            <RecapLink isDark={isDark} onPress={openRecap} />
-          ) : null}
-        </View>
+            {/* Tu año, el resto del tiempo: una línea discreta al final. */}
+            {!recap.season ? (
+              <RecapLink isDark={isDark} onPress={openRecap} />
+            ) : null}
+          </Animated.View>
+        ) : null}
       </Animated.ScrollView>
 
       <CelebrationBurst
@@ -607,6 +636,9 @@ export default function ContigoScreen() {
     </View>
   );
 }
+
+/** Lo más que espera la portada a sus datos antes de pintarse igual. */
+const CONTENT_MAX_WAIT_MS = 800;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

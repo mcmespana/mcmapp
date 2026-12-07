@@ -33,3 +33,29 @@ export function offerKeepAwake(
 ): boolean {
   return !ringsWhenLocked || sound === 'vibracion';
 }
+
+/** Retraso del reloj del audio (s) a partir del cual hay que reprogramar. */
+export const AUDIO_LAG_REARM_S = 1;
+
+/**
+ * En cada tic del rato: ¿va a sonar la campana a su hora?
+ *
+ * - `'silent'`: el sonido es Vibración, el audio no pinta nada.
+ * - `'wake'`: el audio está parado (otra app, una llamada, Siri): hay que
+ *   intentar reanudarlo, y la campana NO está garantizada.
+ * - `'rearm'`: el audio corre pero estuvo parado un rato; las campanas
+ *   programadas sonarían tarde: hay que volver a programarlas.
+ * - `'ok'`: sonará a su hora. Solo entonces se puede quitar el aviso de fin
+ *   (que trae el mismo gong): si no, el aviso es lo único que va a sonar.
+ */
+export type BellAudioState = 'silent' | 'wake' | 'rearm' | 'ok';
+
+export function bellAudioState(
+  sound: string,
+  audio: { running: boolean; lag: number } | null,
+): BellAudioState {
+  if (sound === 'vibracion') return 'silent';
+  if (!audio || !audio.running) return 'wake';
+  if (audio.lag > AUDIO_LAG_REARM_S) return 'rearm';
+  return 'ok';
+}

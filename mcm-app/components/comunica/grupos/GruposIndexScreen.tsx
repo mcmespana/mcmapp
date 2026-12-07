@@ -490,7 +490,7 @@ function IndexList({ view, offline }: { view: GruposView; offline: boolean }) {
               <View style={styles.groupBody}>
                 <Text
                   style={[styles.groupTitle, { color: t.text }]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {gt.code ? <Text style={styles.code}>{gt.code}</Text> : null}
                   {gt.code && gt.name ? ' · ' : null}

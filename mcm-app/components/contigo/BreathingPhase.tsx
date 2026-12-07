@@ -7,7 +7,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { reaEasings } from '@/constants/animations';
+import { durations, motionEasings, reaEasings } from '@/constants/animations';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 
@@ -34,7 +34,9 @@ export function BreathingPhase({ onDone }: { onDone: () => void }) {
   const finished = useRef(false);
 
   useEffect(() => {
-    opacity.set(withTiming(1, { duration: 480 }));
+    opacity.set(
+      withTiming(1, { duration: durations.slow, easing: motionEasings.out }),
+    );
 
     const breath = (to: number, label: 'inhale' | 'exhale') => {
       setPhaseLabel(label);
@@ -65,10 +67,14 @@ export function BreathingPhase({ onDone }: { onDone: () => void }) {
     if (finished.current) return;
     finished.current = true;
     opacity.set(
-      withTiming(0, { duration: 380 }, () => {
-        'worklet';
-        scheduleOnRN(onDone);
-      }),
+      withTiming(
+        0,
+        { duration: durations.slow, easing: reaEasings.exit },
+        () => {
+          'worklet';
+          scheduleOnRN(onDone);
+        },
+      ),
     );
   };
 

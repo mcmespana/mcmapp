@@ -10,7 +10,6 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
-  Easing,
   cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
@@ -23,7 +22,7 @@ import Animated, {
 import RecapEmblem from '@/components/contigo/RecapEmblem';
 import { warm } from '@/components/contigo/theme';
 import { MaterialIcons } from '@/components/ui/icons';
-import { durations } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii, shadows } from '@/constants/uiStyles';
@@ -96,7 +95,7 @@ export function RecapFeatured({
             SHINE_PAUSE_MS,
             withTiming(1, {
               duration: SHINE_MS,
-              easing: Easing.inOut(Easing.quad),
+              easing: motionEasings.inOut,
             }),
           ),
         ),

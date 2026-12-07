@@ -5,8 +5,8 @@
  *
  *   node scripts/generate-prayer-sounds.js <carpeta> [--preview]
  *
- * - Sin `--preview`: una campanada de cada sonido, recortada a 29 s como
- *   pide iOS para el sonido de un aviso local. La usa la rama nativa 2.7
+ * - Sin `--preview`: una campanada de cada sonido, de 12 s (iOS admite hasta
+ *   30 s para el sonido de un aviso local), a 22,05 kHz. La usa la rama nativa 2.7
  *   (`assets/sounds/`) para que el gong de la pantalla bloqueada suene igual.
  * - Con `--preview`: el final de un rato (tres campanadas) de cada sonido y
  *   unos segundos de cada fondo, para escucharlos sin abrir la app.
@@ -40,7 +40,11 @@ const S = require(tmp);
 fs.unlinkSync(tmp);
 fs.mkdirSync(outDir, { recursive: true });
 
-const SR = 44100;
+// El sonido del aviso se mete en el binario: 22,05 kHz (los parciales más
+// agudos de las campanas no pasan de 7 kHz) y recortado a 12 s, para que los
+// cuatro juntos pesen unos 2 MB. Las escuchas van a 44,1 kHz.
+const SR = preview ? 44100 : 22050;
+const NOTICE_SECONDS = 12;
 
 function save(name, samples) {
   const file = path.join(outDir, `${name}.wav`);
@@ -51,7 +55,14 @@ function save(name, samples) {
 for (const id of S.PRAYER_SOUND_IDS) {
   const bell = S.renderBell(id, SR);
   if (!preview) {
-    save(`oracion-${id}`, bell.slice(0, 29 * SR));
+    const cut = bell.slice(0, NOTICE_SECONDS * SR);
+    // Fundido final del recorte, para que no acabe en seco.
+    const fade = Math.floor(1.5 * SR);
+    for (let i = 0; i < fade; i++) {
+      const k = i / fade;
+      cut[cut.length - 1 - i] *= k * k;
+    }
+    save(`oracion_${id}`, cut);
     continue;
   }
   // El final de un rato: tres campanadas cada 4,5 s, cada una más suave.

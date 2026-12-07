@@ -40,74 +40,80 @@ export default function EventCard({
   const dates = dateRangeText(event.startDate, event.endDate);
   const lines = [dates, event.place, plazo].filter(Boolean) as string[];
   const label = [chip?.label, event.name, ...lines].filter(Boolean).join(', ');
+  // El botón de la acción va AL LADO del cuerpo que abre la actividad, no
+  // dentro (un botón dentro de otro: HTML inválido en web y, en el móvil, el
+  // lector de pantalla no llega al de dentro; pasada Emil, tanda 4).
   return (
-    <PressableFeedback
-      onPress={() => {
-        h.tap();
-        onOpen();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint="Abre la actividad"
-    >
-      <CardSurface clip style={styles.card}>
-        <View style={styles.body}>
-          <View style={styles.top}>
-            <View style={styles.main}>
-              {chip ? <StatusChip label={chip.label} tone={chip.tone} /> : null}
-              <Text style={[styles.title, { color: t.text }]} numberOfLines={3}>
-                {event.name}
+    <CardSurface clip style={styles.card}>
+      <PressableFeedback
+        onPress={() => {
+          h.tap();
+          onOpen();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Abre la actividad"
+        style={[styles.body, action && styles.bodyWithAction]}
+      >
+        <View style={styles.top}>
+          <View style={styles.main}>
+            {chip ? <StatusChip label={chip.label} tone={chip.tone} /> : null}
+            <Text style={[styles.title, { color: t.text }]} numberOfLines={3}>
+              {event.name}
+            </Text>
+            {/* Un trozo de la información: de qué va, sin tener que entrar (01/12/2026). */}
+            {event.excerpt ? (
+              <Text
+                style={[styles.excerpt, { color: t.textSecondary }]}
+                numberOfLines={2}
+              >
+                {event.excerpt}
               </Text>
-              {/* Un trozo de la información: de qué va, sin tener que entrar (01/12/2026). */}
-              {event.excerpt ? (
-                <Text
-                  style={[styles.excerpt, { color: t.textSecondary }]}
-                  numberOfLines={2}
-                >
-                  {event.excerpt}
-                </Text>
-              ) : null}
-              {lines.map((l) => (
-                <Text
-                  key={l}
-                  style={[styles.line, { color: t.textSecondary }]}
-                  numberOfLines={2}
-                >
-                  {l}
-                </Text>
-              ))}
-            </View>
-            {event.startDate ? (
-              <DateCapsule
-                day={event.startDate}
-                tone={isPast(event, today) ? 'neutral' : 'brand'}
-              />
             ) : null}
-          </View>
-          {action ? (
-            <PressableFeedback
-              onPress={() => {
-                h.tap();
-                onAction(action);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`${action.label}: ${event.name}`}
-              style={[styles.action, { backgroundColor: t.accentFill }]}
-            >
-              <Text style={[styles.actionLabel, { color: t.onAccent }]}>
-                {action.label}
+            {lines.map((l) => (
+              <Text
+                key={l}
+                style={[styles.line, { color: t.textSecondary }]}
+                numberOfLines={2}
+              >
+                {l}
               </Text>
-            </PressableFeedback>
+            ))}
+          </View>
+          {event.startDate ? (
+            <DateCapsule
+              day={event.startDate}
+              tone={isPast(event, today) ? 'neutral' : 'brand'}
+            />
           ) : null}
         </View>
-      </CardSurface>
-    </PressableFeedback>
+      </PressableFeedback>
+      {action ? (
+        <View style={styles.footer}>
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              onAction(action);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${action.label}: ${event.name}`}
+            style={[styles.action, { backgroundColor: t.accentFill }]}
+          >
+            <Text style={[styles.actionLabel, { color: t.onAccent }]}>
+              {action.label}
+            </Text>
+          </PressableFeedback>
+        </View>
+      ) : null}
+    </CardSurface>
   );
 }
 
 const styles = StyleSheet.create({
   card: { alignSelf: 'stretch' },
-  body: { padding: 16, gap: 12 },
+  body: { padding: 16 },
+  bodyWithAction: { paddingBottom: 12 },
+  footer: { paddingHorizontal: 16, paddingBottom: 16 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   main: { flex: 1, gap: 6 },
   title: { ...typography.title },

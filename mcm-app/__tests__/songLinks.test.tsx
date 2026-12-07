@@ -15,6 +15,7 @@ import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { Linking, TouchableOpacity } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { HeroUINativeProvider } from 'heroui-native';
 
 jest.mock('react-native-webview', () => {
   const ReactLocal = require('react');
@@ -54,7 +55,7 @@ const MEDIA: SongMedia = {
 function Wrap({ children }: { children: React.ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_METRICS}>
-      {children}
+      <HeroUINativeProvider>{children}</HeroUINativeProvider>
     </SafeAreaProvider>
   );
 }

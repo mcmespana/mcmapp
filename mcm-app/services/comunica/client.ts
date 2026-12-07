@@ -35,6 +35,20 @@ import {
   MeetingWriteResult,
   RollReminderResult,
   RollReminderWrite,
+  MySessionPlansResponse,
+  SessionPlanDetail,
+  SessionPlanNudge,
+  SessionPlanNudgeResult,
+  SessionPlanReadResult,
+  SessionPlanReadWrite,
+  SessionPlansResponse,
+  SessionPlanSummary,
+  SessionPlanUpdate,
+  SessionPlanWrite,
+  SessionPlanWriteResult,
+  SessionSchedulesResponse,
+  SessionSchedulesResult,
+  SessionSchedulesWrite,
   MonitorDetail,
   MonitorsRoll,
   type MonitorsRollKind,
@@ -83,6 +97,8 @@ import {
   SignupForm,
   type SignupWrite,
   SignupResult,
+  DeclineResult,
+  type DeclineWrite,
   DetailsWriteResult,
   EventDetail,
   type HealthWrite,
@@ -194,6 +210,12 @@ export interface ComunicaApi {
   getSignupForm(pid: string, eventId: string): Promise<SignupForm>;
   /** Apuntarse. DIRECTO y con conexión (nunca por la cola: lleva el IBAN). `clientId` en memoria para reintentar sin duplicar. */
   signUp(pid: string, body: SignupWrite): Promise<SignupResult>;
+  /** «No podemos ir» a un evento de sí / no. Directo y con conexión, como apuntarse. */
+  declineEvent(
+    pid: string,
+    eventId: string,
+    body: DeclineWrite,
+  ): Promise<DeclineResult>;
   updateRegistration(
     pid: string,
     rid: string,
@@ -287,6 +309,29 @@ export interface ComunicaApi {
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
+  /** La sesión del sábado para monitores (coordinación). */
+  getSessionSchedules(opts?: ReadOptions): Promise<SessionSchedulesResponse>;
+  putSessionSchedules(
+    body: SessionSchedulesWrite,
+  ): Promise<SessionSchedulesResult>;
+  getSessionPlans(opts?: ReadOptions): Promise<SessionPlansResponse>;
+  getSessionPlan(id: string, opts?: ReadOptions): Promise<SessionPlanDetail>;
+  createSessionPlan(body: SessionPlanWrite): Promise<SessionPlanWriteResult>;
+  updateSessionPlan(
+    id: string,
+    body: SessionPlanUpdate,
+  ): Promise<SessionPlanWriteResult>;
+  withdrawSessionPlan(id: string): Promise<SessionPlanSummary>;
+  nudgeSessionPlan(
+    id: string,
+    body: SessionPlanNudge,
+  ): Promise<SessionPlanNudgeResult>;
+  /** La sesión del sábado (monitor): las de mis grupos y marcarla leída. */
+  getMySessionPlans(opts?: ReadOptions): Promise<MySessionPlansResponse>;
+  readSessionPlan(
+    id: string,
+    body: SessionPlanReadWrite,
+  ): Promise<SessionPlanReadResult>;
   getMonitor(monitorId: string, opts?: ReadOptions): Promise<MonitorDetail>;
   /** Nunca se guarda: lo que una persona escribió sobre otra. */
   getFollowUps(monitorId: string): Promise<FollowUpsResponse>;
@@ -458,9 +503,16 @@ export const WRITE_TIMEOUT_MS = 30_000;
 export const UPLOAD_TIMEOUT_MS = 90_000;
 
 /**
- * Avisos a Sentry de que el SERVIDOR falla (5xx) o no contesta a tiempo: sin
- * esto, una caída era invisible desde la app (6/11/2026). Uno por tipo cada
- * `REPORT_EVERY_MS` en cada móvil, con la ruta sin ids: ni nombres ni personas.
+ * Avisos de que el SERVIDOR falla (5xx), no contesta a tiempo o dice 403: sin
+ * esto, una caída era invisible desde la app (6/11/2026). Con la ruta sin ids
+ * (ni nombres ni personas) y uno por tipo y ruta cada `REPORT_EVERY_MS` en
+ * cada móvil.
+ *
+ * - 5xx y 403 → issue de Sentry (`logger.warn`): es un fallo, del servidor o
+ *   de alcance.
+ * - Plazo agotado → «Logs» de Sentry (`logger.observe`), NO issue: es
+ *   lentitud, no un fallo de la app. Se mira con `message:"[comunica] lento"`
+ *   (ver `docs/desarrollo/SENTRY.md`).
  */
 export const REPORT_EVERY_MS = 10 * 60_000;
 const lastReport = new Map<string, number>();
@@ -470,21 +522,31 @@ const CRM_ID =
 export const routeOf = (path: string) =>
   path.split('?')[0]!.replace(CRM_ID, '/:id');
 function reportTrouble(
-  kind: 'server' | 'timeout',
+  kind: 'server' | 'timeout' | 'forbidden',
   method: string,
   path: string,
   status: number,
   reason?: string,
 ) {
+  const route = routeOf(path);
+  const key = `${kind} ${method} ${route}`;
   const t = Date.now();
-  if ((lastReport.get(kind) ?? -Infinity) > t - REPORT_EVERY_MS) return;
-  lastReport.set(kind, t);
+  if ((lastReport.get(key) ?? -Infinity) > t - REPORT_EVERY_MS) return;
+  lastReport.set(key, t);
+  if (kind === 'timeout') {
+    logger.observe('[comunica] lento', {
+      metodo: method,
+      ruta: route,
+      plazo_ms: method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,
+    });
+    return;
+  }
   logger.warn(
-    `[comunica] ${kind === 'server' ? 'el servidor falla' : 'el servidor no contesta a tiempo'}`,
-    method,
-    routeOf(path),
-    status,
-    reason ?? '',
+    kind === 'server'
+      ? `[comunica] el servidor falla ${method} ${route} ${status} ${reason ?? ''}`.trim()
+      : // Un 403 que la app no esperaba suele ser un fallo de alcance: ids,
+        // nunca nombres (`01-cimientos.md` §6).
+        `[comunica] 403 ${method} ${route}`,
   );
 }
 /** Para los tests: olvida los avisos ya dados. */
@@ -604,9 +666,7 @@ export function createHttpClient({
         reportTrouble('server', method, path, res.status, err.reason);
       }
       if (code === 'forbidden') {
-        // Un 403 que la app no esperaba suele ser un fallo de alcance: ids,
-        // nunca nombres (`01-cimientos.md` §6).
-        logger.warn('[comunica] 403', method, path);
+        reportTrouble('forbidden', method, path, res.status);
       }
       throw err;
     }
@@ -784,6 +844,79 @@ export function createHttpClient({
         'POST',
         '/v1/coordination/roll-reminders',
         RollReminderResult,
+        body,
+      ),
+    getSessionSchedules: (opts) =>
+      request(
+        'GET',
+        `/v1/coordination/session-schedules${q(opts)}`,
+        SessionSchedulesResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    putSessionSchedules: (body) =>
+      request(
+        'PUT',
+        '/v1/coordination/session-schedules',
+        SessionSchedulesResult,
+        body,
+      ),
+    getSessionPlans: (opts) =>
+      request(
+        'GET',
+        `/v1/coordination/session-plans${q(opts)}`,
+        SessionPlansResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    getSessionPlan: (id, opts) =>
+      request(
+        'GET',
+        `/v1/coordination/session-plans/${enc(id)}${q(opts)}`,
+        SessionPlanDetail,
+        undefined,
+        READ_RETRIES,
+      ),
+    createSessionPlan: (body) =>
+      request(
+        'POST',
+        '/v1/coordination/session-plans',
+        SessionPlanWriteResult,
+        body,
+      ),
+    updateSessionPlan: (id, body) =>
+      request(
+        'PUT',
+        `/v1/coordination/session-plans/${enc(id)}`,
+        SessionPlanWriteResult,
+        body,
+      ),
+    withdrawSessionPlan: (id) =>
+      request(
+        'DELETE',
+        `/v1/coordination/session-plans/${enc(id)}`,
+        SessionPlanSummary,
+      ),
+    nudgeSessionPlan: (id, body) =>
+      request(
+        'POST',
+        `/v1/coordination/session-plans/${enc(id)}/nudge`,
+        SessionPlanNudgeResult,
+        body,
+      ),
+    getMySessionPlans: (opts) =>
+      request(
+        'GET',
+        `/v1/me/session-plans${q(opts)}`,
+        MySessionPlansResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    readSessionPlan: (id, body) =>
+      request(
+        'POST',
+        `/v1/me/session-plans/${enc(id)}/read`,
+        SessionPlanReadResult,
         body,
       ),
     getMonitor: (id, opts) =>
@@ -1021,6 +1154,13 @@ export function createHttpClient({
         'POST',
         `/v1/profiles/${enc(pid)}/registrations`,
         SignupResult,
+        body,
+      ),
+    declineEvent: (pid, eventId, body) =>
+      request(
+        'POST',
+        `/v1/profiles/${enc(pid)}/events/${enc(eventId)}/decline`,
+        DeclineResult,
         body,
       ),
     updateRegistration: (pid, rid, body) =>

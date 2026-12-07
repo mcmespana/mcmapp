@@ -127,7 +127,7 @@ export default function PrayerTimerScreen() {
               onChange={timer.setConfig}
               onPreview={(s, v) => void timer.preview(s, v)}
               ringsWhenLocked={timer.ringsWhenLocked}
-              onStart={() => void timer.start()}
+              onStart={() => void timer.start(phrase?.text ?? '')}
               isDark={isDark}
               topInset={headerInset + spacing.sm}
               // «Empezar» pegado a la barra de pestañas: con el respiro que

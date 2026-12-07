@@ -318,6 +318,7 @@ function DataForm({
               onChangeText={(v) => set('fillDocumentNumber', v)}
               error={errors.fillDocumentNumber}
               autoCapitalize="characters"
+              autoCorrect={false}
               maxLength={30}
             />
           ) : (
@@ -348,6 +349,7 @@ function DataForm({
               value={form.supportNumber}
               onChangeText={(v) => set('supportNumber', v)}
               autoCapitalize="characters"
+              autoCorrect={false}
               maxLength={20}
             />
           ) : null}

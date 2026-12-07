@@ -101,4 +101,25 @@ describe('PaymentCard con las piezas compartidas', () => {
   it('una tarjeta de lista nunca pinta un bloque de degradado', () => {
     expect(blocks(mount(payment()))).toBe(0);
   });
+
+  // Un botón dentro de otro: HTML inválido en web y, en el móvil, el lector
+  // de pantalla no llega al de dentro (pasada Emil, tanda 4).
+  it('«Pagar con tarjeta» no va dentro del botón que abre el pago', () => {
+    const tree = mount(payment({ canPayByCard: true }));
+    const buttons = tree.root.findAll(
+      (n) =>
+        typeof n.type !== 'string' && n.props.accessibilityRole === 'button',
+    );
+    const pay = buttons.find((b) =>
+      String(b.props.accessibilityLabel).startsWith('Pagar con tarjeta'),
+    );
+    expect(pay).toBeDefined();
+    let up = pay!.parent;
+    while (up) {
+      expect(up !== pay && up.props?.accessibilityHint === 'Abre el pago').toBe(
+        false,
+      );
+      up = up.parent;
+    }
+  });
 });

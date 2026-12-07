@@ -149,6 +149,24 @@ describe('services/comunica/client', () => {
       expect(warns).toHaveLength(0);
     });
 
+    it('un 403 avisa una vez por ruta, sin ids ni query (4/12/2026)', async () => {
+      const f = jest
+        .fn()
+        .mockResolvedValue(
+          respond(403, { error: { code: 'forbidden', message: 'x' } }),
+        );
+      const id = '00000c2f-102d-2c5b-04b9-68cec329dfe6';
+      for (let i = 0; i < 3; i++) {
+        await client(f)
+          .getRoll(id, id)
+          .catch(() => {});
+      }
+      expect(warns).toHaveLength(1);
+      expect(String(warns[0]![0])).toBe(
+        '[comunica] 403 GET /v1/sessions/:id/groups/:id/roll',
+      );
+    });
+
     it('routeOf quita ids y parámetros', () => {
       expect(
         routeOf('/v1/people/00000c2f-102d-2c5b-04b9-68cec329dfe6/photo?v=ab12'),
@@ -186,6 +204,29 @@ describe('services/comunica/client', () => {
         retryable: true,
       });
       expect(f).toHaveBeenCalledTimes(1);
+    });
+
+    it('la lentitud va a los Logs (observe), no a una issue (4/12/2026)', async () => {
+      resetTroubleReports();
+      const warns: unknown[][] = [];
+      const seen: [string, Record<string, unknown>][] = [];
+      setReporter({
+        warn: (...a) => warns.push(a),
+        observe: (m, attrs) => seen.push([m, attrs]),
+      });
+      const p = client(hanging() as unknown as jest.Mock)
+        .getMe()
+        .catch((e) => e);
+      await jest.advanceTimersByTimeAsync(READ_TIMEOUT_MS + 1);
+      await p;
+      setReporter({ error: (...a) => errors.push(a), warn: () => {} });
+      expect(warns).toHaveLength(0);
+      expect(seen).toEqual([
+        [
+          '[comunica] lento',
+          { metodo: 'GET', ruta: '/v1/me', plazo_ms: READ_TIMEOUT_MS },
+        ],
+      ]);
     });
 
     it('una escritura colgada se corta a los WRITE_TIMEOUT_MS (la cola la repetirá con el mismo clientId)', async () => {

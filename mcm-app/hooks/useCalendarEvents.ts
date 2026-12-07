@@ -280,6 +280,29 @@ export default function useCalendarEvents(calendars: CalendarConfig[]) {
     async function load() {
       setLoading(true);
 
+      // 0. Datos de prueba (solo con EXPO_PUBLIC_FIREBASE_FIXTURES): ni caché
+      //    ni red, para poder mirar la Agenda con el peor caso sin Google.
+      if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
+        // Import perezoso, como en `useFirebaseData`: sin la variable, los
+        // datos de prueba no entran en el paquete de producción.
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const fx = (require('@/utils/devFirebaseFixtures').devFixtureFor(
+          'calendarEvents',
+        ) ?? {}) as Record<string, PortableEvent[]>;
+        const map = buildEventsByDate(
+          // Por id y, si los calendarios son los reales (sin datos de
+          // prueba de `calendars`), por posición.
+          calendars.map((c, i) =>
+            localizeEvents(fx[c.id] ?? Object.values(fx)[i] ?? []),
+          ),
+        );
+        if (mounted) {
+          setEventsByDate(map);
+          setLoading(false);
+        }
+        return;
+      }
+
       // 1. Caché primero SIEMPRE (online u offline): stale-while-revalidate.
       //    Va ANTES de preguntar por el estado de la red: `getNetworkStateAsync`
       //    es un salto al lado nativo y no hace ninguna falta para leer disco;

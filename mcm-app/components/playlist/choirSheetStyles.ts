@@ -5,7 +5,14 @@
  */
 import { StyleSheet } from 'react-native';
 import { radii } from '@/constants/uiStyles';
-import { KeyPillColors, SwipeColors, themeColors } from '@/constants/colors';
+import {
+  KeyPillColors,
+  SwipeColors,
+  liveDotColor,
+  themeColors,
+} from '@/constants/colors';
+import { hexAlpha } from '@/utils/colorUtils';
+import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 
 export const accent = (isDark: boolean) => themeColors(isDark).link;
@@ -107,7 +114,32 @@ export const createStyles = (isDark: boolean) =>
       backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
     },
     rowIconLive: {
-      backgroundColor: isDark ? '#123A2A' : '#DFF5E9',
+      backgroundColor: hexAlpha(liveDotColor(isDark), '1F'),
+    },
+
+    /* --- «En directo» --- */
+    liveDot: {
+      width: spacing.sm,
+      height: spacing.sm,
+      borderRadius: radii.pillFull,
+      backgroundColor: liveDotColor(isDark),
+    },
+    liveOverline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 2,
+    },
+    liveOverlineText: {
+      ...typography.micro,
+      fontWeight: '800',
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: '#fff',
+    },
+    listMetaLive: {
+      color: themeColors(isDark).text,
+      fontWeight: '600',
     },
     rowTextBlock: { flex: 1 },
     rowLabel: {

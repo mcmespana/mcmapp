@@ -54,7 +54,10 @@
     incoherencias de diseño ya detectadas, con su destino decidido, están en
     `docs/planes/PLAN_DISENO.md` — no las arregles de paso: anótalas ahí.
     Las skills de diseño de `.agents/skills/` (`impeccable` para criticar y
-    pulir una pantalla, `make-interfaces-feel-better`, `baseline-ui`…) son
+    pulir una pantalla, `make-interfaces-feel-better`, `baseline-ui`, las de
+    Emil Kowalski —`break-ui`, `fix-layout-shift`, `review-animations`,
+    `emil-design-eng`, `animate-expo`…—; cómo se usan aquí, en
+    `docs/planes/PLAN_PASADA_EMIL.md` §1-3) son
     **asesoras**: si una choca con `design.md` o con los tokens, mandan
     `design.md` y los tokens. Muchas piensan en web (CSS, Tailwind, hover):
     traduce la idea a React Native, no copies el código.
@@ -97,6 +100,7 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | Reglas de Firebase RTDB: qué falta y cómo desplegarlas                   | `docs/desarrollo/FIREBASE_REGLAS.md`                                         |
 | **OTA: `main` → `preview` → `production`, cuándo no empujar y rollback** | `docs/desarrollo/OTA.md`                                                     |
 | Contrato de notificaciones con el panel                                  | `docs/contratos/NOTIFICACIONES_CONTRATO.md`                                  |
+| **Sentry**: qué llega (solo fallos reales), source maps de OTA, lentitud | `docs/desarrollo/SENTRY.md`                                                  |
 | Eventos (Jubileo, encuentros, retiros…)                                  | `docs/funcionalidades/EVENTOS.md`                                            |
 | **Compartiendo** (muro de reflexiones de un evento, historias)           | `docs/funcionalidades/COMPARTIENDO.md`                                       |
 | Calendarios ICS y su precacheo (Cloud Function)                          | `docs/funcionalidades/CALENDARIOS.md`                                        |
@@ -125,6 +129,7 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | Afinador de guitarra del cantoral                                        | `docs/funcionalidades/AFINADOR.md`                                           |
 | «Cantos para el domingo» (misa propuesta según el día litúrgico)         | `docs/funcionalidades/CANTOS_DOMINGO.md`                                     |
 | Recordatorios de Contigo (textos editables)                              | `docs/funcionalidades/RECORDATORIOS_CONTIGO.md`                              |
+| **Sesión del sábado para monitores** (coordinación → monitores, Live Activity) | `docs/funcionalidades/SESION_MONITORES.md` |
 | **Temporizador de oración** (gong sintetizado, Contigo)                 | `docs/funcionalidades/TEMPORIZADOR_ORACION.md`                               |
 | Frase del día de Contigo (evangelio / María Rosa Molas)                  | `docs/funcionalidades/FRASE_DEL_DIA.md`                                      |
 | Lecturas para seguir creciendo (estantería de libros)                    | `docs/funcionalidades/LECTURAS.md`                                           |

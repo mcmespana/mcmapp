@@ -86,11 +86,24 @@ remedios:
   recordatorios de Contigo). Al volver se quita. Al tocarlo, vuelve al
   temporizador. Solo si ya hay permiso de notificaciones.
 
-**Rama nativa 2.7 (`native/2.7.0`):** audio en segundo plano (las campanas
-suenan con el móvil bloqueado), el gong como sonido del aviso, una **Live
-Activity** con la cuenta atrás en la pantalla de bloqueo y la Dynamic Island, y
-una notificación fija en Android. Detalle en
-`docs/planes/PLAN_LIVE_ACTIVITIES.md` (Uso C).
+**Binario 2.7 (en `main` desde el 3/12):** audio en segundo plano (las campanas
+y el fondo suenan con el móvil bloqueado), el gong elegido como sonido del
+aviso (`assets/sounds/oracion_<sonido>.wav`; se quita si la app sigue viva,
+para que no suene dos veces), una **Live Activity** con la cuenta atrás en la
+pantalla de bloqueo y la Dynamic Island, y en Android la notificación de
+reproducción con progreso y «pausa / seguir». Detalle y pasos de la build en
+`docs/planes/PLAN_LIVE_ACTIVITIES.md` §5-bis (Uso C).
+
+**Quién hace sonar el final (desde la 2.7).** Al irse la app al fondo se
+programa SIEMPRE el aviso de fin. Si la app sigue viva, justo antes del final
+mira si la campana va a sonar de verdad (`bellAudioState` en
+`utils/prayerCapabilities.ts`): solo si el audio está corriendo y al día quita
+el aviso. Si otra app (música, una llamada, Siri) se ha quedado con el audio,
+intenta reanudarlo (`wake`), reprograma las campanas si el reloj del audio se
+quedó atrás (`lag`) y **deja el aviso**, que es lo único que va a sonar. Hasta
+el 4/12 el aviso se quitaba sin comprobarlo y el final podía no sonar. Ojo:
+con el móvil en silencio el aviso no suena (lo decide iOS); la campana de la
+app sí.
 
 ## Datos
 

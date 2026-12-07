@@ -20,6 +20,8 @@ import {
   SignupForm,
   SignupResult,
   SignupWrite,
+  DeclineResult,
+  DeclineWrite,
   RegistrationEdit,
   RegistrationCancel,
   WriteResult,
@@ -65,6 +67,7 @@ export type ProfileRegistrationKeys =
   | 'getProfileRegistration'
   | 'getSignupForm'
   | 'signUp'
+  | 'declineEvent'
   | 'updateRegistration'
   | 'cancelRegistration'
   | 'getAdvancedFormUrl';
@@ -112,6 +115,8 @@ export function profileRegistrationsRoutes(
     closesOn: e.closes == null ? null : day(e.closes),
   });
   const counted = (n: number) => Math.round(n * 100) / 100;
+  /** Los «no» de los eventos de sí / no (`persona:evento`); apuntarse después lo quita (se aprovecha esa inscripción). */
+  const declined = new Set<string>();
 
   const cardOf = (r: FakeRegistration): RegistrationCard => {
     const e = eventOf(r.eventId);
@@ -274,7 +279,59 @@ export function profileRegistrationsRoutes(
           ? (e.methods ?? []).map((k) => ({ key: k, label: METHOD_LABELS[k] }))
           : [],
         specialNeeds: SPECIAL_NEEDS,
+        yesNo: e.yesNo
+          ? { declined: !existing && declined.has(`${who.id}:${e.id}`) }
+          : null,
       });
+    },
+
+    async declineEvent(pid, eventId, body) {
+      await ctx.gate('declineEvent', true);
+      const who = allowedProfile(ctx as never, pid);
+      const parsed = DeclineWrite.safeParse(body);
+      if (!parsed.success)
+        throw validation('bad_body', 'Los datos no tienen la forma esperada');
+      const w = parsed.data;
+      const repeated = ctx.seen.get(w.clientId);
+      if (repeated) return DeclineResult.parse(repeated);
+      const e = eventOf(eventId);
+      if (!e)
+        throw new ComunicaApiError(
+          'not_found',
+          'No existe',
+          404,
+          'event_not_found',
+        );
+      if (!e.yesNo)
+        throw conflict(
+          'not_yes_no',
+          'En esta actividad no se contesta sí o no',
+        );
+      if (!eventIsFor(ctx.roles(), who.id, who.self, e))
+        throw new ComunicaApiError(
+          'forbidden',
+          'Esta actividad no es para ti',
+          403,
+          'audience',
+        );
+      if (windowState(windowOf(e), ctx.today()) !== 'open')
+        throw conflict('window_closed', 'La inscripción no está abierta');
+      const existing = activeRegistration(ctx.data(), who.id, e.id);
+      if (existing && e.price && e.price > 0)
+        throw conflict(
+          'already_registered',
+          'Ya tiene plaza: para no ir, se cancela la inscripción',
+        );
+      if (existing) existing.cancelled = true;
+      declined.add(`${who.id}:${e.id}`);
+      ctx.bumpWrites(1);
+      const result = DeclineResult.parse({
+        clientId: w.clientId,
+        status: 'applied',
+        registrationId: existing?.id ?? `reg-${who.id}-${e.id}-no`,
+      });
+      ctx.seen.set(w.clientId, result);
+      return result;
     },
 
     async signUp(pid, body) {
@@ -357,6 +414,7 @@ export function profileRegistrationsRoutes(
         method = m;
       }
 
+      declined.delete(`${who.id}:${e.id}`);
       const id = `reg-${who.id}-${w.eventId}-${registrationsOf(ctx.data(), who.id).length}`;
       let payment: 'none' | 'noted' | 'error' = 'none';
       let cardPaymentId: string | null = null;

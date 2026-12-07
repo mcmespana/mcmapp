@@ -4,14 +4,192 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-07 00:57 — Sesión del sábado: la Live Activity ya no enseña el horario entero
+
+Solo JS: el diseño de la Live Activity viaja en el bundle.
+
+- Antes, con la app cerrada, al llegar cada momento la actividad caducaba y pasaba a la «campanita»: «Es la hora» con todo lo que quedaba de tarde y sus horas. Por eso «de vez en cuando» salía el horario completo.
+- Ahora solo se ve la fase en grande, «quedan» con la cuenta atrás grande, «para X · hh:mm» y la barra por tramos. Al caducar pasa sola a la fase siguiente con el mismo aspecto, con su propia cuenta atrás (`then*` en `sesionLiveUpdate`).
+- La notificación fija programada de Android ya no lleva el horario: solo a qué hora empieza.
+- Para que la tarde entera avance con la app cerrada hacen falta pushes de ActivityKit desde el servidor (fase 2 de `PLAN_LIVE_ACTIVITIES.md`).
+
+## 2026-12-06 22:31 — Comunica: eventos de «sí / no» (con y sin precio)
+
+Solo JS.
+
+- **Un evento de sí / no ya no se pinta como inscripción.** Con `yesNo` en la ficha (`EventDetail`) la acción dice «Responder si vienes» / «Responder si viene Lucía» (`utils/comunica/eventSignup.ts`). En el alta (`SignupScreen`) el botón es «Sí, vamos» (el alta de siempre: preguntas y, con precio, el pago; con la domiciliación guardada basta un toque) y debajo va «No podemos ir», que pide confirmación, anota el no sin cobrar nada y vuelve.
+- **El «no» queda guardado** (`useDeclineEvent` → `POST /v1/profiles/:pid/events/:eventId/decline` del middleware, que lo anota como «No participa»). Al volver a entrar sale «Anotado: no puedes venir» y solo queda el «sí»: si se apunta, el middleware aprovecha esa inscripción en vez de crear otra. Con precio y plaza no hay «no» suelto: se cancela la inscripción.
+- Contrato: `SignupForm.yesNo`, `EventDetail.yesNo` (los dos con valor por defecto: un middleware de antes sigue valiendo), `DeclineWrite` / `DeclineResult` y la ruta `declineEvent`. El servidor falso lo imita (`yesNo` en `FakeEvent`). Pruebas en `registrationsScreen.test.tsx` y `activityLogic.test.ts`.
+- Es lo mismo que la web desde el 06/12/2026 (comunicaAreaPrivada #252, #256) y necesita comunicaMiddleware #41.
+
+## 2026-12-05 20:52 — Android: la barra de pestañas ya no se traga los toques de alrededor
+
+Solo JS.
+
+- **Lo que asomaba justo encima de la barra (y a sus lados) no se podía pulsar en Android.** `CompactTabBar` le pasa `pointerEvents="box-none"` a la vista nativa, pero en Android no llega: la vista de Expo no implementa `ReactPointerEventsView` y React Native la toma por destino de todo toque dentro de su rectángulo. La vista iba a lo ancho de la pantalla, así que la franja transparente de ~20dp encima de la cápsula y los ~30dp de cada lado eran zona muerta: filas de listas, botones o tarjetas que pasaban por ahí no respondían. Ahora en Android la vista mide justo la cápsula expandida (`compactTabBarFrame`, `utils/tabRoutes.ts`), con `expandedHorizontalInset = -18` para que la cápsula conserve su ancho y su sitio. El contenedor de `AndroidTabsLayout` lleva `collapsable={false}` para que no se recorte la sombra. En iOS no cambia nada (ahí `box-none` sí funciona).
+- Guardarraíl en `__tests__/tabBarAndroidModals.test.ts`: replica la geometría del Kotlin de `expo-native-compact-tabs`, comprueba que la cápsula llena su vista y queda donde estaba, y falla si una versión nueva de la librería cambia esas medidas. `__tests__/CompactTabBar.test.tsx` comprueba las props por plataforma.
+
+## 2026-12-05 13:50 — Barra de Android en su sitio y Live Activity de la sesión rehecha (con «campanita»)
+
+Solo JS.
+
+- **Android: la barra de pestañas flotaba demasiado alta y tapaba botones** (el «Empezar» del rato de oración, y en general lo pegado a la barra). La vista nativa de `expo-native-compact-tabs` ya aparta la cápsula de la barra de navegación del sistema (`stableInsetBottom`), y `CompactTabBar` levantaba además la vista `insets.bottom`: con los tres botones de Android la barra se contaba dos veces (~48dp de más) y la parte de arriba de la cápsula se salía de su vista (ni se podía pulsar). Ahora la vista va pegada abajo y crece lo que mide la barra de navegación (`compactTabBarFrame`, `utils/tabRoutes.ts`).
+- **Android: la barra ya no se queda encima de los modales de una pestaña.** En Android la barra es una capa sobre el navegador y un `fullScreenModal`/`formSheet` del stack se pinta debajo (en iOS el modal la tapa). Solo estaba resuelto para la canción a pantalla completa; ahora también el editor de canciones, ordenar, el afinador y las hojas de Comunica (subir un documento, sesión del calendario). Lista única `ANDROID_TABLESS_ROUTES` y guardarraíl `__tests__/tabBarAndroidModals.test.ts`: un modal nuevo dentro de una pestaña que no esté en la lista lo pone en rojo.
+- **Live Activity de la sesión del sábado** (`widgets/SesionHoyActivity.tsx`):
+  - Isla compacta discreta: el reloj lleva ancho fijo (sin él SwiftUI le daba todo el ancho y la isla salía estirada con un hueco enorme).
+  - El reloj enseña las horas solo si quedan («27:57», nunca «0:27:57»): `Text` con `dateStyle: 'timer'`.
+  - Pantalla de bloqueo: fuera la pastilla blanca estirada; la cuenta atrás va grande a la derecha («empieza en» / «quedan»).
+  - **La campanita**: a la hora de lo siguiente (`staleDate`, sin que la app esté abierta) el icono se transforma en una campana y dice «Es la hora» y lo que toca, con lo que queda detrás y sus horas (props `ringKicker`, `ringClock`, `ringLabel`, `ringAfter` de `sesionLiveUpdate`). Al acabar la tarde, «Sesión terminada».
+- La Live Activity del **horario de un evento** tenía la misma pastilla estirada: mismo reloj con ancho justo.
+- Tests: `tabBarAndroidModals.test.ts`, `sesionActivityRender.test.ts` (evalúa el layout compilado con solo los globales de la extensión, en todos sus estados) y la campanita en `comunica/sessionPlans.test.ts`.
+
+## 2026-12-04 12:50 — Coro en vivo: se entra por el coro, banner nuevo y la Live Activity abre la canción
+
+Solo JS.
+
+- **Entrar es darle a tu coro.** El icono del coro de la cabecera del cantoral lleva un punto rojo mientras alguien dirige tu coro; tocarlo te une (o, si ya estás dentro, te lleva a la canción que suena). En la hoja del coro, con alguien dirigiendo, lo destacado es «Seguir a Juan» con la canción que suena. En «Elige tu coro», los coros en directo salen marcados y elegirlos ya te une.
+- Nuevo `subscribeChoirLiveStatus` (`services/choirSessionService.ts`) + `hooks/useChoirLiveStatus.ts`: escucha solo `master` y `expiresAt` de `/choirSessions/{id}`, no la sesión entera (que trae la letra). Sin cambios en Firebase ni en las reglas.
+- **Banner del coro rehecho**: discreto (cristal en iOS, tarjeta en Android/web), con el punto de «en directo», quién dirige, el nombre del coro (antes salía su id, `coro-consolacion-castellon-np5k`) y el tono. Fuera el QR y compartir. Quien dirige confirma antes de cerrar (cierra el coro para todos).
+- Una sesión de coro ya no ofrece QR en el menú ⋯: solo las sueltas por código.
+- **La Live Activity y la notificación fija del coro abren la canción que suena** (`/coro?ahora=1` → «Tu selección» con `?ahora=1`), dentro de tu lista si está en ella. Antes llevaban a la portada del cantoral.
+- Nuevo token `LiveColors` / `liveDotColor` (rojo de sistema de Apple), que sustituye al verde escrito a mano de la hoja del coro.
+- Tests: `choirLiveStatus.test.ts`, `choirSessionBanner.test.tsx`.
+
+## 2026-12-04 13:50 — Sesión del sábado: «Y también a», acceso desde la portada y «Mis actividades»
+
+Solo JS. Servidor desplegado el mismo día (`comunicaMiddleware` en `main`, Vercel) y columna `person_ids` aplicada en `comunica_mw.session_plans`.
+
+- **Preparar la sesión → «Y también a»**: «Mandármela a mí también» y «Añadir a alguien del equipo» (hoja `ExtraPeopleSheet`: buscador; primero Apoyo, Sin grupo y De otros grupos, luego por etapa). A esas personas les llega **la sesión entera**, con todas las partes. Así llega a monitores de apoyo o de refuerzo que no llevan grupo. Como mucho, `PLAN_EXTRA_MAX` = 30.
+- Contrato: `PlanBody.extraPersonIds` (opcional) y `PlanReader.extra`. El servidor solo acepta a quien prepara la sesión o a monitores con relación vigente en la delegación (`403 person_out_of_scope`). En el detalle, quien se añadió a mano sale como «Añadido a mano».
+- **Portada de Comunica** (coordinación): fila «Sesión del sábado» justo debajo de «Tu equipo», con el estado de la próxima sesión («Mañana · 3 de 8 la han leído», «sale mañana a las 9:00»…; `coordinationPlanLine`). Antes había que entrar por Tu equipo → Coordinación.
+- La parte de participante, dentro de la portada de un monitor, se llama ahora **«Mis actividades»** y va separada por una línea fina de lo de monitores.
+
+## 2026-12-04 12:45 — Coro: el banner ya no se monta sobre la barra de estado en iOS
+
+Solo JS.
+
+- En iOS la cabecera del cantoral es transparente y la letra empieza en y=0. El banner del coro iba en el flujo arriba del todo: se pintaba encima de la hora y la batería, y además empujaba la letra (dejaba un hueco en blanco antes del título).
+- En la letra (`SongDetailScreen`), en iOS el banner flota justo debajo de la cabecera y la letra suma su alto al `topInset`. En Android y web la cabecera es sólida y sigue en el flujo.
+- En «Tu selección» vacía, el banner va dentro del scroll, que ya deja el hueco de la cabecera.
+- Test: `__tests__/choirSessionBanner.test.tsx`.
+
+## 2026-12-04 12:40 — Inicio: el aviso de «Novedades» ya no empuja la pantalla al cargar
+
+Solo JS.
+
+- `NotificationsContext` guarda en disco las 20 notificaciones más recientes (`@notifications_snapshot_v1`) y las pinta al arrancar, antes de que responda Firebase: la tarjeta de «Novedades» está desde el primer momento. Si Firebase llega antes que el disco, manda Firebase.
+- Nuevo `pending` en el contexto: mientras no hay ni copia ni respuesta (primer arranque), Inicio reserva el hueco con un skeleton con la forma y medidas de la tarjeta. Sin red, deja de reservarlo a los 4 s. Tests en `__tests__/notificationsContext.test.tsx`.
+
+## 2026-12-04 12:20 — Dependencias al día para la build nativa (expo-doctor en verde)
+
+Requiere build nativa (commit con `[skip-ota]`).
+
+- Alineadas con lo que pide `expo doctor` para el SDK 58: `expo` 58.1.1, `@expo/ui` 58.1.0, `expo-observe` 58.1.0 y parches de `expo-dev-client`, `expo-file-system`, `expo-glass-effect`, `expo-image`, `expo-network`, `expo-notifications`, `expo-router`, `expo-sharing`, `expo-splash-screen`, `expo-updates` y `expo-widgets`.
+- Subidas menores dentro de su rango: `@lodev09/react-native-true-sheet` 4.2.0, `react-native-audio-api` 1.0.2, `react-native-qrcode-svg` 6.3.57, `uniwind` 1.14.0 y herramientas de desarrollo (babel, prettier, tipos, sharp…).
+- No se tocan los paquetes que fija Expo (react, reanimated, gesture-handler, svg, sentry…) ni los saltos de versión mayor (google-signin 17, eslint 10, TypeScript 7, babel 8, three 0.187, expo-alternate-app-icons 11): llevan cambios incompatibles y van aparte.
+
+## 2026-12-04 13:20 — Hoja: partituras ABC (portado de MCM Cantoral)
+
+Solo JS. Zona espejo (DIV-011).
+
+- `{start_of_abc: Etiqueta}` … `{end_of_abc}` se pinta como partitura con abcjs 6.7.3 en línea (`utils/songSheetAbc.ts`, `utils/songSheetAbcjs.ts` generado con `npm run build:abcjs`) y sigue el tono (`visualTranspose`).
+- abcjs y su CSS solo entran en el HTML si la canción trae ABC: una canción sin ABC da exactamente el mismo HTML (lo comprueba `__tests__/songSheetAbc.test.ts`). Hoy ninguna canción trae ABC.
+- Dependencia de desarrollo: `abcjs` 6.7.3 (exacta).
+
+## 2026-12-04 13:10 — Crash de cabecera en iOS (react-native-screens) y source maps de las OTA
+
+**Requiere build nativo** (parche de `react-native-screens`, commit con `[skip-ota]` si va solo). Los workflows son infraestructura.
+
+- **MCMAPP-X (iOS 26, 4+ personas en la 2.6.0)**: `NSGenericException: Collection was mutated while being enumerated` en `RNSScreenStackHeaderConfig updateHeaderStateInShadowTreeInContextOfNavigationBar:`. `react-native-screens` 4.30.1 es la última estable y no lo arregla; la 4.31 (nightly) itera sobre una copia de `reactSubviews` (upstream #4811). Parche equivalente en `patches/react-native-screens+4.30.1.patch`, con test-guardarraíl `__tests__/screensHeaderPatch.test.ts`. Al subir a una versión que ya lo traiga, se borra el parche.
+- `package.json`: `react-native-screens` `~4.30.0` → `~4.30.1` (lo que pide Expo 58 y lo que ya había instalado; sin cambio real).
+- **OTA → Sentry**: el paso «Subir source maps» de `ota-preview.yml`/`ota-production.yml` no encontraba `dist` (`eas update` exporta por dentro y no lo deja). Ahora se exporta antes con `expo export --source-maps` y `eas update --skip-bundler --input-dir dist` publica esa misma carpeta: bundle y mapa llevan el mismo debug ID (comprobado en local).
+
+## 2026-12-04 12:30 — Sentry: solo errores reales, títulos legibles y sin datos personales
+
+Solo JS (más los workflows de OTA). Criterio completo en `docs/desarrollo/SENTRY.md`.
+
+- **Ruido fuera** (`utils/sentryFilter.ts`): sin red (también los mensajes de iOS en español y catalán), exp.host 5xx, FCM `TOO_MANY_REGISTRATIONS`/`SERVICE_NOT_AVAILABLE`, TLS de wifi con portal. Ni desde el `logger` ni sin capturar (`beforeSend`).
+- **Títulos y agrupación**: los `logger.warn` ya no llevan pila (`attachStacktrace: false`) y se agrupan por el texto sin ids. Se acabaron los «anonymous», «useEffect$argument_0», «setReporter$argument_0.warn».
+- **Source maps de cada OTA**: `metro.config.js` con `getSentryExpoConfig` (debug ID en cada bundle) y los workflows `ota-preview`/`ota-production` suben el mapa con `sentry-expo-upload-sourcemaps`. Necesita el secret de GitHub `SENTRY_AUTH_TOKEN`; sin él la OTA sale igual con un aviso.
+- **Datos personales**: se quita la query de las URLs en mensajes, excepciones y breadcrumbs. El formulario del CRM se abría con nombre, email, teléfono y DNI en la URL y llegaba a Sentry al fallar `Linking.openURL`.
+- **Lentitud a «Logs», no issues**: `logger.observe` (nuevo). Comunica sin respuesta a tiempo → `[comunica] lento` con ruta y método; el splash soltado por el tope → `[splash] …`. Los 403 y 5xx de Comunica siguen como issue, uno por ruta y móvil cada 10 min.
+- **Abrir un `.mcm` desde WhatsApp en Android** (Sentry MCMAPP-V): `useIncomingPlaylist` lee con la API nueva de `expo-file-system`, que entiende `content://`. Lo que no es una lista (Android ofrece la app para casi cualquier archivo) se ignora sin avisar.
+- **Canción sin letra**: aviso `[cantoral] canción sin letra: <fichero>` en vez de un error sin pistas.
+
 ## 2026-12-04 11:10 — Fix: Android se cerraba al abrir si el permiso de notificaciones estaba denegado
 
-Solo JS (hotfix OTA para los binarios 2.6.0, rama `hotfix/ota-rt-2.6.0`). Sentry MCMAPP-2T (SIGABRT en un Galaxy S24, Android 16, 2.6.0).
+Solo JS. Sentry MCMAPP-2T (SIGABRT en un Galaxy S24, Android 16, 2.6.0).
 
 - **Causa**: al volver a primer plano, `usePushNotifications` reintentaba el registro del token **pidiendo el permiso**. En Android pedirlo abre una actividad del sistema aunque esté denegado para siempre: la app se pausa y vuelve al instante, el listener lo volvía a pedir… ~25 veces por segundo (cada vuelta, además, intentaba mandar Aptabase y reportar a Sentry) hasta que Android mataba la app. Le pasa a quien deniega las notificaciones en Android 13+.
 - **Arreglo**: el permiso solo se pide al arrancar, una vez por sesión y si el sistema aún deja preguntar (`canAskAgain`); al volver a primer plano nunca (`prompt: false`) y no se repite si el token ya se guardó en la sesión. Registro de una sola vuelta a la vez. Canales de Android: una vez por sesión. Guardarraíl: `__tests__/pushRegistrationLoop.test.ts`.
 - **Ruido de Sentry fuera**: los fallos pasajeros al pedir el token (mensajes de iOS sin red traducidos al español/catalán, 5xx de exp.host, `TOO_MANY_REGISTRATIONS` de los móviles de prueba de Google Play) ya no se reportan (`isTransientPushTokenError`, `utils/networkErrors.ts`).
 - **Aptabase**: la App Key se recorta (`trim()`). Un salto de línea en el secreto hace que OkHttp rechace la cabecera en Android y no llegue ningún evento («Unexpected char … in header value», visto en el mismo crash).
+
+## 2026-12-04 11:00 — Sesión del sábado para monitores (Comunica + pantalla de bloqueo)
+
+Solo JS (OTA a los binarios 2.7). Necesita el middleware nuevo (`comunicaMiddleware`, rama `claude/sesion-monitores`, migración `20261204_comunica_mw_sesiones.sql`). Detalle en `docs/funcionalidades/SESION_MONITORES.md`.
+
+- **Coordinación → «Sesión del sábado»** (rutas nuevas `coordinacion/sesiones`, `nueva-sesion`, `sesion/[planId]`, `horarios`): preparar la sesión con una o varias partes por grupos (atajos por etapa/curso o grupos sueltos), actividad, nota y hasta 4 documentos por parte; aviso ahora / el día antes / ese día, con Live Activity o solo aviso, textos predefinidos variados; quién la ha leído, recordar, corregir y retirar. Horarios de la tarde editables (el de siempre y hasta 6 especiales; se puede cambiar solo para un día).
+- **Monitor**: pantalla `comunica/sesion/[planId]` con su parte, documentos, horario con «Ahora» y «Ya la he leído» (cola `plan-read`); tarjeta en la portada de Comunica; aviso `session_plan`.
+- **Live Activity nueva `SesionHoyActivity`** (superficie `sesion`): «sin leer» con cuenta atrás hasta que se lee, y desde las 15:45 en qué punto de la tarde están, lo siguiente y una barra por tramos. Con la app cerrada: aviso local (iOS) o notificación fija programada (Android) a la hora del directo. Push-to-start queda para la fase 2.
+
+## 2026-12-04 10:30 — Temporizador: el final suena aunque otra app se quede con el audio; Live Activities más cuidadas
+
+Solo JS: llega por OTA a los binarios 2.7 (el diseño de las Live Activities viaja en el bundle).
+
+- **Campana final**: antes de quitar el aviso de fin con la app en el fondo, se comprueba que el audio está sonando de verdad (`bellAudioState`, `utils/prayerCapabilities.ts`; `isRunning`/`lag`/`wake` en `services/prayerTimer/audio.ts`). Si otra app, una llamada o Siri se quedó con el audio, se intenta reanudar, se reprograman las campanas y el aviso se queda. Antes se quitaba sin mirar y el final podía no sonar.
+- **Live Activities** (`widgets/*.tsx`): rato de oración con reloj grande redondeado en degradado de vela, cabecera en versalitas, frase entre comillas y un anillo que se llena solo en la Dynamic Island; en pausa la barra ya no sigue avanzando. Horario y coro con cabecera en versalitas, pastillas («AHORA», la cuenta atrás, «3/12») y líneas que no se parten.
+- `preview` recibe ya `main` (2.7.0): una OTA con runtime 2.7.0 solo la reciben los binarios 2.7. `production` sigue esperando a que la 2.7 esté en las tiendas.
+
+## 2026-12-04 07:40 — Pasada Emil, tanda 3: Agenda y el resto público
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Calendario, vista de mes**: como mucho 3 rayas de evento por día (primero las de varios días). Un día con 11 eventos apilaba 11 rayas y estiraba la semana entera.
+- **Detalle de evento**: la descripción se puede seleccionar y copiar (direcciones, teléfonos, horarios).
+- **Notificaciones**: el título de un aviso puede ocupar dos líneas (con una, «Cambio de sala para la reu…» se comía lo importante).
+- **Datos de prueba**: con `EXPO_PUBLIC_FIREBASE_FIXTURES` la Agenda usa eventos de prueba (`calendarEvents`: normal, peor caso con 11 eventos en un día y títulos larguísimos, y vacío) en vez de descargar los ICS de Google; y las secciones del Jubileo y la Visita del Papa (horario, contactos, grupos, materiales, visitas, profundiza, apps, evaluación) salen de `firebase-seed/eventos`. Antes se quedaban en el esqueleto y no se podían mirar. El import de los datos de prueba es perezoso: no entran en producción.
+- CLS medido a 0 en calendario, fotos, más, avisos, contactos, apps, evento y encuesta.
+
+## 2026-12-04 02:10 — Pasada Emil, tanda 4: Comunica
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Peor caso del servidor falso**: con `EXPO_PUBLIC_FIREBASE_FIXTURES=worst` el falso de Comunica pone nombres compuestos con dos apellidos largos, grupos y eventos con nombres larguísimos, correos largos e importes de cuatro cifras (`services/comunica/fake/worst.ts`, test `worstFake`).
+- **Pagos y Actividades**: «Pagar con tarjeta» e «Inscribirme» ya no van dentro del botón que abre la tarjeta (era HTML inválido en web y, en el móvil, el lector de pantalla no llegaba al botón de dentro). Lo vigila un test.
+- **Portada del equipo**: ya no salta al cargar (CLS 0,44 → 0 en monitor, 0,41 → 0 en coordinación). Espera a los eventos de hoy y a «Eventos que gestionas» antes de pintarse; lo de familia y el pie, detrás. `useManagedEvents` admite `enabled`.
+- Nombres de grupo y de hijos a dos líneas; sin autocorrector en los números de documento.
+- **Momento «uff»**: el ✓ de «Pago hecho» rebota y suelta una onda (sin confeti; nada con «reducir movimiento»).
+
+## 2026-12-04 00:10 — Pasada Emil, tanda 2: Contigo
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md`.
+
+- **Datos de prueba**: las lecturas del día (`seccion_oracion/lecturas`) también tienen fixture en desarrollo (`useDailyReadings`): normales, peor caso (citas y fiesta larguísimas) y vacío.
+- **Portada de Contigo sin saltos**: espera a saber qué lleva arriba (hábitos, sesión, lecturas y frases; `useDailyPhraseState` en `hooks/useDailyPhrase.ts`) como mucho 0,8 s y entra con un fundido corto. CLS 0,31 → 0.
+- **Huecos y vacíos**: la cita larga del evangelio ya no parte el título; sin lecturas, la tarjeta lo dice; «Tu año» no se anuncia con el año vacío y cada mes cabe en una fila; sin «Volver a hoy» cuando ya es hoy.
+- **Animaciones**: el brillo de «Tu año» solo corre con Contigo en pantalla; respiración y fundidos de la revisión con tokens; `noLooseMotion` 41 → 39.
+- **Momento «uff»**: al acabar un rato de oración con el temporizador, el ✓ rebota y suelta una onda dorada.
+
+## 2026-12-03 21:50 — Pasada Emil, tanda 1: base, Inicio y Cancionero
+
+Solo JS (OTA). Plan: `docs/planes/PLAN_PASADA_EMIL.md` (cinco skills, un commit cada una).
+
+- **Datos de prueba del peor caso** (solo desarrollo): `EXPO_PUBLIC_FIREBASE_FIXTURES` acepta `worst`, `empty`, `one` y `huge` además de `1`/`demo` (`utils/devFirebaseFixtures.ts`, `devFixtureMode()`). Títulos larguísimos, catalán/gallego/euskera, una categoría vacía, una con una sola canción y 1.284 canciones.
+- **Cancionero**: los títulos de canción y de categoría ocupan hasta 2 líneas (3 con letra grande) en vez de cortarse en una; una categoría sin canciones dice «Aún no hay canciones aquí».
+- **Web, sin saltos al cargar**: el arranque espera a las fuentes de iconos (máx. 1,5 s; `iconFontsReady()` en `components/ui/icons.web.ts`), que además se precargan desde `+html.tsx`; la etiqueta «NUEVO» de Inicio reserva su hueco mientras se comprueba. CLS de Inicio 0,017 → 0.
+- **Web/PWA**: la barra del navegador toma el color de la cabecera de cada sección también en Android y en las subpáginas (`hooks/useStatusBarTheme.ts`); sin rebote del documento, sin resaltado gris al tocar y sin retraso de doble toque; el teclado redimensiona la página.
+- **Animaciones**: cambiar de canción con las flechas del teclado ya no anima; el aviso de notificaciones de Inicio late 3 veces al llegar (antes, sin fin) y nada con «reducir movimiento»; tokens nuevos `durations.pressIn/pressOut` y `springs.pop`; `noLooseMotion` 50 → 41.
+- **Momento «uff»**: el ✓ de «Añadir a tu selección» entra con rebote; enviar un aviso o una sugerencia confirma con háptica.
+
+## 2026-12-03 20:30 — Versión 2.7.0 en `main`: Live Activities y audio en segundo plano
+
+Requiere build nativo (`runtimeVersion` 2.7.0). Mergeada la rama `native/2.7.0` (PR #405).
+
+- iOS: Live Activities del rato de oración, del horario del evento y del coro en vivo (`expo-widgets`, `widgets/*Activity.tsx`, `services/liveActivity/*.ios.ts`); Android: notificación fija del temporizador.
+- Audio en segundo plano (`react-native-audio-api`): las campanas suenan con el móvil bloqueado; el aviso final usa la campana elegida (`assets/sounds/oracion_*.wav`).
+- `heroui-native` 1.1: las hojas inferiores son la hoja nativa del sistema (TrueSheet), ver `components/BottomSheet.tsx`.
+- La 2.6.0 recibió su última OTA el 3/12. **Hasta que la 2.7 esté en las tiendas, `main` no se empuja a `production`**: una OTA con runtime 2.7.0 solo la reciben los binarios 2.7.
 
 ## 2026-12-03 19:40 — Temporizador de oración: volumen, vibración de verdad y campanas algo más cortas
 
@@ -49,6 +227,18 @@ Solo JS (sale por OTA). Necesita el middleware del mismo día; con uno de antes,
 - **Comentarios** en lugar de «Necesidades especiales» sí/no + descripción: un solo cuadro; con texto, «sí» y el texto (`commentsToSpecialNeeds`).
 - **Un trozo de la información** del evento en su tarjeta de Eventos (`excerpt`, dos líneas) y al apuntarse.
 
+## 2026-12-01 16:57 — Las hojas inferiores pasan a ser las nativas del sistema (heroui 1.1 + TrueSheet)
+
+> Rama `native/2.7.0` (build nativa). Módulo nativo nuevo: commit con `[skip-ota]`. No toca `runtimeVersion` (ya es 2.7.0 en esta rama).
+
+- **`heroui-native` 1.0.11 → 1.1.1** y **`@lodev09/react-native-true-sheet` 4.1** (módulo nativo). Para web, `@radix-ui/react-dialog` y `@radix-ui/react-presence` (peers opcionales de TrueSheet, solo JS). Fuera `@gorhom/bottom-sheet`, que solo usaba el `BottomSheet` antiguo de heroui.
+- **`components/BottomSheet.tsx` reescrita por dentro sobre el `BottomSheet` de heroui**, que es la hoja NATIVA (el sheet de iOS, el de Android; un cajón de Radix en web). La usan casi 50 hojas y **su interfaz no cambia** (`visible`, `onClose`, `title`, `headerLeft/Right`, `onCloseComplete`, `height`, `safeAreaBottom`). Se van 650 líneas de hoja hecha a mano (`Modal` transparente, `Animated`, `PanResponder`, teclado a mano) y con ellas su colección de fallos. El arrastre, el teclado, la zona segura, el ancho máximo en pantalla ancha (`sheetMaxWidth`) y apilar hojas los pone el sistema. `onCloseComplete` sigue llegando una vez y con red de seguridad por tiempo; `onClose` solo cuando cierra el usuario. El contenido solo se monta mientras la hoja está abierta o cerrándose, como antes.
+- **`SheetScrollView`** (exportado por la hoja): el `ScrollView` de una hoja se registra como `scrollableRef` de TrueSheet, que sin él no coordina scroll, teclado ni altura. Cambiado en las 24 hojas con scroll. Guardarraíl: `__tests__/sheetScrollViewGuard.test.ts`.
+- Fuera la prop `dragFromContent` (ahora se arrastra desde cualquier sitio, como en el sistema).
+- **Parche `patches/heroui-native+1.1.1.patch`:** heroui 1.1.1 lee `Platform.constants.reactNativeVersion` al cargar y en web `Platform.constants` no existe: **toda la web se caía** en el render de servidor. Guardarraíl: `__tests__/herouiWebPlatformConstants.test.ts`.
+- Tests: mocks oficiales de TrueSheet en `jest.setup.js`; `bottomSheetLifecycle` reescrito para la hoja nueva; los tests que montan hojas llevan `HeroUINativeProvider` (como la app). Warnings del linter 33 → 28.
+- **Falta probarlo en iOS y Android** (build de desarrollo): en web abre, scrollea, cierra con Escape, tocando fuera y navegando, y vuelve a abrir.
+
 ## 2026-12-01 11:25 — Android: el horario del evento y el coro en vivo en la pantalla de bloqueo
 
 Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `native/2.7.0`.
@@ -58,12 +248,32 @@ Solo JS (sale por OTA). La parte de iOS (Live Activities) sigue en la rama `nati
 - Canal de Android nuevo, **`pantalla-bloqueo`** (importancia baja, sin sonido). Al tocar la notificación se abre su pantalla (rutas de lista cerrada, `isLiveSurfaceData`).
 - En iOS, con el binario 2.6, el botón no sale (no hay nada que hacer sin `expo-widgets`).
 
+## 2026-11-30 23:06 — Rama `native/2.7.0`: el horario del evento y el coro en vivo en la pantalla de bloqueo
+
+Solo en `native/2.7.0` (build 2.7). **No sale por OTA.**
+
+- **Horario del evento**: botón «Ver en la pantalla de bloqueo» en el horario. Live Activity con el color del evento: «ahora», lo siguiente con cuenta atrás y la lista; si se queda vieja, solo horas, sin mentir. Se recalcula al abrir la app, al volver y cada minuto; se quita sola al acabar el evento.
+- **Coro en vivo**: mientras hay sesión, la canción que suena, tono, «3/12» y la siguiente, con el amarillo del cantoral. Sale sola al entrar en el coro.
+- **Android**: notificación fija y silenciosa para las dos, en un canal nuevo, **`pantalla-bloqueo`** (importancia baja). Al tocarla, a su pantalla (rutas de lista cerrada).
+- El rato de oración en la pantalla de bloqueo lleva ahora su fondo de noche fijo (en modo claro no se leía).
+- Detalle: `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5 y §5-ter.
+
 ## 2026-11-30 22:49 — Rato de oración: luz de vela, «+1′», racha y «Empezar» siempre a mano
 
 - Durante el rato, el halo pasa a ser una **luz de vela** (degradado radial con `react-native-svg`, `CandleGlow`) que respira; el anillo de puntos, más legible.
 - **«+1′»**: un minuto más al rato en marcha (`extendSession`, solo esta vez; no cambia lo guardado).
 - Al terminar, el contenido va centrado y sale la **racha de oración** («N días seguidos rezando»).
 - Preparación: los sonidos en **rejilla de tres** con su icono; **«Empezar · N minutos» flota abajo**, siempre a mano; el interruptor de «pantalla encendida» se veía en blanco (el `Switch` de heroui) y pasa al del sistema.
+
+## 2026-11-30 21:53 — Rama `native/2.7.0`: el rato de oración con el móvil bloqueado y primera Live Activity
+
+Solo en la rama `native/2.7.0` (build 2.7, `runtimeVersion` 2.7.0). **No sale por OTA.**
+
+- **Live Activity del rato de oración** (iOS): cuenta atrás, barra de progreso y frase del día en la pantalla de bloqueo y en la Dynamic Island; avanza sola y se congela en pausa (`widgets/PrayerTimerActivity.tsx`, `services/liveActivity/prayerLive.ios.ts`). Es la **base nativa de Live Activities** (Fase 0 de `PLAN_LIVE_ACTIVITIES.md`): `expo-widgets` y `@expo/ui` `~58.0.30`, extensión `ExpoWidgetsTarget` y App Group `group.com.familiaconsolacion.mcmapp`.
+- **Android**: notificación de reproducción con progreso y «pausa / seguir» (`PlaybackNotificationManager` de `react-native-audio-api`), que arranca el servicio en primer plano `mediaPlayback`.
+- **Campanas con el móvil bloqueado**: `react-native-audio-api` con `iosBackgroundMode` y servicio en primer plano en Android. El aviso de fin suena con el gong elegido (`assets/sounds/oracion_<sonido>.wav`) y se quita solo si la app sigue despierta.
+- Nuevas dependencias: `expo-widgets`, `@expo/ui`. Permisos Android: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+- **Antes de compilar**: crear el App Group en Apple Developer y el identificador de la extensión (pasos en `PLAN_LIVE_ACTIVITIES.md` §5-bis).
 
 ## 2026-11-30 21:37 — Contigo: rato de oración con gong, frase del día y «Lecturas para seguir creciendo»
 
@@ -1329,6 +1539,7 @@ está en `mcm-app/TODO.md` («Restos del pulido de octubre»).
 ## Formato
 
 ```
+
 ## YYYY-MM-DD HH:MM — Descripción breve
 - Qué cambió y por qué
 - Archivos principales afectados

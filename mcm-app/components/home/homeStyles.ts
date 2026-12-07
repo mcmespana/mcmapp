@@ -108,6 +108,10 @@ export const styles = StyleSheet.create({
     flex: 1,
     gap: 5,
   } as ViewStyle,
+  /** Ocupa su sitio sin verse (la etiqueta «NUEVO» mientras se comprueba). */
+  reservedHidden: {
+    opacity: 0,
+  } as ViewStyle,
   newBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -134,6 +138,36 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 0,
     marginTop: 2,
+  } as ViewStyle,
+  // Skeleton de la tarjeta de aviso: mismas medidas que la de verdad (líneas
+  // de 22 y 19 px, círculo de 50, píldora de 30) para que al llegar no salte.
+  notifSkeletonBadge: {
+    width: 46,
+    height: 17,
+    borderRadius: radii.sm,
+  } as ViewStyle,
+  notifSkeletonLines: {
+    justifyContent: 'space-around',
+  } as ViewStyle,
+  notifSkeletonTitle: {
+    height: 15,
+    borderRadius: radii.sm,
+  } as ViewStyle,
+  notifSkeletonBody: {
+    width: '100%',
+    height: 11,
+    borderRadius: radii.sm,
+  } as ViewStyle,
+  notifSkeletonIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: radii.pillFull,
+    marginTop: 2,
+  } as ViewStyle,
+  notifSkeletonPill: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.pillFull,
   } as ViewStyle,
   notifCtaRow: {
     flexDirection: 'row',

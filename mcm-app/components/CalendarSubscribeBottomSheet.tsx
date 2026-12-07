@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
   Linking,
   Platform,
   ViewStyle,
@@ -12,7 +11,7 @@ import {
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { MaterialIcons } from '@/components/ui/icons';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { useToast } from '@/contexts/AppToastContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import colors, { Colors } from '@/constants/colors';
@@ -146,9 +145,8 @@ export default function CalendarSubscribeBottomSheet({
       visible={visible}
       onClose={onClose}
       title="Suscribirse a calendarios"
-      dragFromContent
     >
-      <ScrollView
+      <SheetScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -326,7 +324,7 @@ export default function CalendarSubscribeBottomSheet({
           Los eventos se actualizan cada pocas horas, según tu app de
           calendario.
         </Text>
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

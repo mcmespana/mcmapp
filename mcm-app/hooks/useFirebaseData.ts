@@ -179,7 +179,7 @@ function refreshRemote(
   const run = async () => {
     // Datos de prueba de desarrollo (simulador y capturas): solo con
     // `EXPO_PUBLIC_FIREBASE_FIXTURES=1`. Sin la variable, esta rama no existe.
-    if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES === '1') {
+    if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fixture = require('@/utils/devFirebaseFixtures').devFixtureFor(
         path,

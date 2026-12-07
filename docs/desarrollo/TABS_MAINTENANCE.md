@@ -111,6 +111,52 @@ El mapa de espejos vive en `utils/tabNavigation.ts` (`MAS_STACK_MIRROR`) y es
 en `utils/eventRoutes.ts`) y su entrada en `MAS_STACK_MIRROR`** — si no, en iOS será inalcanzable.
 Cubierto por `__tests__/tabNavigation.test.ts`.
 
+### Dónde se coloca la barra (y por qué pegada abajo)
+
+La vista de `CompactTabBar` va **pegada al borde inferior en las dos
+plataformas** (`compactTabBarFrame`, `utils/tabRoutes.ts`), porque la vista
+nativa ya aparta la cápsula de lo que el sistema tiene abajo:
+
+- **iOS**: la `UITabBar` reserva el home indicator por dentro.
+- **Android**: la librería coloca la cápsula a `max(barra de navegación, 12dp)`
+  del borde inferior de su vista (`stableInsetBottom`, en
+  `targetSurfaceGeometry`).
+
+⚠️ **No la levantes `insets.bottom` en Android.** Hasta diciembre de 2026 se
+hacía, y la barra de navegación se contaba dos veces: con los tres botones la
+cápsula flotaba ~48dp más arriba, tapaba los botones pegados a la barra (el
+«Empezar» del rato de oración) y su parte de arriba se salía de la vista, sin
+poder pulsarse.
+
+⚠️ **En Android la vista mide JUSTO la cápsula expandida**: 30dp menos por
+cada lado y `58 + max(insets.bottom, 12)` de alto. Ahí `pointerEvents="box-none"`
+no sirve de nada: la vista nativa de Expo no implementa
+`ReactPointerEventsView`, así que React Native la toma por destino de todo
+toque que caiga en su rectángulo, transparente o no. Con la vista a lo ancho
+de la pantalla, la franja de ~20dp de encima de la cápsula y los márgenes de
+los lados se tragaban los toques: una fila o un botón que asomaba justo encima
+de la barra parecía pulsable y no respondía. Para que la cápsula no cambie de
+ancho, en Android se le pasa `expandedHorizontalInset = -18`, que anula el
+recorte «óptico» de la librería. Y el contenedor de `AndroidTabsLayout` lleva
+`collapsable={false}` para que la sombra de la cápsula, que ahora se sale de
+la vista, no la recorte el padre.
+
+Lo vigila `__tests__/tabBarAndroidModals.test.ts`: replica en TS la geometría
+del Kotlin, comprueba que la cápsula llena la vista y queda en el mismo sitio
+que con la vista a lo ancho, y se pone en rojo si una versión nueva de
+`expo-native-compact-tabs` cambia esas medidas.
+
+### En Android, los modales de una pestaña van sin barra
+
+En iOS un `fullScreenModal` o `formSheet` es un modal nativo y tapa la barra.
+En Android **no**: la barra es una capa por encima del navegador
+(`AndroidTabsLayout`) y el modal del stack se pinta debajo, así que se quedaba
+encima de los botones de abajo del editor de canciones, del afinador… Toda
+ruta con `presentation` dentro de `app/(tabs)/` va en
+`ANDROID_TABLESS_ROUTES` (`utils/tabRoutes.ts`) y `CompactTabBar` no se pinta
+mientras está a la vista. El test de arriba lee los `_layout.tsx` de las
+pestañas y se pone en rojo si falta alguna.
+
 ### La barra FLOTA: hay que reservarle hueco
 
 No ocupa layout en iOS ni en Android, así que cada pantalla de tab tiene que
@@ -376,9 +422,12 @@ Luego, en la configuración del tab en `_layout.tsx`, simplemente referencia el 
 2. Verificar que el tab use `headerColor: TabHeaderColors.tuTab` en `TABS_CONFIG`
 3. Verificar que la página del tab use `TabScreenWrapper` en lugar de `SafeAreaView`
 
-### Problema: El tab bar en Android está muy abajo y choca con elementos
+### Problema: En Android la barra flota muy alta o tapa un botón de abajo
 
-**Solución**: Ya está solucionado con `height: 75` y `paddingTop: 12`. Si persiste, ajustar estos valores en `_layout.tsx`
+**Solución**: ver «Dónde se coloca la barra» arriba: la vista va pegada abajo
+(`compactTabBarFrame`) y el botón que vaya pegado a la barra reserva
+`useTabBarClearance()` / `useTabBarPaddingBottom()`. Si es un modal u hoja
+de una pestaña, su ruta va en `ANDROID_TABLESS_ROUTES`.
 
 ## 📱 Resultados por Plataforma
 

@@ -8,6 +8,7 @@
  * (router, contexto de carismochito, controlador de compactado) mockeado.
  */
 import React from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import { create, act } from 'react-test-renderer';
 
 import CompactTabBar from '@/components/tabs/CompactTabBar';
@@ -168,5 +169,37 @@ describe('CompactTabBar', () => {
     ).not.toThrow();
     expect(mockRouterNavigate).not.toHaveBeenCalled();
     expect(mockHandleReselect).not.toHaveBeenCalled();
+  });
+
+  describe('geometría por plataforma', () => {
+    const realOS = Platform.OS;
+    afterEach(() => {
+      Platform.OS = realOS;
+    });
+
+    it('Android: vista del tamaño de la cápsula y margen negativo para su ancho', () => {
+      Platform.OS = 'android';
+      const nativeBar = findNativeBar(renderBar());
+      expect(nativeBar.props.expandedHorizontalInset).toBe(-18);
+      expect(StyleSheet.flatten(nativeBar.props.style)).toEqual({
+        position: 'absolute',
+        bottom: 0,
+        left: 30,
+        right: 30,
+        height: 70,
+      });
+    });
+
+    it('iOS: a lo ancho y con el margen por defecto de la librería', () => {
+      Platform.OS = 'ios';
+      const nativeBar = findNativeBar(renderBar());
+      expect(nativeBar.props.expandedHorizontalInset).toBeUndefined();
+      expect(StyleSheet.flatten(nativeBar.props.style)).toMatchObject({
+        bottom: 0,
+        left: 0,
+        right: 0,
+        height: 78,
+      });
+    });
   });
 });

@@ -65,11 +65,15 @@ export function useEventHorarios(event: EventConfig): {
   const [state, setState] = useState<{
     sheets: HorarioSheet[];
     ready: boolean;
-  }>({ sheets: [], ready: false });
+  }>({ sheets: [], ready: !!process.env.EXPO_PUBLIC_FIREBASE_FIXTURES });
 
   useEffect(() => {
     let alive = true;
     const cacheKey = `eventHorarios_${event.id}`;
+
+    // Datos de prueba: el horario único de siempre (`horario`), sin sondear
+    // Firebase (con el Firebase falso de las capturas, `get` no vuelve nunca).
+    if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) return;
 
     (async () => {
       const cached = parseCachedSheets(

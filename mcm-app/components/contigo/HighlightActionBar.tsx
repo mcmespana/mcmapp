@@ -99,6 +99,9 @@ export function HighlightActionBar({
                   h.add();
                   onPickColor(key);
                 }}
+                // 28 px se queda corto para el dedo: zona táctil de 44 de alto
+                // y hasta media separación a cada lado (no se pisan).
+                hitSlop={SWATCH_HIT_SLOP}
                 style={[
                   styles.swatch,
                   {
@@ -139,6 +142,7 @@ export function HighlightActionBar({
               onErase();
             }}
             style={styles.eraseBtn}
+            hitSlop={6}
             accessibilityLabel={
               selection
                 ? 'Quitar el subrayado de la selección'
@@ -181,6 +185,9 @@ export function HighlightActionBar({
     </Animated.View>
   );
 }
+
+/** Zona táctil extra de cada color (la separación entre ellos es de 9). */
+const SWATCH_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 4 };
 
 const styles = StyleSheet.create({
   swatchCurrent: {

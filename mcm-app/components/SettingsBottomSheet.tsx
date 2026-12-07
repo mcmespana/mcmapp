@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ViewStyle,
   TextStyle,
-  ScrollView,
   TouchableOpacity,
   Dimensions,
 } from 'react-native';
@@ -26,7 +25,7 @@ import { useProfileConfigContext } from '@/contexts/ProfileConfigContext';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { usePanueloAvailable } from '@/hooks/usePanueloAvailable';
 import type { ProfileType } from '@/types/profileConfig';
-import BottomSheet from './BottomSheet';
+import BottomSheet, { SheetScrollView } from './BottomSheet';
 import SocialLoginSection from '@/components/SocialLoginSection';
 import spacing from '@/constants/spacing';
 import { radii } from '@/constants/uiStyles';
@@ -133,9 +132,8 @@ export default function SettingsBottomSheet({ visible, onClose }: Props) {
         onClose={handleClose}
         title={sheetTitle}
         headerLeft={headerLeft}
-        dragFromContent={true}
       >
-        <ScrollView
+        <SheetScrollView
           style={styles.panelScroll}
           contentContainerStyle={[
             styles.container,
@@ -504,7 +502,7 @@ export default function SettingsBottomSheet({ visible, onClose }: Props) {
               ))}
             </>
           )}
-        </ScrollView>
+        </SheetScrollView>
       </BottomSheet>
     </>
   );

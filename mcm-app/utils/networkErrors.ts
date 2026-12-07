@@ -33,7 +33,9 @@ const OFFLINE_PATTERNS = [
   'no se ha podido encontrar un servidor', // es, -1003
   'la connexió de xarxa s', // ca, -1005 («s’ha perdut», con apóstrofo curvo)
   'la connexió a internet sembla desactivada', // ca, -1009
-  "s'ha esgotat el temps d'espera", // ca, -1001
+  'ha esgotat el temps', // ca, -1001 («S’ha esgotat el temps de la sol·licitud»)
+  'a tls error caused the secure connection to fail', // iOS -1200 (wifi con portal)
+  'software caused connection abort', // Android: se corta el socket
 ];
 
 const OFFLINE_CODES = new Set([
@@ -62,4 +64,22 @@ export function isOfflineError(err: unknown, depth = 0): boolean {
   const cause =
     typeof err === 'object' ? (err as { cause?: unknown }).cause : undefined;
   return isOfflineError(cause, depth + 1);
+}
+
+/**
+ * Fallos de servicios de terceros que se arreglan solos y que la app ya
+ * reintenta: exp.host caído (5xx), FCM rechazando el registro
+ * (`TOO_MANY_REGISTRATIONS`: el móvil tiene demasiadas apps registradas en
+ * Google; `SERVICE_NOT_AVAILABLE`), HTTP/2 a medias. Más «sin red».
+ */
+const TRANSIENT_PATTERNS =
+  /TOO_MANY_REGISTRATIONS|SERVICE_NOT_AVAILABLE|AUTHENTICATION_FAILED|PHONE_REGISTRATION_ERROR|received: 5\d\d|SETTINGS preface/i;
+
+export function isTransientError(err: unknown, depth = 0): boolean {
+  if (!err || depth > 3) return false;
+  if (isOfflineError(err)) return true;
+  if (TRANSIENT_PATTERNS.test(describe(err).message)) return true;
+  const cause =
+    typeof err === 'object' ? (err as { cause?: unknown }).cause : undefined;
+  return isTransientError(cause, depth + 1);
 }

@@ -23,15 +23,10 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
@@ -55,6 +50,7 @@ import {
 import { defaultPlaylistName } from '@/utils/playlistCodes';
 import { formatRelativeDate } from '@/utils/playlistSync';
 import { accent, createStyles } from './choirSheetStyles';
+import { liveDotColor } from '@/constants/colors';
 import EmptyState from '@/components/ui/EmptyState';
 
 export type ChoirSheetStep = 'choose' | 'create' | 'home' | 'browse' | 'save';
@@ -108,6 +104,10 @@ const ChoirSheet: React.FC<Props> = ({
   const [choirs, setChoirs] = useState<Choir[] | null>(null);
   const [choir, setChoir] = useState<Choir | null>(null);
   const [live, setLive] = useState<ChoirSession | null>(null);
+  /** Coros en directo ahora mismo (para marcarlos en «elige tu coro»). */
+  const [liveByChoir, setLiveByChoir] = useState<Record<string, ChoirSession>>(
+    {},
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newChoirName, setNewChoirName] = useState('');
@@ -159,7 +159,19 @@ const ChoirSheet: React.FC<Props> = ({
     setLoading(true);
     setError(null);
     try {
-      setChoirs(await listChoirs());
+      const list = await listChoirs();
+      setChoirs(list);
+      // Se esperan 5-10 coros: una lectura por coro, en paralelo. Un fallo
+      // aquí solo quita la marca «en directo», no la lista.
+      const sessions = await Promise.all(
+        list.map((c) => fetchLiveChoirSession(c.id).catch(() => null)),
+      );
+      const byChoir: Record<string, ChoirSession> = {};
+      list.forEach((c, i) => {
+        const s = sessions[i];
+        if (s) byChoir[c.id] = s;
+      });
+      setLiveByChoir(byChoir);
     } catch (e: any) {
       logger.error('choir list error', e);
       setError('No se ha podido cargar la lista de coros');
@@ -200,11 +212,21 @@ const ChoirSheet: React.FC<Props> = ({
     pendingActionRef.current = fn ?? null;
     onClose();
   };
+  // Unirse al elegir un coro en directo: va en estado y no en el ref de
+  // `close` para que `pickChoir` (que se pinta en la lista) no toque refs.
+  const [pendingJoin, setPendingJoin] = useState<{
+    choir: MyChoir;
+    session: ChoirSession;
+  } | null>(null);
   const handleCloseComplete = useCallback(() => {
     const fn = pendingActionRef.current;
     pendingActionRef.current = null;
     fn?.();
-  }, []);
+    if (pendingJoin) {
+      setPendingJoin(null);
+      onJoinLive(pendingJoin.choir, pendingJoin.session);
+    }
+  }, [pendingJoin, onJoinLive]);
 
   /**
    * Paso al que ir después de elegir/crear coro. Si la hoja se abrió para
@@ -217,6 +239,15 @@ const ChoirSheet: React.FC<Props> = ({
   const pickChoir = (c: Choir) => {
     h.tap();
     onChooseChoir({ id: c.id, name: c.name });
+    // En directo y sin estar ya dentro: elegirlo ES seguirle. Entrar en el
+    // coro en vivo tiene que ser darle a tu coro y ya, sin códigos ni QR.
+    const session = liveByChoir[c.id];
+    const alreadyIn = liveMode !== 'off' && liveKey === c.id;
+    if (session && !alreadyIn) {
+      setPendingJoin({ choir: { id: c.id, name: c.name }, session });
+      onClose();
+      return;
+    }
     setChoir(c);
     setStep(stepAfterChoosing());
   };
@@ -287,7 +318,7 @@ const ChoirSheet: React.FC<Props> = ({
         <MaterialIcons
           name={icon}
           size={20}
-          color={opts?.live ? '#28A76A' : accent(isDark)}
+          color={opts?.live ? liveDotColor(isDark) : accent(isDark)}
         />
       </View>
       <View style={styles.rowTextBlock}>
@@ -311,7 +342,10 @@ const ChoirSheet: React.FC<Props> = ({
       {loading ? (
         <ActivityIndicator style={styles.loading} color={accent(isDark)} />
       ) : (
-        <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+        <SheetScrollView
+          style={styles.list}
+          keyboardShouldPersistTaps="handled"
+        >
           {(choirs ?? []).map((c) => (
             <TouchableOpacity
               key={c.id}
@@ -326,10 +360,21 @@ const ChoirSheet: React.FC<Props> = ({
               </View>
               <View style={styles.rowTextBlock}>
                 <Text style={styles.listTitle}>{c.name}</Text>
-                <Text style={styles.listMeta}>
-                  {Object.keys(c.playlists).length} playlist
-                  {Object.keys(c.playlists).length === 1 ? '' : 's'}
-                </Text>
+                {liveByChoir[c.id] ? (
+                  <View style={styles.liveOverline}>
+                    <View style={styles.liveDot} />
+                    <Text style={[styles.listMeta, styles.listMetaLive]}>
+                      {liveByChoir[c.id].master?.name?.trim()
+                        ? `En directo · dirige ${liveByChoir[c.id].master.name!.trim()}`
+                        : 'En directo'}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={styles.listMeta}>
+                    {Object.keys(c.playlists).length} playlist
+                    {Object.keys(c.playlists).length === 1 ? '' : 's'}
+                  </Text>
+                )}
               </View>
               {myChoir?.id === c.id ? (
                 <MaterialIcons name="check" size={20} color={accent(isDark)} />
@@ -344,7 +389,7 @@ const ChoirSheet: React.FC<Props> = ({
               accentColor={accent(isDark)}
             />
           ) : null}
-        </ScrollView>
+        </SheetScrollView>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {renderRow('add-circle-outline', 'Crear un coro nuevo', undefined, () => {
@@ -408,6 +453,46 @@ const ChoirSheet: React.FC<Props> = ({
     const followingHere = liveMode === 'slave' && liveKey === choir?.id;
     const leaderName = live?.master?.name?.trim();
     const iAmLeader = isSameLeader(live, identity);
+    // Alguien dirige y aún no estás dentro: seguirle es LO que se viene a
+    // hacer aquí, así que pasa a ser la acción destacada (y «Importar la
+    // última» baja a una fila: unirte ya te trae la lista del líder).
+    const liveToJoin = !!live && !leadingHere && !followingHere;
+    const nowPlaying = live?.current
+      ? live.current.title || live.current.filename
+      : null;
+    const renderLiveHero = () =>
+      liveToJoin && live ? (
+        <PressableFeedback
+          style={styles.hero}
+          onPress={() => {
+            if (!myChoir) return;
+            h.tap();
+            close(() => onJoinLive(myChoir, live));
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`En directo. ${
+            leaderName ? `Seguir a ${leaderName}` : 'Seguir al coro'
+          }${nowPlaying ? `. Suena ${nowPlaying}` : ''}`}
+        >
+          <View style={styles.heroIcon}>
+            <MaterialIcons name="headphones" size={22} color="#fff" />
+          </View>
+          <View style={styles.heroTextBlock}>
+            <View style={styles.liveOverline}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveOverlineText}>En directo</Text>
+            </View>
+            <Text style={styles.heroTitle}>
+              {leaderName ? `Seguir a ${leaderName}` : 'Seguir al coro'}
+            </Text>
+            <Text style={styles.heroSubtitle} numberOfLines={1}>
+              {nowPlaying
+                ? `Suena «${nowPlaying}»`
+                : 'Verás su canción y su tono en tiempo real'}
+            </Text>
+          </View>
+        </PressableFeedback>
+      ) : null;
     // Coro recién creado (o vaciado): no hay «última» que importar. En vez de
     // un botón grande desactivado y una fila muerta de «Ver todas», lo que se
     // destaca es subir la primera — que es lo único que se puede hacer.
@@ -443,16 +528,6 @@ const ChoirSheet: React.FC<Props> = ({
           ) : live ? (
             <>
               {renderRow(
-                'headphones',
-                leaderName ? `Seguir a ${leaderName}` : 'Unirme',
-                'Verás su canción y su tono en tiempo real',
-                () => {
-                  if (!myChoir) return;
-                  close(() => onJoinLive(myChoir, live));
-                },
-                { live: true },
-              )}
-              {renderRow(
                 'campaign',
                 'Tomar el mando',
                 iAmLeader
@@ -486,6 +561,7 @@ const ChoirSheet: React.FC<Props> = ({
       return (
         <>
           {renderChoirHeader()}
+          {renderLiveHero()}
           <TouchableOpacity
             style={[styles.hero, songCount === 0 && styles.heroDisabled]}
             disabled={songCount === 0}
@@ -512,33 +588,49 @@ const ChoirSheet: React.FC<Props> = ({
       );
     }
 
+    const latestSubtitle = latest
+      ? `${latest.name} · ${formatRelativeDate(latest.updatedAt)}`
+      : loading
+        ? 'Cargando…'
+        : 'Este coro aún no tiene playlists';
+
     return (
       <>
         {renderChoirHeader()}
 
-        <TouchableOpacity
-          style={[styles.hero, !latest && styles.heroDisabled]}
-          disabled={!latest || !myChoir}
-          onPress={() => {
-            if (!latest || !myChoir) return;
-            h.tap();
-            close(() => onImport(latest, myChoir));
-          }}
-        >
-          <View style={styles.heroIcon}>
-            <MaterialIcons name="bolt" size={22} color="#fff" />
-          </View>
-          <View style={styles.heroTextBlock}>
-            <Text style={styles.heroTitle}>Importar la última</Text>
-            <Text style={styles.heroSubtitle}>
-              {latest
-                ? `${latest.name} · ${formatRelativeDate(latest.updatedAt)}`
-                : loading
-                  ? 'Cargando…'
-                  : 'Este coro aún no tiene playlists'}
-            </Text>
-          </View>
-        </TouchableOpacity>
+        {liveToJoin ? (
+          <>
+            {renderLiveHero()}
+            {renderRow(
+              'bolt',
+              'Importar la última',
+              latestSubtitle,
+              () => {
+                if (!latest || !myChoir) return;
+                close(() => onImport(latest, myChoir));
+              },
+              { disabled: !latest || !myChoir },
+            )}
+          </>
+        ) : (
+          <TouchableOpacity
+            style={[styles.hero, !latest && styles.heroDisabled]}
+            disabled={!latest || !myChoir}
+            onPress={() => {
+              if (!latest || !myChoir) return;
+              h.tap();
+              close(() => onImport(latest, myChoir));
+            }}
+          >
+            <View style={styles.heroIcon}>
+              <MaterialIcons name="bolt" size={22} color="#fff" />
+            </View>
+            <View style={styles.heroTextBlock}>
+              <Text style={styles.heroTitle}>Importar la última</Text>
+              <Text style={styles.heroSubtitle}>{latestSubtitle}</Text>
+            </View>
+          </TouchableOpacity>
+        )}
 
         {renderRow(
           'history',
@@ -576,7 +668,7 @@ const ChoirSheet: React.FC<Props> = ({
       {loading ? (
         <ActivityIndicator style={styles.loading} color={accent(isDark)} />
       ) : (
-        <ScrollView style={styles.list}>
+        <SheetScrollView style={styles.list}>
           {entries.map((e) => (
             <TouchableOpacity
               key={e.code}
@@ -607,7 +699,7 @@ const ChoirSheet: React.FC<Props> = ({
               accentColor={accent(isDark)}
             />
           ) : null}
-        </ScrollView>
+        </SheetScrollView>
       )}
     </>
   );

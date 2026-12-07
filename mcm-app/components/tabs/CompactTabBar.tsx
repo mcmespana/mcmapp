@@ -27,11 +27,13 @@ import { CarismoColors, Colors } from '@/constants/colors';
 import { tabBarController } from '@/components/tabs/tabBarController';
 import { h } from '@/utils/haptics';
 import {
+  ANDROID_EXPANDED_HORIZONTAL_INSET,
+  compactTabBarFrame,
+  hidesTabBarOnAndroid,
   hrefForTab,
   routeNameForTab,
   selectedIndexFor,
 } from '@/utils/tabRoutes';
-import { CANTORAL_SLUGS, lastSegment } from '@/utils/eventRoutes';
 import { jumpToTab } from '@/components/tabs/jumpToTab';
 
 /* Verdes del modo carismochito (ver app/(tabs)/_layout.tsx para el detalle). */
@@ -111,14 +113,11 @@ export default function CompactTabBar({ tabs }: CompactTabBarProps) {
     [tabs, selectedIndex, navRef],
   );
 
-  // Canción a pantalla completa: en Android la barra es un overlay del
-  // navegador y el `fullScreenModal` del stack NO la cubre (en iOS el modal
-  // nativo sí), así que tapaba los botones de reproducir y del lector. Sin
-  // barra mientras esa ruta esté a la vista.
-  const inFullscreenSong =
-    Platform.OS === 'android' &&
-    lastSegment(pathname) === CANTORAL_SLUGS.SongFullscreen;
-  if (inFullscreenSong) return null;
+  // Modales y hojas de una pestaña (canción a pantalla completa, editor,
+  // afinador, hojas de Comunica…): en Android la barra es un overlay del
+  // navegador y el modal del stack NO la cubre (en iOS el modal nativo sí),
+  // así que tapaba sus botones de abajo. Sin barra mientras estén a la vista.
+  if (Platform.OS === 'android' && hidesTabBarOnAndroid(pathname)) return null;
 
   const tintColor = carismoActive
     ? isDark
@@ -144,16 +143,23 @@ export default function CompactTabBar({ tabs }: CompactTabBarProps) {
       inactiveTintColor={inactiveTintColor}
       expandedHeight={TAB_BAR_HEIGHT}
       compactHeight={TAB_BAR_COMPACT_HEIGHT}
+      // Android: la vista va recortada a lo que mide la cápsula (si no, su
+      // rectángulo transparente se traga los toques) y este margen negativo
+      // la devuelve a su ancho de siempre. Ver `compactTabBarFrame`.
+      expandedHorizontalInset={
+        Platform.OS === 'android'
+          ? ANDROID_EXPANDED_HORIZONTAL_INSET
+          : undefined
+      }
       onTabSelected={onTabSelected}
+      // Solo vale en iOS: en Android la vista nativa no lo respeta.
       pointerEvents="box-none"
       style={[
         styles.bar,
-        {
-          // En iOS UIKit ya respeta el home indicator dentro de la propia
-          // barra. En Android la app va edge-to-edge desde el SDK 55, así que
-          // hay que levantarla nosotros sobre la barra de gestos.
-          bottom: Platform.OS === 'android' ? insets.bottom : 0,
-        },
+        // Pegada abajo: la vista nativa ya aparta la cápsula del home
+        // indicator (iOS) y de la barra de navegación (Android). Ver
+        // `compactTabBarFrame`.
+        compactTabBarFrame(Platform.OS, insets.bottom, TAB_BAR_HEIGHT),
       ]}
     />
   );
@@ -162,8 +168,5 @@ export default function CompactTabBar({ tabs }: CompactTabBarProps) {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    height: TAB_BAR_HEIGHT,
   },
 });

@@ -15,7 +15,7 @@ import { useTabNavigation } from '@/hooks/useTabNavigation';
 import { parseTabPath } from '@/utils/tabNavigation';
 import { AppState, AppStateStatus, Platform } from 'react-native';
 import { logger } from '@/utils/logger';
-import { isOfflineError } from '@/utils/networkErrors';
+import { isTransientError } from '@/utils/networkErrors';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import {
@@ -419,27 +419,9 @@ export function __resetPushRegistrationForTests(): void {
   inFlight = null;
 }
 
-/**
- * ¿El fallo al pedir el token es pasajero (no es un bug nuestro)? Sin red,
- * exp.host caído (5xx) o FCM rechazando el registro (`TOO_MANY_REGISTRATIONS`
- * en los móviles de prueba de Google Play, `SERVICE_NOT_AVAILABLE`). Se
- * reintenta solo al volver a abrir la app; no se manda a Sentry.
- */
-export function isTransientPushTokenError(e: unknown): boolean {
-  if (isOfflineError(e)) return true;
-  const msg =
-    e && typeof e === 'object' && typeof (e as Error).message === 'string'
-      ? (e as Error).message
-      : String(e ?? '');
-  return /TOO_MANY_REGISTRATIONS|SERVICE_NOT_AVAILABLE|AUTHENTICATION_FAILED|PHONE_REGISTRATION_ERROR|received: 5\d\d|SETTINGS preface/i.test(
-    msg,
-  );
-}
+/** ¿El fallo al pedir el token es pasajero? Ver `isTransientError`. */
+export const isTransientPushTokenError = isTransientError;
 
-/**
- * Flujo completo: permisos → token → guardar en Firebase
- * Con logging detallado para diagnosticar problemas
- */
 export function registerAndSaveToken(
   profileMetadata: TokenProfileMetadata | null,
   { prompt = true }: { prompt?: boolean } = {},

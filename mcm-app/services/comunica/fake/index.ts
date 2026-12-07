@@ -78,6 +78,11 @@ import { unionScope, type CoordRelation } from '@/utils/comunica/scope';
 import { createCoordinationRoutes, pendingMeetingOf } from './coordination';
 import { createEventRoutes } from './events';
 import type { FakeEventData } from './fixturesEvents';
+import { worstData, worstEnabled } from './worst';
+
+/** Los datos de partida (con `FIXTURES=worst`, el peor caso). */
+const freshData = () =>
+  worstEnabled() ? worstData(generateFakeData()) : generateFakeData();
 import * as fakeDevices from './devices';
 import { monitorRoutes, type MineKeys, type UploadsLog } from './myMonitor';
 import { profilesRoutes, type ProfileKeys } from './profiles';
@@ -288,7 +293,7 @@ export function createFakeServer(
   initial: Partial<FakeControls> = {},
   options: FakeServerOptions = {},
 ): FakeServer {
-  let data = generateFakeData();
+  let data = freshData();
   let controls: FakeControls = { ...DEFAULT_CONTROLS, ...initial };
   let writeCount = 0;
   const seenClientIds = new Map<string, unknown>();
@@ -710,7 +715,7 @@ export function createFakeServer(
       };
     },
     reset() {
-      data = generateFakeData();
+      data = freshData();
       controls = { ...DEFAULT_CONTROLS };
       writeCount = 0;
       seenClientIds.clear();

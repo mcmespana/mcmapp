@@ -41,7 +41,7 @@ export function useAdminStatus(): { isAdmin: boolean; loading: boolean } {
   // Solo en desarrollo con datos de ejemplo (`EXPO_PUBLIC_FIREBASE_FIXTURES=1`,
   // que no llevan ni las builds de tienda ni la web publicada): no hay sesión
   // y hay que poder ver las pantallas de administración.
-  if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES === '1') {
+  if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
     return { isAdmin: true, loading: false };
   }
 

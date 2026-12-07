@@ -43,6 +43,7 @@ import {
   type FakeLabEvent,
   type FakeRegistration,
 } from './fixturesEvents';
+import { worstEnabled, worstEventData } from './worst';
 import { daysBetween, madridInstant } from '@/utils/comunica/madrid';
 import { courseOf } from '@/utils/comunica/events';
 import { schoolLevelFromText } from '@/utils/comunica/schoolLevels';
@@ -86,6 +87,7 @@ export function createEventRoutes(ctx: EventsCtx): EventsApi & {
     if (!ev || evFor !== ctx.data()) {
       evFor = ctx.data();
       ev = generateEventData(evFor, ctx.today());
+      if (worstEnabled()) ev = worstEventData(ev);
     }
     return ev;
   };

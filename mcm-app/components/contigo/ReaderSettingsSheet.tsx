@@ -11,7 +11,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import useAnimatedValue from '@/hooks/useAnimatedValue';
-import BottomSheet from '@/components/BottomSheet';
+import { durations } from '@/constants/animations';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import { useAppSettings, ThemeScheme } from '@/contexts/AppSettingsContext';
 import SegmentedControl, {
   type SegmentedOption,
@@ -106,7 +107,7 @@ export default function ReaderSettingsSheet({
   const grabKnob = (grabbed: boolean) => {
     Animated.timing(knobScale, {
       toValue: grabbed ? 1.35 : 1,
-      duration: grabbed ? 110 : 160,
+      duration: grabbed ? durations.pressIn : durations.pressOut,
       useNativeDriver: Platform.OS !== 'web',
     }).start();
   };
@@ -168,7 +169,7 @@ export default function ReaderSettingsSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Ajustes de lectura">
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: contentMaxHeight }}
         contentContainerStyle={styles.container}
         // Indicadores a la vista: el fallo que arregla esto se sentía como
@@ -289,7 +290,7 @@ export default function ReaderSettingsSheet({
           accentColor={W.accent}
           accessibilityLabel="Tema del lector"
         />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

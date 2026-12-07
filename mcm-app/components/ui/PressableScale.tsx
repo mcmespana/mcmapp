@@ -7,7 +7,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { motionEasings } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -57,7 +57,10 @@ export default function PressableScale({
       onPressIn={(e) => {
         if (animate) {
           scale.set(
-            withTiming(scaleTo, { duration: 90, easing: motionEasings.out }),
+            withTiming(scaleTo, {
+              duration: durations.pressIn,
+              easing: motionEasings.out,
+            }),
           );
         }
         onPressIn?.(e);
@@ -65,7 +68,10 @@ export default function PressableScale({
       onPressOut={(e) => {
         if (animate) {
           scale.set(
-            withTiming(1, { duration: 140, easing: motionEasings.out }),
+            withTiming(1, {
+              duration: durations.pressOut,
+              easing: motionEasings.out,
+            }),
           );
         }
         onPressOut?.(e);

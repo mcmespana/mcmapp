@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/ThemedText';
+import { durations, motionEasings } from '@/constants/animations';
 
 export function HelloWave() {
   const rotationAnimation = useSharedValue(0);
@@ -17,8 +18,14 @@ export function HelloWave() {
     rotationAnimation.set(
       withRepeat(
         withSequence(
-          withTiming(25, { duration: 150 }),
-          withTiming(0, { duration: 150 }),
+          withTiming(25, {
+            duration: durations.quick,
+            easing: motionEasings.inOut,
+          }),
+          withTiming(0, {
+            duration: durations.quick,
+            easing: motionEasings.inOut,
+          }),
         ),
         2, // Run the animation 2 times (300ms each = 600ms total)
       ),

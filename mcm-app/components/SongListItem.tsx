@@ -207,9 +207,13 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
     // quitar de «Tu selección». Con ratón, arrastrar la fila (el swipe) o
     // descubrir el clic derecho no es una forma razonable de armar la lista.
     const [hovered, setHovered] = useState(false);
+    // Solo con ratón: con el dedo, `pointerenter` también salta y la fila se
+    // quedaba «encendida» mientras se tocaba (hover pegado, mobile-native §1).
     const hoverProps = isWeb
       ? {
-          onPointerEnter: () => setHovered(true),
+          onPointerEnter: (e: { nativeEvent: { pointerType?: string } }) => {
+            if (e.nativeEvent.pointerType === 'mouse') setHovered(true);
+          },
           onPointerLeave: () => setHovered(false),
         }
       : null;
@@ -334,9 +338,13 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                 </Text>
               )}
               <View style={styles.songInfoContainer}>
+                {/* Dos líneas: el título es lo que identifica la canción
+                    («Id y anunciad a todas las naciones (versión Taizé…)»
+                    en una sola línea se quedaba en «Id y anunciad a to…»
+                    al lado de la cejilla y el tono). */}
                 <Text
                   style={styles.songTitle}
-                  numberOfLines={large ? 3 : 1}
+                  numberOfLines={large ? 3 : 2}
                   ellipsizeMode="tail"
                 >
                   {cleanTitle}
@@ -582,6 +590,11 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
     },
     numberColumn: {
       ...typography.subhead,
+      // Con el título en dos líneas, el número va con la PRIMERA (la que se
+      // lee), no flotando en medio de las dos.
+      alignSelf: 'flex-start',
+      // Misma línea base que el título (body 16 / subhead 15).
+      marginTop: 1,
       fontWeight: '600',
       color: themeColors(isDark).textSecondary,
       fontVariant: ['tabular-nums'],

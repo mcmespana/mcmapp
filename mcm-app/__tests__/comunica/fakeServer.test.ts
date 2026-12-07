@@ -6,6 +6,7 @@ import {
 import { healthBadgesOf } from '@/utils/comunica/health';
 import { ComunicaApiError } from '@/services/comunica/client';
 import { ROUTES } from '@/services/comunica/contract';
+import { EVENTS } from '@/services/comunica/fake/profileEvents';
 
 const CLIENT = (n: number) =>
   `3b241101-e2bb-4255-8caf-${String(n).padStart(12, '0')}`;
@@ -105,7 +106,58 @@ describe('servidor falso', () => {
     });
     const managed = await gestor.getManagedEvent('f-ge-encuentro');
     const managedReg = managed.registrations[0];
+    // La sesión del sábado para monitores: coordinación prepara una; el
+    // monitor lee la de ejemplo.
+    const coordGroups = await gestor.getGroups();
+    const cgid = coordGroups.groups[0].id;
+    const planBody = {
+      date: '2099-01-02',
+      title: 'Sesión de prueba',
+      schedule: {
+        name: 'Sábado',
+        liveFrom: '15:45',
+        items: [{ at: '16:00', label: 'Llegada' }],
+      },
+      parts: [{ id: 'a', label: 'Uno', groupIds: [cgid], docs: [] }],
+      notice: { when: 'now' as const, style: 'live' as const, message: 'Hola' },
+      morningReminder: true,
+    };
+    const created = await gestor.createSessionPlan({
+      ...planBody,
+      clientId: CLIENT(70),
+    });
+    const myPlans = await s.getMySessionPlans();
     const results: Record<keyof typeof ROUTES, unknown> = {
+      sessionSchedules: await gestor.getSessionSchedules(),
+      putSessionSchedules: await gestor.putSessionSchedules({
+        clientId: CLIENT(71),
+        schedules: [
+          {
+            name: 'Sábado',
+            liveFrom: '15:45',
+            items: [{ at: '16:00', label: 'Llegada' }],
+            isDefault: true,
+          },
+        ],
+      }),
+      sessionPlans: await gestor.getSessionPlans(),
+      createSessionPlan: created,
+      sessionPlan: await gestor.getSessionPlan(created.plan.id),
+      mySessionPlans: myPlans,
+      readSessionPlan: await s.readSessionPlan(myPlans.plans[0].id, {
+        clientId: CLIENT(72),
+        state: 'read',
+      }),
+      nudgeSessionPlan: await gestor.nudgeSessionPlan(created.plan.id, {
+        clientId: CLIENT(73),
+        message: 'Léela',
+      }),
+      updateSessionPlan: await gestor.updateSessionPlan(created.plan.id, {
+        ...planBody,
+        clientId: CLIENT(74),
+        notify: true,
+      }),
+      withdrawSessionPlan: await gestor.withdrawSessionPlan(created.plan.id),
       managedEvents: await gestor.getManagedEvents(),
       managedEvent: managed,
       managedCheckins: await gestor.getManagedCheckins(
@@ -191,6 +243,18 @@ describe('servidor falso', () => {
         { clientId: CLIENT(65) },
       ),
       advancedForm: await fam.getAdvancedFormUrl(LUCIA, 'pev-fwa'),
+      // Sí / no (06/12/2026): ningún evento de ejemplo lo es; se marca uno solo para esta llamada.
+      declineEvent: await (async () => {
+        const ev = EVENTS.find((e) => e.id === 'pev-sinc')!;
+        ev.yesNo = true;
+        try {
+          return await fam.declineEvent(LUCIA, 'pev-sinc', {
+            clientId: CLIENT(97),
+          });
+        } finally {
+          delete ev.yesNo;
+        }
+      })(),
       profilePayments: await fam.getProfilePayments(famId),
       profilePayment: await fam.getProfilePayment(LUCIA, 'pay-rejected'),
       cardCheckout: await fam.getCardCheckout(LUCIA, {
@@ -875,5 +939,45 @@ describe('Grupos y fichas en el servidor falso (plan 05)', () => {
       'https://fotos.ejemplo.org/v1/people/x/photo?v=1',
     );
     expect(src.uri.startsWith('data:image/svg+xml')).toBe(true);
+  });
+});
+
+describe('«Y también a» en el servidor falso', () => {
+  it('quien coordina se la manda a sí misma: le llega entera; nadie de fuera', async () => {
+    const s = createFakeServer({ latencyMs: 0, persona: 'coordination' });
+    const { me } = await s.getMe();
+    const { groups } = await s.getGroups();
+    const body = {
+      date: '2099-01-02',
+      title: 'Sesión con refuerzo',
+      schedule: {
+        name: 'Sábado',
+        liveFrom: '15:45',
+        items: [{ at: '16:00', label: 'Llegada' }],
+      },
+      parts: [{ id: 'a', label: 'Uno', groupIds: [groups[0].id], docs: [] }],
+      notice: { when: 'now' as const, style: 'live' as const, message: 'Hola' },
+      morningReminder: true,
+    };
+    await expect(
+      s.createSessionPlan({
+        ...body,
+        clientId: CLIENT(90),
+        extraPersonIds: ['nadie-de-aqui'],
+      }),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    const created = await s.createSessionPlan({
+      ...body,
+      clientId: CLIENT(91),
+      extraPersonIds: [me.personId],
+    });
+    const mine = (await s.getMySessionPlans()).plans.find(
+      (p) => p.id === created.plan.id,
+    );
+    expect(mine?.parts.map((p) => p.id)).toEqual(['a']);
+    const detail = await s.getSessionPlan(created.plan.id);
+    expect(detail.readers.find((r) => r.personId === me.personId)?.extra).toBe(
+      true,
+    );
   });
 });

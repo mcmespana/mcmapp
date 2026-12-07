@@ -20,9 +20,12 @@ import {
   subscribeToNotifications,
   getReadNotificationIds,
 } from '@/services/pushNotificationService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   NotificationsProvider,
   useNotifications,
+  NOTIFICATIONS_SNAPSHOT_KEY,
+  NOTIFICATIONS_PENDING_TIMEOUT_MS,
 } from '@/contexts/NotificationsContext';
 import type { ProfileType } from '@/types/profileConfig';
 
@@ -62,18 +65,19 @@ async function mount() {
   return renderHook(() => useNotifications(), { wrapper });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.removeItem(NOTIFICATIONS_SNAPSHOT_KEY);
   jest.clearAllMocks();
   mockProfile = { profileType: 'miembro', delegationId: null };
   mockEventTopics = [];
   mockNotificationTopics = [];
   onChangeCallback = null;
-  jest.spyOn(AppState, 'addEventListener').mockImplementation(
-    (_event: any, cb: any) => {
+  jest
+    .spyOn(AppState, 'addEventListener')
+    .mockImplementation((_event: any, cb: any) => {
       onChangeCallback = cb;
       return { remove: jest.fn() } as any;
-    },
-  );
+    });
 });
 
 afterEach(() => {
@@ -102,7 +106,9 @@ describe('contador de no leídas', () => {
 
   it('refreshCount y markAllRefresh vuelven a pedir el contador', async () => {
     const { result } = await mount();
-    await waitFor(() => expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(1),
+    );
     await act(async () => result.current.refreshCount());
     expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(2);
     await act(async () => result.current.markAllRefresh());
@@ -111,7 +117,9 @@ describe('contador de no leídas', () => {
 
   it('vuelve a pedir el contador cuando la app pasa a primer plano', async () => {
     const { result } = await mount();
-    await waitFor(() => expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(1),
+    );
     expect(onChangeCallback).not.toBeNull();
     await act(async () => onChangeCallback!('active'));
     expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(2);
@@ -119,7 +127,9 @@ describe('contador de no leídas', () => {
 
   it('NO vuelve a pedir el contador si la app pasa a background', async () => {
     const { result } = await mount();
-    await waitFor(() => expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(1),
+    );
     await act(async () => onChangeCallback!('background'));
     expect(getUnreadNotificationsCount).toHaveBeenCalledTimes(1);
     expect(result.current.unreadCount).toBe(0);
@@ -157,11 +167,23 @@ describe('historial filtrado por audiencia', () => {
     const { result } = await mount();
     const paraMi = {
       id: '1',
-      audience: { match: 'all', todos: false, perfiles: ['monitor'], delegaciones: [], eventId: null },
+      audience: {
+        match: 'all',
+        todos: false,
+        perfiles: ['monitor'],
+        delegaciones: [],
+        eventId: null,
+      },
     };
     const paraOtro = {
       id: '2',
-      audience: { match: 'all', todos: false, perfiles: ['familia'], delegaciones: [], eventId: null },
+      audience: {
+        match: 'all',
+        todos: false,
+        perfiles: ['familia'],
+        delegaciones: [],
+        eventId: null,
+      },
     };
     const sinAudiencia = { id: '3' };
 
@@ -183,11 +205,23 @@ describe('historial filtrado por audiencia', () => {
     const { result } = await mount();
     const deMiEvento = {
       id: '1',
-      audience: { match: 'all', todos: false, perfiles: [], delegaciones: [], eventId: 'jubileo2025' },
+      audience: {
+        match: 'all',
+        todos: false,
+        perfiles: [],
+        delegaciones: [],
+        eventId: 'jubileo2025',
+      },
     };
     const deOtroEvento = {
       id: '2',
-      audience: { match: 'all', todos: false, perfiles: [], delegaciones: [], eventId: 'otro-evento' },
+      audience: {
+        match: 'all',
+        todos: false,
+        perfiles: [],
+        delegaciones: [],
+        eventId: 'otro-evento',
+      },
     };
 
     await act(async () => onNotifications!([deMiEvento, deOtroEvento]));
@@ -197,12 +231,95 @@ describe('historial filtrado por audiencia', () => {
   });
 });
 
+describe('copia en disco y hueco reservado (tarjeta de Inicio sin saltos)', () => {
+  function captureSubscription() {
+    const holder: { cb: ((n: any[]) => void) | null } = { cb: null };
+    (subscribeToNotifications as jest.Mock).mockImplementation((cb) => {
+      holder.cb = cb;
+      return jest.fn();
+    });
+    return holder;
+  }
+
+  it('está pendiente hasta que Firebase responde, y guarda la copia', async () => {
+    const sub = captureSubscription();
+    const { result } = await mount();
+    expect(result.current.pending).toBe(true);
+
+    await act(async () => sub.cb!([{ id: 'n1', title: 'Hola' }]));
+    expect(result.current.pending).toBe(false);
+    expect(result.current.firebaseNotifications.map((n) => n.id)).toEqual([
+      'n1',
+    ]);
+    const saved = JSON.parse(
+      (await AsyncStorage.getItem(NOTIFICATIONS_SNAPSHOT_KEY)) ?? '[]',
+    );
+    expect(saved.map((n: any) => n.id)).toEqual(['n1']);
+  });
+
+  it('pinta la copia en disco antes de que llegue Firebase', async () => {
+    await AsyncStorage.setItem(
+      NOTIFICATIONS_SNAPSHOT_KEY,
+      JSON.stringify([{ id: 'guardada' }]),
+    );
+    captureSubscription();
+    const { result } = await mount();
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    expect(result.current.firebaseNotifications.map((n) => n.id)).toEqual([
+      'guardada',
+    ]);
+  });
+
+  it('si Firebase llega antes que el disco, la copia vieja no pisa lo nuevo', async () => {
+    await AsyncStorage.setItem(
+      NOTIFICATIONS_SNAPSHOT_KEY,
+      JSON.stringify([{ id: 'vieja' }]),
+    );
+    (subscribeToNotifications as jest.Mock).mockImplementation((cb) => {
+      cb([{ id: 'nueva' }]);
+      return jest.fn();
+    });
+    const { result } = await mount();
+    await act(async () => {});
+    expect(result.current.firebaseNotifications.map((n) => n.id)).toEqual([
+      'nueva',
+    ]);
+  });
+
+  it('una copia corrupta no revienta: se espera a Firebase', async () => {
+    await AsyncStorage.setItem(NOTIFICATIONS_SNAPSHOT_KEY, '{no es json');
+    const sub = captureSubscription();
+    const { result } = await mount();
+    await act(async () => {});
+    expect(result.current.pending).toBe(true);
+    await act(async () => sub.cb!([]));
+    expect(result.current.pending).toBe(false);
+  });
+
+  it('sin copia ni red, deja de reservar el hueco tras el tiempo límite', async () => {
+    jest.useFakeTimers();
+    try {
+      captureSubscription();
+      const { result } = await mount();
+      expect(result.current.pending).toBe(true);
+      await act(async () => {
+        jest.advanceTimersByTime(NOTIFICATIONS_PENDING_TIMEOUT_MS);
+      });
+      expect(result.current.pending).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe('fuera del provider', () => {
   it('devuelve los defaults sin reventar', async () => {
     const { result } = await renderHook(() => useNotifications());
     expect(result.current.unreadCount).toBe(0);
     expect(result.current.firebaseNotifications).toEqual([]);
     expect(result.current.readIds).toEqual(new Set());
+    // Sin provider no hay nada que esperar: nunca se reserva hueco.
+    expect(result.current.pending).toBe(false);
     expect(() => result.current.refreshCount()).not.toThrow();
   });
 });

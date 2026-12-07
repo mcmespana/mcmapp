@@ -66,12 +66,14 @@ export const CHECKIN_POLL_MS = 4_500;
 /** Lo que nunca se guarda vive en memoria un minuto. */
 const SECRET_GC_MS = 60_000;
 
-export function useManagedEvents() {
+/** `enabled: false` para quien no gestiona eventos (la portada lo pregunta siempre). */
+export function useManagedEvents(enabled = true) {
   return useAreaQuery({
     key: MANAGED_KEYS.list,
     route: 'managedEvents',
     fetch: () => getComunicaApi().getManagedEvents(),
     staleTime: STALE.state,
+    enabled,
   });
 }
 

@@ -2,7 +2,8 @@
  * Datos de prueba de Firebase para DESARROLLO (simulador y capturas).
  *
  * Solo se usan si el build se lanza con `EXPO_PUBLIC_FIREBASE_FIXTURES=1`
- * (ver `hooks/useFirebaseData.ts`). Las builds de tienda y la web publicada no
+ * (o una de las variantes del peor caso, más abajo; ver
+ * `hooks/useFirebaseData.ts`). Las builds de tienda y la web publicada no
  * llevan la variable: ahí este fichero no se lee y todo sigue yendo a Firebase.
  *
  * Es contenido inventado a propósito (no son canciones ni álbumes reales): sirve
@@ -366,15 +367,400 @@ const RECURSOS = {
   },
 };
 
+// ─── Peor caso (`break-ui`, PLAN_PASADA_EMIL §5.1) ────────────────────────
+//
+// Variantes del modo fixtures para ver la app con los datos más incómodos que
+// pueden llegar de verdad. Se eligen con el valor de la variable:
+//
+//   EXPO_PUBLIC_FIREBASE_FIXTURES=1      → los datos de demo de arriba
+//   EXPO_PUBLIC_FIREBASE_FIXTURES=worst  → peor caso realista (mezclado)
+//   EXPO_PUBLIC_FIREBASE_FIXTURES=empty  → cantoral y álbumes vacíos
+//   EXPO_PUBLIC_FIREBASE_FIXTURES=one    → una categoría con UNA canción
+//   EXPO_PUBLIC_FIREBASE_FIXTURES=huge   → 1.284 canciones en una categoría
+//
+// Todo es plausible en MCM: títulos con versión entre paréntesis, autores
+// compuestos, catalán/gallego/euskera, una categoría con una sola canción.
+// Nada de «aaaaaaaa»: eso no prueba nada. Es la prueba de regresión de la
+// tanda 1 de la pasada Emil: se queda.
+
+/** Modo de datos de prueba que pide la variable, o `null` si no hay. */
+export type DevFixtureMode = 'demo' | 'worst' | 'empty' | 'one' | 'huge';
+export function devFixtureMode(
+  raw: string | undefined = process.env.EXPO_PUBLIC_FIREBASE_FIXTURES,
+): DevFixtureMode | null {
+  if (!raw || raw === '0') return null;
+  if (raw === 'worst' || raw === 'empty' || raw === 'one' || raw === 'huge') {
+    return raw;
+  }
+  return 'demo';
+}
+
+const cho = (title: string, key: string, body: string, extra = '') =>
+  `{title: ${title}}\n{key: ${key}}\n${extra}\n${body}`;
+
+const VERSO_LARGO =
+  '{start_of_verse}\n[C#m]Id y anunciad a todas las na[A]ciones que el [E]Reino de Dios ya está aquí entre vo[B]sotros,\n[C#m]que los pobres, los que lloran y los que tienen [A]hambre de justicia se[B]rán sacia[E]dos\n{end_of_verse}';
+
+const WORST_SONGS = {
+  // Categoría con nombre larguísimo y orden alfabético que la deja arriba.
+  a_maria: {
+    categoryTitle:
+      'Cantos a María y a los santos de la familia Consolación (Navidad, Pascua y fiestas propias) 🙏',
+    songs: [
+      {
+        title:
+          '128. Id y anunciad a todas las naciones (versión Taizé, a cuatro voces)',
+        filename: '128.id_y_anunciad_taize.cho',
+        author:
+          'Cesáreo Gabaráin Azurmendi, Juan Antonio Espinosa y Comunidad de Taizé',
+        key: 'C#m',
+        capo: 7,
+        tags: [
+          'adviento',
+          'navidad',
+          'cuaresma',
+          'pascua',
+          'pentecostes',
+          'envio',
+          'maria',
+          'jovenes',
+          'ninos',
+          'taize',
+          'oracion-de-la-tarde',
+          'encuentro-de-monitores-y-coordinadores',
+        ],
+        content: cho(
+          'Id y anunciad a todas las naciones (versión Taizé, a cuatro voces)',
+          'C#m',
+          VERSO_LARGO,
+          '{capo: 7}',
+        ),
+      },
+      {
+        title: 'Al vespre, quan el sol s’amaga darrere la muntanya',
+        filename: 'al_vespre.cho',
+        author: 'Popular catalana · arr. Mn. Jaume Gonçalves i Puigdollers',
+        key: 'Bb',
+        content: cho(
+          'Al vespre, quan el sol s’amaga darrere la muntanya',
+          'Bb',
+          '{start_of_verse}\n[Bb]Al vespre, quan el [F]sol s’a[Gm]maga,\n[Eb]Mare de Déu, guar[F]deu-nos[Bb]\n{end_of_verse}',
+        ),
+      },
+      {
+        title: 'Benvida sexa a Nai de Deus',
+        filename: 'benvida_sexa.cho',
+        key: 'F#',
+        content: cho(
+          'Benvida sexa a Nai de Deus',
+          'F#',
+          '{start_of_verse}\n[F#]Benvida sexa a [C#]Nai de [F#]Deus\n{end_of_verse}',
+        ),
+      },
+      {
+        title: 'Ave',
+        filename: 'ave.cho',
+        author: 'J',
+        key: 'G',
+        content: cho(
+          'Ave',
+          'G',
+          '{start_of_verse}\n[G]Ave, [D]Ave[G]\n{end_of_verse}',
+        ),
+      },
+      {
+        title: 'Zure bihotzean, Jauna, aurkitzen dugu atsedena',
+        filename: 'zure_bihotzean.cho',
+        author: 'Herrikoia (Euskal Herria)',
+        key: 'Ebm',
+        content: cho(
+          'Zure bihotzean, Jauna, aurkitzen dugu atsedena',
+          'Ebm',
+          '{start_of_verse}\n[Ebm]Zure bihotzean, [Bbm]Jauna\n{end_of_verse}',
+        ),
+      },
+    ],
+  },
+  // Una sola canción: «1 canciones» y la lista de una fila.
+  salmos: {
+    categoryTitle: 'Salmos 🎶',
+    songs: [
+      {
+        title: 'El Señor es mi pastor, nada me falta',
+        filename: 'salmo_22.cho',
+        author: 'Salmo 22',
+        key: 'D',
+        content: cho(
+          'El Señor es mi pastor, nada me falta',
+          'D',
+          '{start_of_chorus}\n[D]El Señor es mi pas[A]tor, nada me [D]falta\n{end_of_chorus}',
+        ),
+      },
+    ],
+  },
+  // Sin canciones (categoría recién creada en el panel).
+  vacia: { categoryTitle: 'Navidad (nueva) 🎄', songs: [] },
+  ...SONGS,
+};
+
+/** 1.284 canciones en una categoría: la lista sin paginar. */
+function hugeSongs(count = 1284) {
+  const songs = [];
+  for (let i = 1; i <= count; i++) {
+    const t = `${i}. Canción de prueba número ${i.toLocaleString('es-ES')}`;
+    songs.push({
+      title: t,
+      filename: `${String(i).padStart(4, '0')}.prueba_${i}.cho`,
+      author: i % 7 === 0 ? undefined : `Autor de prueba ${i % 41}`,
+      key: ['C', 'G', 'Am', 'F#m', 'Bb'][i % 5],
+      content: cho(
+        t,
+        'C',
+        '{start_of_verse}\n[C]La [G]la [C]la\n{end_of_verse}',
+      ),
+    });
+  }
+  return { grande: { categoryTitle: 'Cantoral completo', songs } };
+}
+
+const WORST_ALBUMS = [
+  {
+    id: 'fx-largo',
+    title:
+      'Encuentro de monitores y coordinadores de la Familia Consolación · Valladolid',
+    location: 'Santiago de Compostela (Casa de espiritualidad Nuestra Señora)',
+    date: 'Del 28 de diciembre de 2025 al 2 de enero de 2026',
+    imageUrl: cover('24 MAT.jpg'),
+    albumUrl: 'https://photos.google.com/',
+  },
+  {
+    id: 'fx-sin-datos',
+    title: 'MC',
+    imageUrl: cover('25 Congreso MC.jpeg'),
+    albumUrl: 'https://photos.google.com/',
+  },
+  {
+    id: 'fx-portada-rota',
+    title: 'Portada que no carga',
+    location: 'Roma',
+    date: 'Agosto 2025',
+    imageUrl: cover('no-existe.jpg'),
+    albumUrl: 'https://photos.google.com/',
+  },
+  ...ALBUMS,
+];
+
+/**
+ * Lecturas del día (`seccion_oracion/lecturas/<fecha>`), ya en la forma de
+ * `DailyReadings`: la misma para cualquier fecha. Texto inventado a propósito
+ * (no es ninguna traducción de la Biblia): sirve para ver Contigo con datos.
+ */
+const LECTURAS = {
+  info: {
+    diaLiturgico: 'Miércoles de la I semana de Adviento',
+    titulo: 'Feria',
+  },
+  lectura1: {
+    cita: 'Is 25, 6-10a',
+    texto:
+      'Aquel día, el Señor preparará para todos los pueblos un banquete en este monte.\n\nY se dirá: «Aquí está nuestro Dios, de quien esperábamos que nos salvara».',
+  },
+  salmo: {
+    cita: 'Sal 22',
+    texto:
+      'R. Habitaré en la casa del Señor por años sin término.\n\nEl Señor es mi pastor, nada me falta.',
+  },
+  evangelio: {
+    cita: 'Mt 15, 29-37',
+    texto:
+      'En aquel tiempo, Jesús subió al monte y se sentó. Acudió a él mucha gente, y él los curaba.\n\nY dijo: «Me da lástima de la gente».',
+    comentario:
+      'Jesús no despide a nadie con hambre. Mira lo poco que tienes: con eso empieza él.',
+    comentarista: 'Equipo de pastoral',
+    url: 'https://example.org/evangelio',
+  },
+};
+
+const PARRAFO =
+  'Y mientras iban de camino, les hablaba de lo que había de venir, de cómo el que siembra con lágrimas cosecha entre cantares, y de que nadie enciende una lámpara para meterla debajo del celemín, sino que la pone en el candelero para que alumbre a todos los de casa.';
+
+/** El peor caso: todo largo, y sin segunda lectura (los días de diario). */
+const WORST_LECTURAS = {
+  info: {
+    diaLiturgico:
+      'Solemnidad de la Inmaculada Concepción de la Bienaventurada Virgen María, patrona de España',
+    titulo: 'Solemnidad',
+  },
+  lectura1: {
+    cita: 'Gén 3, 9-15. 20; 4, 1-2. 8-10 (forma larga, opcional)',
+    texto: Array.from({ length: 6 }, () => PARRAFO).join('\n'),
+  },
+  salmo: {
+    cita: 'Sal 97, 1. 2-3ab. 3cd-4',
+    texto: [
+      'R. Cantad al Señor un cántico nuevo, porque ha hecho maravillas.',
+      ...Array.from(
+        { length: 8 },
+        (_, i) => `${PARRAFO.slice(0, 90 + i * 5)}.`,
+      ),
+    ].join('\n'),
+  },
+  evangelio: {
+    cita: 'Lc 1, 26-38; 2, 1-14. 15-20 (forma larga)',
+    texto: Array.from({ length: 12 }, () => PARRAFO).join('\n'),
+    comentario: Array.from({ length: 4 }, () => PARRAFO).join('\n'),
+    comentarista:
+      'Hna. María de la Consolación Fernández-Villalobos de Santa Teresa, religiosa consoladora',
+    url: 'https://example.org/evangelio',
+  },
+};
+
+/**
+ * Eventos de calendario de prueba (pasada Emil, tanda 3): sin esto la Agenda
+ * dependía de que Google sirviera los ICS. Fechas relativas a hoy, por id de
+ * calendario (`fx-espana`, `fx-cristianos`, `fx-usa`).
+ */
+function calendarDay(offset: number, now = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function calendarEventsFixture() {
+  return {
+    'fx-espana': [
+      {
+        startDate: calendarDay(0),
+        title: 'Reunión de monitores',
+        startTime: '18:00',
+        endTime: '19:30',
+        location: 'Colegio',
+      },
+      { startDate: calendarDay(3), title: 'Festivo local', isAllDay: true },
+    ],
+    'fx-cristianos': [
+      {
+        startDate: calendarDay(0),
+        title: 'Eucaristía de familias',
+        startTime: '12:00',
+        endTime: '13:00',
+      },
+      {
+        startDate: calendarDay(7),
+        endDate: calendarDay(10),
+        title: 'Convivencia de grupos',
+        isAllDay: true,
+      },
+    ],
+    'fx-usa': [],
+  };
+}
+function worstCalendarEventsFixture() {
+  const LONG =
+    'Encuentro de familias, monitores y antiguos alumnos del Movimiento Consolación en la casa de espiritualidad';
+  const many = Array.from({ length: 9 }, (_, i) => ({
+    startDate: calendarDay(0),
+    title: i % 2 ? LONG : `Actividad ${i + 1}`,
+    startTime: `${String(8 + i).padStart(2, '0')}:00`,
+    endTime: `${String(9 + i).padStart(2, '0')}:30`,
+    location:
+      i % 3
+        ? undefined
+        : 'Casa de espiritualidad Nuestra Señora de la Consolación, San Sebastián de los Reyes',
+    description:
+      i === 1 ? Array.from({ length: 8 }, () => LONG).join('. ') : undefined,
+  }));
+  return {
+    'fx-espana': many,
+    'fx-cristianos': [
+      {
+        startDate: calendarDay(-2),
+        endDate: calendarDay(12),
+        title: LONG,
+        isAllDay: true,
+      },
+      { startDate: calendarDay(0), title: LONG, isAllDay: true },
+    ],
+    'fx-usa': [{ startDate: calendarDay(1), title: LONG, isAllDay: true }],
+  };
+}
+
+/**
+ * Secciones de los eventos (Jubileo y Visita del Papa) con los datos semilla
+ * de `firebase-seed/eventos` (pasada Emil, tanda 3): sin esto, Horario,
+ * Contactos, Grupos… se quedaban en el esqueleto y no había nada que mirar.
+ * La Visita del Papa reutiliza los del Jubileo salvo sus materiales.
+ */
+const JUBILEO_SEED: Record<string, unknown> = {
+  horario: require('../firebase-seed/eventos/jubileo-2025/jubileo-horario.json'),
+  materiales: require('../firebase-seed/eventos/jubileo-2025/jubileo-materiales.json'),
+  visitas: require('../firebase-seed/eventos/jubileo-2025/jubileo-visitas.json'),
+  profundiza: require('../firebase-seed/eventos/jubileo-2025/jubileo-profundiza.json'),
+  grupos: require('../firebase-seed/eventos/jubileo-2025/jubileo-grupos.json'),
+  contactos: require('../firebase-seed/eventos/jubileo-2025/jubileo-contactos.json'),
+  apps: require('../firebase-seed/eventos/jubileo-2025/jubileo-apps.json'),
+};
+/** Evaluación del congreso, abierta y sin ventana, para poder rellenarla. */
+const EVALUACION_SEED = (() => {
+  const {
+    opensAt: _o,
+    closesAt: _c,
+    ...rest
+  } = require('../firebase-seed/eventos/congresomc26-evaluacion.json').data;
+  return { ...rest, status: 'open' };
+})();
+const VISITA_SEED: Record<string, unknown> = {
+  ...JUBILEO_SEED,
+  evaluacion: EVALUACION_SEED,
+  materiales: require('../firebase-seed/eventos/visita-papa-2026/visitapapa-materiales.json'),
+};
+const EVENT_FIXTURES: Record<string, unknown> = Object.fromEntries([
+  ...Object.entries(JUBILEO_SEED).map(([k, v]) => [`jubileo/${k}`, v]),
+  ...Object.entries(VISITA_SEED).map(([k, v]) => [
+    `activities/visitapapa26/${k}`,
+    v,
+  ]),
+]);
+
 const FIXTURES: Record<string, unknown> = {
+  ...EVENT_FIXTURES,
   recursos: RECURSOS,
   albums: ALBUMS,
   songs: SONGS,
   calendars: CALENDARS,
+  calendarEvents: calendarEventsFixture(),
   frases: FRASES,
+  lecturas: LECTURAS,
+};
+
+const VARIANTS: Record<
+  Exclude<DevFixtureMode, 'demo'>,
+  Record<string, unknown>
+> = {
+  worst: {
+    songs: WORST_SONGS,
+    albums: WORST_ALBUMS,
+    lecturas: WORST_LECTURAS,
+    calendarEvents: worstCalendarEventsFixture(),
+  },
+  empty: {
+    songs: {},
+    albums: [],
+    lecturas: undefined,
+    recursos: undefined,
+    calendarEvents: {},
+  },
+  one: { songs: { salmos: WORST_SONGS.salmos }, albums: ALBUMS.slice(0, 1) },
+  huge: { songs: { ...hugeSongs(), ...SONGS } },
 };
 
 /** `undefined` = no hay dato de prueba para ese nodo (se va a Firebase). */
-export function devFixtureFor(path: string): unknown {
+export function devFixtureFor(
+  path: string,
+  mode: DevFixtureMode | null = devFixtureMode(),
+): unknown {
+  if (mode && mode !== 'demo') {
+    const variant = VARIANTS[mode];
+    if (path in variant) return variant[path];
+  }
   return FIXTURES[path];
 }
