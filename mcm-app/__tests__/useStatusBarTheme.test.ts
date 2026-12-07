@@ -10,9 +10,10 @@
  */
 import { renderHook } from '@testing-library/react-native';
 import { Platform } from 'react-native';
-import useStatusBarTheme, {
+import {
   getPageThemeColor,
   updateThemeColor,
+  useStatusBarTheme,
 } from '@/hooks/useStatusBarTheme';
 import { TabHeaderColors } from '@/constants/colors';
 

@@ -25,7 +25,8 @@ function getGoogleSignin() {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require('@react-native-google-signin/google-signin') as
-      typeof import('@react-native-google-signin/google-signin') | undefined;
+      | typeof import('@react-native-google-signin/google-signin')
+      | undefined;
     if (!mod?.GoogleSignin) throw new Error('GoogleSignin no exportado');
     return mod.GoogleSignin;
   } catch (err) {

@@ -551,6 +551,19 @@ usuario; peor caso también en el servidor falso) y **tanda 3 el 4/12**
 relleno y adornos de «diseño de IA». **Siempre con las normas preferentes del
 usuario**, que mandan sobre la skill: ver `PLAN_PASADA_EMIL.md` §7.
 
+### P. Lint: ESLint → oxlint en MCM App y MCM Cantoral (usuario, 07/12/2026)
+
+**Para cuando sobren tokens: coméntaselo al usuario antes de empezar**, quiere
+hacerlo con calma y revisarlo con él. El formato ya es oxfmt en los dos repos
+(07/12/2026) y mcmpanel, comunicaMiddleware y los repos de Next ya usan oxlint.
+Falta quitar ESLint aquí: es casi todo lo que tarda `npm run lint` (~55 s en
+MCM App, ~15 s en el Cantoral). oxlint 1.96 ya trae las reglas del React
+Compiler (`refs`, `immutability`, `purity`, `set-state-in-effect`,
+`preserve-manual-memoization`, `static-components`). Hay que comprobar con
+cuidado: que salgan los mismos avisos (techo de `WARNINGS.md`), que no se
+pierda nada de `eslint-config-expo` ni `no-console` / `max-lines` y sus
+excepciones por carpeta, y `lint-staged`. Empezar por el Cantoral y luego aquí.
+
 ### D. Deuda futura (no ejecutar salvo que se decida más adelante)
 
 - **Editor de canciones resistente a la ausencia del NAS** (usuario,

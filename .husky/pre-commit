@@ -1,2 +1,4 @@
 #!/bin/sh
-npx lint-staged
+# lint-staged corre dentro de mcm-app: ahí están su config (mcm-app/package.json),
+# su ESLint, su oxfmt y los alias @/ del tsconfig.
+cd mcm-app && ../node_modules/.bin/lint-staged

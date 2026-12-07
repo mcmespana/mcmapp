@@ -76,7 +76,8 @@ export type TradeFailure =
   | 'error';
 
 export type TradeServiceResult =
-  { ok: true; trade: PanueloTrade } | { ok: false; reason: TradeFailure };
+  | { ok: true; trade: PanueloTrade }
+  | { ok: false; reason: TradeFailure };
 
 const tradePath = (code: string) => `${ROOT}/${code}`;
 const tradeRef = (code: string) =>

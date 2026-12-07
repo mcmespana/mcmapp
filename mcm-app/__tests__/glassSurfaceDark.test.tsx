@@ -24,7 +24,8 @@ const GlassSurface: typeof import('@/components/ui/GlassSurface').default =
 function backgroundOf(tree: ReactTestRenderer): string | undefined {
   const root = tree.root.findAllByType(View)[0];
   return StyleSheet.flatten(root.props.style)?.backgroundColor as
-    string | undefined;
+    | string
+    | undefined;
 }
 
 function render(props: React.ComponentProps<typeof GlassSurface> = {}) {

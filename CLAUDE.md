@@ -70,7 +70,7 @@
 npm start              # Servidor de desarrollo
 npm run web            # Versión web
 npm run lint           # ESLint
-npm run format         # Prettier
+npm run format         # oxfmt (.oxfmtrc.json; sustituye a Prettier)
 npm test               # Jest
 npx tsc --noEmit       # Typecheck
 ```

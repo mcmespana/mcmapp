@@ -75,7 +75,8 @@ describe('PaymentCard con las piezas compartidas', () => {
     const surfaces = tree.root.findAll((n) => {
       if (typeof n.type !== 'string') return false;
       const st = StyleSheet.flatten(n.props.style) as
-        { borderColor?: string; borderWidth?: number } | undefined;
+        | { borderColor?: string; borderWidth?: number }
+        | undefined;
       return st?.borderColor === border && st?.borderWidth === 1;
     });
     expect(surfaces.length).toBeGreaterThan(0);

@@ -135,7 +135,8 @@ export default function MasHomeScreen() {
           // El tab del evento en curso no puede estar en el mapa (su nombre lo
           // pone el perfil): su espejo es el hub genérico + su eventId.
           (tab.name === eventTabId ? MAS_EVENT_HUB_SCREEN : undefined)) as
-          keyof MasStackParamList | undefined;
+          | keyof MasStackParamList
+          | undefined;
         items.push({
           label: tab.label,
           subtitle: tab.subtitle,

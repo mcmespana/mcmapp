@@ -29,7 +29,7 @@ qué se queda.
 
 ```bash
 cd mcm-app
-npm run lint 2>&1 | tail -3                       # total
+npx expo lint 2>&1 | tail -3                      # total (npm run lint acaba con oxfmt)
 # Reparto por regla (el grep sobre la salida de texto cuenta también las pistas
 # de cada mensaje; es más fiable el JSON, limitado a lo que lintea `expo lint`):
 npx eslint app components -f json | node -e "const c={};JSON.parse(require('fs').readFileSync(0)).forEach(f=>f.messages.forEach(m=>c[m.ruleId]=(c[m.ruleId]||0)+1));console.log(c)"
