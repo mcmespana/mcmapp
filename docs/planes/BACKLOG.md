@@ -46,7 +46,7 @@
 | **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 `main` ya es 2.7.0 (rama nativa mergeada el 3/12): pantalla bloqueada + Live Activities del rato de oración, del **horario del evento** y del **coro en vivo** (base nativa hecha; falta la build 2.7 y probar en iPhone). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
 | **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tandas 1-4 hechas; queda la 5, Laboratorio, opcional)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
-| **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio)                                                                                                                                                                                                                                   |
+| **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio) · 👽 **Marcianada**: Live Activities movidas por el servidor (APNs)                                                                                                                                                                                                                                   |
 | **Cerrado**                  | Pulido de octubre (12 paquetes, 2026-10-17) · Etiquetas del cantoral (app + cantoral) · los 8 planes tácticos · los 15 de la auditoría `/improve` · UI Nativa Fase 1 · PR #298                                                                                                       |
 
 > **Ojo con el orden al publicar**: `production` dispara la OTA sola. No se
@@ -110,6 +110,16 @@ funcionalidad "muy futura": _ya se hará, no hay prisa_. No la propongas al
 decir "seguimos", no la metas en la bolsa oportunista y **no preguntes por
 ella** — la decisión de cuándo es del usuario y ya la ha tomado: todavía no.
 Su plan sigue en `PLAN_WIDGET_CONTIGO.md` para cuando toque.
+
+**👽 Marcianada para un futuro MUY lejano (usuario, 2026-12-07): Live
+Activities movidas por el servidor.** Que la de la sesión del sábado cambie
+de fase sola toda la tarde con la app cerrada (y el push-to-start, la fase
+(b) de `PLAN_LIVE_ACTIVITIES.md`) exige pushes de ActivityKit por APNs: clave
+`.p8`, build nativo con `enablePushNotifications` y un servidor que dispare a
+la hora exacta de cada momento. El usuario lo ha visto y dice que es un
+fumadón: **no lo propongas, no lo metas en la bolsa ni preguntes por ello**.
+Lo que hay basta: la actividad lleva la fase de ahora y la siguiente, y la
+barra avanza sola (`docs/funcionalidades/SESION_MONITORES.md`).
 
 **El Pañuelo ya no está aquí** (2026-11-13): el usuario contó la idea y pidió
 construirlo. La primera versión está hecha y escondida en el Laboratorio
