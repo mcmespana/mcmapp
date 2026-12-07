@@ -1,26 +1,26 @@
 /**
  * Live Activity de la sesión del sábado (monitores, iOS): «sin leer» hasta
- * que la lean y, desde las 15:45, en qué punto está la tarde: lo de ahora, lo
- * siguiente con lo que queda y una barra por tramos que se llena sola. Con
- * el violeta de Comunica de fondo.
+ * que la lean y, desde las 15:45, en qué fase está la tarde y cuánto queda
+ * para la siguiente, EN GRANDE, con una barra por tramos que se llena sola.
+ * Nunca el horario entero: se lo saben (propietario, 6/12). Con el violeta
+ * de Comunica de fondo.
  *
  * ⚠️ Directiva `'widget'`: se compila aparte y corre aislada en la extensión.
  * Nada de hooks ni de nada declarado fuera de la función; todo llega por
  * `props` (`SesionActivityProps` en `utils/liveActivity/sesionLive.ts`). Lo
  * vigila `__tests__/liveActivityLayouts.test.ts`.
  *
- * Nunca miente aunque la app no se abra: horas en absoluto, la cuenta atrás y
- * cada tramo de la barra los lleva iOS y, a la hora de lo siguiente
- * (`staleDate`), `environment.isStale` la convierte en la «campanita»: el
- * icono pasa a una campana (con su animación de símbolo) y dice «Es la hora»
- * y qué toca, con lo que queda detrás y sus horas.
+ * Sin la app abierta nadie la repinta: lleva la fase de ahora y la
+ * siguiente (`then*`). A la hora de lo siguiente (`staleDate`),
+ * `environment.isStale` pasa sola a la segunda, con el mismo aspecto.
  *
  * El reloj es `Text` con `dateStyle: 'timer'`: enseña las horas solo si
- * quedan («2:27:57», «27:57»; nunca «0:27:57»). Lleva un ANCHO FIJO: sin él
- * SwiftUI le da al reloj todo el ancho que encuentra (la isla salía estirada
- * con un hueco enorme y la pastilla de la pantalla de bloqueo, con un trozo
- * en blanco). Como la cuenta atrás termina justo cuando caduca, nunca llega
- * a pasarse de cero.
+ * quedan («27:57», «2:27:57»; nunca «0:27:57», por eso no `timerInterval`).
+ * Lleva ANCHO FIJO: sin él SwiftUI le da al reloj todo el ancho que
+ * encuentra (la isla salía estirada con un hueco enorme). La cuenta atrás de
+ * cada fase termina justo cuando caduca; solo si nadie abre la app en DOS
+ * fases seguidas la segunda pasa de cero (y cuenta hacia arriba): sin
+ * pushes del servidor no hay más fotos que dos.
  */
 import {
   HStack,
@@ -64,12 +64,13 @@ export interface SesionHoyProps {
   nextLabel: string;
   today: boolean;
   marks: number[];
-  lines: string[];
   updatedAt: number;
-  ringKicker: string;
-  ringClock: string;
-  ringLabel: string;
-  ringAfter: string;
+  thenNowLabel: string;
+  thenNextClock: string;
+  thenNextLabel: string;
+  thenNextAt: number;
+  thenFrom: number;
+  thenOver: boolean;
 }
 
 const SesionHoyActivity = (
@@ -81,30 +82,29 @@ const SesionHoyActivity = (
   const ink = props.ink;
   const bg = props.bg;
   const island = props.accentOnDark;
-  const live = props.mode === 'live';
-  const hasNext = props.nextLabel !== '';
-  const over = live && !hasNext;
-  // «¡Ya es la hora!»: ha llegado lo siguiente y la app aún no ha repintado.
-  const ringing = stale && live;
-  const showCountdown = !stale && props.today && hasNext;
+  // Lo que se pinta: la fase de ahora o, caducada, la siguiente (`then*`).
+  const pending = !stale && props.mode === 'pending';
+  const over = stale && props.thenOver;
+  const nowLabel = stale ? props.thenNowLabel : props.nowLabel;
+  const nextClock = stale ? props.thenNextClock : props.nextClock;
+  const nextLabel = stale ? props.thenNextLabel : props.nextLabel;
+  const hasNext = nextLabel !== '';
+  const from = stale ? props.thenFrom : props.updatedAt;
+  const to = stale ? props.thenNextAt : props.nextAt;
+  const showCountdown = !over && hasNext && (stale || props.today);
   // Ancho del reloj en «ems» según cuántas cifras tenga al empezar
   // («27:57», «2:27:57», «12:27:57»), con margen: mejor un pelo de aire que
-  // «27:5…». Si baja de la hora sin repintar, sobra un poco a la izquierda.
-  const remaining = props.nextAt - props.updatedAt;
+  // «27:5…».
+  const remaining = to - from;
   const timerEms =
     remaining >= 36000000 ? 4.9 : remaining >= 3600000 ? 4.2 : 3.2;
-  const icon = ringing
-    ? over
-      ? 'checkmark.circle.fill'
-      : 'bell.fill'
-    : stale
-      ? 'bell.fill'
-      : live
-        ? 'person.3.fill'
-        : 'book.closed.fill';
-  const kicker = stale ? props.ringKicker : props.kicker;
-  // El icono no salta: se transforma (libro → campana) con un efecto de
-  // símbolo cuando cambia.
+  const icon = over
+    ? 'checkmark.circle.fill'
+    : pending
+      ? 'book.closed.fill'
+      : 'person.3.fill';
+  const kicker = over ? 'SESIÓN TERMINADA' : props.kicker;
+  // El icono no salta: se transforma con un efecto de símbolo cuando cambia.
   const swap = contentTransition('symbolEffect', {
     symbolEffect: { effect: 'replace', direction: 'downUp' },
   });
@@ -130,46 +130,43 @@ const SesionHoyActivity = (
   );
 
   /** La cuenta atrás hasta lo siguiente, con su ancho justo. */
-  const timer = (size: number, color: string) => (
-    <Text
-      date={new Date(props.nextAt)}
-      dateStyle="timer"
-      modifiers={[
-        font({ size, weight: 'bold', design: 'rounded' }),
-        monospacedDigit(),
-        foregroundStyle(color),
-        multilineTextAlignment('trailing'),
-        minimumScaleFactor(0.8),
-        frame({ width: Math.ceil(size * timerEms), alignment: 'trailing' }),
-      ]}
-    />
-  );
+  const timer = (size: number, color: string) => {
+    const look = [
+      font({ size, weight: 'bold', design: 'rounded' }),
+      monospacedDigit(),
+      foregroundStyle(color),
+      multilineTextAlignment('trailing'),
+      minimumScaleFactor(0.7),
+      frame({ width: Math.ceil(size * timerEms), alignment: 'trailing' }),
+    ];
+    return <Text date={new Date(to)} dateStyle="timer" modifiers={look} />;
+  };
 
-  /** «empieza en / 2:27:57» a la derecha de la tarjeta. */
+  /** «quedan / 12:34» a la derecha de la tarjeta, en grande. */
   const countdown = (caption: string) => (
     <VStack alignment="trailing" spacing={0}>
       <Text
         modifiers={[
-          font({ size: 11, weight: 'semibold' }),
+          font({ size: 12, weight: 'semibold' }),
           foregroundStyle(ink),
-          opacity(0.75),
+          opacity(0.8),
         ]}
       >
         {caption}
       </Text>
-      {timer(26, ink)}
+      {timer(34, ink)}
     </VStack>
   );
 
   /** La barra: un tramo por momento, cada uno se llena solo en su intervalo. */
   const bar = (color: string) => (
     <HStack spacing={3}>
-      {props.marks.slice(0, -1).map((from, i) => (
+      {props.marks.slice(0, -1).map((start, i) => (
         <ProgressView
-          key={String(from)}
+          key={String(start)}
           timerInterval={{
-            lower: new Date(from),
-            upper: new Date(props.marks[i + 1] ?? from),
+            lower: new Date(start),
+            upper: new Date(props.marks[i + 1] ?? start),
           }}
           countsDown={false}
           modifiers={[labelsHidden(), tint(color), frame({ maxWidth: 4000 })]}
@@ -193,155 +190,96 @@ const SesionHoyActivity = (
         {kicker}
       </Text>
       <Spacer />
-      {!live ? pillText('SIN LEER') : null}
+      {pending ? pillText('SIN LEER') : null}
     </HStack>
   );
 
-  const titleText = (size: number, color: string) => (
+  /** Lo grande de la izquierda: el nombre de la fase (o el título). */
+  const bigText = (text: string, size: number, color: string) => (
     <Text
       modifiers={[
         font({ size, weight: 'bold' }),
         foregroundStyle(color),
-        lineLimit(2),
+        lineLimit(1),
+        minimumScaleFactor(0.7),
       ]}
     >
-      {props.title}
+      {text}
     </Text>
   );
 
-  /** «16:00 Llegada de monitores» (con un «Luego» delante si toca). */
-  const clockLine = (
-    lead: string,
-    clock: string,
-    label: string,
-    size: number,
-    color: string,
-  ) => (
-    <HStack spacing={6}>
-      {lead !== '' ? (
-        <Text
-          modifiers={[font({ size }), foregroundStyle(color), opacity(0.75)]}
-        >
-          {lead}
-        </Text>
-      ) : null}
-      {clock !== '' ? (
-        <Text
-          modifiers={[
-            font({ size, weight: 'bold', design: 'rounded' }),
-            monospacedDigit(),
-            foregroundStyle(color),
-          ]}
-        >
-          {clock}
-        </Text>
-      ) : null}
-      <Text
-        modifiers={[
-          font({ size, weight: 'semibold' }),
-          foregroundStyle(color),
-          lineLimit(1),
-        ]}
-      >
-        {label}
-      </Text>
-    </HStack>
-  );
-
-  const tapHint = (
-    <HStack spacing={4}>
-      <Image systemName="hand.tap.fill" color={ink} size={11} />
-      <Text
-        modifiers={[font({ size: 12 }), foregroundStyle(ink), opacity(0.8)]}
-      >
-        Tócala para leerla
-      </Text>
-    </HStack>
+  /** «para Apertura de puertas · 16:25», o que es lo último. */
+  const nextLine = (size: number, color: string) => (
+    <Text
+      modifiers={[
+        font({ size, weight: 'semibold' }),
+        foregroundStyle(color),
+        opacity(0.85),
+        lineLimit(1),
+      ]}
+    >
+      {hasNext
+        ? `para ${nextLabel} · ${nextClock}`
+        : 'Último momento de la tarde'}
+    </Text>
   );
 
   // Sin leer: el título y cuándo empieza; la cuenta atrás grande a la derecha.
-  const pending = (
+  const pendingBody = (
     <VStack alignment="leading" spacing={8}>
       {header}
-      <HStack alignment="lastTextBaseline" spacing={12}>
+      <HStack alignment="bottom" spacing={12}>
         <VStack alignment="leading" spacing={4}>
-          {titleText(20, ink)}
-          {clockLine('', props.nextClock, props.nextLabel, 14, ink)}
+          {bigText(props.title, 22, ink)}
+          <Text
+            modifiers={[
+              font({ size: 14, weight: 'semibold' }),
+              foregroundStyle(ink),
+              opacity(0.85),
+              lineLimit(1),
+            ]}
+          >
+            {`${nextClock} ${nextLabel}`}
+          </Text>
         </VStack>
         <Spacer />
         {showCountdown ? countdown('empieza en') : null}
       </HStack>
-      {tapHint}
+      <HStack spacing={4}>
+        <Image systemName="hand.tap.fill" color={ink} size={11} />
+        <Text
+          modifiers={[font({ size: 12 }), foregroundStyle(ink), opacity(0.8)]}
+        >
+          Tócala para leerla
+        </Text>
+      </HStack>
     </VStack>
   );
 
-  const liveNow =
-    props.nowLabel !== '' ? (
-      <HStack spacing={8}>
-        {pillText('AHORA')}
-        <Text
-          modifiers={[
-            font({ size: 20, weight: 'bold' }),
-            foregroundStyle(ink),
-            lineLimit(1),
-          ]}
-        >
-          {props.nowLabel}
-        </Text>
-      </HStack>
-    ) : (
-      <HStack spacing={8}>
-        {pillText('YA CASI')}
-        {titleText(18, ink)}
-      </HStack>
-    );
-
-  const nextLine = (size: number, color: string) =>
-    hasNext ? (
-      clockLine('Luego', props.nextClock, props.nextLabel, size, color)
-    ) : (
-      <Text modifiers={[font({ size }), foregroundStyle(color), opacity(0.85)]}>
-        Último momento de la tarde
-      </Text>
-    );
-
-  // En directo: lo de ahora y lo de luego; lo que queda, grande a la derecha.
+  // En directo: la fase en grande, lo que queda en grande y la barra.
   const liveBody = (
     <VStack alignment="leading" spacing={8}>
       {header}
-      <HStack alignment="lastTextBaseline" spacing={12}>
+      <HStack alignment="bottom" spacing={12}>
         <VStack alignment="leading" spacing={4}>
-          {liveNow}
-          {nextLine(14, ink)}
+          {pillText(nowLabel !== '' ? 'AHORA' : 'YA CASI')}
+          {bigText(nowLabel !== '' ? nowLabel : props.title, 24, ink)}
         </VStack>
         <Spacer />
-        {showCountdown ? countdown('quedan') : null}
+        {showCountdown
+          ? countdown(nowLabel !== '' ? 'quedan' : 'empieza en')
+          : null}
       </HStack>
+      {nextLine(14, ink)}
       {bar(ink)}
     </VStack>
   );
 
-  /** «Luego: 17:25 Momento de grupos · 17:45 Fin…», o nada. */
-  const ringAfterText = (size: number, color: string) =>
-    props.ringAfter !== '' ? (
-      <Text
-        modifiers={[
-          font({ size }),
-          foregroundStyle(color),
-          opacity(0.85),
-          lineLimit(2),
-        ]}
-      >
-        {`Luego: ${props.ringAfter}`}
-      </Text>
-    ) : null;
-
-  // La campanita: «Es la hora» y lo que toca, con lo que queda y la barra.
-  const ring = (
+  // Terminada: el título y la barra llena.
+  const overBody = (
     <VStack alignment="leading" spacing={8}>
       {header}
-      {clockLine('', props.ringClock, props.ringLabel, 20, ink)}
-      {ringAfterText(13, ink)}
+      {bigText(props.title, 22, ink)}
       {bar(ink)}
     </VStack>
   );
@@ -365,7 +303,7 @@ const SesionHoyActivity = (
         alignment="leading"
         modifiers={[padding({ all: 16 }), activityBackgroundTint(bg)]}
       >
-        {ringing ? ring : live ? liveBody : pending}
+        {over ? overBody : pending ? pendingBody : liveBody}
       </VStack>
     ),
     compactLeading: (
@@ -374,17 +312,7 @@ const SesionHoyActivity = (
     compactTrailing: showCountdown
       ? timer(13, island)
       : islandText(
-          ringing
-            ? over
-              ? 'Fin'
-              : '¡Ya!'
-            : live
-              ? hasNext
-                ? props.nextClock
-                : 'Último'
-              : stale
-                ? props.nextClock
-                : 'Sin leer',
+          over ? 'Fin' : pending ? 'Sin leer' : hasNext ? nextClock : 'Último',
         ),
     minimal: (
       <Image systemName={icon} color={island} size={14} modifiers={[swap]} />
@@ -399,31 +327,19 @@ const SesionHoyActivity = (
             lineLimit(1),
           ]}
         >
-          {ringing
-            ? over
-              ? 'Terminada'
-              : '¡Es la hora!'
-            : live
-              ? 'Sesión'
-              : 'Sin leer'}
+          {over
+            ? 'Terminada'
+            : pending
+              ? 'Sin leer'
+              : nowLabel !== ''
+                ? 'Ahora'
+                : 'Ya casi'}
         </Text>
       </HStack>
     ),
     expandedTrailing: (
       <HStack modifiers={[padding({ trailing: 8, top: 4 })]}>
-        {showCountdown ? (
-          timer(14, '#FFFFFF')
-        ) : (
-          <Text
-            modifiers={[
-              font({ size: 14, weight: 'semibold', design: 'rounded' }),
-              monospacedDigit(),
-              foregroundStyle('#FFFFFF'),
-            ]}
-          >
-            {ringing ? props.ringClock : props.nextClock}
-          </Text>
-        )}
+        {showCountdown ? timer(18, '#FFFFFF') : null}
       </HStack>
     ),
     expandedBottom: (
@@ -432,65 +348,25 @@ const SesionHoyActivity = (
         spacing={6}
         modifiers={[padding({ horizontal: 8, bottom: 8 })]}
       >
-        {ringing ? (
-          <VStack alignment="leading" spacing={6}>
-            <Text
-              modifiers={[
-                font({ size: 16, weight: 'bold' }),
-                foregroundStyle('#FFFFFF'),
-                lineLimit(1),
-              ]}
-            >
-              {props.ringLabel}
-            </Text>
-            {ringAfterText(13, '#D1D1D6')}
-            {bar(island)}
-          </VStack>
-        ) : live ? (
-          <VStack alignment="leading" spacing={6}>
-            {props.nowLabel !== '' ? (
-              <HStack spacing={6}>
-                <Text
-                  modifiers={[
-                    font({ size: 11, weight: 'heavy' }),
-                    kerning(1),
-                    foregroundStyle(island),
-                  ]}
-                >
-                  AHORA
-                </Text>
-                <Text
-                  modifiers={[
-                    font({ size: 16, weight: 'bold' }),
-                    foregroundStyle('#FFFFFF'),
-                    lineLimit(1),
-                  ]}
-                >
-                  {props.nowLabel}
-                </Text>
-              </HStack>
-            ) : (
-              titleText(15, '#FFFFFF')
-            )}
-            {nextLine(14, '#D1D1D6')}
-            {bar(island)}
-          </VStack>
-        ) : (
-          <VStack alignment="leading" spacing={6}>
-            {titleText(15, '#FFFFFF')}
-            <Text
-              modifiers={[
-                font({ size: 13 }),
-                foregroundStyle('#D1D1D6'),
-                lineLimit(1),
-              ]}
-            >
-              {stale
-                ? `Empieza a las ${props.nextClock} · tócala para leerla`
-                : 'Tócala para leerla'}
-            </Text>
-          </VStack>
+        {bigText(
+          over || pending || nowLabel === '' ? props.title : nowLabel,
+          18,
+          '#FFFFFF',
         )}
+        {over ? null : pending ? (
+          <Text
+            modifiers={[
+              font({ size: 13 }),
+              foregroundStyle('#D1D1D6'),
+              lineLimit(1),
+            ]}
+          >
+            Tócala para leerla
+          </Text>
+        ) : (
+          nextLine(14, '#D1D1D6')
+        )}
+        {pending ? null : bar(island)}
       </VStack>
     ),
   };

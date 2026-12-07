@@ -139,46 +139,42 @@ describe('Live Activity de la sesión', () => {
     expect(u.android?.body).toBe('Después: 16:25 Apertura de puertas');
   });
 
-  it('la campanita: al caducar dice qué toca ya y lo que queda, con horas', () => {
+  it('caducada: lleva la fase siguiente para pasar sola a ella', () => {
     const now = at('16:10');
     const p = plan();
     const u = sesionLiveUpdate(p, planPhase(p, now), tint, now)!;
-    // Caduca a las 16:25, justo cuando empieza lo que anuncia.
+    // Caduca a las 16:25, justo cuando empieza la fase que trae.
     expect(u.staleAt).toBe(at('16:25'));
     expect(u.props).toMatchObject({
-      ringKicker: 'ES LA HORA',
-      ringClock: '16:25',
-      ringLabel: 'Apertura de puertas',
+      thenNowLabel: 'Apertura de puertas',
+      thenNextClock: '16:30',
+      thenNextLabel: 'Llegan los participantes',
+      thenNextAt: at('16:30'),
+      thenFrom: at('16:25'),
+      thenOver: false,
     });
-    const after = (u.props as { ringAfter: string }).ringAfter;
-    expect(after.startsWith('16:30 Llegan los participantes · 16:35')).toBe(
-      true,
-    );
-    expect(after.endsWith('18:00 Eucaristía')).toBe(true);
+    // Ni rastro del horario entero.
+    expect(JSON.stringify(u.props)).not.toContain('Eucaristía');
   });
 
-  it('la campanita del último momento: la sesión ha terminado', () => {
+  it('caducada en el último momento: la sesión ha terminado', () => {
     const now = at('18:10');
     const p = plan();
     const u = sesionLiveUpdate(p, planPhase(p, now), tint, now)!;
-    expect(u.props).toMatchObject({
-      nextLabel: '',
-      ringKicker: 'SESIÓN TERMINADA',
-      ringClock: '',
-      ringLabel: 'Gymkana de Adviento',
-      ringAfter: '',
-    });
+    expect(u.props).toMatchObject({ nextLabel: '', thenOver: true });
     expect(u.staleAt).toBe(at('18:45'));
   });
 
-  it('la campanita sin leer: a las 15:45 empieza la tarde', () => {
+  it('caducada sin leer: a las 15:45, «ya casi» y la cuenta atrás al primero', () => {
     const now = at('10:00');
     const p = plan();
     const u = sesionLiveUpdate(p, planPhase(p, now), tint, now)!;
     expect(u.props).toMatchObject({
-      ringKicker: 'YA EMPIEZA LA TARDE',
-      ringClock: '16:00',
-      ringLabel: 'Llegada de monitores',
+      thenNowLabel: '',
+      thenNextClock: '16:00',
+      thenNextLabel: 'Llegada de monitores',
+      thenFrom: at('15:45'),
+      thenNextAt: at('16:00'),
     });
   });
 
@@ -220,7 +216,9 @@ describe('avisos programados (app cerrada)', () => {
     const n = sesionNoticesFor(plans, now, 'android');
     expect(n).toHaveLength(1);
     expect(n[0]).toMatchObject({ id: 'comunica-sesion-live', sticky: true });
-    expect(n[0]!.body).toContain('16:00 Llegada de monitores');
+    expect(n[0]!.body).toContain('Empieza a las 16:00: Llegada de monitores');
+    // Solo cuándo empieza: el horario entero, nunca.
+    expect(n[0]!.body).not.toContain('Eucaristía');
   });
 });
 
