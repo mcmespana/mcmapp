@@ -320,6 +320,11 @@ export interface PanueloViewerState {
   items: PanueloViewerItem[];
   /** El troncho, si se lleva puesto: va sobre el nudo, no en `items`. */
   troncho?: TronchoLook;
+  /**
+   * Su id en el catálogo: al enfocarlo, el visor no tiene una pieza que
+   * traer delante; gira el pañuelo para enseñar el nudo, que va por delante.
+   */
+  tronchoId?: string;
 }
 
 /** App → visor. */

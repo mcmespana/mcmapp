@@ -964,6 +964,7 @@ export function toViewerState(
     color: state.color ?? DEFAULT_PANUELO_COLOR,
     items,
     troncho: troncho?.kind === 'troncho' ? troncho : undefined,
+    tronchoId: troncho?.kind === 'troncho' ? fixed?.[0] : undefined,
   });
 }
 

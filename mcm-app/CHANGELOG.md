@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-08 12:40 — Pañuelo: al tocar el troncho, el pañuelo gira para enseñarlo
+
+- El troncho va por delante, sobre el nudo, y el pañuelo se mira por detrás:
+  al elegirlo en la colección no pasaba nada (el visor solo sabía traer
+  delante piezas cosidas). Ahora el visor gira el pañuelo de frente y acerca
+  un poco la cámara; al cerrar la ficha vuelve. `PanueloViewerState` lleva
+  `tronchoId` para saber qué id es el troncho.
+
 ## 2026-12-08 12:00 — Pañuelo: cada persona elige si su llavero es pequeño o gigante
 
 - La ficha de un llavero propio lleva un selector «Pequeño / Gigante». Lo

@@ -1103,9 +1103,11 @@ describe('el troncho', () => {
     const viewer = toViewerState(catalog, con('troncho', 'com-sonriente'));
     expect(viewer.items.map((i) => i.id)).toEqual(['com-sonriente']);
     expect(viewer.troncho).toMatchObject({ kind: 'troncho' });
-    expect(
-      toViewerState(catalog, con('com-sonriente')).troncho,
-    ).toBeUndefined();
+    // Con su id: al tocarlo, el visor gira el pañuelo para enseñarlo.
+    expect(viewer.tronchoId).toBe('troncho');
+    const sin = toViewerState(catalog, con('com-sonriente'));
+    expect(sin.troncho).toBeUndefined();
+    expect(sin.tronchoId).toBeUndefined();
   });
 
   it('Recolocar no lo mueve de su sitio', () => {
