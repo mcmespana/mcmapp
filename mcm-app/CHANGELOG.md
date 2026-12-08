@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-08 12:00 — Pañuelo: cada persona elige si su llavero es pequeño o gigante
+
+- La ficha de un llavero propio lleva un selector «Pequeño / Gigante». Lo
+  elegido se guarda en `users/{uid}/panuelo/tallas/{id}` y viaja con la
+  colocación (gana el `layoutAt` más nuevo). Sin elegir, vale el
+  `look.talla` del catálogo.
+- `llaveroTalla` y `setLlaveroTalla` en `utils/panuelo.ts`; `setTalla` en
+  `usePanuelo`. Contrato y `PANUELO.md` actualizados.
+
 ## 2026-12-07 01:36 — Formato: Prettier → oxfmt
 
 - El formateador es **oxfmt** (`mcm-app/.oxfmtrc.json`, mismas opciones que

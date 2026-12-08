@@ -98,9 +98,11 @@ una versión nueva de la app.
 | `troncho` | El pasador de cuero con el logo: va delante, sobre el nudo  | color del cuero                                                            |
 | `llavero` | Llavero de corcho colgando de su cordón, casquillo y anilla | talla (`pequena` · `gigante`), corcho, cordón, cara grabada, modelo `.glb` |
 
-**El llavero** cuelga y se balancea, como una medalla. Su `talla` la elige el
-catálogo (Firebase) y no es el `size`: `pequena` (por defecto) mide lo que una
-chapa mediana y `gigante`, lo que dos chapas grandes en fila. El primero es
+**El llavero** cuelga y se balancea, como una medalla. Su `talla` no es el
+`size`: `pequena` mide lo que una chapa mediana y `gigante`, lo que dos chapas
+grandes en fila. **La elige cada persona** en la ficha de su llavero
+(«Pequeño / Gigante»), y se guarda en su pañuelo (`tallas`). Mientras no
+elija, vale la `talla` del catálogo (por defecto, `pequena`). El primero es
 «Despierta» (`despierta-llavero`), del Congreso M+C, que se canjea con código.
 Una app anterior a esta clase lo ignora (el saneado descarta las clases que no
 conoce).

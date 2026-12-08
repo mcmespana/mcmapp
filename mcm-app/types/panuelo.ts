@@ -290,6 +290,12 @@ export interface PanueloUserState {
    */
   gone?: Record<string, number>;
   /**
+   * El tamaño que cada persona ha elegido para sus llaveros (id → talla). Sin
+   * elegir, manda el del catálogo. Va con la colocación: gana el `layoutAt`
+   * más nuevo.
+   */
+  tallas?: Record<string, LlaveroTalla>;
+  /**
    * Los pañuelos anteriores («Mis pañuelos»), por clave `String(at)`. Un mapa
    * y no una lista: Realtime Database convierte las listas en objetos con
    * huecos, y con una clave por recuerdo cada móvil sube SOLO el suyo y dos

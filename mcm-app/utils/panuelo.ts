@@ -12,6 +12,7 @@
 import { PANUELO_GLYPHS } from '@/constants/panueloGlyphs';
 import {
   PANUELO_COLORS,
+  type LlaveroTalla,
   type PanueloCatalog,
   type PanueloColor,
   type PanueloGrant,
@@ -374,14 +375,25 @@ export function sanitizeUserState(raw: unknown): PanueloUserState {
       if (at !== undefined) gone[id] = at;
     }
   }
+  const tallas: Record<string, LlaveroTalla> = {};
+  if (isObject(raw.tallas)) {
+    for (const [id, value] of Object.entries(raw.tallas)) {
+      if (items[id] && (value === 'pequena' || value === 'gigante')) {
+        tallas[id] = value;
+      }
+    }
+  }
   return withHistory(
     withGone(
-      {
-        color: PANUELO_COLORS.find((c) => c === raw.color) ?? null,
-        items,
-        layout,
-        layoutAt: num(raw.layoutAt) ?? 0,
-      },
+      withTallas(
+        {
+          color: PANUELO_COLORS.find((c) => c === raw.color) ?? null,
+          items,
+          layout,
+          layoutAt: num(raw.layoutAt) ?? 0,
+        },
+        tallas,
+      ),
       gone,
     ),
     sanitizeHistory(raw.history),
@@ -406,7 +418,23 @@ function withGone(
   for (const [id, placement] of Object.entries(state.layout)) {
     if (items[id]) layout[id] = placement;
   }
-  return { ...state, items, layout, gone };
+  const tallas: Record<string, LlaveroTalla> = {};
+  for (const [id, talla] of Object.entries(state.tallas ?? {})) {
+    if (items[id]) tallas[id] = talla;
+  }
+  return withTallas({ ...state, items, layout, gone }, tallas);
+}
+
+/** Las tallas elegidas solo se guardan si hay alguna. */
+function withTallas(
+  state: PanueloUserState,
+  tallas: Record<string, LlaveroTalla>,
+): PanueloUserState {
+  if (Object.keys(tallas).length > 0) return { ...state, tallas };
+  if (!state.tallas) return state;
+  const rest = { ...state };
+  delete rest.tallas;
+  return rest;
 }
 
 // ── Fusionar móvil y nube ──────────────────────────────────────────────────
@@ -464,6 +492,10 @@ export function mergePanuelo(
   for (const [id, placement] of Object.entries(winner.layout)) {
     if (items[id]) layout[id] = placement;
   }
+  const tallas: Record<string, LlaveroTalla> = {};
+  for (const [id, talla] of Object.entries(winner.tallas ?? {})) {
+    if (items[id]) tallas[id] = talla;
+  }
   const history: Record<string, PanueloMemory> = { ...remote.history };
   for (const [key, memory] of Object.entries(local.history ?? {})) {
     if (!history[key]) {
@@ -474,12 +506,15 @@ export function mergePanuelo(
   return {
     merged: withHistory(
       withGone(
-        {
-          color: winner.color ?? local.color ?? remote.color,
-          items,
-          layout,
-          layoutAt: winner.layoutAt,
-        },
+        withTallas(
+          {
+            color: winner.color ?? local.color ?? remote.color,
+            items,
+            layout,
+            layoutAt: winner.layoutAt,
+          },
+          tallas,
+        ),
         gone,
       ),
       capHistory(history),
@@ -670,6 +705,37 @@ export function setPanueloColor(
 ): PanueloUserState {
   if (state.color === next) return state;
   return { ...state, color: next, layoutAt: now };
+}
+
+/** El tamaño con el que se ve un llavero: el elegido o, si no, el del catálogo. */
+export function llaveroTalla(
+  item: PanueloItemDef,
+  state: PanueloUserState,
+): LlaveroTalla {
+  const chosen = state.tallas?.[item.id];
+  if (chosen) return chosen;
+  return item.look.kind === 'llavero' && item.look.talla === 'gigante'
+    ? 'gigante'
+    : 'pequena';
+}
+
+/**
+ * Elige el tamaño de un llavero propio («Pequeño / Gigante» en su ficha).
+ * Solo para llaveros que se tienen.
+ */
+export function setLlaveroTalla(
+  state: PanueloUserState,
+  item: PanueloItemDef,
+  talla: LlaveroTalla,
+  now: number,
+): PanueloUserState {
+  if (item.kind !== 'llavero' || !state.items[item.id]) return state;
+  if (state.tallas?.[item.id] === talla) return state;
+  return {
+    ...state,
+    tallas: { ...state.tallas, [item.id]: talla },
+    layoutAt: now,
+  };
 }
 
 // ── Cambiar de etapa ───────────────────────────────────────────────────────
@@ -882,10 +948,14 @@ export function toViewerState(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([id, placement]) => {
       const def = catalog[id];
+      const look: PanueloLook =
+        def.look.kind === 'llavero'
+          ? { ...def.look, talla: llaveroTalla(def, state) }
+          : def.look;
       return compact({
         id,
         kind: def.kind,
-        look: def.look,
+        look,
         size: def.size,
         ...placement,
       });

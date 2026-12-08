@@ -317,6 +317,7 @@ export async function syncPanueloLayout(
       layout: state.layout,
       layoutAt: state.layoutAt,
       gone: state.gone ?? null,
+      tallas: state.tallas ?? null,
     });
   } catch (err) {
     logger.error('[authHelpers] syncPanueloLayout:', err);

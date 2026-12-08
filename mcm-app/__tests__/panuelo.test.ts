@@ -23,6 +23,7 @@ import {
   hashPanueloCode,
   isTradeable,
   listMemories,
+  llaveroTalla,
   memoryPieceCount,
   memoryToViewerState,
   mergePanuelo,
@@ -35,6 +36,7 @@ import {
   rotateItem,
   sanitizeCatalog,
   sanitizeUserState,
+  setLlaveroTalla,
   setPanueloColor,
   summarizePanuelo,
   toViewerState,
@@ -1113,5 +1115,48 @@ describe('el troncho', () => {
 
   it('no se intercambia, ni aunque el catálogo diga que sí', () => {
     expect(isTradeable({ ...catalog.troncho, tradeable: true })).toBe(false);
+  });
+});
+
+describe('talla del llavero elegida por cada persona', () => {
+  const catalog = sanitizeCatalog({
+    llave: { kind: 'llavero', name: 'Llave', look: { talla: 'pequena' } },
+    chapa: { kind: 'chapa', name: 'Chapa', look: { bg: '#fff' } },
+  });
+  const owned = (): PanueloUserState => {
+    let s = grantItem(sanitizeUserState(null), 'llave', 'code', 1);
+    s = grantItem(s, 'chapa', 'code', 1);
+    return placeItem(s, 'llave', 2, catalog);
+  };
+
+  it('sin elegir, manda el catálogo; elegida, la de la persona', () => {
+    const s = owned();
+    expect(llaveroTalla(catalog.llave, s)).toBe('pequena');
+    const g = setLlaveroTalla(s, catalog.llave, 'gigante', 5);
+    expect(llaveroTalla(catalog.llave, g)).toBe('gigante');
+    expect(g.layoutAt).toBe(5);
+    const viewer = toViewerState(catalog, g);
+    expect(viewer.items[0].look).toMatchObject({ talla: 'gigante' });
+    // El catálogo no se toca.
+    expect(catalog.llave.look).toMatchObject({ talla: 'pequena' });
+  });
+
+  it('solo para llaveros que se tienen', () => {
+    const s = owned();
+    expect(setLlaveroTalla(s, catalog.chapa, 'gigante', 5)).toBe(s);
+    const empty = sanitizeUserState(null);
+    expect(setLlaveroTalla(empty, catalog.llave, 'gigante', 5)).toBe(empty);
+  });
+
+  it('se guarda, se lee y viaja con la colocación', () => {
+    const g = setLlaveroTalla(owned(), catalog.llave, 'gigante', 5);
+    const back = sanitizeUserState(JSON.parse(JSON.stringify(g)));
+    expect(back.tallas).toEqual({ llave: 'gigante' });
+    expect(
+      sanitizeUserState({ ...g, tallas: { llave: 'enorme', otra: 'gigante' } })
+        .tallas,
+    ).toBeUndefined();
+    const { merged } = mergePanuelo(owned(), g);
+    expect(merged.tallas).toEqual({ llave: 'gigante' });
   });
 });

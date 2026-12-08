@@ -95,6 +95,7 @@ import {
   buildCollection,
   buildMemoryCollection,
   isTradeable,
+  llaveroTalla,
   memoryToViewerState,
   summarizePanuelo,
   toViewerState,
@@ -650,6 +651,16 @@ function PanueloScreen() {
       onMove={
         mode === 'edit' && active?.owned && active.placed
           ? moveActive
+          : undefined
+      }
+      talla={
+        !memory && active.owned && active.item.kind === 'llavero'
+          ? llaveroTalla(active.item, panuelo.state)
+          : undefined
+      }
+      onTalla={
+        !memory && active.owned && active.item.kind === 'llavero'
+          ? (next) => panuelo.setTalla(active.item.id, next)
           : undefined
       }
       onClose={closeDetail}
