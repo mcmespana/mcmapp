@@ -11,7 +11,7 @@
 > este documento ENTERO antes de tocar nada. No re-derives prioridades desde
 > cero ni mires un `docs/planes/PLAN_*.md` suelto.
 >
-> Última actualización: 2026-12-09 (pantalla «Acompañante» anotada para la semana del 14/12, sin empezar, §Q). 2026-11-30 (ideas de Ade para Contigo: temporizador con gong, frase del día y lecturas hechos por OTA; pantalla bloqueada y Live Activity del temporizador en la rama `native/2.7.0`; dos ideas aparcadas, §N). 2026-11-26 (plan de eventos restringidos a los inscritos escrito, sin empezar; **no antes del 1/12**, §M). 2026-11-21 noche (repo `mcmespana/mcmcantoral` creado con toda la historia de `main` @ `d4338986`; el plan sigue vivo allí, §L). 2026-11-21 (plan del fork MCM Cantoral escrito, sin empezar, §L). 2026-11-16 (cuatro planes nuevos escritos, ninguno empezado: intercambios y piezas por asistencia del pañuelo, cantos para el domingo y Live Activities, §2.K; Live Activities en rama aparte; tanda «batiburrillo» mergeada en `main`). 2026-10-28 noche (área privada nativa: planes 06 y 07 hechos, 08 y 09 en marcha, sale con la 2.1 en modo alpha, §2.I). 2026-10-28 (paquetes del área privada nativa adelantados a la 2.1, §C.1). 2026-10-21 (área privada nativa: análisis, decisiones tomadas y pasarela sin espejo, §2.I; paquetes nativos a la 2.2, §C-bis). 2026-10-10 (hoja de canción: decisiones confirmadas, pantalla completa y etiquetas, §2.H). 2026-10-09 (hoja de canción: Fase 1 en rama). 2026-10-08 (estado de la build 2.1: Sentry/Aptabase hechos, diseño verificado). 2026-09-26 (Carismochito hecho y archivado, escondido en el Laboratorio Alpha). 2026-09-24: UI Nativa Fase 2 en pausa. Antes, 2026-09-19 (pestaña de perfil descartada, §3; el plan
+> Última actualización: 2026-12-10 (eventos restringidos hechos en la app y plan archivado, §M). 2026-12-09 (pantalla «Acompañante» anotada para la semana del 14/12, sin empezar, §Q). 2026-11-30 (ideas de Ade para Contigo: temporizador con gong, frase del día y lecturas hechos por OTA; pantalla bloqueada y Live Activity del temporizador en la rama `native/2.7.0`; dos ideas aparcadas, §N). 2026-11-26 (plan de eventos restringidos a los inscritos escrito, sin empezar; **no antes del 1/12**, §M). 2026-11-21 noche (repo `mcmespana/mcmcantoral` creado con toda la historia de `main` @ `d4338986`; el plan sigue vivo allí, §L). 2026-11-21 (plan del fork MCM Cantoral escrito, sin empezar, §L). 2026-11-16 (cuatro planes nuevos escritos, ninguno empezado: intercambios y piezas por asistencia del pañuelo, cantos para el domingo y Live Activities, §2.K; Live Activities en rama aparte; tanda «batiburrillo» mergeada en `main`). 2026-10-28 noche (área privada nativa: planes 06 y 07 hechos, 08 y 09 en marcha, sale con la 2.1 en modo alpha, §2.I). 2026-10-28 (paquetes del área privada nativa adelantados a la 2.1, §C.1). 2026-10-21 (área privada nativa: análisis, decisiones tomadas y pasarela sin espejo, §2.I; paquetes nativos a la 2.2, §C-bis). 2026-10-10 (hoja de canción: decisiones confirmadas, pantalla completa y etiquetas, §2.H). 2026-10-09 (hoja de canción: Fase 1 en rama). 2026-10-08 (estado de la build 2.1: Sentry/Aptabase hechos, diseño verificado). 2026-09-26 (Carismochito hecho y archivado, escondido en el Laboratorio Alpha). 2026-09-24: UI Nativa Fase 2 en pausa. Antes, 2026-09-19 (pestaña de perfil descartada, §3; el plan
 > de widget pasa a ser **tres** widgets — hábitos, racha y evangelio del día).
 >
 > **Índice de qué plan está vivo y cuál archivado:**
@@ -42,7 +42,7 @@
 | **⚠️ Roto y sin dueño**      | 🚨 **Android no muestra las notificaciones con categoría** desde el 2026-08-03: el Panel manda `channelId` y la app de `production` no tiene esos canales. **Decidido (2026-09-26): no se toca `production`, se arregla con la build 2.1** (`mcm-app/TODO.md`, Notificaciones)       |
 | **Después de la build**      | Integración D (UI Nativa Fase 2 **en pausa**; Carismochito ✅, ver §1)                                                                                                                                                                                                               |
 | **Fork MCM Cantoral (21/11)** | 🆕 Plan cerrado, **todas las decisiones contestadas**, en `main`. Sale en modo Navidad para Villancicos Solidarios (**sáb 19/12, Cuatro Esquinas**), **con wifi local** (hay router). **Maqueta A/B hecha** (<https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>); **repo `mcmespana/mcmcantoral` creado (21/11)** con toda la historia de `main` @ `d4338986`; siguiente: **Fase 0 allí** (la ejecuta Izan) y elegir estilo con Izan. Bugs del cantoral de MCM App **arreglados en `main` (21/11)**; Fase 1 de Navidad sin hacer (`mcm-app/TODO.md`). Detalle §L |
-| **Eventos restringidos (26/11)** | 📝 Plan escrito, **sin empezar; no se ejecuta antes del 1/12/2026** (el Congreso M+C ocupa el hueco del evento hasta el 29/11). Toca los tres repos (middleware, panel, app por OTA). Decisiones con recomendación. Detalle §M |
+| **Eventos restringidos (26/11)** | ✅ **Hecho en la app el 2026-12-10** (plan archivado). Falta la F8: probar con móviles en `preview` tras desplegar middleware y panel. Detalle §M |
 | **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 `main` ya es 2.7.0 (rama nativa mergeada el 3/12): pantalla bloqueada + Live Activities del rato de oración, del **horario del evento** y del **coro en vivo** (base nativa hecha; falta la build 2.7 y probar en iPhone). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
 | **Pantalla de acompañante (9/12)** | 📝 Anotada para **la semana del 14/12**, sin empezar. La mayor parte de los datos ya existe en el contrato de Comunica; falta decidir cómo se asignan los monitores a cada acompañante 🔒 y el resumen del trimestre. Detalle §Q |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
@@ -502,7 +502,14 @@ maestros, pedal).
 
 ### M. Eventos restringidos a los inscritos (usuario, 26/11/2026)
 
-Plan: [`PLAN_EVENTOS_RESTRINGIDOS.md`](PLAN_EVENTOS_RESTRINGIDOS.md). El usuario quiere
+> ✅ **Hecho en la app el 2026-12-10** y archivado:
+> [`archivo/PLAN_EVENTOS_RESTRINGIDOS.md`](archivo/PLAN_EVENTOS_RESTRINGIDOS.md).
+> Cambio frente al plan: los eventos del CRM se enlazan desde **Comunica
+> Tools** («Evento de la MCM App»), no hay `crmEvents` en Firebase. Queda la
+> **F8** (prueba real con móviles en `preview`), del usuario. Doc viva:
+> `EVENTOS.md` § «Eventos restringidos».
+
+Plan: [`archivo/PLAN_EVENTOS_RESTRINGIDOS.md`](archivo/PLAN_EVENTOS_RESTRINGIDOS.md). El usuario quiere
 ejecutarlo **la semana del 1/12/2026**, no antes. Un evento marcado en el panel
 como «solo inscritos» se ve (modo **invisible**) o se puede abrir (modo **con
 aviso**) solo si la sesión de Comunica dice que la persona —o un hijo suyo— está
@@ -516,9 +523,9 @@ el mismo correo, la app entra sola en Comunica.
 | `mcmapp` | Estado de acceso, caché sin conexión, entrada automática, puerta en las pantallas de evento | OTA ✅ |
 
 🔒 Decisiones D1–D8 en el §5 del plan, todas con recomendación (se sigue la
-recomendada mientras no se conteste). **Recordatorio**: desde el 1/12, los
-`CLAUDE.md` de los tres repos piden avisar en una frase de que esto está
-pendiente; se quita al archivar el plan.
+recomendada mientras no se conteste). El recordatorio de los `CLAUDE.md` se
+quitó al archivar el plan (en `mcmapp`; en `mcmpanel` y `comunicaMiddleware`,
+en sus repos).
 
 ### N. Ideas de Ade para Contigo (usuario, 30/11/2026)
 

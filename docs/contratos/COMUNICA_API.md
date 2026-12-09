@@ -529,6 +529,29 @@ Original: `comunicaMiddleware:src/contract-managed-events.ts`; la app tiene la c
   documento, dirección, centro, talla…). Sensible: `persist: false`, nunca en el móvil.
 - Errores además: 503 `crm_unavailable` con `reason: 'no_checkin_store'` (sin Supabase).
 
+### Eventos restringidos de la app (PLAN_EVENTOS_RESTRINGIDOS, 2026-12)
+
+- `GET /v1/me/event-access?events=<appEventId>,<appEventId>` (1–10 ids de
+  eventos de la **MCM App**, p. ej. `congresomc27`; acceso `app` con Bearer,
+  como `/v1/me/profiles`) → `EventAccess` = `{ generatedAt, events: { [appEventId]:
+  { linked, self, child } } }`. Qué eventos del CRM son cada uno lo dice
+  **Comunica Tools** («Evento de la MCM App» en el evento de cada delegación);
+  no hay nada de eso en Firebase.
+  - `linked: false`: ningún evento del CRM enlazado → nadie entra (salvo admin
+    de la app).
+  - `self`: quien ha entrado tiene una inscripción que da acceso; `child`: uno
+    de sus hijos con relación vigente. Solo booleanos: ni qué hijo ni qué
+    evento del CRM.
+  - La app concede con `self || (family && child)` (`family` es de
+    `activities/<id>/_meta.access`). Red caída, 404 o 503 (`switched_off`) =
+    «no se puede comprobar».
+  - Sensible: `persist: false` (no va a la caché de consultas). La app guarda
+    su propia caché de booleanos (`@eventAccess/v1`, por `personId`; concedido
+    21 días, no concedido 10 min, stale-if-error 60 días) y la borra al salir.
+  - La app: `services/comunica/eventAccess.ts`, `contexts/EventAccessContext.tsx`
+    y la puerta `components/events/EventGate.tsx`. Doc viva:
+    [`EVENTOS.md`](../funcionalidades/EVENTOS.md) § «Eventos restringidos».
+
 ### Salud
 
 - `GET /v1/people/:id/health` → `{ generatedAt, personId, items: [{ kind,

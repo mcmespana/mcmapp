@@ -4,6 +4,17 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 00:55 — Eventos restringidos a los inscritos (puerta, acceso y entrada automática en Comunica)
+
+- **Nuevo**: un evento puede ser solo para inscritos con `activities/<id>/_meta.access = { mode: 'open' | 'notice' | 'strict', family, message }` (lo pone el panel; sin `access` o sin `mode`, todo como siempre). Los eventos del CRM se enlazan al evento de la app desde Comunica Tools («Evento de la MCM App»); la app pregunta a `GET /v1/me/event-access?events=<appEventId>` del middleware (`linked`, `self`, `child`).
+- Estados (`utils/eventAccess.ts`, puro): `open` (sin regla o admin de la app), `granted`, `checking`, `needs-comunica`, `not-enrolled`, `unavailable`. Modo con aviso: el evento se ve y la puerta explica; modo invisible: solo se ve con acceso (pestaña, botón y banners de la Home, «Evalúa», «Más» y «Eventos pasados») y, por enlace o notificación, una pantalla neutra.
+- **Puerta** `components/events/EventGate.tsx` en el `screenLayout` de las dos pilas de evento (`withEventGate`): cubre el hub y todas las subpantallas.
+- `contexts/EventAccessContext.tsx` (raíz): comprueba al arrancar, al cambiar la sesión de Comunica, al volver a primer plano (máx. cada 5 min) y con «Comprobar otra vez». **Sin eventos con regla no hace ninguna llamada nueva.** Caché `@eventAccess/v1` por ficha (concedido 21 días, no 10 min, stale-if-error 60 días), borrada al salir de Comunica. Suscribe sola al tema `event-<id>` al conceder.
+- **Entrada automática en Comunica** solo por un evento restringido (`autoEnterForRestrictedEvent`): cuenta de la app sin correo oculto de Apple, sin «salí a propósito», como mucho cada 6 h (24 h tras `no_match`). Varias fichas → «Elige quién eres». Tras entrar desde la puerta, vuelve al evento (`returnTo`, solo `/visitapapa…` y `/mas/…`).
+- **Arreglo**: `useCurrentEvent` devuelve el evento con el `_meta` del panel aplicado (antes, el registro en crudo).
+- Contrato: `EventAccess` y `getEventAccess` en `services/comunica/contract.ts`, `client.ts`, `session.ts` y el servidor falso (ids `sin-enlace…`, `no-inscrito…`, `hijo…`). `useAdminStatus(enabled)`.
+- Plan archivado: `docs/planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md`. Doc: `EVENTOS.md` § «Eventos restringidos».
+
 ## 2026-12-10 00:25 — Reglas Firebase: índice por `status` en /scheduledNotifications
 
 - `.indexOn: ["status"]` para que el panel pida solo las programadas (`orderBy="status"&equalTo="scheduled"`) sin bajar todo el nodo. Se despliega al mergear a `production`.

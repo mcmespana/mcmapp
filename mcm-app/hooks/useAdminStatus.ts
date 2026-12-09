@@ -8,10 +8,16 @@ import { useAuth } from '@/contexts/AuthContext';
  * Solo devuelve `true` si el usuario está autenticado Y tiene ese campo a `true`
  * en la base de datos. Nunca se basa en estado local ni en la contraseña del
  * panel secreto.
+ *
+ * `enabled = false` no lee nada (y devuelve que no): lo usa la puerta de los
+ * eventos restringidos para no abrir una escucha nueva si no hay ninguno.
  */
-export function useAdminStatus(): { isAdmin: boolean; loading: boolean } {
+export function useAdminStatus(enabled = true): {
+  isAdmin: boolean;
+  loading: boolean;
+} {
   const { user, loading: authLoading } = useAuth();
-  const uid = user?.uid ?? null;
+  const uid = enabled ? (user?.uid ?? null) : null;
 
   // El resultado se guarda JUNTO al uid al que pertenece. Así no hace falta
   // ningún reset a mano al cambiar de usuario o cerrar sesión: una lectura de

@@ -9,7 +9,8 @@ import { Colors, themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import { getEvent } from '@/constants/events';
 import { onColor } from '@/utils/colorUtils';
-import { EVENT_SLUGS } from '@/utils/eventRoutes';
+import { EVENT_SLUGS, MAS_ONLY_SLUGS } from '@/utils/eventRoutes';
+import EventGate from '@/components/events/EventGate';
 
 /**
  * Plumbing compartido del stack de un evento (Jubileo, Visita Papa, etc.).
@@ -401,4 +402,41 @@ export function renderEventScreens(opts?: {
   return screens.map(({ name, options }) => (
     <Stack.Screen key={name} name={name} options={options as never} />
   ));
+}
+
+/**
+ * Las rutas que son pantallas de evento en cada pila: el hub (`evento` en
+ * «Más», `index` en la pestaña del evento) y todas las subpantallas de
+ * `renderEventScreens`. Son las que lleva la puerta de los eventos
+ * restringidos.
+ */
+export const EVENT_GATED_ROUTES = {
+  mas: [MAS_ONLY_SLUGS.JubileoHome, ...Object.values(EVENT_SLUGS)],
+  visitapapa: ['index', ...Object.values(EVENT_SLUGS)],
+} as const;
+
+/**
+ * La puerta de los eventos restringidos (`components/events/EventGate.tsx`)
+ * para TODAS las pantallas de evento de una pila. Va en el `screenLayout` del
+ * `<Stack>` (expo-router 58 no deja poner un componente en un `Stack.Screen`):
+ * una sola pieza cubre el hub y cada subpantalla de las dos pilas, entre por
+ * donde entre la persona (pestaña, Home, «Más», enlace o notificación).
+ *
+ *   <Stack screenLayout={withEventGate(EVENT_GATED_ROUTES.mas)}>
+ *
+ * Sin evento con regla, `EventGate` devuelve la pantalla tal cual.
+ */
+export function withEventGate(routeNames: readonly string[]) {
+  const gated = new Set(routeNames);
+  return function EventGateLayout({
+    route,
+    children,
+  }: {
+    route: { name: string; params?: object };
+    children: React.ReactElement;
+  }) {
+    if (!gated.has(route.name)) return children;
+    const eventId = (route.params as EventRouteParams | undefined)?.eventId;
+    return <EventGate eventId={eventId}>{children}</EventGate>;
+  };
 }

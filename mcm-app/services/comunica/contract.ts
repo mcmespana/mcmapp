@@ -267,6 +267,25 @@ export const MyProfiles = read({
 });
 export type MyProfiles = z.infer<typeof MyProfiles>;
 
+// ── Eventos restringidos de la app (PLAN_EVENTOS_RESTRINGIDOS) ─────────────
+
+/**
+ * `GET /v1/me/event-access?events=<appEventId>,…` (1–10 ids de eventos de la
+ * MCM App, p. ej. `congresomc27`). Qué eventos del CRM son cada uno lo dice
+ * Comunica Tools («Evento de la MCM App» en el evento de cada delegación).
+ * Por evento: `linked` (tiene eventos del CRM enlazados; si no, nadie entra),
+ * `self` (quien ha entrado está inscrito) y `child` (algún hijo suyo lo está).
+ * Concedido = `self || (family && child)`. Solo booleanos: ni qué hijo ni qué
+ * evento del CRM. Dato sensible: no viaja en la caché de consultas.
+ */
+export const EventAccess = read({
+  events: z.record(
+    z.string(),
+    z.object({ linked: z.boolean(), self: z.boolean(), child: z.boolean() }),
+  ),
+});
+export type EventAccess = z.infer<typeof EventAccess>;
+
 // ── Familias: eventos y su ficha (plan 13) ──────────────────────────────────
 //
 // Todo cuelga de `/v1/profiles/:pid/…`. Días `YYYY-MM-DD` de Madrid. Ni un nombre del CRM ni una cadena de HTML: el cuerpo viaja troceado en
@@ -3120,6 +3139,14 @@ export const ROUTES = {
     path: '/v1/me/profiles',
     response: MyProfiles,
     persist: true,
+  },
+  // Eventos restringidos: inscrito o no (booleanos). La app guarda su propia
+  // caché (`services/comunica/eventAccess.ts`), borrada al salir.
+  eventAccess: {
+    method: 'GET',
+    path: '/v1/me/event-access',
+    response: EventAccess,
+    persist: false,
   },
   // Familias (plan 12): los datos de quien se ve. Son datos personales y de salud: NUNCA en el móvil.
   profileDetails: {

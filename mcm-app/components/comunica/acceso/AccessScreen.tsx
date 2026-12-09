@@ -10,6 +10,9 @@
 //   · Si el servidor cerró una sesión que estaba abierta (`revoked`) y la
 //     persona no había salido a propósito, se vuelve a entrar sola con la
 //     cuenta de la app: «la sesión no se puede perder».
+//   · `returnTo` (desde la puerta de un evento restringido): tras entrar, de
+//     vuelta al evento. Solo rutas de evento (`/visitapapa…`, `/mas/…`); lo
+//     hace `EventAccessProvider` (`utils/eventReturnTo.ts`).
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -29,6 +32,7 @@ import {
   type AppAccountCheck,
 } from '@/services/comunica/appAccount';
 import { signIn } from '@/services/comunica/session';
+import { setPendingEventReturnTo } from '@/utils/eventReturnTo';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
@@ -48,9 +52,14 @@ type Origin = { x: number; y: number } | null;
 
 export default function AccessScreen({
   revoked = false,
+  returnTo,
 }: {
   revoked?: boolean;
+  returnTo?: string;
 }) {
+  useEffect(() => {
+    if (returnTo) setPendingEventReturnTo(returnTo);
+  }, [returnTo]);
   const t = useComunicaTheme();
   const router = useRouter();
   const { user } = useAuth();
