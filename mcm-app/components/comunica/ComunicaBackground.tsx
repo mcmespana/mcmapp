@@ -10,7 +10,8 @@
 //   · El aviso local «Tienes N listas sin subir»: se programa al irse la app a
 //     segundo plano y se cancela al volver, al vaciarse la cola y al salir.
 //   · La sesión del sábado (monitores): «mis sesiones» para la pantalla de
-//     bloqueo, al abrir, al volver a la app y al llegar un aviso de sesión
+//     bloqueo, al abrir, al volver a la app (como mucho cada 15 min,
+//     `utils/comunica/sessionPlansPace.ts`) y al llegar un aviso de sesión
 //     (`services/liveActivity/sesionLive.ts`).
 //   · Al salir del área: baja del móvil (antes del `logout`, 3 s de tope),
 //     olvidar el `deviceId` y cancelar los avisos locales.
@@ -18,7 +19,7 @@
 // Solo con el área nativa encendida (plan 01) y en iOS o Android: en web no
 // hay avisos.
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { tryRegisterPushToken } from '@/notifications/usePushNotifications';
@@ -51,7 +52,11 @@ import { readDrawer } from '@/services/comunica/storage';
 import { useComunicaMode } from '@/hooks/comunica/useComunicaMode';
 import { useNoticePrefs } from '@/hooks/comunica/useNoticePrefs';
 import { unsentLists } from '@/utils/comunica/outboxReminder';
+import { plansDue, type PlansPace } from '@/utils/comunica/sessionPlansPace';
 import { logger } from '@/utils/logger';
+
+/** La última vez que se pidieron «mis sesiones» (vive lo que vive el JS). */
+let lastPlans: PlansPace | null = null;
 
 export default function ComunicaBackground() {
   const mode = useComunicaMode();
@@ -99,17 +104,31 @@ function Engine() {
     [],
   );
   useEffect(() => {
-    if (session.status === 'signedOut') clearSesionLive();
+    if (session.status === 'signedOut') {
+      lastPlans = null;
+      clearSesionLive();
+    }
   }, [session.status]);
+  const seenNudges = useRef(planNudges);
   useEffect(() => {
+    const forced = planNudges !== seenNudges.current;
+    seenNudges.current = planNudges;
     if (!personId || !isTeam) return;
+    const now = Date.now();
+    if (!plansDue(lastPlans, personId, now, forced)) return;
+    const mark: PlansPace = { personId, at: now };
+    lastPlans = mark;
     let alive = true;
     getComunicaApi()
       .getMySessionPlans()
       .then((r) => {
         if (alive) setSesionPlans(r.plans);
       })
-      .catch((e) => logger.warn('[comunica] sesiones del sábado', e));
+      .catch((e) => {
+        // Si falla, la próxima vuelta a la app lo intenta otra vez.
+        if (lastPlans === mark) lastPlans = null;
+        logger.warn('[comunica] sesiones del sábado', e);
+      });
     return () => {
       alive = false;
     };
