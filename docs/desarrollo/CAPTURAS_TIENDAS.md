@@ -52,6 +52,12 @@ oxfmt, Jest, Metro y Tailwind de la app no lo ven; además está en
 
 ## Estado y siguiente paso (9/12/2026, 23:45)
 
+- ⚠️ **Recordatorio para el usuario al acabar TODAS las capturas:** desactivó
+  temporalmente la bienvenida (onboarding) en MCM Panel para estas capturas.
+  Hay que recordarle que la vuelva a activar.
+- iOS: la imagen `macos-15` no compila (Xcode 16 no resuelve los paquetes
+  Swift de Expo 58): se pasó a `macos-26` con Xcode 26.
+
 - Primer run de Android (`48431570427`): el móvil se quedó en la pantalla azul
   de arranque (la build de tienda tarda en el emulador): hay que esperar más
   (subir el `extendedWaitUntil` de la bienvenida y/o `sleep` tras instalar) y
