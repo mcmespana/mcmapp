@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 00:40 — Capturas y creatividades de las tiendas (montaje, copiado de MCM Cantoral)
+
+- Workflows `Capturas App Store` (macOS, iPhone 6,9" + iPad 13") y `Capturas Google Play` (Linux con KVM, Pixel 7 + Pixel Tablet) con Maestro: barra de estado limpia y pasos compartidos en `.maestro/screenshots/pasos.yaml`. iOS compila la build de simulador en el runner si no hay URL de EAS.
+- `store-assets/` (raíz del monorepo): editor del carrusel (skill ParthJadhav/app-store-screenshots, MIT) con tema `mcm-app`, generador del carrusel con el estilo del reel (`carrusel/generar.js`), creatividades de la App Store y gráfico de funciones de Play (`creatividades/generar.js`) y empaquetador que comprueba medidas y alfa (`carrusel/empaquetar.py`). Fuera de la app: no lo ven ESLint, oxfmt, Jest, Metro ni Tailwind, y va en `.easignore`.
+- Guía paso a paso para la 2.7.0: `docs/desarrollo/CAPTURAS_TIENDAS.md`. Ningún cambio en el código de la app.
+
 ## 2026-12-10 00:25 — Reglas Firebase: índice por `status` en /scheduledNotifications
 
 - `.indexOn: ["status"]` para que el panel pida solo las programadas (`orderBy="status"&equalTo="scheduled"`) sin bajar todo el nodo. Se despliega al mergear a `production`.
