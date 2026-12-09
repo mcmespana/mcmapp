@@ -60,7 +60,8 @@ jobs:
     # Sin URL ni run anterior, se compila la app para simulador desde la rama.
     needs: origen
     if: ${{ needs.origen.outputs.compilar == 'true' }}
-    runs-on: macos-15
+    # Expo 58 / RN 0.88 piden Xcode 26: el de macos-15 no resuelve sus paquetes Swift.
+    runs-on: macos-26
     timeout-minutes: 75
     env:
       EXPO_NO_CAPABILITY_SYNC: '1'
@@ -87,6 +88,11 @@ jobs:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: mcm-app/package-lock.json
+      - name: Xcode más reciente
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X"
+          xcodebuild -version
       - name: Dependencias
         run: npm ci
       - name: Prebuild de iOS
@@ -118,17 +124,18 @@ jobs:
     needs: compilar
     # Corre tanto si se ha compilado como si se ha saltado (hay `app_url`).
     if: ${{ always() && (needs.compilar.result == 'success' || needs.compilar.result == 'skipped') }}
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     strategy:
       fail-fast: false
       # Un simulador por runner: tres a la vez en la misma máquina la cuelgan.
       matrix:
         include:
+          # El primero que exista en el runner (todos son 6,9" / 13").
           - name: iphone-6.9
-            device: 'iPhone 16 Pro Max'
+            device: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
           - name: ipad-13
-            device: 'iPad Pro 13-inch (M4)'
+            device: 'iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -139,7 +146,11 @@ jobs:
           github-token: ${{ github.token }}
       - name: Simulador
         run: |
-          UDID=$(xcrun simctl list devices available | grep -F "${{ matrix.device }} (" | head -1 | grep -oE '[0-9A-F-]{36}')
+          IFS='|' read -ra CAND <<< "${{ matrix.device }}"
+          for D in "${CAND[@]}"; do
+            UDID=$(xcrun simctl list devices available | grep -F "$D (" | head -1 | grep -oE '[0-9A-F-]{36}')
+            [ -n "$UDID" ] && echo "Simulador: $D" && break
+          done
           if [ -z "$UDID" ]; then xcrun simctl list devices available; exit 1; fi
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
