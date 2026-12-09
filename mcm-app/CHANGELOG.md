@@ -4,6 +4,22 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-09 13:30 — Pañuelo: fuera las piezas de muestra, color que espera a Comunica y volver donde estabas tras una OTA
+
+- **Laboratorio Alpha sin pañuelo:** se quita `PanueloLabPanel` y el
+  parámetro `?demo=` de `/panuelo`. Ya nadie puede regalarse todo el catálogo.
+  `mcm-app/scripts/panuelo-limpiar-demo.js` limpia a quienes ya lo hicieron
+  (`via: "demo"`, ≥ 5 piezas): se quedan con Chapa OG + troncho y lo
+  conseguido de verdad se respeta. Simulacro por defecto, `--apply` guarda
+  copia. Hace falta credencial de administrador de Firebase.
+- **Colores del pañuelo:** hasta que Comunica contestaba (dos peticiones
+  seguidas) los colores parecían elegibles y luego se bloqueaban. Ahora
+  esperan (`usePanueloScarfStatus`, tope de 6 s) y se ven atenuados.
+- **OTA: vuelve a la pantalla donde estabas.** Antes de recargar se anota la
+  ruta (`utils/otaResume.ts`); al arrancar, si la nota tiene < 3 min, se
+  vuelve a ella. Los enlaces de un solo uso (`codigo`, `intercambio`) no se
+  repiten. Lo escrito a medias en un campo se pierde igual.
+
 ## 2026-12-08 12:40 — Pañuelo: al tocar el troncho, el pañuelo gira para enseñarlo
 
 - El troncho va por delante, sobre el nudo, y el pañuelo se mira por detrás:

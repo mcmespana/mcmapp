@@ -32,8 +32,9 @@ const mockOta = {
   isReady: false,
   isDownloading: false,
   error: null as Error | null,
-  applyUpdate: jest.fn((_options?: { shouldReload?: () => boolean }) =>
-    Promise.resolve(),
+  applyUpdate: jest.fn(
+    (_options?: { shouldReload?: () => boolean | Promise<boolean> }) =>
+      Promise.resolve(),
   ),
 };
 const mockUseOTAUpdate = jest.fn((opts: { ready: boolean }) => {
@@ -42,6 +43,16 @@ const mockUseOTAUpdate = jest.fn((opts: { ready: boolean }) => {
 });
 let mockLastReadyArg: boolean | undefined;
 let mockOverlayVisible = false;
+
+let mockPathname = '/';
+let mockNavKey: string | undefined = 'root';
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  usePathname: () => mockPathname,
+  useGlobalSearchParams: () => ({}),
+  useRootNavigationState: () => (mockNavKey ? { key: mockNavKey } : undefined),
+  router: { push: (...args: unknown[]) => mockPush(...args) },
+}));
 
 jest.mock('@/contexts/PreviewChannelContext', () => ({
   usePreviewChannel: () => ({ hydrated: mockHydrated }),
@@ -65,6 +76,9 @@ let appStateHandler: ((s: string) => void) | undefined;
 beforeEach(async () => {
   jest.useFakeTimers();
   mockHydrated = true;
+  mockPathname = '/';
+  mockNavKey = 'root';
+  mockPush.mockClear();
   mockLastReadyArg = undefined;
   mockOverlayVisible = false;
   mockOta.isReady = false;
@@ -233,12 +247,12 @@ describe('OTAProvider — «cerrar y hacer más tarde»', () => {
     await advance(MIN_OVERLAY_MS);
     // El flujo ya está dentro de `applyOta`: se le pasó el guardián de recarga.
     const { shouldReload } = mockOta.applyUpdate.mock.calls[0][0] ?? {};
-    expect(shouldReload?.()).toBe(true);
+    expect(await shouldReload?.()).toBe(true);
 
     await act(async () => result.current.dismissApplying());
     expect(result.current.applying).toBe(false);
     expect(mockOverlayVisible).toBe(false);
-    expect(shouldReload?.()).toBe(false);
+    expect(await shouldReload?.()).toBe(false);
   });
 
   it('tras cerrar, el flujo termina solo y no se vuelve a recargar', async () => {
@@ -266,7 +280,7 @@ describe('OTAProvider — «cerrar y hacer más tarde»', () => {
     });
     expect(result.current.applying).toBe(true);
     const { shouldReload } = mockOta.applyUpdate.mock.calls[0][0] ?? {};
-    expect(shouldReload?.()).toBe(true);
+    expect(await shouldReload?.()).toBe(true);
     // Y no se ha lanzado un segundo flujo.
     expect(mockOta.applyUpdate).toHaveBeenCalledTimes(1);
   });
@@ -314,5 +328,45 @@ describe('OTAProvider — retenido mientras el onboarding está a medias', () =>
     const { result } = await renderHook(() => useHeld(false), { wrapper });
     await advance(0);
     expect(result.current.applying).toBe(true);
+  });
+});
+
+describe('OTAProvider — volver donde estabas tras la OTA', () => {
+  it('anota la ruta justo antes de recargar', async () => {
+    mockPathname = '/panuelo';
+    mockOta.isReady = true;
+    await renderHook(() => useOTAContext(), { wrapper });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(MIN_OVERLAY_MS + 10);
+    });
+    const { shouldReload } = mockOta.applyUpdate.mock.calls[0][0] ?? {};
+    expect(await shouldReload?.()).toBe(true);
+    const raw = await AsyncStorage.getItem('otaResumeRoute');
+    expect(JSON.parse(raw as string).path).toBe('/panuelo');
+  });
+
+  it('al arrancar con una nota reciente, vuelve a esa ruta y la borra', async () => {
+    await AsyncStorage.setItem(
+      'otaResumeRoute',
+      JSON.stringify({ path: '/panuelo', at: Date.now() }),
+    );
+    await renderHook(() => useOTAContext(), { wrapper });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    expect(mockPush).toHaveBeenCalledWith('/panuelo');
+    expect(await AsyncStorage.getItem('otaResumeRoute')).toBeNull();
+  });
+
+  it('una nota caducada no lleva a ninguna parte', async () => {
+    await AsyncStorage.setItem(
+      'otaResumeRoute',
+      JSON.stringify({ path: '/panuelo', at: Date.now() - 60 * 60_000 }),
+    );
+    await renderHook(() => useOTAContext(), { wrapper });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10);
+    });
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

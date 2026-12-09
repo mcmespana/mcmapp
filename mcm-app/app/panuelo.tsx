@@ -67,12 +67,11 @@ import { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii, shadows } from '@/constants/uiStyles';
-import { usePreviewChannel } from '@/contexts/PreviewChannelContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import useLargeText from '@/hooks/useLargeText';
 import { usePanuelo } from '@/hooks/usePanuelo';
 import { usePanueloAvailable } from '@/hooks/usePanueloAvailable';
-import { usePanueloScarf } from '@/hooks/usePanueloScarf';
+import { usePanueloScarfStatus } from '@/hooks/usePanueloScarf';
 import { usePanueloStage } from '@/hooks/usePanueloStage';
 import { usePanueloTutorial } from '@/hooks/usePanueloTutorial';
 import { usePanueloTrade } from '@/hooks/usePanueloTrade';
@@ -139,12 +138,10 @@ function PanueloScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const params = useLocalSearchParams<{
     codigo?: string;
-    demo?: string;
     intercambio?: string;
   }>();
-  const { enabled: testerMode } = usePreviewChannel();
   const panuelo = usePanuelo();
-  const { catalog, state, unseen, markSeen, history } = panuelo;
+  const { catalog, state, unseen, markSeen, history, ready } = panuelo;
   const tutorial = usePanueloTutorial();
   // El intercambio en curso (hoja, suscripción, recuperación): todo en el hook.
   const trade = usePanueloTrade({
@@ -153,7 +150,7 @@ function PanueloScreen() {
     state,
     applyTradeHalf: panuelo.applyTradeHalf,
   });
-  const scarf = usePanueloScarf();
+  const { scarf, checking: scarfChecking } = usePanueloScarfStatus();
   const [tutorialStep, setTutorialStep] = useState(0);
 
   const viewerRef = useRef<Panuelo3DHandle>(null);
@@ -232,18 +229,6 @@ function PanueloScreen() {
     hadActive.current = hasActive;
   }, [hasActive]);
 
-  // Los mandos del Laboratorio Alpha llegan por la ruta (`?demo=todas|cero`):
-  // así el estado del pañuelo tiene un solo dueño, esta pantalla.
-  const demo = typeof params.demo === 'string' ? params.demo : '';
-  const demoDone = useRef(false);
-  const { ready, grantDemo, reset } = panuelo;
-  useEffect(() => {
-    if (!ready || !testerMode || demoDone.current || !demo) return;
-    demoDone.current = true;
-    if (demo === 'todas') grantDemo(Object.keys(catalog));
-    else if (demo === 'cero') reset();
-  }, [ready, testerMode, demo, catalog, grantDemo, reset]);
-
   // `/panuelo?intercambio=K7WQ4M` (el QR de un intercambio, leído con la
   // cámara del sistema): la hoja de contestar con el código puesto. Se enseña
   // cuando se cierra el tutorial, como la de `?codigo=`.
@@ -276,6 +261,7 @@ function PanueloScreen() {
   const stage = usePanueloStage({
     panuelo,
     scarf,
+    scarfChecking,
     mode,
     busy: tutorial.busy || redeemOpen || trade.sheetOpen || viewingAt !== null,
     sendToViewer,
@@ -779,7 +765,12 @@ function PanueloScreen() {
       onPending={stage.reopen}
     />
   ) : (
-    <PanueloColorSwatches isDark={isDark} color={color} onPick={stage.pick} />
+    <PanueloColorSwatches
+      isDark={isDark}
+      color={color}
+      onPick={stage.pick}
+      checking={stage.checking}
+    />
   );
   const topRight =
     tutorial.open || memory ? null : (

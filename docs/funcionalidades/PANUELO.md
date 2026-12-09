@@ -50,9 +50,12 @@ sistema no ve el vaivén.
 
 ## Dónde está (y dónde debería vivir)
 
-**Hoy: escondido en el Laboratorio Alpha.** El panel «Pañuelo virtual» del
-laboratorio abre la pantalla `/panuelo`. Tiene tres botones: abrir el pañuelo,
-abrirlo con todas las piezas de muestra, y empezar de cero. **El pañuelo nace vacío**: ninguna pieza
+**Lanzado para todos** (ver `global.panuelo` abajo). El Laboratorio Alpha
+**ya no tiene panel del pañuelo** (2026-12-09): el botón «con las piezas de
+muestra» regalaba todo el catálogo a cualquiera que activara el modo tester.
+Las piezas de muestra que ya se repartieron (`via: "demo"`) se limpian con
+`mcm-app/scripts/panuelo-limpiar-demo.js` (simulacro por defecto; `--apply`
+guarda copia y deja Chapa OG + troncho). **El pañuelo nace vacío**: ninguna pieza
 del catálogo se da sola (todas son `grant: manual` en el seed). Se irán dando por
 actividad (código o Panel); la primera, la de este congreso.
 
@@ -185,7 +188,6 @@ components/panuelo/
 ├── PanueloStageBurst.tsx           El confeti del cambio, del color nuevo
 ├── PanueloHistorySheet.tsx         La lista «Mis pañuelos»
 └── PanueloMemoryView.tsx           Banner y panel al ver un pañuelo anterior
-components/preview-channel/PanueloLabPanel.tsx   La puerta del Laboratorio
 
 hooks/usePanuelo.ts                 Estado: catálogo, piezas, colocación, sincronización
 hooks/usePanueloStage.ts            Cambio de etapa: hoja, confeti, detección del color de Comunica
@@ -333,7 +335,7 @@ ya no estén en el catálogo).
   dejen el mismo recuerdo no lo duplican, y cada uno sube solo el suyo.
 - Al juntar móvil y nube los recuerdos se **suman** (`mergePanuelo`), igual que
   las piezas; nunca se borran por el tope remoto.
-- «Empezar de cero» del Laboratorio borra también el historial (borra el nodo).
+- `reset()` (ya sin botón en el Laboratorio) borra también el historial (borra el nodo).
 
 **La entrada** es un botón de icono discreto junto a «Canjear» en la cabecera
 de la colección, **solo si hay al menos un recuerdo**. Abre una hoja con los

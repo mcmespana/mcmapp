@@ -107,6 +107,7 @@ jest.mock('@/components/ui/IconSymbol', () => {
 const mockScarf: { value: string | null } = { value: null };
 jest.mock('@/hooks/usePanueloScarf', () => ({
   usePanueloScarf: () => mockScarf.value,
+  usePanueloScarfStatus: () => ({ scarf: mockScarf.value, checking: false }),
 }));
 
 jest.mock('@/components/medallas/Medalla3DModal', () => ({

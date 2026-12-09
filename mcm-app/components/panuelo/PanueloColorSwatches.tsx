@@ -21,14 +21,25 @@ type Props = {
   /** Tocar otro color NO lo cambia: pide cambiar de etapa (la pantalla abre
    *  la hoja que pregunta qué hacer con las piezas). */
   onPick: (color: PanueloColor) => void;
+  /** Comunica aún no ha dicho qué pañuelo es: los colores esperan. */
+  checking?: boolean;
 };
 
 /** Los cuatro pañuelos, uno por etapa, como un grupo de radio. */
-export function PanueloColorSwatches({ isDark, color, onPick }: Props) {
+export function PanueloColorSwatches({
+  isDark,
+  color,
+  onPick,
+  checking = false,
+}: Props) {
   const t = themeColors(isDark);
   return (
     <View
-      style={[styles.swatches, { backgroundColor: t.card }]}
+      style={[
+        styles.swatches,
+        { backgroundColor: t.card },
+        checking && styles.checking,
+      ]}
       accessibilityRole="radiogroup"
       accessibilityLabel="Color del pañuelo"
     >
@@ -36,8 +47,13 @@ export function PanueloColorSwatches({ isDark, color, onPick }: Props) {
         <PressableFeedback
           key={c}
           onPress={() => onPick(c)}
+          isDisabled={checking}
           accessibilityRole="radio"
-          accessibilityState={{ selected: c === color, checked: c === color }}
+          accessibilityState={{
+            selected: c === color,
+            checked: c === color,
+            disabled: checking,
+          }}
           hitSlop={SWATCH_HIT_SLOP}
           accessibilityLabel={`Pañuelo ${COLOR_LABEL[c].name.toLowerCase()}: ${COLOR_LABEL[c].stage}`}
           accessibilityHint={
@@ -117,6 +133,9 @@ export function PanueloStagePill({
 }
 
 const styles = StyleSheet.create({
+  checking: {
+    opacity: 0.5,
+  },
   pill: {
     flexShrink: 1,
     flexDirection: 'row',

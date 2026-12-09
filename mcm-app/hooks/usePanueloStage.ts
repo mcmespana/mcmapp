@@ -31,6 +31,8 @@ type Args = {
   panuelo: PanueloValue;
   /** `mcm.scarf` de Comunica (`null`: sin dato). */
   scarf: string | null;
+  /** Comunica aún no ha contestado: los colores esperan. */
+  scarfChecking?: boolean;
   mode: 'view' | 'edit';
   /** Hay algo delante que va primero (tutorial, canje, un recuerdo). */
   busy: boolean;
@@ -42,6 +44,7 @@ type Args = {
 export function usePanueloStage({
   panuelo,
   scarf,
+  scarfChecking = false,
   mode,
   busy,
   sendToViewer,
@@ -80,7 +83,11 @@ export function usePanueloStage({
   // una vez por apertura. Se espera un momento por si Comunica aún está
   // contestando (si trae color, se asigna y la pregunta se retira).
   const needsColor =
-    ready && !busy && decision.kind === 'manual' && state.color === null;
+    ready &&
+    !busy &&
+    !scarfChecking &&
+    decision.kind === 'manual' &&
+    state.color === null;
   useEffect(() => {
     if (!needsColor || askedColor.current) return;
     const timer = setTimeout(() => {
@@ -117,11 +124,11 @@ export function usePanueloStage({
   /** Tocar un color a mano. */
   const pick = useCallback(
     (next: PanueloColor) => {
-      if (next === color || locked) return;
+      if (next === color || locked || scarfChecking) return;
       h.select();
       openFor(next, false);
     },
-    [color, locked, openFor],
+    [color, locked, scarfChecking, openFor],
   );
   /** Volver a preguntar por el cambio detectado. */
   const reopen = useCallback(() => {
@@ -176,6 +183,7 @@ export function usePanueloStage({
     burst,
     clearBurst,
     locked,
+    checking: scarfChecking,
     pending,
     layoutCount,
     // Si Comunica contesta con color mientras tanto, la pregunta se retira.
