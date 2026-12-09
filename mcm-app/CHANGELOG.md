@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-09 23:51 — Comunica: la precarga pide las fichas de cada grupo de una vez
+
+- Ruta nueva del contrato, `groupPeople` (`GET /v1/groups/:id/people` →
+  `GroupPeople`): las fichas de un grupo en una sola petición. La precarga de
+  Grupos (`prefetchMyFichas`) la usa para las fichas que faltan o tienen más
+  de 12 h, y las guarda una a una como la ficha suelta. Si el servidor no
+  tiene la ruta o falla, las pide sueltas como antes. El servidor falso la
+  implementa. Contrato: `docs/contratos/COMUNICA_API.md`.
+
 ## 2026-12-09 23:42 — Comunica: lecturas de 30 s y sin reintentos en ráfaga con el servidor caído
 
 - **`STALE.fresh` (30 s)** en lo que antes tenía `staleTime: 0` y se volvía a

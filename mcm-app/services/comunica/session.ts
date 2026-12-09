@@ -411,6 +411,7 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     getPeople: authed((o) => api.getPeople(o)),
     getGroupDetail: authed((g, o) => api.getGroupDetail(g, o)),
     getPerson: authed((id, o) => api.getPerson(id, o)),
+    getGroupPeople: authed((g) => api.getGroupPeople(g)),
     getPersonal: authed((id) => api.getPersonal(id)),
     createNotice: authed((id, b) => api.createNotice(id, b)),
     setScarf: authed((id, b) => api.setScarf(id, b)),

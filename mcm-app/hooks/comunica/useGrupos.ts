@@ -212,6 +212,11 @@ export async function prefetchMyFichas(
   });
   const ids: string[] = [];
   const photos: string[] = [];
+  const missing: string[] = [];
+  const fresh = (pid: string) => {
+    const st = qc.getQueryState(areaKey(GRUPOS_KEYS.person(pid)));
+    return !!st?.data && Date.now() - st.dataUpdatedAt < STALE.structure;
+  };
   await inPool(groups.myGroupIds, async (gid) => {
     const detail = await qc.fetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.group(gid)),
@@ -223,11 +228,32 @@ export async function prefetchMyFichas(
       ids.push(p.id);
       if (p.photoUrl) photos.push(p.photoUrl);
     }
+    // Las fichas del grupo de una vez (una petición, no una por persona),
+    // solo si falta alguna o es de hace más de 12 h.
+    const stale = detail.participants
+      .map((p) => p.id)
+      .filter((id) => !fresh(id));
+    if (!stale.length) return;
+    try {
+      const batch = await api.getGroupPeople(gid);
+      // Por `fetchQuery` (no `setQueryData`) para que la consulta lleve su
+      // `meta.persist` y se guarde en el móvil como la ficha suelta.
+      for (const ficha of batch.people) {
+        await qc.fetchQuery({
+          queryKey: areaKey(GRUPOS_KEYS.person(ficha.person.id)),
+          queryFn: async () => ({ generatedAt: batch.generatedAt, ...ficha }),
+          staleTime: 0,
+          meta: { persist: true },
+        });
+      }
+      const got = new Set(batch.people.map((f) => f.person.id));
+      missing.push(...stale.filter((id) => !got.has(id)));
+    } catch {
+      // Un servidor sin la ruta (o un fallo): una a una, como antes.
+      missing.push(...stale);
+    }
   });
-  // La ficha que ya está guardada de hoy no se vuelve a pedir: la precarga es
-  // para tenerla sin cobertura, y al abrirla se refresca sola (STALE.state).
-  // Antes, cada vuelta a Grupos pasados 5 min eran cientos de peticiones.
-  await inPool(ids, (pid) =>
+  await inPool(missing, (pid) =>
     qc.prefetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.person(pid)),
       queryFn: () => api.getPerson(pid),

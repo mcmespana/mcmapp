@@ -134,6 +134,12 @@ El glosario completo está en el plan 00 §1. Lo mínimo:
   abierto (la app lo explica con el texto del plugin).
 - `GET /v1/groups/:id` → `{ generatedAt, group, monitors, participants }`.
   Monitores **sin marcas**. De otra delegación → 403.
+- `GET /v1/groups/:id/people` → `{ generatedAt, people }` (`GroupPeople`,
+  9/12/2026): las fichas de los participantes de UN grupo de la delegación de
+  trabajo, de una vez (cada una igual que `GET /v1/people/:id`, sin su
+  `generatedAt`; quien no se puede ver no sale; tope de 60). Es para la
+  precarga de Grupos; con un servidor sin la ruta, la app las pide sueltas.
+  Grupo de otra delegación, borrado o inexistente → 403.
 - `GET /v1/people/:id` → la ficha (`ParticipantProfile`): persona, grupo
   (`null` = sin grupo), teléfonos en bruto (`own`, `emergency`), familia
   (`guardians`, **de los dos lados de la relación, sin repetidos y con el

@@ -70,6 +70,7 @@ import {
   type NoticeWrite,
   NoticeWriteResult,
   ParticipantProfile,
+  GroupPeople,
   PeopleIndex,
   PersonalData,
   type ScarfWrite,
@@ -285,6 +286,8 @@ export interface ComunicaApi {
   getPeople(opts?: ReadOptions): Promise<PeopleIndex>;
   getGroupDetail(groupId: string, opts?: ReadOptions): Promise<GroupDetail>;
   getPerson(personId: string, opts?: ReadOptions): Promise<ParticipantProfile>;
+  /** Las fichas de un grupo de una vez (la precarga): `GET /v1/groups/:id/people`. */
+  getGroupPeople(groupId: string): Promise<GroupPeople>;
   /** Nunca se guarda: solo con conexión. */
   getPersonal(personId: string): Promise<PersonalData>;
   createNotice(personId: string, body: NoticeWrite): Promise<NoticeWriteResult>;
@@ -778,6 +781,14 @@ export function createHttpClient({
         'GET',
         `/v1/people/${enc(id)}${q(opts)}`,
         ParticipantProfile,
+        undefined,
+        READ_RETRIES,
+      ),
+    getGroupPeople: (gid) =>
+      request(
+        'GET',
+        `/v1/groups/${enc(gid)}/people`,
+        GroupPeople,
         undefined,
         READ_RETRIES,
       ),
