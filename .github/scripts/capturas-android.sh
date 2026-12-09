@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Lo ejecuta `screenshots-android.yml` con el emulador ya arrancado.
+# Paso a paso: docs/desarrollo/CAPTURAS_TIENDAS.md.
+set -x
+mkdir -p out
+adb install -r universal.apk
+# Navegación por gestos: en tabletas con Android 14 esconde la barra de tareas.
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
+# Que el sistema termine de arrancar y cerrar avisos («… isn't responding»).
+sleep 45
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+adb shell input keyevent KEYCODE_HOME
+adb shell wm size > out/tamano.txt
+# Barra de estado limpia (modo demo de SystemUI): 9:41, batería llena, wifi.
+adb shell settings put global sysui_demo_allowed 1
+demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@"; }
+demo enter
+demo clock -e hhmm 0941
+demo battery -e level 100 -e plugged false
+demo network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4
+demo notifications -e visible false
+maestro test --test-output-dir "$PWD/out" .maestro/screenshots/flow-android.yaml || true
+adb exec-out screencap -p > out/zz-final.png || true
+# Árbol de la pantalla final: sirve para ajustar los textos del flujo.
+maestro hierarchy > out/zz-jerarquia.json 2>/dev/null || true
+ls -la out

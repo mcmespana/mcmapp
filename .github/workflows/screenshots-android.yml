@@ -1,0 +1,83 @@
+# Capturas para Google Play en emuladores Android (móvil Pixel 7 y tableta
+# Pixel Tablet, API 34), con la barra de estado limpia (modo demo, 9:41). Baja
+# el .aab de producción de EAS (URL de artefacto), lo convierte en APK
+# universal con bundletool (firmado con un keystore de debug), lo instala y
+# sigue `.maestro/screenshots/flow-android.yaml`. Las capturas quedan como
+# artefacto del run. Linux en repo público: los minutos de Actions no cuestan.
+# Paso a paso: docs/desarrollo/CAPTURAS_TIENDAS.md.
+name: Capturas Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      aab_url:
+        description: 'URL del .aab de producción (artefacto de EAS). Vacío: el de abajo'
+        required: false
+  push:
+    branches: ['claudito/**']
+    paths:
+      - '.github/workflows/screenshots-android.yml'
+      - '.maestro/screenshots/**'
+
+env:
+  # Por defecto: Android 2.7.0 (43), build de EAS b5cb5345 del 4/12/2026.
+  # El artefacto caduca el 3/1/2027. Con la 2.7.0 definitiva, cámbialo aquí
+  # o pásalo al lanzar el workflow a mano.
+  AAB_URL: ${{ inputs.aab_url || 'https://expo.dev/artifacts/eas/HPt_46ARI0IyDjYH9NADgJRmtL7gTWE5I1ZOudb9IlE.aab' }}
+  BUNDLETOOL: https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: android-movil
+            profile: pixel_7
+          - name: android-tableta
+            profile: pixel_tablet
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: APK universal desde el .aab
+        run: |
+          curl -fsSL -o app.aab "$AAB_URL"
+          file app.aab
+          curl -fsSL -o bundletool.jar "$BUNDLETOOL"
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          java -jar bundletool.jar build-apks --bundle app.aab --output app.apks --mode=universal \
+            --ks ~/.android/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android
+          unzip -o app.apks universal.apk
+          ls -la universal.apk
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Emulador y capturas
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/capturas-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ matrix.name }}
+          path: out/

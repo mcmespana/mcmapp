@@ -1,0 +1,95 @@
+# Pasos comunes de las capturas de las tiendas (iOS: flow.yaml; Android:
+# flow-android.yaml). Guía completa en docs/desarrollo/CAPTURAS_TIENDAS.md.
+#
+# Lecciones (heredadas de MCM Cantoral):
+#   - `takeScreenshot` con nombre RELATIVO: el flujo se lanza con
+#     `--test-output-dir` y las capturas caen ahí. Las rutas absolutas fallan.
+#   - Las variables de `-e` no se sustituyen dentro de `point:`.
+#   - `extendedWaitUntil` antes de cada pantalla que carga contenido de la red.
+#   - Nada navideño (usuario, 9/12/2026): canciones de siempre.
+#
+# Las pestañas se abren por enlace (`mcmapp://…`) y no tocando la barra: en
+# iPhone la barra nativa solo enseña cinco y el resto cae en «Más».
+appId: ${APP_ID}
+---
+# Bienvenida: se salta entera con un toque.
+- extendedWaitUntil:
+    visible: 'Ahora no, entrar directamente'
+    timeout: 60000
+    optional: true
+- tapOn:
+    text: 'Ahora no, entrar directamente'
+    optional: true
+# Avisos del sistema que a veces salen en el emulador o el simulador.
+- tapOn:
+    text: 'Wait'
+    optional: true
+- tapOn:
+    text: '(Allow|Permitir)'
+    optional: true
+
+# 01 · Inicio
+- extendedWaitUntil:
+    visible: '.*(Ver calendario|PRÓXIMOS EVENTOS|Próximos eventos).*'
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 01-inicio
+
+# 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral».
+- openLink: mcmapp://cancionero
+- extendedWaitUntil:
+    visible: '.*Canciones Entrada.*'
+    timeout: 30000
+    optional: true
+- tapOn:
+    text: 'Saltar'
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 02-cantoral
+
+# 03 · Una canción con sus acordes
+- tapOn: '.*Canciones Entrada.*'
+- extendedWaitUntil:
+    visible: '.*Dios Est.*Aqu.*'
+    timeout: 30000
+- tapOn: '.*Dios Est.*Aqu.*'
+- tapOn:
+    text: 'Saltar'
+    optional: true
+- extendedWaitUntil:
+    visible: '.*tan cierto como.*'
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 03-cancion
+
+# 04 · Contigo (evangelio del día y momentos de oración)
+- openLink: mcmapp://contigo
+- extendedWaitUntil:
+    visible: '.*(EVANGELIO DEL D|Evangelio del d).*'
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 04-contigo
+
+# 05 · Calendario (mes, con el día de un evento abierto)
+- openLink: mcmapp://calendario
+- extendedWaitUntil:
+    visible: '.*Hoy.*'
+    timeout: 30000
+    optional: true
+- tapOn:
+    text: '11'
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 05-calendario
+
+# 06 · Fotos (álbumes de los encuentros)
+- openLink: mcmapp://fotos
+- extendedWaitUntil:
+    visible: '.*Congreso.*'
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 06-fotos
