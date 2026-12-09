@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 00:10 — Pañuelo: el selector Pequeño/Gigante del llavero (y el filtro de la colección) se ven bien
+
+- `SegmentedControl` usaba `flex: 1` en la pista: en una columna sin alto fijo
+  (ficha de la pieza, filtro de la colección) colapsaba a 0 de alto y se veía
+  solo una barra azul sin etiquetas, en iOS y Android. Ahora `flexGrow/flexShrink`
+  con base automática; en fila (cabeceras) sigue rellenando el ancho.
+
 ## 2026-12-09 23:42 — Comunica: lecturas de 30 s y sin reintentos en ráfaga con el servidor caído
 
 - **`STALE.fresh` (30 s)** en lo que antes tenía `staleTime: 0` y se volvía a
