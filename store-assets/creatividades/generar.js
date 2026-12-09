@@ -22,7 +22,7 @@ const ICON = url('public/app-icon-round.png');
 
 // Textos (sin nada de temporada: valen todo el año).
 const LABEL = 'MCM APP';
-const HEAD = 'El MCM en la<br>palma de tu mano.';
+const HEAD = 'Todo el MCM.<br><em>En tu bolsillo.</em>';
 const SUB = 'Cantoral, oración, calendario y fotos';
 
 // Colores de marca (mcm-app/constants/colors.ts → brand).
@@ -49,7 +49,9 @@ function android({ shot, x, y, h, rot }) {
     <img src="${AND(shot)}" style="position:relative;display:block;width:${w}px;height:${h}px;border-radius:${h * 0.05}px;object-fit:cover"></div>`;
 }
 
-const BASE = (W, H) => `*{margin:0;padding:0;box-sizing:border-box}
+const BASE = (W, H) => `@font-face{font-family:Inter;src:url(${url('carrusel/fuentes/Inter.ttf')})}
+  *{margin:0;padding:0;box-sizing:border-box}
+  h1 em{font-style:normal;color:${AMARILLO}}
   body{width:${W}px;height:${H}px;overflow:hidden;font-family:Inter,-apple-system,"SF Pro Display","Helvetica Neue",sans-serif;
     background:linear-gradient(160deg, ${AZUL} 0%, ${AZUL_HONDO} 100%);position:relative}
   .glow{position:absolute;inset:0;background:
