@@ -100,7 +100,7 @@ export function useFollowUps(id: string, enabled = true) {
     route: 'followUps',
     fetch: () => getComunicaApi().getFollowUps(id),
     gcTime: SECRET_GC_MS,
-    staleTime: 0,
+    staleTime: STALE.fresh,
     enabled: enabled && !!id,
     retry: false,
   });

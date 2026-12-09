@@ -107,7 +107,7 @@ export function useManagedHealth(
     route: 'managedHealth',
     fetch: () => getComunicaApi().getManagedHealth(eventId, personId),
     gcTime: SECRET_GC_MS,
-    staleTime: 0,
+    staleTime: STALE.fresh,
     enabled: enabled && !!eventId && !!personId,
     retry: false,
   });
@@ -124,7 +124,7 @@ export function useManagedPersonal(
     route: 'managedPersonal',
     fetch: () => getComunicaApi().getManagedPersonal(eventId, personId),
     gcTime: SECRET_GC_MS,
-    staleTime: 0,
+    staleTime: STALE.fresh,
     enabled: enabled && !!eventId && !!personId,
     retry: false,
   });

@@ -22,6 +22,8 @@ import {
   GRUPOS_KEYS,
   groupPlaceholder,
   prefetchMyFichas,
+  prefetchMyFichasThrottled,
+  PREFETCH_EVERY_MS,
 } from '@/hooks/comunica/useGrupos';
 import { withPendingGroups } from '@/utils/comunica/people';
 import { numberNotices } from '@/utils/comunica/notices';
@@ -63,6 +65,26 @@ describe('precarga y sin conexión', () => {
     const saved = JSON.stringify(dehydrateArea(qc));
     expect(saved).toContain(`"${pid}"`);
     expect(qc.getQueryData(areaKey(GRUPOS_KEYS.person(pid)))).toBeTruthy();
+    qc.clear();
+  });
+
+  it('la precarga se repite como mucho cada 6 h, y la ficha guardada no se vuelve a pedir', async () => {
+    const s = server();
+    const qc = newClient();
+    const getPerson = jest.spyOn(s, 'getPerson');
+    const t0 = Date.parse(SATURDAY);
+    expect(await prefetchMyFichasThrottled(qc, s, 'yo', t0)).toBe(true);
+    const first = getPerson.mock.calls.length;
+    expect(first).toBeGreaterThan(10);
+    expect(await prefetchMyFichasThrottled(qc, s, 'yo', t0 + 60_000)).toBe(
+      false,
+    );
+    expect(getPerson.mock.calls.length).toBe(first);
+    // Pasado el rato se lanza, pero las fichas de menos de 12 h no se piden.
+    expect(
+      await prefetchMyFichasThrottled(qc, s, 'yo', t0 + PREFETCH_EVERY_MS),
+    ).toBe(true);
+    expect(getPerson.mock.calls.length).toBe(first);
     qc.clear();
   });
 
