@@ -1,6 +1,6 @@
 // Documentos (plan 16): las lecturas, las escrituras y cómo se abre un archivo.
 //
-//   · NADA de Documentos va al móvil (`persist: false`: un nombre como «Informe médico» ya es sensible); memoria 5 min y `staleTime: 0`.
+//   · NADA de Documentos va al móvil (`persist: false`: un nombre como «Informe médico» ya es sensible); memoria 5 min y `staleTime: STALE.fresh` (30 s).
 //   · Subir, editar y borrar son llamadas DIRECTAS, con conexión y con un `clientId` por acción que se conserva solo mientras el fallo sea de red o del CRM
 //     (reintentar sin duplicar). Nada va por la cola: el cuerpo y el archivo quedarían en el disco hasta subir.
 //   · Abrir: se baja con sesión a `comunica/open/` y se enseña en el visor (imagen; PDF en iOS) o en la hoja de compartir; la copia se borra al cerrar.
@@ -23,7 +23,7 @@ import {
 import { setViewingFile } from '@/services/comunica/fileViewer';
 import { isImageFile, isPdfFile } from '@/utils/comunica/files';
 import { uuidV4 } from '@/utils/comunica/uuid';
-import { areaKey, useAreaQuery } from './useAreaQuery';
+import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
 
 export const documentsKey = (pid: string) => ['documents', pid] as const;
 
@@ -32,7 +32,7 @@ export function useDocuments(pid: string | null | undefined) {
     key: [...documentsKey(pid ?? '')],
     route: 'profileDocuments',
     fetch: () => getComunicaApi().getProfileDocuments(pid!),
-    staleTime: 0,
+    staleTime: STALE.fresh,
     gcTime: 5 * 60_000,
     enabled: !!pid,
     retry: false,
@@ -44,7 +44,7 @@ export function useDocument(pid: string | null | undefined, id: string) {
     key: [...documentsKey(pid ?? ''), id],
     route: 'profileDocument',
     fetch: () => getComunicaApi().getProfileDocument(pid!, id),
-    staleTime: 0,
+    staleTime: STALE.fresh,
     gcTime: 5 * 60_000,
     enabled: !!pid && !!id,
     retry: false,

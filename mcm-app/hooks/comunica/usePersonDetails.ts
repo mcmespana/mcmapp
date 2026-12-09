@@ -17,7 +17,7 @@ import type {
 } from '@/services/comunica/contract';
 import { isEmpty } from '@/utils/comunica/personDetails';
 import { uuidV4 } from '@/utils/comunica/uuid';
-import { areaKey, useAreaQuery } from './useAreaQuery';
+import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
 
 const DETAILS_GC = 5 * 60_000;
 const HEALTH_GC = 60_000;
@@ -30,8 +30,8 @@ export function useProfileDetails(pid: string, enabled = true) {
     key: [...detailsKey(pid)],
     route: 'profileDetails',
     fetch: () => getComunicaApi().getProfileDetails(pid),
-    // Siempre se vuelve a pedir al entrar: son datos que cambia quien los edita en otro sitio.
-    staleTime: 0,
+    // Se vuelven a pedir al entrar (los cambia quien los edita en otro sitio), salvo si son de hace menos de 30 s.
+    staleTime: STALE.fresh,
     gcTime: DETAILS_GC,
     enabled,
   });
@@ -42,7 +42,7 @@ export function useProfileHealth(pid: string, enabled = true) {
     key: [...healthKey(pid)],
     route: 'profileHealth',
     fetch: () => getComunicaApi().getProfileHealth(pid),
-    staleTime: 0,
+    staleTime: STALE.fresh,
     gcTime: HEALTH_GC,
     enabled,
   });
