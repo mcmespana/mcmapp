@@ -4,6 +4,22 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-09 23:27 — Comunica: menos peticiones al middleware en segundo plano
+
+Para bajar la CPU activa del middleware en Vercel (junto con la memoria
+corta por instancia de `comunicaMiddleware`, del mismo día):
+
+- **Precarga de fichas de Grupos** (`prefetchMyFichasThrottled`,
+  `hooks/comunica/useGrupos.ts`): como mucho una vez cada 6 h por persona
+  (la hora va en el cajón nuevo `prefetch` de `services/comunica/storage.ts`,
+  que se borra al salir). Y la ficha precargada vale 12 h (`STALE.structure`)
+  en vez de 5 min: antes cada vuelta a Grupos pasados 5 min volvía a pedir
+  `GET /v1/people/:id` de cada chaval. Al abrir una ficha se refresca como
+  siempre.
+- **«Mis sesiones del sábado»** (`ComunicaBackground`): al volver a la app se
+  piden como mucho cada 15 min (`utils/comunica/sessionPlansPace.ts`); al
+  arrancar y al llegar un aviso de sesión, al momento.
+
 ## 2026-12-09 13:30 — Pañuelo: fuera las piezas de muestra, color que espera a Comunica y volver donde estabas tras una OTA
 
 - **Laboratorio Alpha sin pañuelo:** se quita `PanueloLabPanel` y el
