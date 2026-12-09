@@ -308,6 +308,7 @@ describe('servidor falso', () => {
       health: await s.getHealth(withHealth),
       people: await s.getPeople(),
       group: await s.getGroupDetail(gid),
+      groupPeople: await s.getGroupPeople(gid),
       person: await s.getPerson(roll.entries[0].person.id),
       personal: await s.getPersonal(roll.entries[0].person.id),
       createNotice: await s.createNotice(roll.entries[0].person.id, {

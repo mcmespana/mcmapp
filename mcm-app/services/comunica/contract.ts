@@ -1499,6 +1499,16 @@ export const ParticipantProfile = read({
 export type ParticipantProfile = z.infer<typeof ParticipantProfile>;
 
 /**
+ * `GET /v1/groups/:id/people` — las fichas de los participantes de UN grupo de la delegación de trabajo, de una vez (la
+ * precarga para el sábado sin cobertura; antes, una petición por persona). Cada una es igual que `GET /v1/people/:id`;
+ * quien no se puede ver no sale. Tope de 60.
+ */
+export const GroupPeople = read({
+  people: z.array(ParticipantProfile.omit({ generatedAt: true })),
+});
+export type GroupPeople = z.infer<typeof GroupPeople>;
+
+/**
  * `GET /v1/people/:id/personal` — los datos personales. NUNCA se guardan en
  * el móvil (decisión `offline`): solo con conexión.
  */
@@ -2847,6 +2857,12 @@ export const ROUTES = {
     method: 'GET',
     path: '/v1/groups/:id',
     response: GroupDetail,
+    persist: true,
+  },
+  groupPeople: {
+    method: 'GET',
+    path: '/v1/groups/:id/people',
+    response: GroupPeople,
     persist: true,
   },
   person: {
