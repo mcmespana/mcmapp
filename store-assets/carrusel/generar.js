@@ -34,6 +34,7 @@ const DIAPOS = [
   {
     n: '01', nombre: 'inicio', sec: 'azul', shot: 1,
     etiqueta: 'MCM APP',
+    pildoras: ['Avisos al momento', 'Próximas actividades'],
     titulo: ['Todo el MCM.', '<em>En tu bolsillo.</em>'],
     sub: 'Avisos, actividades y todo lo del movimiento, a un toque.',
   },
@@ -41,30 +42,35 @@ const DIAPOS = [
     n: '02', nombre: 'cantoral', sec: 'amarillo', shot: 2,
     etiqueta: 'CANTORAL',
     titulo: ['Más de 250', 'canciones'],
+    pildoras: ['Con acordes', 'Audio y vídeo'],
     sub: 'Con sus acordes y ordenadas por momentos de la misa.',
   },
   {
     n: '03', nombre: 'cancion', sec: 'amarillo', shot: 3,
     etiqueta: 'CANTORAL',
     titulo: ['Toca y canta', 'sin papeles'],
+    pildoras: ['Tono y cejilla', 'Modo coro'],
     sub: 'Letra y acordes bien grandes, para leerlos de un vistazo.',
   },
   {
     n: '04', nombre: 'contigo', sec: 'crema', shot: 4,
     etiqueta: 'CONTIGO',
     titulo: ['Cada día,', 'el Evangelio'],
+    pildoras: ['Evangelio del día', 'Rato de oración'],
     sub: 'Con las lecturas, un rato de oración y el examen del día.',
   },
   {
     n: '05', nombre: 'calendario', sec: 'celeste', shot: 5,
     etiqueta: 'CALENDARIO',
     titulo: ['No te pierdas', 'ni una'],
+    pildoras: ['Mes y agenda', 'Tus calendarios'],
     sub: 'Todas las actividades del MCM, siempre al día.',
   },
   {
     n: '06', nombre: 'fotos', sec: 'celeste', shot: 6,
     etiqueta: 'FOTOS',
     titulo: ['Revive cada', 'encuentro'],
+    pildoras: ['Álbumes de fotos', 'De cada encuentro'],
     sub: 'Los álbumes de cada actividad, a un toque.',
   },
   {
@@ -159,6 +165,8 @@ function dispositivo(dev, n) {
 }
 
 // ─── Piezas comunes ──────────────────────────────────────────────────────
+const COLOR_PIL = { azul: ['#FCD200', '#31AADF'], amarillo: ['#E15C62', '#253883'], crema: ['#A0712B', '#9D1E74'], celeste: ['#31AADF', '#A3BD31'] };
+const pil = (texto, color, estilo = '') => `<div class="pil" style="${estilo}"><i style="background:${color}"></i>${texto}</div>`;
 const puntos = () =>
   `<div class="puntos">${PUNTOS.map((c) => `<i style="background:${c}"></i>`).join('')}</div>`;
 
@@ -187,6 +195,13 @@ function css({ W, H, s }) {
   .frame img{position:absolute;display:block}
   .frame .scr{object-fit:cover}
   .frame .bezel{left:0;top:0;width:100%;height:100%}
+  .pil{position:absolute;display:flex;align-items:center;gap:${u * 1.4}px;white-space:nowrap;
+    background:rgba(255,255,255,.96);color:#1B2240;font-weight:700;font-size:${u * 3.2}px;letter-spacing:-.01em;
+    padding:${u * 1.9}px ${u * 3}px ${u * 1.9}px ${u * 2.2}px;border-radius:999px;
+    box-shadow:0 ${u * 1.6}px ${u * 3.4}px rgba(10,20,60,.20), 0 ${u * 0.3}px ${u * 0.6}px rgba(10,20,60,.10)}
+  .pil i{width:${u * 2.2}px;height:${u * 2.2}px;border-radius:50%;display:block;flex:none}
+  .pils{display:flex;gap:${u * 1.6}px;margin-top:${u * 3.4}px;flex-wrap:wrap}
+  .pils .pil{position:static}
   .droid{background:linear-gradient(145deg,#2A2C35,#0C0D12);box-shadow:inset 0 0 0 ${u * 0.25}px #3A3D48}
   .droid .cam{position:absolute;left:50%;top:2.6%;width:${u * 2.4}px;height:${u * 2.4}px;margin-left:-${u * 1.2}px;border-radius:50%;background:#050507;box-shadow:inset 0 0 0 ${u * 0.35}px #1d1f27}
   `;
@@ -211,11 +226,18 @@ function vertical(h, d, s) {
     ${ipad ? `.txt .sub{max-width:${u * 100}px}` : ''}
   </style></head><body>
   <div class="marca" style="width:${W * 1.25}px;height:${W * 1.25}px;right:${-W * 0.42}px;top:${-W * 0.2}px;transform:rotate(-8deg)"></div>
-  <div class="grano"></div>
   <div class="halo" style="width:${W * 1.1}px;height:${W * 1.1}px;left:${(W - W * 1.1) / 2}px;top:${devTop + W * 0.15}px"></div>
   <div class="txt">${puntos()}<div class="lab">${d.etiqueta}</div>
     <h1>${d.titulo.join('<br>')}</h1><div class="sub">${d.sub}</div></div>
   <div class="dev" style="width:${devW}px;left:${(W - devW) / 2}px;top:${devTop}px">${html}</div>
+  ${(d.pildoras || [])
+    .map((t, i) => {
+      const c = COLOR_PIL[d.sec][i];
+      const y = devTop + devW * (i === 0 ? 0.42 : 0.86);
+      const z = ipad ? 'zoom:.8;' : '';
+      return pil(t, c, i === 0 ? `${z}left:${pad * 0.55}px;top:${y}px` : `${z}right:${pad * 0.55}px;top:${y}px`);
+    })
+    .join('')}
   </body></html>`;
 }
 
@@ -234,10 +256,10 @@ function apaisado(h, d, s) {
     h1{font-size:${u * (s.serif ? 11.5 : 10.5)}px}
   </style></head><body>
   <div class="marca" style="width:${H * 1.5}px;height:${H * 1.5}px;right:${-H * 0.45}px;top:${-H * 0.35}px;transform:rotate(-8deg)"></div>
-  <div class="grano"></div>
   <div class="halo" style="width:${H * 1.2}px;height:${H * 1.2}px;left:${devLeft + devW / 2 - H * 0.6}px;top:${H * 0.0}px"></div>
   <div class="txt">${puntos()}<div class="lab">${d.etiqueta}</div>
-    <h1>${d.titulo.join('<br>')}</h1><div class="sub">${d.sub}</div></div>
+    <h1>${d.titulo.join('<br>')}</h1><div class="sub">${d.sub}</div>
+    <div class="pils">${(d.pildoras || []).map((t, i) => pil(t, COLOR_PIL[d.sec][i])).join('')}</div></div>
   <div class="dev" style="width:${devW}px;left:${devLeft}px;top:${devTop}px">${html}</div>
   </body></html>`;
 }
@@ -248,11 +270,11 @@ function cierre(h, d, s) {
   const land = W > H;
   const u = Math.min(W, H) / 100;
   const fan = land ? [] : [4, 1, 6];
-  const devW = dev === 'ipad' ? W * 0.42 : W * 0.5;
-  const base = H * (dev === 'ipad' ? 0.5 : 0.53);
+  const devW = dev === 'ipad' ? W * 0.44 : W * 0.56;
+  const base = H * (dev === 'ipad' ? 0.47 : 0.45);
   const pos = [
-    { x: W / 2 - devW * 1.02, y: base + devW * 0.18, r: -10 },
-    { x: W / 2 + devW * 0.02, y: base + devW * 0.18, r: 10 },
+    { x: W / 2 - devW * 1.12, y: base + devW * 0.22, r: -11 },
+    { x: W / 2 + devW * 0.12, y: base + devW * 0.22, r: 11 },
     { x: W / 2 - devW / 2, y: base, r: 0 },
   ];
   const fanDev = dev === 'tablet' ? 'android' : dev;
@@ -272,7 +294,6 @@ function cierre(h, d, s) {
     .sub{margin-top:${u * 2}px;max-width:none}
   </style></head><body>
   <div class="marca" style="width:${W * 1.4}px;height:${W * 1.4}px;left:${-W * 0.7}px;top:${H * 0.45}px;transform:rotate(12deg)"></div>
-  <div class="grano"></div>
   <div class="halo" style="width:${W * 1.2}px;height:${W * 1.2}px;left:${-W * 0.1}px;top:${base}px"></div>
   ${telefonos}
   <div class="c"><div class="logo"></div>${puntos()}<h1>${d.titulo[0]}</h1><div class="sub">${d.sub}</div></div>
