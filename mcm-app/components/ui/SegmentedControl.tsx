@@ -139,7 +139,12 @@ export default function SegmentedControl<T extends string>({
 
 const styles = StyleSheet.create({
   track: {
-    flex: 1,
+    // Nunca `flex: 1`: pone flexBasis 0 y, en una columna sin alto fijo (la
+    // ficha de una pieza del pañuelo), la pista se queda en 0 de alto y los
+    // botones se salen de ella sin etiquetas. Así: alto natural en columna,
+    // ancho que rellena en fila.
+    flexGrow: 1,
+    flexShrink: 1,
     flexDirection: 'row',
     borderRadius: radii.md,
     padding: 2,
