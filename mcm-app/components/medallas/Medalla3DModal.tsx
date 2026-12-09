@@ -5,10 +5,19 @@ import { PressableFeedback } from 'heroui-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Medalla3DViewer } from '@/components/medallas/Medalla3DViewer';
-import type { LabMedal } from '@/components/medallas/labMedals';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
+
+/** Una medalla con modelo propio (la ficha del pañuelo la pasa al visor). */
+export type LabMedal = {
+  id: string;
+  name: string;
+  /** Una línea bajo el nombre en el pop-up. */
+  subtitle: string;
+  glbUrl: string;
+  thumbnail: number;
+};
 
 type Props = {
   medal: LabMedal | null;
@@ -20,7 +29,7 @@ type Props = {
  * entrando con dos vueltas que frenan, al estilo de los premios de la app
  * Fitness de Apple. Se gira con el dedo y, al soltarla, vuelve sola de frente.
  *
- * Es un `Modal` propio: se abre encima del Laboratorio, que también lo es.
+ * Es un `Modal` propio: se abre encima del pañuelo, que también lo es.
  */
 export function Medalla3DModal({ medal, onClose }: Props) {
   const insets = useSafeAreaInsets();
