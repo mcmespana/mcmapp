@@ -29,14 +29,6 @@ appId: ${APP_ID}
     text: '(Allow|Permitir)'
     optional: true
 
-# 01 · Inicio
-- extendedWaitUntil:
-    visible: '.*(Ver calendario|PRÓXIMOS EVENTOS|Próximos eventos).*'
-    timeout: 30000
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: 01-inicio
-
 # 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral».
 - openLink: mcmapp://cancionero
 - extendedWaitUntil:
@@ -94,3 +86,13 @@ appId: ${APP_ID}
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 06-fotos
+
+# 01 · Inicio, AL FINAL: en frío la build de tienda tarda en pintar Inicio (se
+# quedaba en la pantalla azul de arranque); a estas alturas ya está cargada.
+- openLink: mcmapp://
+- extendedWaitUntil:
+    visible: '.*(Ver calendario|PRÓXIMOS EVENTOS|Próximos eventos).*'
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 01-inicio
