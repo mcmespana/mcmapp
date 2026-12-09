@@ -4,6 +4,10 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 00:25 — Reglas Firebase: índice por `status` en /scheduledNotifications
+
+- `.indexOn: ["status"]` para que el panel pida solo las programadas (`orderBy="status"&equalTo="scheduled"`) sin bajar todo el nodo. Se despliega al mergear a `production`.
+
 ## 2026-12-09 23:58 — Laboratorio Alpha: fuera la prueba de medallas en 3D
 
 - Borrado `MedallasLabPanel`, la lista `LAB_MEDALS` (`labMedals.ts`) y las dos miniaturas de `assets/images/medallas/`. Las medallas son ahora piezas del pañuelo.
