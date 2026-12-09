@@ -29,6 +29,7 @@ import {
   NoticeWriteResult,
   type ParticipantRow,
   ParticipantProfile,
+  GroupPeople,
   PeopleIndex,
   PersonalData,
   ScarfWrite,
@@ -1211,6 +1212,24 @@ export function createFakeServer(
               .sort(byLastName)
               .map(rowOf),
       });
+    },
+
+    async getGroupPeople(gid) {
+      await gate('groupPeople');
+      requireTeam();
+      // Solo un grupo de la delegación de trabajo; cada ficha, como la suelta.
+      const g = myGroups().find((x) => x.id === gid);
+      if (!g) throw forbidden();
+      const people: Omit<ParticipantProfile, 'generatedAt'>[] = [];
+      for (const id of controls.seasonClosed ? [] : g.participantIds) {
+        try {
+          const { generatedAt: _, ...ficha } = await server.getPerson(id);
+          people.push(ficha);
+        } catch {
+          // Quien no se puede ver, no sale.
+        }
+      }
+      return GroupPeople.parse({ generatedAt: nowIso(), people });
     },
 
     async getPerson(pid) {
