@@ -4,6 +4,20 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-09 23:42 — Comunica: lecturas de 30 s y sin reintentos en ráfaga con el servidor caído
+
+- **`STALE.fresh` (30 s)** en lo que antes tenía `staleTime: 0` y se volvía a
+  pedir en cada montaje y en cada vuelta a la app: ficha de datos y salud del
+  perfil, salud y datos personales de Grupos y del gestor de eventos,
+  seguimientos y documentos. Pagos, inscripción y formulario de inscripción
+  siguen a 0 («es dinero»). Tras una escritura se invalidan como siempre.
+- **Reintentos** (`areaRetry` / `areaRetryDelay`, `hooks/comunica/useAreaQuery.ts`):
+  con el servidor caído (5xx, `crm_unavailable`) UNA vez y a los 5 s (o el
+  `retryAfter` que diga, tope 30 s); apagado a propósito (`switched_off`),
+  ninguna. La red, dos como antes. Antes eran dos inmediatos por consulta: unas
+  12 llamadas en la portada con un 503. El error con «Reintentar» sale a los
+  ~5 s.
+
 ## 2026-12-09 23:27 — Comunica: menos peticiones al middleware en segundo plano
 
 Para bajar la CPU activa del middleware en Vercel (junto con la memoria

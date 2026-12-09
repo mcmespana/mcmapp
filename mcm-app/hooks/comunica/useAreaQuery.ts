@@ -24,7 +24,35 @@ export const STALE = {
   structure: 12 * 60 * 60_000,
   /** Estado: listas, hoy. */
   state: 5 * 60_000,
+  /**
+   * Lo que cambia por fuera y se vuelve a pedir al entrar (fichas con salud,
+   * datos personales, documentos…): 30 s. Con 0, cada montaje y cada vuelta
+   * a la app era otra petición al servidor.
+   */
+  fresh: 30_000,
 } as const;
+
+/**
+ * ¿Reintentar? Solo lo que tiene sentido (red, CRM caído); un 403 o una
+ * forma rota no se arreglan insistiendo. El servidor caído o saturado (5xx,
+ * `crm_unavailable`) se reintenta UNA vez y con calma (`areaRetryDelay`): dos
+ * reintentos inmediatos por consulta eran una docena de llamadas en la
+ * portada con un 503. Apagado a propósito (`switched_off`), ninguna.
+ */
+export function areaRetry(count: number, error: unknown): boolean {
+  if (!isComunicaApiError(error) || !error.retryable) return false;
+  if (error.reason === 'switched_off') return false;
+  return error.code === 'network' ? count < 2 : count < 1;
+}
+
+/** La espera antes de reintentar: lo que diga el servidor o, si no, 5 s, 10 s… (tope 30 s). La red, como siempre. */
+export function areaRetryDelay(count: number, error: unknown): number {
+  if (isComunicaApiError(error) && error.code !== 'network') {
+    const asked = (error.retryAfter ?? 0) * 1000;
+    return Math.min(Math.max(asked, 5_000 * 2 ** count), 30_000);
+  }
+  return Math.min(1_000 * 2 ** count, 30_000);
+}
 
 interface Options<T> {
   /** Sin el prefijo: `['pasar-lista', 'groups']`. */
@@ -95,10 +123,8 @@ export function useAreaQuery<T extends { generatedAt: string }>({
     // `T` es siempre un objeto (una respuesta), nunca una función: el guarda
     // de tipos de TanStack no lo puede saber con un genérico.
     placeholderData: placeholderData as never,
-    // Solo se reintenta lo que tiene sentido reintentar (red, CRM caído); un
-    // 403 o una forma rota no se arreglan insistiendo.
-    retry: (count, error) =>
-      retry && count < 2 && isComunicaApiError(error) && error.retryable,
+    retry: (count, error) => retry && areaRetry(count, error),
+    retryDelay: areaRetryDelay,
   });
   return { ...query, generatedAt: query.data?.generatedAt ?? null };
 }

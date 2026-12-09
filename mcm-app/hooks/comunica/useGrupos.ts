@@ -105,7 +105,7 @@ export function usePersonal(personId: string, enabled: boolean) {
     route: 'personal',
     fetch: () => getComunicaApi().getPersonal(personId),
     gcTime: SECRET_GC_MS,
-    staleTime: 0,
+    staleTime: STALE.fresh,
     enabled: enabled && !!personId,
     retry: false,
   });
@@ -118,7 +118,7 @@ export function useHealth(personId: string, enabled: boolean) {
     route: 'health',
     fetch: () => getComunicaApi().getHealth(personId),
     gcTime: SECRET_GC_MS,
-    staleTime: 0,
+    staleTime: STALE.fresh,
     enabled: enabled && !!personId,
     retry: false,
   });
