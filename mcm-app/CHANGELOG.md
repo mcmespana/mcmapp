@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-09 23:58 — Laboratorio Alpha: fuera la prueba de medallas en 3D
+
+- Borrado `MedallasLabPanel`, la lista `LAB_MEDALS` (`labMedals.ts`) y las dos miniaturas de `assets/images/medallas/`. Las medallas son ahora piezas del pañuelo.
+- Se queda el visor (`components/medallas/`, lo usa la ficha del pañuelo) y `medallas-3d/` (los `.glb` los descarga la app por jsDelivr). El tipo `LabMedal` pasa a `Medalla3DModal.tsx`.
+
 ## 2026-12-10 00:10 — Pañuelo: el selector Pequeño/Gigante del llavero (y el filtro de la colección) se ven bien
 
 - `SegmentedControl` usaba `flex: 1` en la pista: en una columna sin alto fijo

@@ -29,8 +29,10 @@ import { PressableFeedback } from 'heroui-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight, useNavigation } from 'expo-router/react-navigation';
 
-import { Medalla3DModal } from '@/components/medallas/Medalla3DModal';
-import type { LabMedal } from '@/components/medallas/labMedals';
+import {
+  Medalla3DModal,
+  type LabMedal,
+} from '@/components/medallas/Medalla3DModal';
 import {
   Panuelo3D,
   type Panuelo3DHandle,
