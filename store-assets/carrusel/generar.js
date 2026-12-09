@@ -270,11 +270,11 @@ function cierre(h, d, s) {
   const land = W > H;
   const u = Math.min(W, H) / 100;
   const fan = land ? [] : [4, 1, 6];
-  const devW = dev === 'ipad' ? W * 0.44 : W * 0.56;
+  const devW = dev === 'ipad' ? W * 0.4 : W * 0.5;
   const base = H * (dev === 'ipad' ? 0.47 : 0.45);
   const pos = [
-    { x: W / 2 - devW * 1.12, y: base + devW * 0.22, r: -11 },
-    { x: W / 2 + devW * 0.12, y: base + devW * 0.22, r: 11 },
+    { x: W / 2 - devW * 1.0, y: base + devW * 0.16, r: -9 },
+    { x: W / 2 + devW * 0.0, y: base + devW * 0.16, r: 9 },
     { x: W / 2 - devW / 2, y: base, r: 0 },
   ];
   const fanDev = dev === 'tablet' ? 'android' : dev;
