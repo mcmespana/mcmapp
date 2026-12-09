@@ -10,13 +10,14 @@ import { PressableFeedback } from 'heroui-native';
 
 import { PanueloItemArt } from '@/components/panuelo/PanueloItemArt';
 import AppChip from '@/components/ui/AppChip';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
 import colors, { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import useLargeText from '@/hooks/useLargeText';
-import type { PanueloRarity } from '@/types/panuelo';
+import type { LlaveroTalla, PanueloRarity } from '@/types/panuelo';
 import {
   KIND_LABEL,
   RARITY_LABEL,
@@ -86,8 +87,19 @@ type Props = {
    * que la pieza se llevaba, no cuándo se consiguió.
    */
   note?: string;
+  /**
+   * Un llavero propio: su tamaño y cómo cambiarlo («Pequeño / Gigante»). Sin
+   * `onTalla` no se ofrece (otras piezas, o un pañuelo anterior).
+   */
+  talla?: LlaveroTalla;
+  onTalla?: (talla: LlaveroTalla) => void;
   onClose: () => void;
 };
+
+const TALLAS: { value: LlaveroTalla; label: string }[] = [
+  { value: 'pequena', label: 'Pequeño' },
+  { value: 'gigante', label: 'Gigante' },
+];
 
 const ART = 64;
 
@@ -103,6 +115,8 @@ export function PanueloItemDetail({
   actions,
   onMove,
   note,
+  talla,
+  onTalla,
   onClose,
 }: Props) {
   const t = themeColors(isDark);
@@ -215,6 +229,15 @@ export function PanueloItemDetail({
             : 'Se reparte a quienes participan en la actividad.'}
         </Text>
       )}
+
+      {owned && talla && onTalla ? (
+        <SegmentedControl
+          options={TALLAS}
+          value={talla}
+          onChange={onTalla}
+          accessibilityLabel="Tamaño del llavero"
+        />
+      ) : null}
 
       {actions.length > 0 ? (
         <View style={styles.actions}>

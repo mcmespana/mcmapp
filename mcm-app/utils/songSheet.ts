@@ -59,7 +59,11 @@ export type SheetLine =
   | { kind: 'abc'; abc: string; label: string | null; src: number | null };
 
 export type SectionKind =
-  'verse' | 'chorus' | 'bridge' | 'instrumental' | 'note';
+  | 'verse'
+  | 'chorus'
+  | 'bridge'
+  | 'instrumental'
+  | 'note';
 
 export interface SheetSection {
   kind: SectionKind;

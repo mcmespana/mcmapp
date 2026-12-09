@@ -7,6 +7,12 @@ import React, {
   useState,
 } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
+import {
+  router,
+  useGlobalSearchParams,
+  usePathname,
+  useRootNavigationState,
+} from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useOTAUpdate from '@/hooks/useOTAUpdate';
 import { usePreviewChannel } from '@/contexts/PreviewChannelContext';
@@ -16,6 +22,12 @@ import {
   shouldAutoApply,
   type AutoApplyTrigger,
 } from '@/utils/otaAutoApply';
+import {
+  OTA_RESUME_KEY,
+  buildResumePath,
+  routeToResume,
+  serializeNote,
+} from '@/utils/otaResume';
 
 interface OTAContextValue {
   /** Hay una OTA descargada, lista para aplicarse. */
@@ -97,6 +109,34 @@ export function OTAProvider({ children }: { children: React.ReactNode }) {
   );
 
   const { isReady, applyUpdate: applyOta } = ota;
+
+  // La ruta de ahora, siempre a mano para anotarla justo antes de recargar.
+  const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const routeRef = useRef<string | null>(null);
+  useEffect(() => {
+    routeRef.current = buildResumePath(pathname, params);
+  }, [pathname, params]);
+
+  // Tras la recarga: si hay una ruta anotada hace nada, se vuelve a ella.
+  const navKey = useRootNavigationState()?.key;
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (!navKey || !hydrated || resumedRef.current) return;
+    resumedRef.current = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(OTA_RESUME_KEY);
+        if (raw === null) return;
+        await AsyncStorage.removeItem(OTA_RESUME_KEY);
+        const target = routeToResume(raw, Date.now());
+        // `push` y no `replace`: «atrás» lleva al sitio de arranque.
+        if (target) router.push(target as never);
+      } catch {
+        // Sin disco no se vuelve a la ruta; la app arranca como siempre.
+      }
+    })();
+  }, [navKey, hydrated]);
   // Retenciones activas (p. ej. alguien a mitad del onboarding) y si alguna
   // dejó un update esperando.
   const holdsRef = useRef(0);
@@ -119,7 +159,20 @@ export function OTAProvider({ children }: { children: React.ReactNode }) {
     // `applyOta` recarga la app: si todo va bien, de aquí no se vuelve. Si la
     // persona ha cerrado la pantalla entretanto, la descarga termina pero no
     // recarga (el update queda listo para la próxima vez).
-    await applyOta({ shouldReload: () => !dismissedRef.current });
+    await applyOta({
+      shouldReload: async () => {
+        if (dismissedRef.current) return false;
+        // Se anota DONDE ESTABA justo antes de recargar (no al empezar: la
+        // persona sigue navegando durante la pantalla de «un momentín»).
+        if (routeRef.current) {
+          await AsyncStorage.setItem(
+            OTA_RESUME_KEY,
+            serializeNote(routeRef.current, Date.now()),
+          ).catch(() => {});
+        }
+        return true;
+      },
+    });
     if (!dismissedRef.current) await sleep(RELOAD_GRACE_MS);
     applyingRef.current = false;
     setApplying(false);

@@ -27,7 +27,13 @@ import type { MaterialIcons } from '@/components/ui/icons';
  *               una por cada elemento de `items`.
  */
 export type EvalQuestionType =
-  'stars' | 'text' | 'yesno' | 'scale' | 'single' | 'multi' | 'ratings';
+  | 'stars'
+  | 'text'
+  | 'yesno'
+  | 'scale'
+  | 'single'
+  | 'multi'
+  | 'ratings';
 
 /** Opción de una pregunta `single`/`multi`. */
 export interface EvalOption {
@@ -42,7 +48,11 @@ export interface EvalOption {
  * `{ [item.value]: 1..5 }`; el resto, un valor plano.
  */
 export type EvalAnswerValue =
-  number | string | boolean | string[] | Record<string, number>;
+  | number
+  | string
+  | boolean
+  | string[]
+  | Record<string, number>;
 
 /** Respuestas de una evaluación: `question.id` → valor. */
 export type EvalAnswers = Record<string, EvalAnswerValue>;

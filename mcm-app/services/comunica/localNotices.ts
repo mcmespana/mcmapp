@@ -34,7 +34,10 @@ const AREA_PREFIX = 'comunica-';
 export const localNoticesAvailable = true;
 
 export type NoticePermission =
-  'granted' | 'denied' | 'undetermined' | 'unavailable';
+  | 'granted'
+  | 'denied'
+  | 'undetermined'
+  | 'unavailable';
 
 /** El permiso de notificaciones de la app (el mismo para todo: no se pide otro). */
 export async function readNoticePermission(): Promise<NoticePermission> {

@@ -4,6 +4,49 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-09 13:30 — Pañuelo: fuera las piezas de muestra, color que espera a Comunica y volver donde estabas tras una OTA
+
+- **Laboratorio Alpha sin pañuelo:** se quita `PanueloLabPanel` y el
+  parámetro `?demo=` de `/panuelo`. Ya nadie puede regalarse todo el catálogo.
+  `mcm-app/scripts/panuelo-limpiar-demo.js` limpia a quienes ya lo hicieron
+  (`via: "demo"`, ≥ 5 piezas): se quedan con Chapa OG + troncho y lo
+  conseguido de verdad se respeta. Simulacro por defecto, `--apply` guarda
+  copia. Hace falta credencial de administrador de Firebase.
+- **Colores del pañuelo:** hasta que Comunica contestaba (dos peticiones
+  seguidas) los colores parecían elegibles y luego se bloqueaban. Ahora
+  esperan (`usePanueloScarfStatus`, tope de 6 s) y se ven atenuados.
+- **OTA: vuelve a la pantalla donde estabas.** Antes de recargar se anota la
+  ruta (`utils/otaResume.ts`); al arrancar, si la nota tiene < 3 min, se
+  vuelve a ella. Los enlaces de un solo uso (`codigo`, `intercambio`) no se
+  repiten. Lo escrito a medias en un campo se pierde igual.
+
+## 2026-12-08 12:40 — Pañuelo: al tocar el troncho, el pañuelo gira para enseñarlo
+
+- El troncho va por delante, sobre el nudo, y el pañuelo se mira por detrás:
+  al elegirlo en la colección no pasaba nada (el visor solo sabía traer
+  delante piezas cosidas). Ahora el visor gira el pañuelo de frente y acerca
+  un poco la cámara; al cerrar la ficha vuelve. `PanueloViewerState` lleva
+  `tronchoId` para saber qué id es el troncho.
+
+## 2026-12-08 12:00 — Pañuelo: cada persona elige si su llavero es pequeño o gigante
+
+- La ficha de un llavero propio lleva un selector «Pequeño / Gigante». Lo
+  elegido se guarda en `users/{uid}/panuelo/tallas/{id}` y viaja con la
+  colocación (gana el `layoutAt` más nuevo). Sin elegir, vale el
+  `look.talla` del catálogo.
+- `llaveroTalla` y `setLlaveroTalla` en `utils/panuelo.ts`; `setTalla` en
+  `usePanuelo`. Contrato y `PANUELO.md` actualizados.
+
+## 2026-12-07 01:36 — Formato: Prettier → oxfmt
+
+- El formateador es **oxfmt** (`mcm-app/.oxfmtrc.json`, mismas opciones que
+  el `.prettierrc`). Fuera `prettier` y `eslint-plugin-prettier`: el formato
+  ya no va dentro de ESLint, lo comprueba `npm run lint` al final con
+  `oxfmt --check`. `npm run format`, `lint-staged` (raíz) y `build:abcjs`
+  usan oxfmt. Lo mismo que en MCM Cantoral (su DIV-027).
+- Reformateados ~35 ficheros, casi todo tipos de unión uno por línea, sin
+  cambios de comportamiento.
+
 ## 2026-12-07 00:57 — Sesión del sábado: la Live Activity ya no enseña el horario entero
 
 Solo JS: el diseño de la Live Activity viaja en el bundle.
@@ -1794,7 +1837,7 @@ Test nuevo: `__tests__/transposeSheet.test.tsx`.
 - **SDK 57 al último parche**: los 32 paquetes que gestiona Expo estaban por
   detrás (`expo` 57.0.11 → 57.0.27, `expo-updates`, `expo-router`,
   `expo-notifications`… y `react-native` 0.86.2 → 0.86.3). `npx expo install
---check` queda limpio. `@react-native/jest-preset` se fija a `0.86.3`: con
+  --check` queda limpio. `@react-native/jest-preset` se fija a `0.86.3`: con
   `^0.86.0` el lock lo dejaba en 0.86.2 y `react-native` 0.86.3 lo exige exacto.
 - **El resto, dentro de su rango**: Firebase 12.19, heroui-native 1.0.10,
   uniwind 1.12.2, Aptabase 0.5.1, Google Sign-In 16.1.5, react-native-web
@@ -2208,7 +2251,7 @@ copia que se vio en pantalla.
 
 - **53 radios a `radii.pillFull`** (§E5). No eran radios: en todos ellos el
   número era exactamente **la mitad del lado** del elemento (`width: 38,
-borderRadius: 19`; `height: 4, borderRadius: 2`), o sea "hazlo redondo"
+  borderRadius: 19`; `height: 4, borderRadius: 2`), o sea "hazlo redondo"
   escrito a mano. `pillFull` (999) pinta idéntico —React Native recorta el
   radio a la mitad de la dimensión— y además no se rompe si el elemento cambia
   de tamaño, que es lo que sí pasaba con el número fijo. Verificado comparando
@@ -2278,7 +2321,7 @@ que estaba roto era otra cosa.
 
 - **`useAnimatedValue` no existe en `react-native-web`.** RN lo exporta desde la
   0.71 y la app lo adoptó en agosto para quitar los `useRef(new
-Animated.Value())` que marca el compilador de React — pero
+  Animated.Value())` que marca el compilador de React — pero
   `react-native-web@0.21.2` no lo trae, así que en web el import valía
   `undefined` y **petaba todo `BottomSheet`**, y con él cualquier hoja de la app
   en web, más `TransposeBottomSheet`, `ReaderSettingsSheet`,
@@ -5267,7 +5310,7 @@ Archivos: `scripts/generate-tab-icons.js`, `assets/tab-icons/*`, `patches/`,
   `app/(tabs)/index.tsx`, `app/(tabs)/calendario.tsx`,
   `app/screens/ReflexionesScreen.tsx`, `hooks/useContigoHabits.ts`,
   `package.json`, `.github/workflows/{deploy-web,deploy-firebase-rules,
-ota-preview,ota-production}.yml`, `plans/README.md`.
+  ota-preview,ota-production}.yml`, `plans/README.md`.
 
 ---
 
@@ -5631,7 +5674,7 @@ lint-staged ya estaban hechos). Cambios de esta pasada:
   paso del workflow `ci.yml`. Antes los tests no se typecheckeaban.
 - **Docs al día**: regla anti-gigantes (≤400 líneas archivo nuevo, extraer si
   > 600. y nota del logger en `CLAUDE.md`; conteo de tests corregido (16/150);
-  > Fase 0 y 4.2 marcadas en `PLAN_CALIDAD.md`.
+  >      Fase 0 y 4.2 marcadas en `PLAN_CALIDAD.md`.
 
 Sin cambios de comportamiento de la app (solo tooling/docs). Pendiente de la
 Fase 0: activar `no-explicit-any: warn` cuando se limpien los 66 `: any`
@@ -6199,7 +6242,7 @@ Pasada de diseño para iPad (portrait y landscape). **Todo es JS puro
   por una barra propia (`TextInput`) más grande, idéntica en iOS/Android y con
   **texto blanco garantizado en oscuro**. Botón "Encuéntrame" más prominente.
 - **Grupos · "Encuéntrame" con búsqueda amplia:** busca `nombre + 2 primeras
-letras del apellido` (ej. "David So"), de modo que encuentra entradas
+  letras del apellido` (ej. "David So"), de modo que encuentra entradas
   abreviadas como "David Sol. (Castellón)".
 - **Grupos · categorías ocultas por evento**: nueva propiedad
   `hiddenGroupCategories` en `EventConfig`. La Visita del Papa oculta la

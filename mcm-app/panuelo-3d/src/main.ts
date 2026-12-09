@@ -129,6 +129,8 @@ const ITEM_WEIGHT: Record<PanueloViewerItem['kind'], number> = {
 /** Dónde va el troncho respecto al nudo, y cuánto baja el nudo al llevarlo. */
 const TRONCHO_Y = -0.14;
 const KNOT_DROP = -0.36;
+/** Cuánto se acerca la cámara al enseñar el troncho. */
+const TRONCHO_ZOOM = 1.35;
 /** Péndulo de las piezas que cuelgan: rigidez y freno (ζ ≈ 0,3: se mecen). */
 const SWING_STIFFNESS = 70;
 const SWING_DAMPING = 5;
@@ -169,6 +171,9 @@ class Viewer {
   private troncho: THREE.Group | null = null;
   private tronchoSignature = '';
   private tronchoState: TronchoLook | undefined;
+  private tronchoId: string | undefined;
+  /** Se está enseñando el troncho (el pañuelo, girado de frente). */
+  private showingTroncho = false;
   private still = false;
 
   private yaw = 0;
@@ -310,6 +315,7 @@ class Viewer {
     this.syncItems(init.state.items, false);
     this.syncTroncho(init.state.troncho);
     this.tronchoState = init.state.troncho;
+    this.tronchoId = init.state.tronchoId;
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -347,25 +353,43 @@ class Viewer {
         if (cmd.state.color !== this.color) this.changeColor(cmd.state.color);
         this.syncItems(cmd.state.items, true);
         this.tronchoState = cmd.state.troncho;
+        this.tronchoId = cmd.state.tronchoId;
         this.syncTroncho(cmd.state.troncho);
         break;
       case 'mode':
         this.setMode(cmd.mode);
         break;
       case 'focus': {
+        if (this.isTroncho(cmd.id)) {
+          this.showTroncho();
+          break;
+        }
+        this.hideTroncho();
         const entry = this.entries.get(cmd.id);
         if (entry) this.focus(entry, false);
         break;
       }
       case 'blur':
+        this.hideTroncho();
         this.blur(false);
         break;
       case 'reveal': {
+        if (this.isTroncho(cmd.id)) {
+          this.showTroncho();
+          break;
+        }
+        this.hideTroncho();
         const entry = this.entries.get(cmd.id);
         if (entry) this.focus(entry, false, true);
         break;
       }
       case 'select':
+        if (cmd.id && this.isTroncho(cmd.id)) {
+          this.select(null, false);
+          this.showTroncho();
+          break;
+        }
+        this.hideTroncho();
         this.select(cmd.id ? (this.entries.get(cmd.id) ?? null) : null, false);
         break;
       case 'tilt':
@@ -386,6 +410,28 @@ class Viewer {
 
   private buildContext(): BuildContext {
     return { logo: this.logo, invalidate: () => this.invalidate() };
+  }
+
+  private isTroncho(id: string): boolean {
+    return Boolean(this.troncho && id === this.tronchoId);
+  }
+
+  /**
+   * El troncho va por delante, sobre el nudo, y el pañuelo se mira por
+   * detrás: para enseñarlo se gira de frente y se acerca un poco.
+   */
+  private showTroncho() {
+    this.blur(false);
+    this.showingTroncho = true;
+    this.turnTo(Math.PI, 0);
+    this.setZoom(TRONCHO_ZOOM);
+  }
+
+  private hideTroncho() {
+    if (!this.showingTroncho) return;
+    this.showingTroncho = false;
+    this.turnTo(0, 0);
+    this.setZoom(1);
   }
 
   /**

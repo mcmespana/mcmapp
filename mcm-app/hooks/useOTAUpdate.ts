@@ -33,7 +33,7 @@ export interface ApplyUpdateOptions {
    * lenta sigue en segundo plano, pero no recarga la app por debajo de alguien
    * que ya siguió con lo suyo.
    */
-  shouldReload?: () => boolean;
+  shouldReload?: () => boolean | Promise<boolean>;
 }
 
 const CHECK_DELAY_MS = 2500; // dar tiempo a que arranque la app antes de pedir red
@@ -126,7 +126,7 @@ export default function useOTAUpdate({
           setIsDownloading(false);
           if (fetched?.isNew) setIsReady(true);
         }
-        if (shouldReload && !shouldReload()) return;
+        if (shouldReload && !(await shouldReload())) return;
         // Que un refresco de la sesión de Comunica no se corte a medias.
         await settleSession();
         await Updates.reloadAsync();

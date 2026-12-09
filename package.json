@@ -8,15 +8,6 @@
     "@heroui/native-mcp": "^1.1.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.3.1",
-    "prettier": "^3.2.5"
-  },
-  "lint-staged": {
-    "mcm-app/**/*.{js,jsx,ts,tsx}": [
-      "prettier --write",
-      "eslint --max-warnings=0 --fix"
-    ],
-    "mcm-app/**/*.{json,md}": [
-      "prettier --write"
-    ]
+    "oxfmt": "^0.81.0"
   }
 }

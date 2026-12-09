@@ -9,7 +9,13 @@
  */
 
 export type TokenKind =
-  'text' | 'chord' | 'directive' | 'section' | 'comment' | 'arr' | 'error';
+  | 'text'
+  | 'chord'
+  | 'directive'
+  | 'section'
+  | 'comment'
+  | 'arr'
+  | 'error';
 
 export interface Token {
   text: string;

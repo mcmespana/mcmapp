@@ -38,18 +38,41 @@ export async function readOwnScarf(): Promise<string | null> {
   return details.mcm?.scarf ?? null;
 }
 
-export function usePanueloScarf(enabled = true): string | null {
+/** Más de esto sin respuesta y se sigue con los colores a mano, como siempre. */
+const CHECK_TIMEOUT_MS = 6000;
+
+export interface PanueloScarfStatus {
+  /** `mcm.scarf` de Comunica, o `null` (sin dato todavía o sin Comunica). */
+  scarf: string | null;
+  /**
+   * Comunica aún no ha contestado. Mientras tanto los colores no se pueden
+   * tocar: si se dejaban, Comunica contestaba después, bloqueaba el color y
+   * lo elegido «no se dejaba» (parecía que funcionaba y luego no).
+   */
+  checking: boolean;
+}
+
+export function usePanueloScarfStatus(enabled = true): PanueloScarfStatus {
   const [scarf, setScarf] = useState<string | null>(null);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
+    const timeout = setTimeout(() => {
+      if (!cancelled) setSettled(true);
+    }, CHECK_TIMEOUT_MS);
+    const done = () => {
+      clearTimeout(timeout);
+      if (!cancelled) setSettled(true);
+    };
     const load = () => {
       readOwnScarf()
         .then((value) => {
           if (!cancelled) setScarf(value);
         })
-        .catch((err) => logger.info('[Pañuelo] sin pañuelo de Comunica:', err));
+        .catch((err) => logger.info('[Pañuelo] sin pañuelo de Comunica:', err))
+        .finally(done);
     };
     load();
     // Si la sesión acaba de restaurarse o se inicia mientras la pantalla está
@@ -64,9 +87,14 @@ export function usePanueloScarf(enabled = true): string | null {
     });
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
       stop();
     };
   }, [enabled]);
 
-  return scarf;
+  return { scarf, checking: enabled && !settled };
+}
+
+export function usePanueloScarf(enabled = true): string | null {
+  return usePanueloScarfStatus(enabled).scarf;
 }

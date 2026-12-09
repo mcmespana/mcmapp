@@ -50,9 +50,12 @@ sistema no ve el vaivén.
 
 ## Dónde está (y dónde debería vivir)
 
-**Hoy: escondido en el Laboratorio Alpha.** El panel «Pañuelo virtual» del
-laboratorio abre la pantalla `/panuelo`. Tiene tres botones: abrir el pañuelo,
-abrirlo con todas las piezas de muestra, y empezar de cero. **El pañuelo nace vacío**: ninguna pieza
+**Lanzado para todos** (ver `global.panuelo` abajo). El Laboratorio Alpha
+**ya no tiene panel del pañuelo** (2026-12-09): el botón «con las piezas de
+muestra» regalaba todo el catálogo a cualquiera que activara el modo tester.
+Las piezas de muestra que ya se repartieron (`via: "demo"`) se limpian con
+`mcm-app/scripts/panuelo-limpiar-demo.js` (simulacro por defecto; `--apply`
+guarda copia y deja Chapa OG + troncho). **El pañuelo nace vacío**: ninguna pieza
 del catálogo se da sola (todas son `grant: manual` en el seed). Se irán dando por
 actividad (código o Panel); la primera, la de este congreso.
 
@@ -98,9 +101,11 @@ una versión nueva de la app.
 | `troncho` | El pasador de cuero con el logo: va delante, sobre el nudo  | color del cuero                                                            |
 | `llavero` | Llavero de corcho colgando de su cordón, casquillo y anilla | talla (`pequena` · `gigante`), corcho, cordón, cara grabada, modelo `.glb` |
 
-**El llavero** cuelga y se balancea, como una medalla. Su `talla` la elige el
-catálogo (Firebase) y no es el `size`: `pequena` (por defecto) mide lo que una
-chapa mediana y `gigante`, lo que dos chapas grandes en fila. El primero es
+**El llavero** cuelga y se balancea, como una medalla. Su `talla` no es el
+`size`: `pequena` mide lo que una chapa mediana y `gigante`, lo que dos chapas
+grandes en fila. **La elige cada persona** en la ficha de su llavero
+(«Pequeño / Gigante»), y se guarda en su pañuelo (`tallas`). Mientras no
+elija, vale la `talla` del catálogo (por defecto, `pequena`). El primero es
 «Despierta» (`despierta-llavero`), del Congreso M+C, que se canjea con código.
 Una app anterior a esta clase lo ignora (el saneado descarta las clases que no
 conoce).
@@ -183,7 +188,6 @@ components/panuelo/
 ├── PanueloStageBurst.tsx           El confeti del cambio, del color nuevo
 ├── PanueloHistorySheet.tsx         La lista «Mis pañuelos»
 └── PanueloMemoryView.tsx           Banner y panel al ver un pañuelo anterior
-components/preview-channel/PanueloLabPanel.tsx   La puerta del Laboratorio
 
 hooks/usePanuelo.ts                 Estado: catálogo, piezas, colocación, sincronización
 hooks/usePanueloStage.ts            Cambio de etapa: hoja, confeti, detección del color de Comunica
@@ -331,7 +335,7 @@ ya no estén en el catálogo).
   dejen el mismo recuerdo no lo duplican, y cada uno sube solo el suyo.
 - Al juntar móvil y nube los recuerdos se **suman** (`mergePanuelo`), igual que
   las piezas; nunca se borran por el tope remoto.
-- «Empezar de cero» del Laboratorio borra también el historial (borra el nodo).
+- `reset()` (ya sin botón en el Laboratorio) borra también el historial (borra el nodo).
 
 **La entrada** es un botón de icono discreto junto a «Canjear» en la cabecera
 de la colección, **solo si hay al menos un recuerdo**. Abre una hoja con los

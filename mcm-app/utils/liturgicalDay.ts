@@ -15,7 +15,12 @@ import liturgicalCalendar from '@/assets/calendario-liturgico.json';
 import { LiturgicalColors } from '@/constants/colors';
 
 export type SeasonId =
-  'adviento' | 'navidad' | 'cuaresma' | 'semana_santa' | 'pascua' | 'ordinario';
+  | 'adviento'
+  | 'navidad'
+  | 'cuaresma'
+  | 'semana_santa'
+  | 'pascua'
+  | 'ordinario';
 
 export type LiturgicalCycle = 'A' | 'B' | 'C';
 

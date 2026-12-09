@@ -42,7 +42,12 @@ import { readDrawer, writeDrawer } from './storage';
 import { logger } from '@/utils/logger';
 
 export type OutboxStatus =
-  'pending' | 'sending' | 'queued' | 'applied' | 'failed' | 'stuck';
+  | 'pending'
+  | 'sending'
+  | 'queued'
+  | 'applied'
+  | 'failed'
+  | 'stuck';
 
 export interface OutboxEntry<P = unknown> {
   key: string;

@@ -17,7 +17,7 @@ npm run web            # App en navegador
 npm run android        # App en Android
 npm run ios            # App en iOS
 npm run lint           # ESLint
-npm run format         # Prettier
+npm run format         # oxfmt (.oxfmtrc.json; sustituye a Prettier)
 npm test               # Jest (suite completa en __tests__/)
 npm run typecheck:tests # Typecheck incluyendo __tests__ (tsconfig.test.json)
 npm run build:panuelo  # Regenera el visor 3D del pañuelo (tras tocar panuelo-3d/)
@@ -311,8 +311,8 @@ completo, en `docs/desarrollo/DESIGN.md`.
 ## Convenciones de código
 
 - **TypeScript** estricto con path alias `@/`
-- **Prettier**: comillas simples, trailing commas, 80 chars, punto y coma
-- **ESLint**: config de Expo + Prettier
+- **oxfmt** (formato compatible con Prettier, `.oxfmtrc.json`): comillas simples, trailing commas, 80 chars, punto y coma. `npm run lint` lo comprueba al final
+- **ESLint**: config de Expo (+ `eslint-config-prettier`, que solo apaga las reglas de estilo)
 - **Componentes**: funciones con export default, StyleSheet al final del archivo
 - **Nombres**: PascalCase componentes, camelCase hooks/utils, kebab-case archivos de assets
 - **Importaciones**: usar `@/` siempre, no rutas relativas largas

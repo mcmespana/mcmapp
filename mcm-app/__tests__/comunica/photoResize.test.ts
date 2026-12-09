@@ -13,7 +13,8 @@ jest.mock('expo-image-picker', () => ({
 }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('@/services/comunica/localFiles', () => ({
-  localFileSize: (uri: string) => (uri === 'file:///small.jpg' ? 120_000 : null),
+  localFileSize: (uri: string) =>
+    uri === 'file:///small.jpg' ? 120_000 : null,
   deleteLocalCopy: jest.fn(),
 }));
 
@@ -21,7 +22,16 @@ import { PHOTO_MAX_SIDE, pickPhoto } from '@/hooks/comunica/pickFile';
 
 const asset = (width: number) => ({
   canceled: false,
-  assets: [{ uri: 'file:///big.heic', width, height: width, fileName: 'x', mimeType: 'image/heic', fileSize: 9_000_000 }],
+  assets: [
+    {
+      uri: 'file:///big.heic',
+      width,
+      height: width,
+      fileName: 'x',
+      mimeType: 'image/heic',
+      fileSize: 9_000_000,
+    },
+  ],
 });
 
 beforeEach(() => {
@@ -39,7 +49,12 @@ describe('pickPhoto: reducir a 800×800', () => {
       [{ resize: { width: PHOTO_MAX_SIDE } }],
       expect.objectContaining({ format: 'jpeg' }),
     );
-    expect(r).toEqual({ uri: 'file:///small.jpg', name: 'foto.jpg', mimeType: 'image/jpeg', size: 120_000 });
+    expect(r).toEqual({
+      uri: 'file:///small.jpg',
+      name: 'foto.jpg',
+      mimeType: 'image/jpeg',
+      size: 120_000,
+    });
   });
 
   it('una foto que ya cabe no se agranda, pero sí se recodifica a JPEG', async () => {

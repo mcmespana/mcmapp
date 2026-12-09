@@ -52,7 +52,11 @@ import SyncBadge from '../comun/SyncBadge';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 
 export type RegistrationNoteKind =
-  'signed' | 'paid' | 'saved' | 'closed' | 'payment_error';
+  | 'signed'
+  | 'paid'
+  | 'saved'
+  | 'closed'
+  | 'payment_error';
 const NOTE_KINDS: readonly string[] = [
   'signed',
   'paid',

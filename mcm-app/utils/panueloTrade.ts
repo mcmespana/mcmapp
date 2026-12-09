@@ -89,7 +89,8 @@ export type TradeError =
   | 'closed';
 
 export type TradeResult =
-  { ok: true; trade: PanueloTrade } | { ok: false; reason: TradeError };
+  | { ok: true; trade: PanueloTrade }
+  | { ok: false; reason: TradeError };
 
 /** Un código nuevo. `random` se inyecta en los tests. */
 export function generateTradeCode(random: () => number = Math.random): string {
