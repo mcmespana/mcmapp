@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-09 23:55 — OTA en segundo plano con la app cerrada (preparado, sin mergear)
+
+Rama `claude/project-thread-m836a8`. Nueva tarea `expo-background-task`
+(`services/backgroundOta.ts`) que cada ~6 h (a criterio del sistema) comprueba
+y descarga la OTA sin aplicarla, para que al abrir la app ya esté lista.
+Dependencias nuevas `expo-background-task` y `expo-task-manager` (nativas): no
+va por OTA, hace falta build nativo y `[skip-ota]` al mergear. Pendiente en
+`TODO.md`.
+
 ## 2026-12-09 23:27 — Comunica: menos peticiones al middleware en segundo plano
 
 Para bajar la CPU activa del middleware en Vercel (junto con la memoria

@@ -5,6 +5,7 @@
 // Sin `EXPO_PUBLIC_SENTRY_DSN` no hace absolutamente nada.
 import { wrapRoot } from '@/utils/sentry';
 
+import { registerBackgroundOta } from '@/services/backgroundOta'; // defineTask al cargar el bundle
 import '../notifications/NotificationHandler'; // Inicializa el handler de notificaciones
 import usePushNotifications from '../notifications/usePushNotifications'; // Hook para notificaciones push
 
@@ -77,6 +78,9 @@ function waitAtMost(p: Promise<unknown>, ms: number): Promise<void> {
 holdSplash();
 
 function RootLayout() {
+  useEffect(() => {
+    void registerBackgroundOta();
+  }, []);
   return (
     <ErrorBoundary>
       <GestureHandlerRootView style={{ flex: 1 }}>
