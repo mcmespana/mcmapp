@@ -42,16 +42,17 @@ export function screenshotFontFamily(fontId: ScreenshotFontId | undefined): stri
 }
 
 export const THEMES: Record<string, Theme> = {
-  "mcm-cantoral": {
-    id: "mcm-cantoral",
-    name: "MCM Cantoral",
-    bg: "#0D0C0A",
-    bgAlt: "#FFBE2E",
-    fg: "#FAF7F0",
-    fgAlt: "#0D0C0A",
-    accent: "#FFBE2E",
-    accentAlt: "#0D0C0A",
-    muted: "#A39B8B",
+  // Tema de MCM App: azul MCM y amarillo COM (`brand` en mcm-app/constants/colors.ts).
+  "mcm-app": {
+    id: "mcm-app",
+    name: "MCM App",
+    bg: "#253883",
+    bgAlt: "#FCD200",
+    fg: "#FFFFFF",
+    fgAlt: "#14204F",
+    accent: "#FCD200",
+    accentAlt: "#253883",
+    muted: "#95D2F2",
   },
   "clean-light": {
     id: "clean-light",

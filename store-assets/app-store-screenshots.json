@@ -1,15 +1,15 @@
 {
   "schemaVersion": 3,
-  "appName": "MCM Cantoral",
-  "themeId": "mcm-cantoral",
+  "appName": "MCM App",
+  "themeId": "mcm-app",
   "fontId": "template-default",
   "connectedCanvas": true,
   "locales": [
     "es"
   ],
   "locale": "es",
-  "device": "android-7",
-  "orientation": "landscape",
+  "device": "iphone",
+  "orientation": "portrait",
   "appIcon": "/app-icon.png",
   "slidesByDevice": {
     "iphone": [
@@ -17,10 +17,10 @@
         "id": "s_iphone_1",
         "layout": "hero",
         "label": {
-          "es": "CANTORAL MCM"
+          "es": "MCM APP"
         },
         "headline": {
-          "es": "Todo un cantoral\nen tu bolsillo."
+          "es": "El MCM en la\npalma de tu mano."
         },
         "screenshot": "/screenshots/apple/iphone/{locale}/01.png",
         "transforms": {
@@ -35,50 +35,73 @@
         }
       },
       {
-        "id": "s_iphone_2",
         "layout": "device-bottom",
+        "id": "s_iphone_2",
         "label": {
-          "es": "POR MOMENTOS DE LA MISA"
+          "es": "CANTORAL"
         },
         "headline": {
-          "es": "Cada canción\nque necesitas."
+          "es": "Todas las canciones,\nsiempre a mano."
         },
         "screenshot": "/screenshots/apple/iphone/{locale}/02.png"
       },
       {
-        "id": "s_iphone_3",
         "layout": "device-top",
+        "id": "s_iphone_3",
         "label": {
-          "es": "PARA ENSAYAR Y TOCAR"
+          "es": "LETRA Y ACORDES"
         },
         "headline": {
-          "es": "Letra, acordes\ny arreglos\npara tu coro."
+          "es": "Toca y canta\nsin papeles."
         },
         "screenshot": "/screenshots/apple/iphone/{locale}/03.png",
         "inverted": true
       },
       {
-        "id": "s_iphone_4",
         "layout": "device-bottom",
+        "id": "s_iphone_4",
         "label": {
-          "es": "TONO Y CEJILLA"
+          "es": "CONTIGO"
         },
         "headline": {
-          "es": "Cambia el tono\ncon un toque."
+          "es": "Un rato de oración\ncada día."
         },
         "screenshot": "/screenshots/apple/iphone/{locale}/04.png"
       },
       {
+        "layout": "device-top",
         "id": "s_iphone_5",
-        "layout": "no-device",
         "label": {
-          "es": "MODO CORO"
+          "es": "CALENDARIO"
         },
         "headline": {
-          "es": "Perfecta para\ncantar en grupo."
+          "es": "Todos los encuentros\nde un vistazo."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/05.png",
+        "inverted": true
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_iphone_6",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/06.png"
+      },
+      {
+        "id": "s_iphone_7",
+        "layout": "no-device",
+        "label": {
+          "es": "PARA TODO EL MOVIMIENTO"
+        },
+        "headline": {
+          "es": "Hecha por y\npara el MCM."
         },
         "screenshot": "",
-        "inverted": true,
+        "inverted": false,
         "imageElements": [
           {
             "id": "icon",
@@ -106,7 +129,7 @@
           {
             "id": "sub",
             "text": {
-              "es": "Registra tu coro: un móvil dirige\ny el resto le sigue.\nTambién funciona sin conexión."
+              "es": "Avisos, cantoral, oración,\ncalendario y fotos,\ntodo en una sola app."
             },
             "transform": {
               "x": 105,
@@ -117,7 +140,7 @@
             },
             "fontSize": 59,
             "fontWeight": 500,
-            "color": "#0D0C0A",
+            "color": "#FFFFFF",
             "align": "center"
           }
         ]
@@ -128,10 +151,10 @@
         "id": "s_android_1",
         "layout": "hero",
         "label": {
-          "es": "CANTORAL MCM"
+          "es": "MCM APP"
         },
         "headline": {
-          "es": "Todo un cantoral\nen tu bolsillo."
+          "es": "El MCM en la\npalma de tu mano."
         },
         "screenshot": "/screenshots/android/phone/{locale}/01.png",
         "transforms": {
@@ -146,67 +169,73 @@
         }
       },
       {
-        "id": "s_android_2",
         "layout": "device-bottom",
+        "id": "s_android_2",
         "label": {
-          "es": "POR MOMENTOS DE LA MISA"
+          "es": "CANTORAL"
         },
         "headline": {
-          "es": "Cada canción\nque necesitas."
+          "es": "Todas las canciones,\nsiempre a mano."
         },
         "screenshot": "/screenshots/android/phone/{locale}/02.png"
       },
       {
-        "id": "s_android_3",
         "layout": "device-top",
+        "id": "s_android_3",
         "label": {
-          "es": "PARA ENSAYAR Y TOCAR"
+          "es": "LETRA Y ACORDES"
         },
         "headline": {
-          "es": "Letra, acordes\ny arreglos\npara tu coro."
+          "es": "Toca y canta\nsin papeles."
         },
         "screenshot": "/screenshots/android/phone/{locale}/03.png",
-        "inverted": true,
-        "transforms": {
-          "device": {
-            "x": 160,
-            "y": -330,
-            "width": 760,
-            "height": 1548,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 65,
-            "y": 1290,
-            "width": 950,
-            "height": 560,
-            "zIndex": 4
-          }
-        }
+        "inverted": true
       },
       {
-        "id": "s_android_4",
         "layout": "device-bottom",
+        "id": "s_android_4",
         "label": {
-          "es": "TONO Y CEJILLA"
+          "es": "CONTIGO"
         },
         "headline": {
-          "es": "Cambia el tono\ncon un toque."
+          "es": "Un rato de oración\ncada día."
         },
         "screenshot": "/screenshots/android/phone/{locale}/04.png"
       },
       {
+        "layout": "device-top",
         "id": "s_android_5",
-        "layout": "no-device",
         "label": {
-          "es": "MODO CORO"
+          "es": "CALENDARIO"
         },
         "headline": {
-          "es": "Perfecta para\ncantar en grupo."
+          "es": "Todos los encuentros\nde un vistazo."
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/05.png",
+        "inverted": true
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_android_6",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro."
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/06.png"
+      },
+      {
+        "id": "s_android_7",
+        "layout": "no-device",
+        "label": {
+          "es": "PARA TODO EL MOVIMIENTO"
+        },
+        "headline": {
+          "es": "Hecha por y\npara el MCM."
         },
         "screenshot": "",
-        "inverted": true,
+        "inverted": false,
         "imageElements": [
           {
             "id": "icon",
@@ -234,7 +263,7 @@
           {
             "id": "sub",
             "text": {
-              "es": "Registra tu coro: un móvil dirige\ny el resto le sigue.\nTambién funciona sin conexión."
+              "es": "Avisos, cantoral, oración,\ncalendario y fotos,\ntodo en una sola app."
             },
             "transform": {
               "x": 86,
@@ -245,7 +274,7 @@
             },
             "fontSize": 48,
             "fontWeight": 500,
-            "color": "#0D0C0A",
+            "color": "#FFFFFF",
             "align": "center"
           }
         ]
@@ -256,10 +285,10 @@
         "id": "s_ipad_1",
         "layout": "hero",
         "label": {
-          "es": "CANTORAL MCM"
+          "es": "MCM APP"
         },
         "headline": {
-          "es": "Todo un cantoral\nen digital."
+          "es": "El MCM en la\npalma de tu mano."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/01.png",
         "transforms": {
@@ -274,50 +303,73 @@
         }
       },
       {
-        "id": "s_ipad_2",
         "layout": "device-bottom",
+        "id": "s_ipad_2",
         "label": {
-          "es": "POR MOMENTOS DE LA MISA"
+          "es": "CANTORAL"
         },
         "headline": {
-          "es": "Cada canción\nque necesitas."
+          "es": "Todas las canciones,\nsiempre a mano."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/02.png"
       },
       {
-        "id": "s_ipad_3",
         "layout": "device-top",
+        "id": "s_ipad_3",
         "label": {
-          "es": "PARA ENSAYAR Y TOCAR"
+          "es": "LETRA Y ACORDES"
         },
         "headline": {
-          "es": "Letra, acordes\ny arreglos\npara tu coro."
+          "es": "Toca y canta\nsin papeles."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/03.png",
         "inverted": true
       },
       {
-        "id": "s_ipad_4",
         "layout": "device-bottom",
+        "id": "s_ipad_4",
         "label": {
-          "es": "TONO Y CEJILLA"
+          "es": "CONTIGO"
         },
         "headline": {
-          "es": "Cambia el tono\ncon un toque."
+          "es": "Un rato de oración\ncada día."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/04.png"
       },
       {
+        "layout": "device-top",
         "id": "s_ipad_5",
-        "layout": "no-device",
         "label": {
-          "es": "MODO CORO"
+          "es": "CALENDARIO"
         },
         "headline": {
-          "es": "Perfecta para\ncantar en grupo."
+          "es": "Todos los encuentros\nde un vistazo."
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/05.png",
+        "inverted": true
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_ipad_6",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro."
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/06.png"
+      },
+      {
+        "id": "s_ipad_7",
+        "layout": "no-device",
+        "label": {
+          "es": "PARA TODO EL MOVIMIENTO"
+        },
+        "headline": {
+          "es": "Hecha por y\npara el MCM."
         },
         "screenshot": "",
-        "inverted": true,
+        "inverted": false,
         "imageElements": [
           {
             "id": "icon",
@@ -345,7 +397,7 @@
           {
             "id": "sub",
             "text": {
-              "es": "Registra tu coro: un iPad dirige\ny el resto le sigue.\nTambién funciona sin conexión."
+              "es": "Avisos, cantoral, oración,\ncalendario y fotos,\ntodo en una sola app."
             },
             "transform": {
               "x": 165,
@@ -356,7 +408,7 @@
             },
             "fontSize": 92,
             "fontWeight": 500,
-            "color": "#0D0C0A",
+            "color": "#FFFFFF",
             "align": "center"
           }
         ]
@@ -545,10 +597,10 @@
         "id": "s_android-7_1",
         "layout": "split-landscape",
         "label": {
-          "es": "CANTORAL MCM"
+          "es": "MCM APP"
         },
         "headline": {
-          "es": "Todo un\ncantoral\nen digital."
+          "es": "El MCM en la\npalma de tu mano."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/01.png",
         "typography": {
@@ -576,10 +628,10 @@
         "id": "s_android-7_2",
         "layout": "split-landscape",
         "label": {
-          "es": "POR MOMENTOS DE LA MISA"
+          "es": "CANTORAL"
         },
         "headline": {
-          "es": "Cada canción\nque necesitas."
+          "es": "Todas las canciones,\nsiempre a mano."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/02.png",
         "typography": {
@@ -607,13 +659,12 @@
         "id": "s_android-7_3",
         "layout": "split-landscape",
         "label": {
-          "es": "PARA ENSAYAR Y TOCAR"
+          "es": "LETRA Y ACORDES"
         },
         "headline": {
-          "es": "Letra, acordes\ny arreglos\npara tu coro."
+          "es": "Toca y canta\nsin papeles."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/03.png",
-        "inverted": true,
         "typography": {
           "headlineScale": 0.8
         },
@@ -633,16 +684,17 @@
             "height": 750,
             "zIndex": 4
           }
-        }
+        },
+        "inverted": true
       },
       {
         "id": "s_android-7_4",
         "layout": "split-landscape",
         "label": {
-          "es": "TONO Y CEJILLA"
+          "es": "CONTIGO"
         },
         "headline": {
-          "es": "Cambia el tono\ncon un toque."
+          "es": "Un rato de oración\ncada día."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/04.png",
         "typography": {
@@ -668,14 +720,77 @@
       },
       {
         "id": "s_android-7_5",
-        "layout": "no-device",
+        "layout": "split-landscape",
         "label": {
-          "es": "MODO CORO"
+          "es": "CALENDARIO"
         },
         "headline": {
-          "es": "Perfecta para\ncantar en grupo."
+          "es": "Todos los encuentros\nde un vistazo."
         },
-        "inverted": true,
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/05.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        },
+        "inverted": true
+      },
+      {
+        "id": "s_android-7_6",
+        "layout": "split-landscape",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro."
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/06.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_android-7_7",
+        "layout": "no-device",
+        "label": {
+          "es": "PARA TODO EL MOVIMIENTO"
+        },
+        "headline": {
+          "es": "Hecha por y\npara el MCM."
+        },
+        "inverted": false,
         "screenshot": "",
         "imageElements": [
           {
@@ -704,7 +819,7 @@
           {
             "id": "sub",
             "text": {
-              "es": "Registra tu coro: un móvil o tablet dirige\ny el resto le sigue.\nTambién funciona sin conexión."
+              "es": "Avisos, cantoral, oración, calendario y fotos,\ntodo en una sola app."
             },
             "transform": {
               "x": 153,
@@ -715,7 +830,7 @@
             },
             "fontSize": 54,
             "fontWeight": 500,
-            "color": "#0D0C0A",
+            "color": "#FFFFFF",
             "align": "center"
           }
         ]
@@ -726,10 +841,10 @@
         "id": "s_android-10_1",
         "layout": "split-landscape",
         "label": {
-          "es": "CANTORAL MCM"
+          "es": "MCM APP"
         },
         "headline": {
-          "es": "Todo un\ncantoral\nen digital."
+          "es": "El MCM en la\npalma de tu mano."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/01.png",
         "typography": {
@@ -757,10 +872,10 @@
         "id": "s_android-10_2",
         "layout": "split-landscape",
         "label": {
-          "es": "POR MOMENTOS DE LA MISA"
+          "es": "CANTORAL"
         },
         "headline": {
-          "es": "Cada canción\nque necesitas."
+          "es": "Todas las canciones,\nsiempre a mano."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/02.png",
         "typography": {
@@ -788,13 +903,12 @@
         "id": "s_android-10_3",
         "layout": "split-landscape",
         "label": {
-          "es": "PARA ENSAYAR Y TOCAR"
+          "es": "LETRA Y ACORDES"
         },
         "headline": {
-          "es": "Letra, acordes\ny arreglos\npara tu coro."
+          "es": "Toca y canta\nsin papeles."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/03.png",
-        "inverted": true,
         "typography": {
           "headlineScale": 0.8
         },
@@ -814,16 +928,17 @@
             "height": 1000,
             "zIndex": 4
           }
-        }
+        },
+        "inverted": true
       },
       {
         "id": "s_android-10_4",
         "layout": "split-landscape",
         "label": {
-          "es": "TONO Y CEJILLA"
+          "es": "CONTIGO"
         },
         "headline": {
-          "es": "Cambia el tono\ncon un toque."
+          "es": "Un rato de oración\ncada día."
         },
         "screenshot": "/screenshots/android/tablet/landscape/{locale}/04.png",
         "typography": {
@@ -849,14 +964,77 @@
       },
       {
         "id": "s_android-10_5",
-        "layout": "no-device",
+        "layout": "split-landscape",
         "label": {
-          "es": "MODO CORO"
+          "es": "CALENDARIO"
         },
         "headline": {
-          "es": "Perfecta para\ncantar en grupo."
+          "es": "Todos los encuentros\nde un vistazo."
         },
-        "inverted": true,
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/05.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        },
+        "inverted": true
+      },
+      {
+        "id": "s_android-10_6",
+        "layout": "split-landscape",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro."
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/06.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_android-10_7",
+        "layout": "no-device",
+        "label": {
+          "es": "PARA TODO EL MOVIMIENTO"
+        },
+        "headline": {
+          "es": "Hecha por y\npara el MCM."
+        },
+        "inverted": false,
         "screenshot": "",
         "imageElements": [
           {
@@ -885,7 +1063,7 @@
           {
             "id": "sub",
             "text": {
-              "es": "Registra tu coro: un móvil o tablet dirige\ny el resto le sigue.\nTambién funciona sin conexión."
+              "es": "Avisos, cantoral, oración, calendario y fotos,\ntodo en una sola app."
             },
             "transform": {
               "x": 204,
@@ -896,7 +1074,7 @@
             },
             "fontSize": 72,
             "fontWeight": 500,
-            "color": "#0D0C0A",
+            "color": "#FFFFFF",
             "align": "center"
           }
         ]
@@ -908,7 +1086,7 @@
         "layout": "feature-graphic",
         "label": {},
         "headline": {
-          "es": "Todo un cantoral en tu bolsillo."
+          "es": "El MCM en la palma de tu mano."
         },
         "screenshot": ""
       }
@@ -1120,10 +1298,10 @@
         "id": "s_mxgcucmn_1e",
         "layout": "split-landscape",
         "label": {
-          "en": "NEW"
+          "es": "MCM APP"
         },
         "headline": {
-          "en": "Your app,\nat a glance."
+          "es": "El MCM en la\npalma de tu mano."
         },
         "screenshot": ""
       }
@@ -1133,12 +1311,12 @@
         "id": "s_creative-header",
         "layout": "split-landscape",
         "label": {
-          "es": "MCM CANTORAL"
+          "es": "MCM APP"
         },
         "headline": {
-          "es": "El cantoral\nde tu coro."
+          "es": "El MCM en la\npalma de tu mano."
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/03.png"
+        "screenshot": "/screenshots/apple/iphone/{locale}/01.png"
       }
     ],
     "creative-search": [
@@ -1146,12 +1324,12 @@
         "id": "s_creative-search",
         "layout": "split-landscape",
         "label": {
-          "es": "MCM CANTORAL"
+          "es": "MCM APP"
         },
         "headline": {
-          "es": "El cantoral\nde tu coro."
+          "es": "El MCM en la\npalma de tu mano."
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/03.png"
+        "screenshot": "/screenshots/apple/iphone/{locale}/01.png"
       }
     ]
   },

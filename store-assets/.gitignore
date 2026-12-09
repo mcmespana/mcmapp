@@ -20,3 +20,6 @@ public/fonts/imported/*
 
 # Salida de creatividades/generar.js (se regenera)
 creatividades/salida/
+
+# Salida del generador del carrusel (se regenera)
+carrusel/salida/
