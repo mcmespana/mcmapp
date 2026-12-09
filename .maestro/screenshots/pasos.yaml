@@ -13,9 +13,10 @@
 appId: ${APP_ID}
 ---
 # Bienvenida: se salta entera con un toque.
+# La build de tienda tarda en arrancar en el emulador (pantalla azul): margen amplio.
 - extendedWaitUntil:
     visible: 'Ahora no, entrar directamente'
-    timeout: 60000
+    timeout: 240000
     optional: true
 - tapOn:
     text: 'Ahora no, entrar directamente'

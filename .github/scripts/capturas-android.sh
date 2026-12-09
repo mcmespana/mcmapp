@@ -10,6 +10,11 @@ adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
 sleep 45
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb shell input keyevent KEYCODE_HOME
+# MCM App está bloqueada en vertical: en la tableta (apaisada de fábrica) se
+# gira la pantalla a vertical para que la app la llene sin bandas negras.
+case "$(adb shell wm size)" in
+  *2560x1600*) adb shell cmd window user-rotation lock 1 || adb shell settings put system user_rotation 1 ;;
+esac
 adb shell wm size > out/tamano.txt
 # Barra de estado limpia (modo demo de SystemUI): 9:41, batería llena, wifi.
 adb shell settings put global sysui_demo_allowed 1
