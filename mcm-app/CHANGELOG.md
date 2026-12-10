@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 23:05 — Carismochito: claves distintas para las chispas y la viñeta
+
+- Al atraparlo, las chispas y la viñeta de la captura nacían en el mismo
+  milisegundo con la misma `key` (`Date.now()`) y React avisaba de claves
+  repetidas entre hermanas (y podía duplicar u omitir una). Ahora llevan
+  prefijo (`sparks-…`, `card-…`). Test: `__tests__/carismochitoCatchOnce.test.tsx`.
+
 ## 2026-12-10 21:17 — Partituras: en lo que suena, con la cejilla
 
 - Las partituras ABC se guardan en el **tono de los acordes** (el `{key:}`,
