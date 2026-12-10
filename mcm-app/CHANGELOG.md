@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 17:15 — Cantoral: Navidad (fase 1) y tiempos, igual que MCM Cantoral
+
+- **Marcado de la letra**: `<i>` (2ª voz), `<u>` y `<b>` y las anotaciones `[*CLAP]` se pintan en la hoja (antes se veían como texto) y las anotaciones no se transportan. `filterSongsData` usa `contentMarkup` como `content` cuando la canción lo trae. Hoja, maquetación, partituras ABC y PDF puestos al día con los de MCM Cantoral (`songSheet`, `songSheetLayout`, `songSheetAbc`, `songDisplayBridge`, `chordProLint`, `playlistPdfHtml`).
+- **Subcategorías y «también en»** (`utils/songCategories.ts`, nuevo): una categoría con `subcategories` (Navidad) se agrupa con cabeceras (emoji, título, nº) y chips de filtro que se recuerdan por categoría; las canciones prestadas por `alsoIn` salen en su sitio con «↗ Himnos», sin número, y se abren/editan con su categoría de casa. Fuera de su categoría (búsqueda, etiquetas) la canción lleva la insignia con las siglas de su subcategoría.
+- **Duración**: la `duration` (`m:ss`) de la canción sale en la cabecera de la hoja, y «Tu selección» enseña el total («9 canciones · ~32 min») con la duración publicada o, si no la hay, una estimación por la letra (`utils/songDuration.ts`: líneas × 6 s, estribillo tras cada estrofa, `{tempo}`; manda `{duration}`).
+- El editor de texto no marca como error lo que va dentro de `{start_of_abc}`; el deslizar entre canciones del detalle no monta y desmonta la hoja (`songSheetRemountGuard`).
+- Pendiente de este lado: avisar al repo del cantoral para poner `APP_MARKUP = True` (`scripts/chordpro.py`) y regenerar `mcm-sheet.js` del admin (`npm run build:sheet-bundle`).
+
 ## 2026-12-10 11:50 — 2.7.1: paquetes de Expo al día y runtimeVersion 2.7.1
 
 - Parches de Expo SDK 58 que pedía `expo install --check`: `expo` 58.1.2, `react-native` 0.88.2, `react-native-screens` 4.31.0, `expo-router` 58.0.35, `expo-widgets` 58.0.32, `@expo/ui` 58.1.1, `expo-file-system` 58.0.17, `expo-observe` 58.1.1, `expo-secure-store` 58.0.4 y `expo-status-bar` 58.0.6.

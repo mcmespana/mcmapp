@@ -136,6 +136,7 @@ interface SongDetailParams {
   author?: string;
   key?: string;
   capo?: number;
+  duration?: string;
   content?: string;
   media?: SongNavItem['media'];
   /** Lista por la que se pasa de canción y su id en `utils/songNavList`. */
@@ -191,6 +192,7 @@ export default function SongDetailScreen() {
           author: song.author,
           key: song.key,
           capo: song.capo,
+          duration: song.duration,
           content: song.content ?? '',
           media: song.media,
           navigationList: list ?? undefined,
@@ -226,6 +228,7 @@ function SongDetailBody({
     author,
     key,
     capo,
+    duration,
     content,
     media: routeMedia,
     navigationList,
@@ -391,6 +394,7 @@ function SongDetailBody({
     author,
     key,
     capo: effectiveCapo,
+    duration,
     isDark,
     adminMode: isAdmin,
   });
@@ -1165,10 +1169,11 @@ function SongDetailBody({
     ? peekTitle(navigationList?.[(currentIndex as number) + 1]?.title)
     : '';
 
-  const gestureContent = canSwipe ? (
+  // Siempre dentro del detector (el gesto se apaga con `.enabled(canSwipe)`):
+  // alternar entre «con detector» y «sin él» remonta la hoja (un WebView) y la
+  // letra parpadea o no sale.
+  const gestureContent = (
     <GestureDetector gesture={songSwipe}>{contentView}</GestureDetector>
-  ) : (
-    contentView
   );
 
   return (

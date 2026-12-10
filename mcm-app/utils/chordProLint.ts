@@ -6,6 +6,11 @@
  * - `lintChordPro`: lo que está mal — corchetes o llaves sin cerrar, un
  *   estribillo que se abre y no se cierra (o al revés), secciones metidas
  *   dentro de otras, corchetes que no parecen un acorde.
+ * - `tokenizeBody`: lo mismo para el cuerpo entero, sabiendo que lo que va
+ *   entre `{start_of_abc}` y `{end_of_abc}` (y `tab`/`grid`) es otro lenguaje
+ *   —en ABC `|]` cierra la pieza y `[` abre un acorde de notas—: se pinta
+ *   tal cual y no se revisa. Antes salía «» sin su apertura» en cuanto una
+ *   canción traía partitura (Feliz Navidad, 7/12/2026).
  */
 
 export type TokenKind =
@@ -15,6 +20,8 @@ export type TokenKind =
   | 'section'
   | 'comment'
   | 'arr'
+  /** Dentro de una partitura ABC (o tab/grid): ni acordes ni errores. */
+  | 'verbatim'
   | 'error';
 
 export interface Token {
@@ -130,6 +137,44 @@ export function tokenizeLine(line: string): Token[] {
   return out;
 }
 
+/** Bloques que no son ChordPro: su contenido va tal cual. */
+const VERBATIM =
+  /^\{\s*(?:start_of_(abc|tab|grid)\b[^}]*|so(a|t|g)\s*(?::[^}]*)?)\}\s*$/i;
+const verbatimEnd = (kind: string) =>
+  new RegExp(`^\\{\\s*(?:end_of_${kind}|eo${kind[0]})\\s*\\}\\s*$`, 'i');
+
+/**
+ * Cada línea del cuerpo, troceada; dentro de un bloque ABC/tab/grid, la
+ * línea entera es un solo trozo `verbatim` (ni acordes ni errores).
+ */
+export function tokenizeBody(body: string): Token[][] {
+  let end: RegExp | null = null;
+  return body.split('\n').map((line) => {
+    if (end) {
+      if (end.test(line.trim())) {
+        end = null;
+        return [{ text: line, kind: 'directive' as TokenKind }];
+      }
+      return line ? [{ text: line, kind: 'verbatim' as TokenKind }] : [];
+    }
+    const m = VERBATIM.exec(line.trim());
+    if (m) {
+      const kind = (m[1] ?? m[2]).toLowerCase();
+      end = verbatimEnd(
+        kind === 'a'
+          ? 'abc'
+          : kind === 't'
+            ? 'tab'
+            : kind === 'g'
+              ? 'grid'
+              : kind,
+      );
+      return [{ text: line, kind: 'directive' as TokenKind }];
+    }
+    return tokenizeLine(line);
+  });
+}
+
 const MAX_ISSUES = 50;
 
 export function lintChordPro(body: string): LintIssue[] {
@@ -138,10 +183,9 @@ export function lintChordPro(body: string): LintIssue[] {
     if (issues.length < MAX_ISSUES) issues.push({ line, message });
   };
   let open: { kind: Section; line: number } | null = null;
-  const lines = body.split('\n');
-  lines.forEach((raw, idx) => {
+  tokenizeBody(body).forEach((tokens, idx) => {
     const n = idx + 1;
-    for (const tok of tokenizeLine(raw)) {
+    for (const tok of tokens) {
       if (tok.kind === 'error') {
         if (tok.text === ']' || tok.text === '}')
           add(n, `«${tok.text}» sin su apertura`);

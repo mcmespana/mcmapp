@@ -108,7 +108,10 @@ describe('canción sin ABC', () => {
         const stripped = abc.html
           .replace(ABC_CSS, '')
           .replace(abcSheetScripts(true), '')
-          .replace(/<section class="sec note[^"]*">.*?<\/section>/, '');
+          .replace(
+            /<section class="sec note[^"]*" data-i="\d+">.*?<\/section>/,
+            '',
+          );
         expect(stripped).toBe(plain.html);
         expect(abc.sheetInfo).toEqual(plain.sheetInfo);
       }
