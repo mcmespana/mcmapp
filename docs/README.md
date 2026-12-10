@@ -73,7 +73,6 @@ Si cambias uno de estos formatos, actualiza el contrato.
 | [planes/README.md](planes/README.md)                                      | ★★ Índice de estado: qué plan está vivo, cuál archivado y cuál es futuro lejano                                                                                                      |
 | [PLAN_UI_NATIVA.md](planes/PLAN_UI_NATIVA.md)                             | Unificación de UI y componentes nativos (headers, botones, inputs, color) — 🟡 ⏸️ En pausa (2026-09-24); Fase 1 ✅, Fase 2 ~80%                                                      |
 | [fork-cantoral/](planes/fork-cantoral/README.md) | 📝 Plan del fork **MCM Cantoral** (app aparte solo con el cantoral; directo por wifi local y nube, offline, modo Navidad para Villancicos Solidarios). Decisiones contestadas; sin empezar |
-| [PLAN_EVENTOS_RESTRINGIDOS.md](planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md) | ✅ Archivado (2026-12-10). Eventos solo para inscritos (modo invisible o con aviso). Doc viva: [EVENTOS.md](funcionalidades/EVENTOS.md) § «Eventos restringidos» |
 | [PLAN_HOJA_CANCION.md](planes/PLAN_HOJA_CANCION.md)                       | Hoja de canción para músicos y cantantes — hecho y en `main` (hoja, modo atril, onboarding, admin fiel, PDF); queda el repaso de etiquetas, el mapa de la canción y el pedal en iPad |
 | [PLAN_INTEGRACIONES.md](planes/PLAN_INTEGRACIONES.md)                     | Integraciones app ↔ panel ↔ cantoral — 🟡 solo queda la **Integración D** (reglas Firebase)                                                                                          |
 | [PLAN_CALIDAD.md](planes/PLAN_CALIDAD.md)                                 | Saneamiento de código — 🟡 Fase 0 hecha; **Fase 1 descartada**. Su §0 explica cómo organizar código que solo edita una IA                                                            |
@@ -95,6 +94,7 @@ Si cambias uno de estos formatos, actualiza el contrato.
 | [`planes/archivo/auditoria-2026-08/`](planes/archivo/auditoria-2026-08/README.md) | Los 15 planes de la auditoría `/improve` — **todos hechos** (#317 y #320)                                      |
 | [`planes/archivo/tacticos/`](planes/archivo/tacticos/README.md)                   | Planes tácticos 001–008 — cerrados (el 007, anulado)                                                           |
 | [archivo/PLAN_TAGS.md](planes/archivo/PLAN_TAGS.md)                               | Etiquetas del cantoral — ✅ completo (app + generador). Doc viva: [ETIQUETAS.md](funcionalidades/ETIQUETAS.md) |
+| [archivo/PLAN_EVENTOS_RESTRINGIDOS.md](planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md) | Eventos solo para inscritos — ✅ hecho (2026-12-10). Doc viva: [EVENTOS.md](funcionalidades/EVENTOS.md) § «Eventos restringidos» |
 | [archivo/MEJORAS.md](planes/archivo/MEJORAS.md)                                   | Análisis técnico de mayo 2026, ya repartido en otros documentos                                                |
 
 Las tareas accionables derivadas de estos planes están en
@@ -116,6 +116,7 @@ Referencia técnica sobre cómo está construida la app por dentro.
 | [WARNINGS.md](desarrollo/WARNINGS.md)                         | Los warnings del linter que quedan (38 hoy): clasificados uno a uno y por qué cada grupo se queda. **Léelo antes de "arreglar warnings"**                            |
 | [PRUEBAS_EN_SIMULADOR.md](desarrollo/PRUEBAS_EN_SIMULADOR.md) | Ver la app nativa en el simulador de iPhone y en el emulador de Android desde un Mac (y desde Claude): variables de marcador, builds, `adb`, trampas y limitaciones. |
 | [AREA_NATIVA_DISENO.md](desarrollo/AREA_NATIVA_DISENO.md)     | Diseño del área nativa de Comunica: qué pieza usar y las reglas aprendidas mirando capturas                                                                          |
+| [CAPTURAS_TIENDAS.md](desarrollo/CAPTURAS_TIENDAS.md)         | Capturas y creatividades de App Store y Google Play: workflows de iOS y Android, pasos de Maestro y estado (10/12/2026) |
 
 ## Seguridad
 

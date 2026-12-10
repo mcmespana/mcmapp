@@ -65,7 +65,7 @@ app/_layout.tsx
 
 Todo implementado:
 - `contexts/NotificationsContext.tsx` — suscripción real-time a Firebase, badge en foreground
-- `app/notifications.tsx` — reescrita con modal de detalle, botones marcar leída, rediseño de tarjetas
+- `app/notifications/index.tsx` — reescrita con modal de detalle, botones marcar leída, rediseño de tarjetas
 - `notifications/usePushNotifications.ts` — routing de iOS action buttons (`actionIdentifier`)
 - `services/pushNotificationService.ts` — `markAllNotificationsAsRead()` batch, `initializeNewUserReadStatus()`
 - El contador de no leídas (`unreadCount`) lo expone `NotificationsContext` (`contexts/NotificationsContext.tsx`); no hay un hook aparte

@@ -121,6 +121,15 @@ Notas:
 
 ### 3.1. ⚠️ El punto más débil: el panel secreto del cantoral
 
+> **Actualización (2026-12-10):** el panel secreto y su contraseña `coco` **ya
+> no existen en el código**: se eliminaron el 2026-11-16 al sustituirlos el
+> editor de canciones para administradores (`users/<uid>/isAdmin`; ver
+> [`EDITOR_CANCIONES.md`](funcionalidades/EDITOR_CANCIONES.md)). Lo que sigue
+> abierto es la regla: `songs/data` sigue escribible mientras
+> `legacyPanelWrites` esté en `true` (comprobado en `database.rules.json`).
+> El resto de esta sección se conserva como contexto histórico; el riesgo de
+> la contraseña hardcodeada ya no aplica.
+
 `/songs/data` es **escribible mientras `legacyPanelWrites` esté en `true`**,
 porque el "panel secreto" (`components/SecretPanelModal.tsx`) se desbloquea con
 una **contraseña en el código** (`coco`) y **no usa Firebase Auth**. Las reglas

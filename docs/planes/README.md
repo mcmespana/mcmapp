@@ -69,7 +69,6 @@ usuario lo pida y en su rama.
 | [`archivo/MEJORAS.md`](archivo/MEJORAS.md)                                 | —                    | 🗄️ Foto de un análisis de mayo 2026, ya repartido en otros documentos                                                                                                                                  |
 | [`archivo/ANIMACIONES.md`](archivo/ANIMACIONES.md)                         | —                    | ✅ Auditoría de animaciones contra la skill `animate-expo` (2026-08-19), aplicada. Se queda como el **por qué** el `BottomSheet` sigue con `PanResponder`; los 3 pendientes están en `mcm-app/TODO.md` |
 | [`archivo/pulido-2026-10/`](archivo/pulido-2026-10/PLAN_PULIDO_2026_10.md) | 1 plan (12 paquetes) | ✅ Hecho el 2026-10-17 — rendimiento, Android, web, Contigo, diseño, animación y limpieza de los dos repos. Los restos están en `mcm-app/TODO.md` («Restos del pulido de octubre»)                     |
-| [`archivo/pulido-2026-10/`](archivo/pulido-2026-10/PLAN_PULIDO_2026_10.md) | 1 plan (12 paquetes) | ✅ Hecho el 2026-10-17 — rendimiento, Android, web, Contigo, diseño, animación y limpieza de los dos repos. Los restos están en `mcm-app/TODO.md` («Restos del pulido de octubre»)                     |
 
 ---
 
