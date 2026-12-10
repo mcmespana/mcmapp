@@ -10,7 +10,8 @@
 #
 # Las pestañas se abren por enlace (`mcmapp://…`) y no tocando la barra: en
 # iPhone la barra nativa solo enseña cinco y el resto cae en «Más». En el
-# simulador de iOS cada enlace pregunta «Open in "MCM App"?»: se toca «Open».
+# simulador de iOS cada enlace pregunta «Open in "MCM App"?» (a veces tarda en
+# salir): se espera hasta 10 s y se toca «Open».
 appId: ${APP_ID}
 ---
 # Bienvenida: se salta entera con un toque.
@@ -35,6 +36,10 @@ appId: ${APP_ID}
 # 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral»
 # (en iOS su botón se anuncia como «Cerrar y empezar a usar el cantoral»).
 - openLink: mcmapp://cancionero
+- extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
 - tapOn:
     text: '(Open|Abrir)'
     optional: true
@@ -82,6 +87,10 @@ appId: ${APP_ID}
 
 # 04 · Contigo (evangelio del día y momentos de oración)
 - openLink: mcmapp://contigo
+- extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
 - tapOn:
     text: '(Open|Abrir)'
     optional: true
@@ -94,6 +103,10 @@ appId: ${APP_ID}
 
 # 05 · Calendario (mes, con el día de un evento abierto)
 - openLink: mcmapp://calendario
+- extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
 - tapOn:
     text: '(Open|Abrir)'
     optional: true
@@ -121,6 +134,10 @@ appId: ${APP_ID}
 # 01 · Inicio, casi al final: en frío la build de tienda tarda en pintar Inicio
 # (se quedaba en la pantalla azul de arranque); a estas alturas ya está cargada.
 - openLink: mcmapp://
+- extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
 - tapOn:
     text: '(Open|Abrir)'
     optional: true
@@ -156,6 +173,10 @@ appId: ${APP_ID}
 # tableta, Fotos (muchas imágenes grandes con GPU por software) congelaba el
 # emulador entero; así, si pasa, el resto ya está capturado.
 - openLink: mcmapp://fotos
+- extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
 - tapOn:
     text: '(Open|Abrir)'
     optional: true
