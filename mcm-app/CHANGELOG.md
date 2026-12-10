@@ -4,6 +4,10 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 11:15 — Versión 2.7.1 para la App Store (sin tocar la runtimeVersion)
+
+- `version` 2.7.1 en `app.json`: App Store Connect ya tiene la 2.7.1 en preparación y una build 2.7.0 no puede ir ahí (la 2.7 está publicada). La `runtimeVersion` se queda en 2.7.0 a propósito: la 2.7 de las tiendas y la 2.7.1 siguen recibiendo las mismas OTA (el JS ya comprueba si el binario tiene los módulos nativos nuevos, como la OTA en segundo plano). Hace falta build nueva.
+
 ## 2026-12-10 09:30 — «Tu pañuelo»: más sitio, cabecera limpia y el troncho se toca
 
 - **Visor**: el pañuelo sube un poco en pantalla (`VIEW_LIFT`) para que no se coma lo que cuelga (llaveros, chapas) la hoja de abajo. **El troncho ahora se toca en el pañuelo** como cualquier pieza (antes solo desde la colección): gira, se acerca y abre su ficha con «Verla de cerca». Visor regenerado.
