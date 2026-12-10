@@ -127,6 +127,7 @@ describe('servidor falso', () => {
       clientId: CLIENT(70),
     });
     const myPlans = await s.getMySessionPlans();
+    const acomp = createFakeServer({ latencyMs: 0, persona: 'accompaniment' });
     const results: Record<keyof typeof ROUTES, unknown> = {
       sessionSchedules: await gestor.getSessionSchedules(),
       putSessionSchedules: await gestor.putSessionSchedules({
@@ -353,6 +354,11 @@ describe('servidor falso', () => {
         clientId: CLIENT(60),
         groupIds: [s.data.groups[0].id],
         message: 'Pasa lista',
+      }),
+      accompanied: await acomp.getAccompanied(),
+      putAccompanied: await acomp.putAccompanied({
+        clientId: CLIENT(80),
+        monitorIds: [],
       }),
       monitor: await s.getMonitor(s.data.groups[0].monitorIds[0]),
       followUps: await s.getFollowUps(s.data.groups[0].monitorIds[0]),
