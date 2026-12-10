@@ -130,7 +130,7 @@ const ITEM_WEIGHT: Record<PanueloViewerItem['kind'], number> = {
 const TRONCHO_Y = -0.14;
 const KNOT_DROP = -0.36;
 /** Cuánto se acerca la cámara al enseñar el troncho. */
-const TRONCHO_ZOOM = 1.35;
+const TRONCHO_ZOOM = 2.2;
 /** Péndulo de las piezas que cuelgan: rigidez y freno (ζ ≈ 0,3: se mecen). */
 const SWING_STIFFNESS = 70;
 const SWING_DAMPING = 5;

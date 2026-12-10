@@ -4,6 +4,10 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 03:00 — Pañuelo: el troncho se acerca de verdad
+
+- Al tocar el troncho, el visor gira el pañuelo y ahora lo acerca ×2,2 (antes ×1,35, apenas se notaba). El pellizco sigue funcionando después. Visor regenerado (`npm run build:panuelo`).
+
 ## 2026-12-10 00:55 — Eventos restringidos a los inscritos (puerta, acceso y entrada automática en Comunica)
 
 - **Nuevo**: un evento puede ser solo para inscritos con `activities/<id>/_meta.access = { mode: 'open' | 'notice' | 'strict', family, message }` (lo pone el panel; sin `access` o sin `mode`, todo como siempre). Los eventos del CRM se enlazan al evento de la app desde Comunica Tools («Evento de la MCM App»); la app pregunta a `GET /v1/me/event-access?events=<appEventId>` del middleware (`linked`, `self`, `child`).
