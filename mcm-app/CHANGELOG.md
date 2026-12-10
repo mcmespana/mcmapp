@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 21:17 — Partituras: en lo que suena, con la cejilla
+
+- Las partituras ABC se guardan en el **tono de los acordes** (el `{key:}`,
+  sin cejilla). La hoja las pinta ahora en **lo que suena**: tono + cejilla
+  (Do con cejilla 2 → Re), como las tocan violín, flauta o trompeta
+  (`abcTransposeFor`, `utils/songDocument.ts`, zona espejo con MCM Cantoral;
+  también el PDF de la playlist). En MCM Cantoral se puede elegir «Como los
+  acordes» para un teclado que transporta; aquí van siempre en lo que suena.
+
 ## 2026-12-10 21:05 — Carismochito: la asomada ya no se ve difuminada
 
 - La mascota que se asoma se dibuja a 2,25× y se encoge con `scale`, así que al crecer (tamaño sorteado y salto de la captura) nunca se amplía por encima de su tamaño real. Se quita en iOS la sombra de capa de la asomada, que se pintaba fuera de pantalla y difuminaba el dibujo al girar y crecer (en web sigue el `drop-shadow`).

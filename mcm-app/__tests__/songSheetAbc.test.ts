@@ -15,6 +15,7 @@ import {
   parseChordPro,
   renderSongDocument,
   type SongStyleState,
+  abcTransposeFor,
 } from '@/utils/songDocument';
 import {
   buildSheet,
@@ -222,6 +223,19 @@ describe('documento con ABC', () => {
     expect(html).toContain('data-tr="2"');
     expect(ABC_DRAW_JS).toContain('visualTranspose: tr');
     expect(ABC_DRAW_JS).toContain("responsive: 'resize'");
+  });
+
+  it('con cejilla, la partitura va en lo que suena (o como los acordes)', () => {
+    // Guardada en el tono de los acordes: Sol con cejilla 2 suena La.
+    expect(doc(WITH_ABC_AT_END, 0, { capo: 2 }).html).toContain('data-tr="2"');
+    expect(doc(WITH_ABC_AT_END, 1, { capo: 2 }).html).toContain('data-tr="3"');
+    const keys = doc(WITH_ABC_AT_END, 0, { capo: 2, abcFollowCapo: false });
+    expect(keys.html).not.toContain('data-tr=');
+    // Por el camino corto: cejilla 7 = 5 abajo, no 7 arriba.
+    expect(abcTransposeFor(0, 7)).toBe(-5);
+    expect(abcTransposeFor(3, 3)).toBe(-6);
+    expect(abcTransposeFor(-2, undefined)).toBe(-2);
+    expect(abcTransposeFor(1, 4, false)).toBe(1);
   });
 
   it('transponer no cambia la carcasa: se pinta encima sin recargar', () => {
