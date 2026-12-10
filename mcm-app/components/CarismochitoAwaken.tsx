@@ -1,8 +1,9 @@
-// El despertar del modo Carismochito: al acabar la cuenta atrás, su fondo
-// estalla (destello, ondas de choque, la mascota sale disparada hacia la
-// cámara) y deja ver la app ya teñida de verde; detrás, la explosión de
-// partículas. Va aparte de `CarismochitoOverlay` para que este no pase de
-// las 1.000 líneas.
+// El despertar del modo Carismochito, en estilo cómic: al acabar la cuenta
+// atrás, ¡ZAS! — una estrella de golpe enorme revienta en el centro,
+// Carismochito pega un salto y la viñeta entera sale volando hacia arriba,
+// girada, como una página arrancada, dejando ver la app ya verde. Detrás, el
+// confeti de tinta. Va aparte de `CarismochitoOverlay` para que este no pase
+// de las 1.000 líneas.
 
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -11,115 +12,114 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { LinearGradient } from 'expo-linear-gradient';
 import CarismochitoMascot from '@/components/CarismochitoMascot';
-import { CarismoBurst, ShockRing } from '@/components/CarismochitoFx';
-import { CarismoColors } from '@/constants/colors';
-import { motionEasings } from '@/constants/animations';
-import { radii } from '@/constants/uiStyles';
+import { CarismoBurst } from '@/components/CarismochitoFx';
+import {
+  ComicLettering,
+  ComicStar,
+  Halftone,
+  SpeedLines,
+} from '@/components/CarismochitoComic';
+import colors, { CarismoColors } from '@/constants/colors';
+import { motionEasings, springs } from '@/constants/animations';
 
-const G_LIGHT = CarismoColors.dark;
-const G_DARK = CarismoColors.deep;
-/** Igual que el anillo de la cuenta atrás, para que el estallido salga de él. */
-const AWAKEN_RING = 230;
-
-/* -------------------------------------------------------------------------- */
-/* El despertar: el fondo de la cuenta atrás estalla y deja ver la app verde  */
-/* -------------------------------------------------------------------------- */
-
-/** Cuánto dura el estallido hasta dejar la app a la vista. */
-const AWAKEN_MS = 760;
-/** El destello blanco, más corto: un fogonazo. */
-const FLASH_MS = 380;
+/** Cuánto se queda el «¡ZAS!» en pantalla antes de arrancar la página. */
+const HOLD_MS = 420;
+/** La página saliendo volando. */
+const TEAR_MS = 460;
+const STAR_SIZE = 300;
 
 export function AwakenFlash({ reducedMotion }: { reducedMotion: boolean }) {
-  // `k` lleva todo: el fondo se desvanece, la mascota sale disparada hacia la
-  // cámara y el destello se abre. Al acabar se desmonta solo.
-  const k = useSharedValue(0);
-  const flash = useSharedValue(reducedMotion ? 0 : 1);
+  const { height } = useWindowDimensions();
+  const pow = useSharedValue(0);
+  const tear = useSharedValue(0);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    k.set(
-      withTiming(
-        1,
-        // `inOut`: el fondo aguanta un instante y luego se abre de golpe.
-        { duration: AWAKEN_MS, easing: motionEasings.inOut },
-        (finished) => {
-          'worklet';
-          if (finished) scheduleOnRN(setDone, true);
-        },
-      ),
-    );
-    if (!reducedMotion) {
-      flash.set(
-        withTiming(0, { duration: FLASH_MS, easing: motionEasings.out }),
+    pow.set(withSpring(1, springs.pop));
+    const t = setTimeout(() => {
+      tear.set(
+        withTiming(
+          1,
+          { duration: TEAR_MS, easing: motionEasings.inOut },
+          (finished) => {
+            'worklet';
+            if (finished) scheduleOnRN(setDone, true);
+          },
+        ),
       );
-    }
+    }, HOLD_MS);
     return () => {
-      cancelAnimation(k);
-      cancelAnimation(flash);
+      clearTimeout(t);
+      cancelAnimation(pow);
+      cancelAnimation(tear);
     };
-  }, [k, flash, reducedMotion]);
+  }, [pow, tear]);
 
-  const bgStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(k.get(), [0, 0.3, 1], [1, 1, 0]),
-  }));
-  const mascotStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(k.get(), [0, 0.7], [1, 0], 'clamp'),
+  const pageStyle = useAnimatedStyle(() =>
+    reducedMotion
+      ? { opacity: 1 - tear.get() }
+      : {
+          transform: [
+            { translateY: -height * 1.15 * tear.get() },
+            { rotate: `${-9 * tear.get()}deg` },
+          ],
+        },
+  );
+  const starStyle = useAnimatedStyle(() => ({
     transform: [
-      { scale: reducedMotion ? 1 : interpolate(k.get(), [0, 1], [1.06, 4.2]) },
+      { scale: interpolate(pow.get(), [0, 1], [0.1, 1]) },
+      { rotate: `${interpolate(pow.get(), [0, 1], [-30, -6])}deg` },
     ],
   }));
-  const flashStyle = useAnimatedStyle(() => ({
-    opacity: flash.get(),
-    transform: [{ scale: interpolate(flash.get(), [1, 0], [0.3, 7]) }],
+  const mascotStyle = useAnimatedStyle(() => ({
+    transform: [
+      // Salta hacia arriba al despertar.
+      { translateY: interpolate(pow.get(), [0, 1], [40, -70]) },
+      { scale: interpolate(pow.get(), [0, 1], [0.8, 1.1]) },
+    ],
   }));
 
   if (done) return null;
 
   return (
     <View pointerEvents="none" style={styles.modalRoot}>
-      <Animated.View style={[StyleSheet.absoluteFill, bgStyle]}>
-        <LinearGradient
-          colors={[CarismoColors.abyss, G_DARK, CarismoColors.deepEdge]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
+      <Animated.View style={[StyleSheet.absoluteFill, pageStyle]}>
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: CarismoColors.light },
+          ]}
         />
+        <Halftone opacity={0.14} />
+        <SpeedLines still={reducedMotion} />
+        <View style={styles.center}>
+          <Animated.View style={starStyle}>
+            <ComicStar size={STAR_SIZE} spikes={16} seed={7}>
+              <ComicLettering text="¡ZAS!" size={72} fill={colors.accent} />
+            </ComicStar>
+          </Animated.View>
+        </View>
+        <View style={styles.center}>
+          <Animated.View style={[styles.mascot, mascotStyle]}>
+            <CarismochitoMascot size={140} dance={2} />
+          </Animated.View>
+        </View>
       </Animated.View>
-      <View style={styles.haloOuter}>
-        <Animated.View style={[styles.flash, flashStyle]} />
-      </View>
-      {reducedMotion ? null : (
-        <>
-          <ShockRing size={AWAKEN_RING} to={4} durationMs={AWAKEN_MS} />
-          <ShockRing
-            size={AWAKEN_RING * 0.7}
-            color={G_LIGHT}
-            to={5.5}
-            durationMs={AWAKEN_MS + 200}
-          />
-        </>
-      )}
-      <View style={styles.haloOuter}>
-        <Animated.View style={mascotStyle}>
-          <CarismochitoMascot size={132} dance={2} />
-        </Animated.View>
-      </View>
     </View>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* Celebración: explosión de partículas tras el despertar                     */
+/* Celebración: confeti de tinta tras el despertar                            */
 /* -------------------------------------------------------------------------- */
 
-/** El estallido sale cuando el fondo ya se abre, no antes. */
-const BURST_DELAY_MS = 120;
+/** El confeti sale cuando la página ya se va, no antes. */
+const BURST_DELAY_MS = HOLD_MS + 80;
 
 export function CelebrationBurst() {
   const { height } = useWindowDimensions();
@@ -138,7 +138,7 @@ export function CelebrationBurst() {
       style={[StyleSheet.absoluteFill, styles.confettiRoot]}
     >
       <CarismoBurst
-        count={56}
+        count={48}
         power={height * 1.15}
         durationMs={2200}
         onDone={() => setPhase('done')}
@@ -152,17 +152,15 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     zIndex: 9998,
     elevation: 80,
+    overflow: 'hidden',
   },
-  haloOuter: {
+  center: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  flash: {
-    width: 220,
-    height: 220,
-    borderRadius: radii.pillFull,
-    backgroundColor: CarismoColors.onDeep,
+  mascot: {
+    marginTop: STAR_SIZE * 0.55,
   },
   confettiRoot: {
     zIndex: 9600,

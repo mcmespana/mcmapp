@@ -8,9 +8,16 @@
 // Cuando exista la vista de perfil (docs/planes/PLAN_PANEL_PANUELO.md), esta
 // rejilla es la pieza que se muda allí.
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CarismochitoMascot from '@/components/CarismochitoMascot';
@@ -25,6 +32,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCarismochitoHunt } from '@/contexts/CarismochitoHuntContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { springs } from '@/constants/animations';
+import { INK, INK_W, POW } from '@/components/CarismochitoComic';
 import {
   CARISMOCHITO_VARIANTS,
   RARITY_LABEL,
@@ -60,6 +69,19 @@ export default function CarismochitoCollectionScreen() {
   const { isWide } = useResponsiveLayout();
   const { user } = useAuth();
   const { ready, huntEnabled, collection } = useCarismochitoHunt();
+  // `?nuevo=<id>`: se llega desde el aviso de captura. Esa tarjeta se marca y
+  // la lista baja hasta ella.
+  const { nuevo } = useLocalSearchParams<{ nuevo?: string }>();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [gridY, setGridY] = useState<number | null>(null);
+  const [newRowY, setNewRowY] = useState<number | null>(null);
+  useEffect(() => {
+    if (gridY == null || newRowY == null) return;
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, gridY + newRowY - spacing.xl * 3),
+      animated: true,
+    });
+  }, [gridY, newRowY]);
 
   const summary = useMemo(() => summarizeCollection(collection), [collection]);
   const rows = useMemo(
@@ -73,6 +95,7 @@ export default function CarismochitoCollectionScreen() {
   return (
     <View style={[styles.root, { backgroundColor: t.background }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
       >
         <PageContainer>
@@ -121,15 +144,27 @@ export default function CarismochitoCollectionScreen() {
             </View>
           ) : null}
 
-          <View style={styles.grid}>
+          <View
+            style={styles.grid}
+            onLayout={(e) => setGridY(e.nativeEvent.layout.y)}
+          >
             {rows.map((row) => (
-              <View key={row[0].id} style={styles.row}>
+              <View
+                key={row[0].id}
+                style={styles.row}
+                onLayout={
+                  row.some((v) => v.id === nuevo)
+                    ? (e) => setNewRowY(e.nativeEvent.layout.y)
+                    : undefined
+                }
+              >
                 {row.map((v) => (
                   <VariantCard
                     key={v.id}
                     variant={v}
                     count={collection[v.id]?.count ?? 0}
                     isDark={isDark}
+                    isNew={v.id === nuevo}
                   />
                 ))}
                 {/* Relleno para que la última fila no estire sus tarjetas. */}
@@ -151,10 +186,13 @@ function VariantCard({
   variant,
   count,
   isDark,
+  isNew = false,
 }: {
   variant: CarismochitoVariant;
   count: number;
   isDark: boolean;
+  /** El que se acaba de atrapar (se llega con `?nuevo=`). */
+  isNew?: boolean;
 }) {
   const t = themeColors(isDark);
   const found = count > 0;
@@ -162,7 +200,12 @@ function VariantCard({
 
   return (
     <View
-      style={[styles.cell, styles.card, { backgroundColor: t.card }]}
+      style={[
+        styles.cell,
+        styles.card,
+        { backgroundColor: t.card },
+        isNew && found && styles.cardNew,
+      ]}
       accessible
       accessibilityLabel={
         found
@@ -196,12 +239,52 @@ function VariantCard({
       {found ? (
         <Text style={[styles.cardCount, { color: t.text }]}>×{count}</Text>
       ) : null}
+      {isNew && found ? <NewSticker /> : null}
     </View>
+  );
+}
+
+/** Pegatina de cómic «¡NUEVO!» que cae sobre la tarjeta recién atrapada. */
+function NewSticker() {
+  const reduced = useReducedMotion();
+  const pop = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (!reduced) pop.set(withDelay(450, withSpring(1, springs.pop)));
+  }, [pop, reduced]);
+  const style = useAnimatedStyle(() => ({
+    opacity: Math.min(1, pop.get() * 2),
+    transform: [{ rotate: '10deg' }, { scale: 2 - pop.get() }],
+  }));
+  return (
+    <Animated.View style={[styles.sticker, style]} pointerEvents="none">
+      <Text style={styles.stickerText}>¡NUEVO!</Text>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  cardNew: {
+    borderWidth: INK_W,
+    borderColor: INK,
+  },
+  sticker: {
+    position: 'absolute',
+    top: -10,
+    right: -6,
+    backgroundColor: POW,
+    borderWidth: INK_W,
+    borderColor: INK,
+    borderRadius: radii.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  stickerText: {
+    color: INK,
+    ...typography.caption,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
   hero: {
     alignItems: 'center',
     paddingTop: spacing.lg,

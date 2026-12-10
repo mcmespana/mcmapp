@@ -11,21 +11,25 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
 import CarismochitoMascot from '@/components/CarismochitoMascot';
+import {
+  ComicPanel,
+  ComicStar,
+  INK,
+  POW,
+} from '@/components/CarismochitoComic';
 import { CarismoColors } from '@/constants/colors';
 import { durations, motionEasings, springs } from '@/constants/animations';
 import { radii } from '@/constants/uiStyles';
 
 /*
- * El medidor de carga del modo: cada sacudida enciende un segmento con un
- * fogonazo, la cápsula da un respingo y la mascota de la izquierda se
+ * El medidor de carga del modo, en viñeta de cómic: cada sacudida rellena una
+ * casilla de amarillo de un golpe, la viñeta da un respingo y Carismochito se
  * despierta un poco más. Al llenarse, arranca la cuenta atrás.
  */
 
-const SEG_W = 22;
-const SEG_H = 8;
-const SEG_GAP = 5;
-const G_GLOW = CarismoColors.glow;
-const G_DIM = 'rgba(90, 224, 138, 0.18)';
+const SEG_W = 20;
+const SEG_H = 20;
+const SEG_GAP = 6;
 /** Respingo de la cápsula en cada sacudida (medio golpe). */
 const KICK_MS = 70;
 
@@ -48,11 +52,14 @@ function Segment({ filled }: { filled: boolean }) {
 
   const fillStyle = useAnimatedStyle(() => ({
     opacity: on.get(),
-    transform: [{ scaleX: interpolate(on.get(), [0, 1], [0.2, 1]) }],
+    transform: [
+      { scale: interpolate(on.get(), [0, 1], [0.2, 1]) + 0.25 * flash.get() },
+      { rotate: `${-12 * flash.get()}deg` },
+    ],
   }));
   const flashStyle = useAnimatedStyle(() => ({
-    opacity: flash.get() * 0.9,
-    transform: [{ scale: 1 + 1.4 * flash.get() }],
+    opacity: flash.get(),
+    transform: [{ scale: 1 + 0.9 * flash.get() }],
   }));
 
   return (
@@ -113,25 +120,25 @@ export default function CarismochitoChargeDots({
       { scale: 0.8 + 0.35 * charge.get() },
     ],
   }));
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: 0.15 + 0.6 * charge.get(),
-  }));
 
   return (
     <Animated.View
       pointerEvents="none"
       style={[styles.root, { bottom: tabBarClearance + 8 }]}
     >
-      <Animated.View style={[styles.pill, rootStyle]}>
-        <Animated.View style={[styles.pillGlow, glowStyle]} />
-        <Animated.View style={mascotStyle}>
-          <CarismochitoMascot size={26} />
-        </Animated.View>
-        <View style={styles.row}>
-          {Array.from({ length: total }).map((_, i) => (
-            <Segment key={i} filled={i < count} />
-          ))}
-        </View>
+      <Animated.View style={rootStyle}>
+        <ComicPanel innerStyle={styles.pill} radius={radii.full}>
+          <Animated.View style={mascotStyle}>
+            <ComicStar size={40} spikes={9} seed={5}>
+              <CarismochitoMascot size={26} />
+            </ComicStar>
+          </Animated.View>
+          <View style={styles.row}>
+            {Array.from({ length: total }).map((_, i) => (
+              <Segment key={i} filled={i < count} />
+            ))}
+          </View>
+        </ComicPanel>
       </Animated.View>
     </Animated.View>
   );
@@ -149,20 +156,10 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(6, 33, 15, 0.82)',
-    paddingLeft: 8,
+    gap: 8,
+    paddingLeft: 4,
     paddingRight: 14,
-    paddingVertical: 7,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: 'rgba(90, 224, 138, 0.35)',
-  },
-  pillGlow: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: radii.full,
-    borderWidth: 1.5,
-    borderColor: G_GLOW,
+    paddingVertical: 4,
   },
   row: {
     flexDirection: 'row',
@@ -171,21 +168,28 @@ const styles = StyleSheet.create({
   seg: {
     width: SEG_W,
     height: SEG_H,
-    borderRadius: SEG_H / 2,
-    backgroundColor: G_DIM,
+    borderRadius: radii.xs,
+    borderWidth: 2.5,
+    borderColor: INK,
+    backgroundColor: CarismoColors.paper,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segFill: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: SEG_H / 2,
-    backgroundColor: G_GLOW,
+    position: 'absolute',
+    width: SEG_W - 7,
+    height: SEG_H - 7,
+    borderRadius: radii.xs / 2,
+    backgroundColor: POW,
+    borderWidth: 1.5,
+    borderColor: INK,
   },
   segFlash: {
     position: 'absolute',
     width: SEG_W,
     height: SEG_H,
-    borderRadius: SEG_H / 2,
-    backgroundColor: CarismoColors.onDeep,
+    borderRadius: radii.xs,
+    borderWidth: 2,
+    borderColor: CarismoColors.light,
   },
 });

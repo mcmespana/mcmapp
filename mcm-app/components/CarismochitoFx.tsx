@@ -66,7 +66,7 @@ function makeParticles(
       (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5 - Math.PI / 2;
     const speed = power * (0.45 + Math.random() * 0.55);
     const round = Math.random() < 0.35;
-    const size = 6 + Math.random() * 6;
+    const size = 8 + Math.random() * 7;
     return {
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed - power * 0.35,
@@ -112,6 +112,9 @@ function BurstPiece({
           marginTop: -p.h / 2,
           borderRadius: p.round ? p.w / 2 : 2,
           backgroundColor: p.color,
+          // Contorno de tinta: confeti de cómic, no de fiesta de oficina.
+          borderWidth: 1.5,
+          borderColor: CarismoColors.ink,
         },
         style,
       ]}

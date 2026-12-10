@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 19:30 — Carismochito en estilo cómic y «Ver colección» al atrapar
+
+- **Rediseño completo del modo en estilo cómic** (tinta, sombras duras, estrellas con onomatopeyas, líneas de manga, tramas de puntos; sin neón ni degradados): cuenta atrás, despertar, aviso «¡Activado!», medidor de carga, captura y los tres diálogos (explicación, salir e icono). Piezas en `components/CarismochitoComic.tsx`; colores nuevos `CarismoColors.ink`, `paper` y `pow`. Sin librerías nuevas.
+- **Al atrapar uno** sale una viñeta (nuevo o repetido, rareza, cuántos llevas) con **«Ver colección»**; tocarla abre la colección en `/carismochito?nuevo=<id>`, que baja hasta ese Carismochito y lo marca con «¡NUEVO!» (`components/CarismochitoCatchCard.tsx`). Sustituye al toast de captura.
+- Docs: `docs/funcionalidades/CARISMOCHITO.md`.
+
 ## 2026-12-10 19:20 — Carismochito: 19 variantes dibujadas en la colección
 
 - La colección pasa de 8 recoloreados a **19 Carismochitos dibujados** (`assets/carismochitos/`, enlazados en `constants/carismochitoArt.ts`): común (el de siempre, MIC, pañuelo verde y amarillo), poco común (campista, playero, músico, navideño), raro (esquiador, Rey Mago, petardero, peregrino, de Pascua), **muy raro** (rareza nueva: baturro, danzante de Villacañas, chulapo, huertano, magdalenero) y legendario (superhéroe).
