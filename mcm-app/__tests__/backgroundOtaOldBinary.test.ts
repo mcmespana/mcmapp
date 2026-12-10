@@ -15,6 +15,8 @@ jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 
 describe('OTA en segundo plano en un binario sin los módulos', () => {
   it('carga sin reventar y no registra nada', async () => {
+    // Se carga después de los mocks, a propósito.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require('@/services/backgroundOta');
     expect(mod.canRunBackgroundOta()).toBe(false);
     await expect(mod.registerBackgroundOta()).resolves.toBeUndefined();
