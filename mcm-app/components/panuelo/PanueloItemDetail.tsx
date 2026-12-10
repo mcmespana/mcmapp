@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   findNodeHandle,
@@ -22,6 +22,7 @@ import {
   KIND_LABEL,
   RARITY_LABEL,
   formatOwnedDate,
+  formatOwnedDateShort,
   isTradeable,
   type PanueloCollectionEntry,
 } from '@/utils/panuelo';
@@ -124,6 +125,9 @@ export function PanueloItemDetail({
   const { item, owned } = entry;
   const rarity = item.rarity ?? 'comun';
   const titleRef = useRef<React.ComponentRef<typeof Text>>(null);
+  // La descripción empieza en una línea; tocarla la abre del todo.
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [item.id]);
 
   // La pieza recién conseguida se anuncia (aparece sola, sin que nadie la
   // toque, y el lector no se enteraría). Si la ficha la abre la persona, el
@@ -210,17 +214,47 @@ export function PanueloItemDetail({
 
       {owned ? (
         <>
-          {item.origin ? (
-            <Text style={[styles.line, { color: t.text }]}>{item.origin}</Text>
+          {item.origin || !note ? (
+            <View style={styles.originRow}>
+              <Text
+                style={[styles.line, styles.origin, { color: t.text }]}
+                numberOfLines={1}
+              >
+                {item.origin ?? ''}
+              </Text>
+              {note ? null : (
+                <Text
+                  style={[styles.meta, { color: t.textSecondary }]}
+                  accessibilityLabel={`Conseguida el ${formatOwnedDate(owned.at)}`}
+                >
+                  {formatOwnedDateShort(owned.at)}
+                </Text>
+              )}
+            </View>
           ) : null}
           {item.description ? (
-            <Text style={[styles.line, { color: t.textSecondary }]}>
-              {item.description}
+            <PressableFeedback
+              onPress={() => setOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              accessibilityLabel={open ? 'Descripción' : 'Descripción, abrir'}
+              accessibilityHint={
+                open ? 'Toca para plegarla' : 'Toca para leerla entera'
+              }
+            >
+              <Text
+                style={[styles.line, { color: t.textSecondary }]}
+                numberOfLines={open || large ? undefined : 1}
+              >
+                {item.description}
+              </Text>
+            </PressableFeedback>
+          ) : null}
+          {note ? (
+            <Text style={[styles.meta, { color: t.textSecondary }]}>
+              {note}
             </Text>
           ) : null}
-          <Text style={[styles.meta, { color: t.textSecondary }]}>
-            {note ?? `Conseguida el ${formatOwnedDate(owned.at)}`}
-          </Text>
         </>
       ) : (
         <Text style={[styles.line, { color: t.textSecondary }]}>
@@ -293,6 +327,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  originRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+  },
+  origin: {
+    flex: 1,
   },
   line: {
     ...typography.body,

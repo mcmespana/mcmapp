@@ -1052,6 +1052,12 @@ export function formatOwnedDate(at: number): string {
   return `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
+/** «9/12/2026»: la fecha corta, para donde falta sitio. */
+export function formatOwnedDateShort(at: number): string {
+  const d = new Date(at);
+  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+}
+
 /** «noviembre de 2026». */
 export function formatMonthYear(at: number): string {
   const d = new Date(at);

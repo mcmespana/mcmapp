@@ -125,9 +125,7 @@ export function PanueloStagePill({
       <View
         style={[styles.dot, { backgroundColor: PanueloColors.cloth[color] }]}
       />
-      <Text style={[styles.pillText, { color: t.text }]}>
-        {label.name} · {label.stage}
-      </Text>
+      <Text style={[styles.pillText, { color: t.text }]}>{label.stage}</Text>
     </View>
   );
 }

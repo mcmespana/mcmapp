@@ -114,6 +114,7 @@ const SIDE_PANEL_WIDTH = 400;
 const PANEL_MAX_SHARE = 0.55;
 /** Lo que lee el lector del «?» de la cabecera. */
 const HELP_LABEL = 'Cómo funciona tu pañuelo';
+const SHARE_LABEL = 'Compartir una foto de mi pañuelo';
 
 export default function PanueloRoute() {
   const { available, settled } = usePanueloAvailable();
@@ -547,6 +548,8 @@ function PanueloScreen() {
   // pantalla completa, fuera: el tutorial lleva su propia cabecera con la X.
   const navigation = useNavigation();
   const linkTint = t.link;
+  // La foto para compartir vive en la cabecera, junto al «?».
+  const canShare = mode === 'view' && viewerReady && !memory && !tutorial.open;
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: !tutorial.open,
@@ -554,23 +557,40 @@ function PanueloScreen() {
         ? {}
         : {
             headerRight: () => (
-              <PressableFeedback
-                onPress={showTutorial}
-                hitSlop={10}
-                style={styles.headerButton}
-                accessibilityRole="button"
-                accessibilityLabel={HELP_LABEL}
-              >
-                <IconSymbol
-                  name="questionmark.circle"
-                  size={22}
-                  color={linkTint}
-                />
-              </PressableFeedback>
+              <View style={styles.headerButtons}>
+                {canShare ? (
+                  <PressableFeedback
+                    onPress={sharePhoto}
+                    hitSlop={10}
+                    style={styles.headerButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={SHARE_LABEL}
+                  >
+                    <MaterialIcons
+                      name="ios-share"
+                      size={22}
+                      color={linkTint}
+                    />
+                  </PressableFeedback>
+                ) : null}
+                <PressableFeedback
+                  onPress={showTutorial}
+                  hitSlop={10}
+                  style={styles.headerButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={HELP_LABEL}
+                >
+                  <IconSymbol
+                    name="questionmark.circle"
+                    size={22}
+                    color={linkTint}
+                  />
+                </PressableFeedback>
+              </View>
             ),
           }),
     });
-  }, [navigation, tutorial.open, showTutorial, linkTint]);
+  }, [navigation, tutorial.open, showTutorial, linkTint, canShare, sharePhoto]);
 
   // «Recolocar» deshace la colocación a mano: se pregunta antes.
   const arrange = useCallback(async () => {
@@ -777,17 +797,6 @@ function PanueloScreen() {
   const topRight =
     tutorial.open || memory ? null : (
       <View style={styles.stageActions}>
-        {mode === 'view' && viewerReady ? (
-          <PressableFeedback
-            onPress={sharePhoto}
-            accessibilityRole="button"
-            accessibilityLabel="Compartir una foto de mi pañuelo"
-            style={[styles.iconButton, { backgroundColor: t.card }]}
-          >
-            <PressableFeedback.Highlight />
-            <MaterialIcons name="ios-share" size={20} color={t.link} />
-          </PressableFeedback>
-        ) : null}
         {mode === 'edit' && stage.layoutCount > 0 ? (
           <PressableFeedback
             onPress={arrange}
@@ -809,17 +818,14 @@ function PanueloScreen() {
               ? 'Listo, terminar de decorar'
               : 'Decorar el pañuelo'
           }
-          style={[styles.modeButton, { backgroundColor: t.card }]}
+          style={[styles.iconButton, { backgroundColor: t.card }]}
         >
           <PressableFeedback.Highlight />
           <MaterialIcons
             name={mode === 'edit' ? 'check' : 'edit'}
-            size={18}
+            size={20}
             color={t.link}
           />
-          <Text style={[styles.modeLabel, { color: t.link }]}>
-            {mode === 'edit' ? 'Listo' : 'Decorar'}
-          </Text>
         </PressableFeedback>
       </View>
     );
@@ -871,7 +877,7 @@ function PanueloScreen() {
             importantForAccessibility="no"
             accessibilityElementsHidden
           >
-            {COLOR_LABEL[shownColor].name} · {COLOR_LABEL[shownColor].stage}
+            {COLOR_LABEL[shownColor].stage}
           </Text>
         )}
 
@@ -943,6 +949,14 @@ function PanueloScreen() {
       <Medalla3DModal medal={medal} onClose={() => setMedal(null)} />
       {Platform.OS === 'ios' && !tutorial.open ? (
         <Stack.Toolbar placement="right">
+          {canShare ? (
+            <Stack.Toolbar.Button
+              icon="square.and.arrow.up"
+              tintColor={t.link}
+              accessibilityLabel={SHARE_LABEL}
+              onPress={sharePhoto}
+            />
+          ) : null}
           <Stack.Toolbar.Button
             icon="questionmark.circle"
             tintColor={t.link}
@@ -1007,6 +1021,10 @@ const styles = StyleSheet.create({
   },
   modeLabel: {
     ...typography.button,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerButton: {
     minWidth: TOUCH,
