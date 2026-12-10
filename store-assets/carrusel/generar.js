@@ -45,6 +45,7 @@ const DIAPOS = [
     titulo: ['Más de 250', 'canciones'],
     pildoras: ['Con acordes', 'Audio y vídeo'],
     pilSitio: [['i', 0.5], ['d', 0.86]],
+    pilSitioIphone: [['i', 0.41], ['d', 0.86]],
     sub: 'Con sus acordes y ordenadas por momentos de la misa.',
   },
   {
@@ -53,6 +54,7 @@ const DIAPOS = [
     titulo: ['Toca y canta', 'sin papeles'],
     pildoras: ['Tono y cejilla', 'Modo coro'],
     pilSitio: [['d', 0.42], ['i', 1.4]],
+    pilSitioIphone: [['d', 0.42], ['i', 1.275]],
     sub: 'Letra y acordes bien grandes, para leerlos de un vistazo.',
   },
   {
@@ -61,6 +63,7 @@ const DIAPOS = [
     titulo: ['Cada día,', 'el Evangelio'],
     pildoras: ['Evangelio del día', 'Rato de oración'],
     pilSitio: [['d', 0.29], ['d', 1.12]],
+    pilSitioIphone: [['d', 0.29], ['d', 1.49]],
     sub: 'Con las lecturas, un rato de oración y el examen del día.',
   },
   {
@@ -240,7 +243,8 @@ function vertical(h, d, s) {
       // Sitio de cada píldora: [lado, altura en anchos de móvil]. Se elige a
       // mano por diapositiva para que caiga en un hueco y no tape texto.
       const def = i === 0 ? ['i', 0.42] : ['d', 0.86];
-      const [lado, f] = (!ipad && d.pilSitio?.[i]) || (ipad && d.pilSitioIpad?.[i]) || def;
+      const [lado, f] =
+        (dev === 'iphone' && d.pilSitioIphone?.[i]) || (!ipad && d.pilSitio?.[i]) || (ipad && d.pilSitioIpad?.[i]) || def;
       const y = devTop + devW * f;
       const z = ipad ? 'zoom:.8;' : '';
       return pil(t, c, `${z}${lado === 'i' ? 'left' : 'right'}:${pad * 0.55}px;top:${y}px`);
@@ -280,8 +284,8 @@ function cierre(h, d, s) {
   const land = W > H;
   const u = Math.min(W, H) / 100;
   const fan = land ? [] : [4, 1, 6].map((n) => (fs.existsSync(shot(h.dev, n)) ? n : 5));
-  const devW = dev === 'ipad' ? W * 0.4 : W * 0.5;
-  const base = H * (dev === 'ipad' ? 0.47 : 0.45);
+  const devW = dev === 'ipad' ? W * 0.34 : W * 0.5;
+  const base = H * (dev === 'ipad' ? 0.55 : 0.45);
   const pos = [
     { x: W / 2 - devW * 1.0, y: base + devW * 0.16, r: -9 },
     { x: W / 2 + devW * 0.0, y: base + devW * 0.16, r: 9 },

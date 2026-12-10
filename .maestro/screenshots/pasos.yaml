@@ -38,12 +38,28 @@ appId: ${APP_ID}
 - tapOn:
     text: '(Open|Abrir)'
     optional: true
+# A veces el cantoral tarda en abrirse y la hoja sale después: se espera a una
+# de las dos cosas, se cierra la hoja y, si sigue, se vuelve a cerrar.
+- extendedWaitUntil:
+    visible: '.*(Canciones Entrada|Personaliza tu cantoral|Cerrar y empezar a usar el cantoral).*'
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    text: '(Saltar|Cerrar y empezar a usar el cantoral)'
+    optional: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: '.*(Personaliza tu cantoral|Cerrar y empezar a usar el cantoral).*'
+    commands:
+      - tapOn:
+          text: '(Saltar|Cerrar y empezar a usar el cantoral)'
+          optional: true
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: '.*Canciones Entrada.*'
     timeout: 30000
-    optional: true
-- tapOn:
-    text: '(Saltar|Cerrar y empezar a usar el cantoral)'
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 02-cantoral
