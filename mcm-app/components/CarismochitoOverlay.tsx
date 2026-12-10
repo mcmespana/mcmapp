@@ -29,6 +29,12 @@ import {
   pickVariant,
   type CarismochitoVariant,
 } from '@/utils/carismochitoCollection';
+import {
+  rollGap,
+  rollPeek,
+  type PeekRoll,
+  type PeekSide,
+} from '@/utils/carismochitoPeek';
 import { h } from '@/utils/haptics';
 import { useShakeDetector } from '@/hooks/useShakeDetector';
 import CarismochitoMascot from '@/components/CarismochitoMascot';
@@ -233,79 +239,63 @@ const CATCH_JUMP = 64;
 const CATCH_MS = 760;
 /** Cuánto del cuerpo queda dentro de la pantalla cuando asoma. */
 const PEEK_REVEAL = 58;
-/** Tiempo visible asomándose antes de retirarse. */
-const PEEK_HOLD_MS = 2200;
-/** Rango aleatorio entre asomadas (raro: un guiño de vez en cuando). */
-const PEEK_MIN_GAP_MS = 45000;
-const PEEK_MAX_GAP_MS = 90000;
-
-/** Con la caza encendida se asoma más a menudo: si no, probarla es eterno. */
-const HUNT_MIN_GAP_MS = 20000;
-const HUNT_MAX_GAP_MS = 45000;
-/** Y se queda un poco más, para que dé tiempo a tocarlo. */
-const HUNT_HOLD_MS = 3000;
-
-function randomGap(hunting: boolean) {
-  const [min, max] = hunting
-    ? [HUNT_MIN_GAP_MS, HUNT_MAX_GAP_MS]
-    : [PEEK_MIN_GAP_MS, PEEK_MAX_GAP_MS];
-  return min + Math.random() * (max - min);
-}
-
-type Peek = {
-  side: 'left' | 'right';
-  topPct: number;
+type Peek = PeekRoll & {
   /** `null` = el de siempre, sin caza. */
   variant: CarismochitoVariant | null;
 };
 
+/** Postura de cada borde: tumbado en los laterales, boca abajo por arriba. */
+const EDGE_LEAN: Record<PeekSide, number> = {
+  left: 90,
+  right: -90,
+  bottom: 0,
+  top: 180,
+};
+
 /**
- * El cuerpo de la asomada. Va en su propio componente porque `hiddenX`/`shownX`
- * sólo se conocen DESPUÉS del `if (!peek) return null`, y `useAnimatedStyle` no
- * puede ir detrás de un return condicional.
+ * El cuerpo de la asomada. Va en su propio componente porque
+ * `useAnimatedStyle` no puede ir detrás del `if (!peek) return null`.
  */
 function PeekMascotBody({
   slide,
   caught,
-  isRight,
-  hiddenX,
-  shownX,
-  topPct,
+  peek,
   variantId,
   onCatch,
 }: {
   slide: SharedValue<number>;
   caught: SharedValue<number>;
-  isRight: boolean;
-  hiddenX: number;
-  shownX: number;
-  topPct: number;
+  peek: PeekRoll;
   variantId: string | null;
   /** Solo con la caza encendida: sin esto, no se puede tocar. */
   onCatch: (() => void) | null;
 }) {
+  const { side, along, tilt, scale } = peek;
+  const vertical = side === 'top' || side === 'bottom';
+  // +1 si «hacia dentro» es sumar al desplazamiento (izquierda y arriba).
+  const inSign = side === 'left' || side === 'top' ? 1 : -1;
+  const hidden = -inSign * PEEK_SIZE;
+  const shown = -inSign * (PEEK_SIZE - PEEK_REVEAL);
+  const lean = EDGE_LEAN[side] + tilt;
+
   const style = useAnimatedStyle(() => {
     // Al atraparlo, en dos tiempos: sale del escondite de un salto (se
     // endereza, crece y entra en pantalla) y luego se lo «traga» la colección
     // girando sobre sí mismo hasta desaparecer.
     const c = caught.get();
-    const inward = isRight ? -CATCH_JUMP : CATCH_JUMP;
-    const lean = isRight ? -90 : 90;
+    const out = interpolate(slide.get(), [0, 1], [hidden, shown]);
+    const jump =
+      inSign * CATCH_JUMP * interpolate(c, [0, 0.35, 1], [0, 1, 1.1]);
+    const lift = interpolate(c, [0, 0.35, 1], [0, -18, -40]);
     return {
       opacity: slide.get() * interpolate(c, [0, 0.8, 1], [1, 1, 0]),
       transform: [
-        {
-          translateX:
-            interpolate(slide.get(), [0, 1], [hiddenX, shownX]) +
-            inward * interpolate(c, [0, 0.35, 1], [0, 1, 1.1]),
-        },
-        { translateY: interpolate(c, [0, 0.35, 1], [0, -18, -40]) },
-        // Girada 90°: asoma tumbada de lado desde el borde. Al atraparlo se
-        // endereza y, al final, da una vuelta entera mientras se encoge.
+        { translateX: vertical ? 0 : out + jump },
+        { translateY: vertical ? out + jump : lift },
         {
           rotate: `${interpolate(c, [0, 0.35, 1], [lean, 0, -lean * 4])}deg`,
         },
-        { scale: interpolate(c, [0, 0.35, 1], [1, 1.75, 0]) },
+        { scale: scale * interpolate(c, [0, 0.35, 1], [1, 1.75, 0]) },
       ],
     };
   });
@@ -319,8 +309,10 @@ function PeekMascotBody({
       pointerEvents={onCatch ? 'auto' : 'none'}
       style={[
         styles.peekMascot,
-        isRight ? { right: 0 } : { left: 0 },
-        { top: `${topPct * 100}%` },
+        { [side]: 0 },
+        vertical
+          ? { left: `${along * 100}%`, marginLeft: -PEEK_SIZE / 2 }
+          : { top: `${along * 100}%`, marginTop: -PEEK_SIZE / 2 },
         style,
       ]}
     >
@@ -359,7 +351,8 @@ function SidePeekMascot() {
   const [catchInfo, setCatchInfo] = useState<CatchInfo | null>(null);
   const slide = useSharedValue(0);
   const caught = useSharedValue(0);
-  const sideRef = useRef<'left' | 'right'>('right');
+  const sideRef = useRef<PeekSide | null>(null);
+  const lastVariantRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // El bucle de asomadas vive en un efecto; lo que cambia mientras corre se
   // lee por ref para no reiniciar el bucle (y su primera asomada) cada vez.
@@ -389,31 +382,33 @@ function SidePeekMascot() {
     if (cancelledRef.current) return;
     catchingRef.current = false;
     setPeek(null);
-    scheduleNext(randomGap(huntRef.current));
+    scheduleNext(rollGap(huntRef.current));
   }, [scheduleNext]);
 
   const startPeek = useCallback(() => {
     // En una pantalla protegida (lectura, presentación) no se asoma: se
     // vuelve a intentar más tarde, sin gastar la asomada.
     if (suppressedRef.current) {
-      scheduleNext(randomGap(huntRef.current));
+      scheduleNext(rollGap(huntRef.current));
       return;
     }
     const hunting = huntRef.current;
-    sideRef.current = sideRef.current === 'right' ? 'left' : 'right';
-    setPeek({
-      side: sideRef.current,
-      // Altura aleatoria, entre el 25% y el 60% de la pantalla.
-      topPct: 0.25 + Math.random() * 0.35,
-      variant: hunting ? pickVariant() : null,
-    });
+    const roll = rollPeek(hunting, sideRef.current);
+    sideRef.current = roll.side;
+    let variant = hunting ? pickVariant() : null;
+    // Que no salga el mismo dos veces seguidas (un segundo sorteo basta).
+    if (variant && variant.id === lastVariantRef.current) {
+      variant = pickVariant();
+    }
+    lastVariantRef.current = variant?.id ?? null;
+    setPeek({ ...roll, variant });
     caught.set(0);
     slide.set(0);
     slide.set(
       withSequence(
         withSpring(1, { stiffness: 70, damping: 9, mass: 1 }),
         withDelay(
-          hunting ? HUNT_HOLD_MS : PEEK_HOLD_MS,
+          roll.holdMs,
           withTiming(
             0,
             { duration: 380, easing: Easing.in(Easing.cubic) },
@@ -477,9 +472,13 @@ function SidePeekMascot() {
       // Donde aterriza el salto, que es donde estalla.
       const inset = PEEK_REVEAL / 2 + CATCH_JUMP;
       const v = peek.variant;
+      const vertical = peek.side === 'top' || peek.side === 'bottom';
+      const edge = (size: number, far: boolean) => (far ? size - inset : inset);
       setSparks({
-        x: peek.side === 'right' ? width - inset : inset,
-        y: peek.topPct * height + PEEK_SIZE / 2 - 18,
+        x: vertical ? peek.along * width : edge(width, peek.side === 'right'),
+        y: vertical
+          ? edge(height, peek.side === 'bottom')
+          : peek.along * height - 18,
         key: Date.now(),
         rarity: v.rarity,
         colors: [G, CarismoColors.pow, G_LIGHT, CarismoColors.paper, G_GLOW],
@@ -559,20 +558,12 @@ function SidePeekMascot() {
     );
   }
 
-  const isRight = peek.side === 'right';
-  // Oculta fuera de pantalla → asoma dejando PEEK_REVEAL px dentro.
-  const hiddenX = isRight ? PEEK_SIZE : -PEEK_SIZE;
-  const shownX = isRight ? PEEK_SIZE - PEEK_REVEAL : -(PEEK_SIZE - PEEK_REVEAL);
-
   return (
     <View pointerEvents="box-none" style={styles.peekRoot}>
       <PeekMascotBody
         slide={slide}
         caught={caught}
-        isRight={isRight}
-        hiddenX={hiddenX}
-        shownX={shownX}
-        topPct={peek.topPct}
+        peek={peek}
         variantId={peek.variant?.id ?? null}
         onCatch={peek.variant ? onCatch : null}
       />

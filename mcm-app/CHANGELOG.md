@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 19:55 — Carismochito: asomadas al azar y la colección en grande
+
+- **Asomadas mucho más aleatorias** (`utils/carismochitoPeek.ts`, con tests): ya no va de un lateral al otro a media altura cada 45-90 s. Cada vez se sortean el borde (también abajo y arriba, boca abajo), el punto, la inclinación, el tamaño, cuánto se queda y cuánto tarda en volver, con alguna vuelta casi inmediata. Con la caza no repite el mismo Carismochito dos veces seguidas.
+- **La colección se ve en grande**: al tocar uno encontrado se abre su ficha de cómic con el dibujo a todo lo ancho, rareza, pista, veces atrapado y fecha del primero (`components/CarismochitoBigView.tsx`). Las tarjetas también son algo más grandes.
+
 ## 2026-12-10 19:30 — Carismochito en estilo cómic y «Ver colección» al atrapar
 
 - **Rediseño completo del modo en estilo cómic** (tinta, sombras duras, estrellas con onomatopeyas, líneas de manga, tramas de puntos; sin neón ni degradados): cuenta atrás, despertar, aviso «¡Activado!», medidor de carga, captura y los tres diálogos (explicación, salir e icono). Piezas en `components/CarismochitoComic.tsx`; colores nuevos `CarismoColors.ink`, `paper` y `pow`. Sin librerías nuevas.
