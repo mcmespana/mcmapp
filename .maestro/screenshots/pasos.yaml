@@ -113,9 +113,26 @@ appId: ${APP_ID}
     timeout: 60000
     optional: true
 # El aviso «En solo 1 minuto» (localidad) sale si se saltó la bienvenida.
+# Android ve su X («Cerrar este aviso»); en iOS el aviso entero es un solo
+# botón («Completa tu perfil») y la X no existe para Maestro: se toca por
+# posición. Primero donde cae en el iPad (en el iPhone ese punto es el hueco a
+# la derecha del título) y, si sigue ahí, donde cae en el iPhone.
 - tapOn:
     text: 'Cerrar este aviso'
     optional: true
+- runFlow:
+    when:
+      visible: 'Completa tu perfil'
+    commands:
+      - tapOn:
+          point: '46%,9%'
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Completa tu perfil'
+    commands:
+      - tapOn:
+          point: '89%,16%'
 - waitForAnimationToEnd
 - takeScreenshot: 01-inicio
 
@@ -158,4 +175,10 @@ appId: ${APP_ID}
           timeout: 20000
           optional: true
 - waitForAnimationToEnd
-- takeScreenshot: 06-fotos
+# Solo si de verdad está en Fotos: en el iPad la app no enseña Fotos en ningún
+# sitio y el carrusel se salta la pantalla que falte.
+- runFlow:
+    when:
+      visible: '.*Congreso.*'
+    commands:
+      - takeScreenshot: 06-fotos
