@@ -8,9 +8,19 @@
 > **Hoy está cerrado para todo el mundo** (ver «El interruptor» más abajo): lo
 > que sigue describe cómo funciona cuando está abierto.
 
-- **Se activa agitando el móvil 5 veces** → cuenta atrás de 3 s → la app se
-  tiñe de verde, confeti, y el icono del launcher cambia (esto último, desde la
-  build de tienda 2.1). Se recuerda al reabrir la app.
+- **Se activa agitando el móvil 5 veces** (un medidor de carga sobre la barra
+  de pestañas) → cuenta atrás de 3 s (rayos que giran, una onda por segundo,
+  la mascota temblando cada vez más) → **el despertar**: el fondo estalla,
+  Carismochito sale disparado hacia la cámara, explosión de partículas y la app
+  ya está verde. Se recuerda al reabrir la app.
+- **El icono del launcher no se cambia solo** (10/12/2026, decisión de Izan):
+  tras la explicación de la primera vez, o al acabar el despertar las demás,
+  sale «¿Cambiar también el icono de la app?» con los dos iconos. «Dejar el
+  normal» (o cerrar) no lo toca. La respuesta se guarda
+  (`@carismochito_icon`) y se cambia desde la explicación del modo («Poner el
+  icono de Carismochito» / «Volver al icono normal»). Quien lo activó antes
+  de la pregunta conserva el icono que tenía. Sin icono alternativo en el
+  móvil (web, build vieja) no se pregunta.
 - La primera vez sale una **explicación** del modo; después se reabre tocando el
   aviso flotante o el **logo verde de Inicio** (con el modo puesto, el logo de
   la cabecera pasa a ser un botón).
@@ -26,8 +36,18 @@
   pausa**: agitar el móvil mientras se lee o se canta no activa ni apaga el
   modo.
 
+- **Animaciones**: todas en el hilo de UI (Reanimated), solo transform y
+  opacity, y con «Reducir movimiento» se quedan en fundidos (sin rayos,
+  temblor, ondas ni partículas). Las partículas son propias
+  (`components/CarismochitoFx.tsx`: un solo valor animado por explosión);
+  `react-native-confetti-cannon` ya no se usa aquí (solo en el Wordle
+  congelado).
+
 Código: `contexts/CarismochitoContext.tsx` (la máquina de estados),
-`components/CarismochitoOverlay.tsx` (cuenta atrás, confeti, asomadas),
+`components/CarismochitoOverlay.tsx` (cuenta atrás, asomadas, captura, aviso),
+`components/CarismochitoAwaken.tsx` (el despertar),
+`components/CarismochitoFx.tsx` (partículas, ondas, rayos),
+`components/CarismochitoChargeDots.tsx` (medidor de carga),
 `components/CarismochitoDialogs.tsx`, `components/CarismochitoMascot.tsx`.
 
 ## El interruptor (cerrado por defecto) — decisión del 2026-11-06
@@ -71,7 +91,9 @@ El interruptor es `global.carismochito` en `/profileConfig`
 - La **caza**: se asoma más a menudo (20-45 s) y más rato (3 s), en **8
   variantes** sorteadas por peso — común (clásico, de campo), poco común
   (celeste, MIC, COM), raro (LC, nocturno) y legendario (dorado). **Tocarlo lo
-  atrapa**: vibración, animación de salida y un toast.
+  atrapa**: vibración, sale del escondite de un salto, gira hasta
+  desaparecer, onda y chispas con los colores de la variante (más y con doble
+  onda si es rara o legendaria) y un toast.
 - La **colección** (`app/carismochito.tsx`): anillo de progreso, contador y una
   ficha por variante (silueta mientras no la has encontrado). Redirige a Inicio
   si el interruptor está cerrado.
@@ -82,9 +104,10 @@ Pendiente de definir con Izan — esto es el esqueleto para no perder el hilo:
 
 1. **Abrir el interruptor** (`"all"`) coincidiendo con la fecha del
    aniversario. Antes, probarlo en alpha con los probadores.
-2. **Dónde se enlaza la colección** para todo el mundo. Hoy solo se llega desde
-   el panel del Laboratorio o, con el modo activo, desde la explicación del
-   modo. Propuesta anterior: tocar el logo verde de Inicio. Falta decidirlo.
+2. **Dónde se enlaza la colección**: en Ajustes → Perfil, **debajo de «Mi
+   pañuelo»**, la fila «Mis Carismochitos» (con «N de 8 encontrados»), solo
+   con el interruptor abierto (10/12/2026). También desde el panel del
+   Laboratorio y la explicación del modo.
 3. **Dónde vivirá a la larga**: junto al pañuelo virtual, en la vista de
    perfil — ver `docs/funcionalidades/PANUELO.md` («Dónde debería vivir»).
 4. **Medallas 3D**: ya son una clase de pieza del pañuelo virtual

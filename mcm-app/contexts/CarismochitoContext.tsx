@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setCarismochitoTheme } from '@/utils/heroUIRuntimeTheme';
-import { syncAppIcon } from '@/utils/appIcon';
+import { canChangeAppIcon, syncAppIcon } from '@/utils/appIcon';
 import { trackEvent } from '@/utils/analytics';
 import { h } from '@/utils/haptics';
 import { DEFAULT_SHAKE_COOLDOWN_MS } from '@/hooks/useShakeDetector';
@@ -56,6 +56,19 @@ interface CarismochitoContextValue {
   confirmExit: () => void;
   /** Cancela la salida → permanece en el modo. */
   cancelExit: () => void;
+  /**
+   * El icono del launcher NO se cambia solo: tras activar el modo se pregunta.
+   * `true` mientras se muestra esa pregunta.
+   */
+  iconAskVisible: boolean;
+  /** Respuesta a la pregunta: `true` = poner el icono de Carismochito. */
+  chooseAppIcon: (useCarismochitoIcon: boolean) => void;
+  /** Vuelve a preguntar (desde la explicación del modo, con el modo puesto). */
+  openIconAsk: () => void;
+  /** El icono de Carismochito está puesto (o lo estará, si iOS lo acepta). */
+  appIconOn: boolean;
+  /** El móvil puede cambiar el icono (no en web ni en builds sin el módulo). */
+  canChangeIcon: boolean;
 }
 
 const COUNTDOWN_SECONDS = 3;
@@ -84,6 +97,22 @@ const EXIT_AFTER_ONBOARDING_MS = 400;
 const STORAGE_KEY = '@carismochito_active';
 /** Clave de persistencia: el onboarding del modo ya se mostró una vez. */
 const ONBOARDING_KEY = '@carismochito_onboarding_seen';
+/**
+ * Clave de persistencia: qué contestó la persona a «¿cambiar también el icono
+ * de la app?» ('1' sí, '0' no). Sin valor = quien lo activó antes de que se
+ * preguntara: entonces el icono SÍ se cambiaba, y se respeta al restaurar.
+ */
+const ICON_PREF_KEY = '@carismochito_icon';
+/**
+ * La pregunta del icono espera a que acabe la explosión de la activación: si
+ * sale encima, tapa justo lo que se ha ganado agitando.
+ */
+const ICON_ASK_DELAY_MS = 1600;
+/**
+ * La explicación de la primera vez también espera a que pase el despertar
+ * (estallido + partículas): si no, el `Modal` lo tapa entero.
+ */
+const ONBOARDING_DELAY_MS = 1400;
 
 const Ctx = createContext<CarismochitoContextValue | null>(null);
 
@@ -114,6 +143,13 @@ export function CarismochitoProvider({
   const [chargeCount, setChargeCount] = useState(0);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
+  const [iconAskVisible, setIconAskVisible] = useState(false);
+  const [appIconOn, setAppIconOn] = useState(false);
+  // Hay que preguntar por el icono en cuanto se cierre la explicación.
+  const iconAskPendingRef = useRef(false);
+  const iconAskTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onboardingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const canChangeIcon = canChangeAppIcon();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chargeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chargeRef = useRef(0);
@@ -129,7 +165,23 @@ export function CarismochitoProvider({
   stateRef.current = state;
   // Espejo de "hay un diálogo abierto" para ignorar sacudidas mientras tanto.
   const dialogOpenRef = useRef(false);
-  dialogOpenRef.current = onboardingVisible || exitConfirmVisible;
+  dialogOpenRef.current =
+    onboardingVisible || exitConfirmVisible || iconAskVisible;
+
+  const scheduleIconAsk = useCallback((delay: number) => {
+    iconAskPendingRef.current = false;
+    if (iconAskTimerRef.current) clearTimeout(iconAskTimerRef.current);
+    iconAskTimerRef.current = setTimeout(() => setIconAskVisible(true), delay);
+  }, []);
+
+  const clearIconAsk = useCallback(() => {
+    iconAskPendingRef.current = false;
+    if (iconAskTimerRef.current) clearTimeout(iconAskTimerRef.current);
+    iconAskTimerRef.current = null;
+    setIconAskVisible(false);
+    if (onboardingTimerRef.current) clearTimeout(onboardingTimerRef.current);
+    onboardingTimerRef.current = null;
+  }, []);
 
   const stopTimer = useCallback(() => {
     if (intervalRef.current) {
@@ -160,21 +212,32 @@ export function CarismochitoProvider({
         setCarismochitoTheme(true);
         // Recordar el modo activo para mantenerlo al reabrir la app.
         AsyncStorage.setItem(STORAGE_KEY, '1').catch(() => {});
-        // Y el icono del launcher, que vive fuera de la app.
-        syncAppIcon(true);
         trackEvent('carismochito_activado');
         h.carismoOn();
         // Primera vez: abrir la explicación/onboarding justo tras la cuenta
-        // atrás. Las siguientes veces solo confeti + badge.
+        // atrás. Las siguientes veces solo la explosión + badge.
         if (!onboardingSeenRef.current) {
-          setOnboardingVisible(true);
+          if (onboardingTimerRef.current) {
+            clearTimeout(onboardingTimerRef.current);
+          }
+          onboardingTimerRef.current = setTimeout(
+            () => setOnboardingVisible(true),
+            ONBOARDING_DELAY_MS,
+          );
+        }
+        // El icono del launcher vive FUERA de la app (y en iOS el sistema
+        // avisa con una alerta): no se cambia solo, se pregunta. Tras la
+        // explicación si sale; si no, cuando acaba la explosión.
+        if (canChangeAppIcon()) {
+          if (!onboardingSeenRef.current) iconAskPendingRef.current = true;
+          else scheduleIconAsk(ICON_ASK_DELAY_MS);
         }
       } else {
         setCountdown(remaining);
         h.tap();
       }
     }, 1000);
-  }, [stopTimer]);
+  }, [stopTimer, scheduleIconAsk]);
 
   const cancelCountdown = useCallback(() => {
     stopTimer();
@@ -194,11 +257,13 @@ export function CarismochitoProvider({
     setCountdown(COUNTDOWN_SECONDS);
     setState('idle');
     setFreshlyActivated(false);
+    clearIconAsk();
     setCarismochitoTheme(false);
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
+    setAppIconOn(false);
     syncAppIcon(false);
     h.carismoOff();
-  }, [stopTimer, resetCharge]);
+  }, [stopTimer, resetCharge, clearIconAsk]);
 
   const openOnboarding = useCallback(() => {
     setOnboardingVisible(true);
@@ -208,10 +273,34 @@ export function CarismochitoProvider({
     setOnboardingVisible(false);
     onboardingSeenRef.current = true;
     AsyncStorage.setItem(ONBOARDING_KEY, '1').catch(() => {});
+    // Dos `Modal` no se apilan bien: la pregunta espera a que se retire este.
+    if (iconAskPendingRef.current) scheduleIconAsk(EXIT_AFTER_ONBOARDING_MS);
+  }, [scheduleIconAsk]);
+
+  const chooseAppIcon = useCallback((useCarismochitoIcon: boolean) => {
+    iconAskPendingRef.current = false;
+    setIconAskVisible(false);
+    AsyncStorage.setItem(ICON_PREF_KEY, useCarismochitoIcon ? '1' : '0').catch(
+      () => {},
+    );
+    const apply = useCarismochitoIcon && stateRef.current === 'active';
+    setAppIconOn(apply);
+    syncAppIcon(apply);
+    h.tap();
   }, []);
 
+  const openIconAsk = useCallback(() => {
+    if (!canChangeAppIcon() || stateRef.current !== 'active') return;
+    setOnboardingVisible(false);
+    onboardingSeenRef.current = true;
+    AsyncStorage.setItem(ONBOARDING_KEY, '1').catch(() => {});
+    scheduleIconAsk(EXIT_AFTER_ONBOARDING_MS);
+  }, [scheduleIconAsk]);
+
   const requestExit = useCallback(() => {
-    // Cerrar la explicación cuenta como haberla visto.
+    // Cerrar la explicación cuenta como haberla visto. Y quien se va no
+    // necesita que le pregunten por el icono.
+    iconAskPendingRef.current = false;
     setOnboardingVisible(false);
     onboardingSeenRef.current = true;
     AsyncStorage.setItem(ONBOARDING_KEY, '1').catch(() => {});
@@ -294,12 +383,14 @@ export function CarismochitoProvider({
     setCountdown(COUNTDOWN_SECONDS);
     setState('idle');
     setFreshlyActivated(false);
+    clearIconAsk();
     setCarismochitoTheme(false);
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
     // El icono del launcher vive fuera de la app: se devuelve al normal aunque
     // la app crea que ya lo estaba (no hace nada si ya coincide).
+    setAppIconOn(false);
     syncAppIcon(false);
-  }, [stopTimer, resetCharge]);
+  }, [stopTimer, resetCharge, clearIconAsk]);
 
   // Cuando ya se sabe si hay interruptor (configuración leída y modo tester
   // resuelto): si está CERRADO, se apaga lo que hubiera; si está abierto y el
@@ -312,18 +403,25 @@ export function CarismochitoProvider({
       purge();
       return;
     }
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((v) => {
+    Promise.all([
+      AsyncStorage.getItem(STORAGE_KEY),
+      AsyncStorage.getItem(ICON_PREF_KEY),
+    ])
+      .then(([v, iconPref]) => {
         const active = v === '1';
         if (active) {
           setState('active');
           setCarismochitoTheme(true);
         }
+        // Sin respuesta guardada = se activó antes de que se preguntara, cuando
+        // el icono se cambiaba siempre: se mantiene como lo tenía.
+        const icon = active && iconPref !== '0';
+        setAppIconOn(icon);
         // Reparación: el icono del launcher persiste fuera de la app, así que
         // puede haber quedado descolgado del estado real (reinstalación,
         // borrado de datos, build sin el icono alternativo). `syncAppIcon` no
         // hace nada si ya coincide, así que esto no molesta en el caso normal.
-        syncAppIcon(active);
+        syncAppIcon(icon);
       })
       .catch(() => {});
   }, [settled, available, purge]);
@@ -345,6 +443,8 @@ export function CarismochitoProvider({
       if (chargeTimerRef.current) clearTimeout(chargeTimerRef.current);
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
       if (exitOpenTimerRef.current) clearTimeout(exitOpenTimerRef.current);
+      if (iconAskTimerRef.current) clearTimeout(iconAskTimerRef.current);
+      if (onboardingTimerRef.current) clearTimeout(onboardingTimerRef.current);
     },
     [stopTimer],
   );
@@ -369,6 +469,11 @@ export function CarismochitoProvider({
         exitConfirmVisible,
         confirmExit,
         cancelExit,
+        iconAskVisible,
+        chooseAppIcon,
+        openIconAsk,
+        appIconOn,
+        canChangeIcon,
       }}
     >
       {children}

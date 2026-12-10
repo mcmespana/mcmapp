@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import useAnimatedValue from '@/hooks/useAnimatedValue';
 import { PressableFeedback } from 'heroui-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -31,24 +32,78 @@ const G_DARK = CarismoColors.deep;
  * compartida antigua, `components/BottomSheet.tsx` antes de la 2.7.0). Como la tarjeta nace a opacidad 0, quedarse
  * sin animación no era "sale de golpe": era una tarjeta invisible.
  */
-function PopCard({ children }: { children: React.ReactNode }) {
+/** Media respiración del halo de la mascota en las tarjetas. */
+const HALO_BREATH_MS = 1600;
+
+function PopCard({
+  children,
+  halo: withHalo = true,
+}: {
+  children: React.ReactNode;
+  /** Halo que respira detrás de la mascota (no hace falta sin mascota). */
+  halo?: boolean;
+}) {
   const enter = useAnimatedValue(0);
+  const halo = useAnimatedValue(0);
   useEffect(() => {
+    const native = Platform.OS !== 'web';
+    // Sube desde abajo y se asienta con un rebote corto: es un momento de
+    // celebración, no un diálogo de sistema.
     Animated.spring(enter, {
       toValue: 1,
-      useNativeDriver: Platform.OS !== 'web',
-      tension: 90,
-      friction: 9,
+      useNativeDriver: native,
+      tension: 70,
+      friction: 8,
     }).start();
-  }, [enter]);
+    // Halo que respira detrás de la mascota mientras la tarjeta está abierta.
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(halo, {
+          toValue: 1,
+          duration: HALO_BREATH_MS,
+          useNativeDriver: native,
+        }),
+        Animated.timing(halo, {
+          toValue: 0,
+          duration: HALO_BREATH_MS,
+          useNativeDriver: native,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [enter, halo]);
 
   const cardStyle = {
-    opacity: enter,
+    opacity: enter.interpolate({
+      inputRange: [0, 0.4, 1],
+      outputRange: [0, 1, 1],
+    }),
     transform: [
+      {
+        translateY: enter.interpolate({
+          inputRange: [0, 1],
+          outputRange: [36, 0],
+        }),
+      },
       {
         scale: enter.interpolate({
           inputRange: [0, 1],
-          outputRange: [0.85, 1],
+          outputRange: [0.86, 1],
+        }),
+      },
+    ],
+  };
+  const haloStyle = {
+    opacity: halo.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0.1, 0.24],
+    }),
+    transform: [
+      {
+        scale: halo.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0.9, 1.12],
         }),
       },
     ],
@@ -63,6 +118,11 @@ function PopCard({ children }: { children: React.ReactNode }) {
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
+        {withHalo ? (
+          <View pointerEvents="none" style={styles.haloWrap}>
+            <Animated.View style={[styles.halo, haloStyle]} />
+          </View>
+        ) : null}
         {children}
       </Animated.View>
     </View>
@@ -78,6 +138,8 @@ export function CarismochitoOnboarding({
   onDismiss,
   onExit,
   huntEnabled = false,
+  onChangeIcon,
+  appIconOn = false,
 }: {
   visible: boolean;
   onDismiss: () => void;
@@ -88,6 +150,10 @@ export function CarismochitoOnboarding({
   onExit?: () => void;
   /** Con la caza del Laboratorio Alpha encendida ya se pueden atrapar. */
   huntEnabled?: boolean;
+  /** Cambiar la respuesta del icono de la app. Sin esta prop no se muestra. */
+  onChangeIcon?: () => void;
+  /** El icono de Carismochito está puesto ahora mismo. */
+  appIconOn?: boolean;
 }) {
   return (
     <Modal
@@ -144,6 +210,28 @@ export function CarismochitoOnboarding({
         >
           <Text style={styles.primaryBtnText}>¡Entendido!</Text>
         </Pressable>
+
+        {onChangeIcon ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              onChangeIcon();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              appIconOn
+                ? 'Volver al icono normal de la app'
+                : 'Poner el icono de Carismochito en la app'
+            }
+            style={styles.exitLink}
+          >
+            <Text style={styles.exitLinkText}>
+              {appIconOn
+                ? 'Volver al icono normal'
+                : 'Poner el icono de Carismochito'}
+            </Text>
+          </PressableFeedback>
+        ) : null}
 
         {onExit ? (
           <PressableFeedback
@@ -224,7 +312,155 @@ export function CarismochitoExitConfirm({
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* ¿Cambiar también el icono de la app?                                        */
+/* -------------------------------------------------------------------------- */
+
+const ICON_NORMAL = require('@/assets/images/icon-180.png');
+const ICON_CARISMO = require('@/assets/app-icons/carismochito-180.png');
+
+/**
+ * El icono del launcher vive fuera de la app (y en iOS el sistema avisa con
+ * una alerta al cambiarlo), así que nunca se cambia sin preguntar. Cerrar sin
+ * elegir cuenta como «no».
+ */
+export function CarismochitoIconAsk({
+  visible,
+  currentlyOn,
+  onChoose,
+}: {
+  visible: boolean;
+  /** Ya lleva el icono de Carismochito (se pregunta para quitarlo). */
+  currentlyOn: boolean;
+  onChoose: (useCarismochitoIcon: boolean) => void;
+}) {
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => onChoose(currentlyOn)}
+      statusBarTranslucent
+    >
+      <PopCard halo={false}>
+        <View style={styles.iconRow}>
+          <View style={styles.iconCell}>
+            <Image
+              source={ICON_NORMAL}
+              style={[styles.appIcon, currentlyOn && styles.appIconDim]}
+              accessibilityIgnoresInvertColors
+            />
+            <Text style={styles.iconLabel}>Normal</Text>
+          </View>
+          <Text style={styles.iconArrow}>→</Text>
+          <View style={styles.iconCell}>
+            <Image
+              source={ICON_CARISMO}
+              style={[styles.appIcon, !currentlyOn && styles.appIconGlow]}
+              accessibilityIgnoresInvertColors
+            />
+            <Text style={styles.iconLabel}>Carismochito</Text>
+          </View>
+        </View>
+
+        <Text style={styles.title}>
+          {currentlyOn
+            ? '¿Quitar el icono de Carismochito?'
+            : '¿Cambiar también el icono de la app?'}
+        </Text>
+        <Text style={styles.body}>
+          {currentlyOn
+            ? 'La app volverá a su icono de siempre en la pantalla de inicio. El modo sigue activo.'
+            : 'Carismochito puede ocupar el icono de la app en la pantalla de inicio mientras el modo esté activo. Al salir del modo, vuelve el de siempre.'}
+        </Text>
+
+        <PressableFeedback
+          onPress={() => onChoose(!currentlyOn)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            currentlyOn ? 'Volver al icono normal' : 'Cambiar el icono'
+          }
+          style={styles.primaryBtn}
+        >
+          <Text style={styles.primaryBtnText}>
+            {currentlyOn ? 'Volver al normal' : 'Cambiar el icono'}
+          </Text>
+        </PressableFeedback>
+        <PressableFeedback
+          onPress={() => onChoose(currentlyOn)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            currentlyOn
+              ? 'Dejar el icono de Carismochito'
+              : 'Dejar el icono normal'
+          }
+          style={styles.exitLink}
+        >
+          <Text style={styles.exitLinkText}>
+            {currentlyOn ? 'Dejarlo así' : 'Dejar el normal'}
+          </Text>
+        </PressableFeedback>
+      </PopCard>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
+  haloWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 150,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  halo: {
+    width: 150,
+    height: 150,
+    borderRadius: radii.pillFull,
+    backgroundColor: G_GLOW,
+    opacity: 0.3,
+  },
+  iconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+    marginBottom: 18,
+  },
+  iconCell: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  appIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: radii.md,
+  },
+  appIconDim: {
+    opacity: 0.45,
+  },
+  appIconGlow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: G_GLOW,
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.9,
+        shadowRadius: 12,
+      },
+      default: {},
+    }),
+  },
+  iconLabel: {
+    color: CarismoColors.onDeepMuted,
+    ...typography.caption,
+  },
+  iconArrow: {
+    color: G_LIGHT,
+    ...typography.h3,
+    marginBottom: 20,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(2, 12, 6, 0.72)',
