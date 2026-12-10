@@ -226,7 +226,8 @@ function vertical(h, d, s) {
   const lineH = (s.serif ? 11.2 : 10.2) * u * k;
   const textoH = top + (4.1 + 4.7) * u * k + d.titulo.length * lineH + (2.6 + 4.1 * 2 * 1.3) * u * k;
   const devW = ipad ? 0.8 * W : dev === 'android' ? 0.74 * W : 0.8 * W;
-  const devTop = textoH + 5 * u;
+  // En el iPad las píldoras van en fila bajo el subtítulo (flotando tapaban la pantalla).
+  const devTop = textoH + 5 * u + (ipad ? 7 * u : 0);
   const { html } = dispositivo(dev, d.shot);
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css({ W, H, s })}
     .txt{position:absolute;left:${pad}px;top:${top}px;right:${pad}px;${ipad ? 'zoom:.75' : ''}}
@@ -235,9 +236,10 @@ function vertical(h, d, s) {
   <div class="marca" style="width:${W * 1.25}px;height:${W * 1.25}px;right:${-W * 0.42}px;top:${-W * 0.2}px;transform:rotate(-8deg)"></div>
   <div class="halo" style="width:${W * 1.1}px;height:${W * 1.1}px;left:${(W - W * 1.1) / 2}px;top:${devTop + W * 0.15}px"></div>
   <div class="txt">${puntos()}<div class="lab">${d.etiqueta}</div>
-    <h1>${d.titulo.join('<br>')}</h1><div class="sub">${d.sub}</div></div>
+    <h1>${d.titulo.join('<br>')}</h1><div class="sub">${d.sub}</div>
+    ${ipad ? `<div class="pils">${(d.pildoras || []).map((t, i) => pil(t, COLOR_PIL[d.sec][i])).join('')}</div>` : ''}</div>
   <div class="dev" style="width:${devW}px;left:${(W - devW) / 2}px;top:${devTop}px">${html}</div>
-  ${(d.pildoras || [])
+  ${(ipad ? [] : d.pildoras || [])
     .map((t, i) => {
       const c = COLOR_PIL[d.sec][i];
       // Sitio de cada píldora: [lado, altura en anchos de móvil]. Se elige a
