@@ -15,6 +15,10 @@ import { parseDuration } from './songCategories';
 const SECONDS_PER_LINE = 6;
 const INTRO_SECONDS = 10;
 const BASE_TEMPO = 100;
+/** Ninguna canción de coro pasa de esto: lo que salga de más es un error de la cuenta. */
+const MAX_SECONDS = 8 * 60;
+/** El estribillo no se canta más de estas veces seguidas por estrofa. */
+const MAX_CHORUS_PASSES = 4;
 
 /** Líneas con letra de un trozo de ChordPro (sin acordes, marcado ni directivas). */
 function lyricLine(raw: string): boolean {
@@ -98,9 +102,13 @@ export function estimateSongSeconds(
   const chorusPasses =
     chorusLines === 0
       ? 0
-      : chorusRefs > 0
-        ? chorusRefs + 1
-        : Math.max(1, stanzas);
+      : Math.min(
+          MAX_CHORUS_PASSES,
+          chorusRefs > 0 ? chorusRefs + 1 : Math.max(1, stanzas),
+        );
   const lines = verseLines + chorusLines * chorusPasses;
-  return Math.round((INTRO_SECONDS + lines * SECONDS_PER_LINE) * factor);
+  const seconds = Math.round(
+    (INTRO_SECONDS + lines * SECONDS_PER_LINE) * factor,
+  );
+  return Math.min(MAX_SECONDS, seconds);
 }

@@ -59,4 +59,11 @@ describe('estimateSongSeconds', () => {
     const cho = 'Letra\n{start_of_abc: Violín}\nabc abc abc\n{end_of_abc}';
     expect(estimateSongSeconds(cho)).toBe(16);
   });
+
+  it('nunca pasa de 8 minutos', () => {
+    const largo = Array.from({ length: 200 }, (_, i) => `Línea ${i}`).join(
+      '\n',
+    );
+    expect(estimateSongSeconds(largo)).toBe(480);
+  });
 });
