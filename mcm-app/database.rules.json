@@ -74,7 +74,38 @@
      * ------------------------------------------------------------------ */
     "_config": {
       ".read": false,
-      ".write": false
+      ".write": false,
+
+      /* -------------------------------------------------------------- *
+       *  CONTRASEÑA DE EDICIÓN DE MCM CANTORAL  (/_config/cantoral)
+       *  El Cantoral no tiene login: quien pone la contraseña (o el
+       *  código para dirigir el evento) se hace administrador con la
+       *  Cloud Function `claimCantoralAdmin` (repo `mcmcantoral`,
+       *  codebase `cantoral`), que compara contra estas huellas con
+       *  credencial de servidor.
+       *  - adminCodes/<id>:      nombre y caducidad. El panel lo lee y
+       *                          lo escribe (bandera del panel).
+       *  - adminCodeHashes/<id>: SOLO la huella SHA-256 (64 hex) del
+       *                          código. El panel la escribe, pero nadie
+       *                          la puede leer (ni el panel).
+       *  - admins, adminAttempts: solo la función (Admin SDK).
+       *  Mientras la bandera esté puesta, quien escriba como el panel
+       *  puede crear un código, igual que hoy puede reescribir el
+       *  cantoral; cuando el panel tenga login, estas dos reglas pasan
+       *  a mirar el login (SEGURIDAD.md §3.1.ter).
+       * -------------------------------------------------------------- */
+      "cantoral": {
+        "adminCodes": {
+          ".read": "root.child('_config/legacyPanelWrites').val() === true",
+          ".write": "root.child('_config/legacyPanelWrites').val() === true"
+        },
+        "adminCodeHashes": {
+          "$id": {
+            ".write": "root.child('_config/legacyPanelWrites').val() === true",
+            ".validate": "newData.isString() && newData.val().length === 64 && newData.val().matches(/^[0-9a-f]+$/)"
+          }
+        }
+      }
     },
 
     /* ------------------------------------------------------------------ *
@@ -518,6 +549,41 @@
         ".write": true,
         "name": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+        }
+      }
+    },
+
+    /* ------------------------------------------------------------------ *
+     *  MATERIAL Y MONTAJE  (/montajes/lista/<id>, /montajes/datos/<id>)
+     *  El área del equipo técnico de MCM Cantoral (repo mcmcantoral,
+     *  docs/planes/fork-cantoral/10-material-y-montaje.md): cada evento con
+     *  su material, sus equipos y sus tareas de montaje y desmontaje.
+     *
+     *  `lista` es el índice (título, fecha, sitio, archivado): pocos y
+     *  enumerables, como `choirs`. `datos/<id>` es el contenido de uno: no
+     *  se puede listar, solo leer por su id. Misma confianza que los coros:
+     *  la entrada de la app va con una contraseña compartida (no es
+     *  seguridad de verdad), y se escribe montaje a montaje, nunca la raíz.
+     *  La app manda varios cambios a la vez con un `update` en `/montajes`
+     *  (cada ruta se comprueba por separado).
+     * ------------------------------------------------------------------ */
+    "montajes": {
+      ".read": false,
+      ".write": false,
+      "lista": {
+        ".read": true,
+        "$id": {
+          ".write": true,
+          ".validate": "!newData.exists() || newData.child('title').exists()",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+          }
+        }
+      },
+      "datos": {
+        "$id": {
+          ".read": true,
+          ".write": true
         }
       }
     },

@@ -151,6 +151,12 @@ Solo JS.
   - **La campanita**: a la hora de lo siguiente (`staleDate`, sin que la app esté abierta) el icono se transforma en una campana y dice «Es la hora» y lo que toca, con lo que queda detrás y sus horas (props `ringKicker`, `ringClock`, `ringLabel`, `ringAfter` de `sesionLiveUpdate`). Al acabar la tarde, «Sesión terminada».
 - La Live Activity del **horario de un evento** tenía la misma pastilla estirada: mismo reloj con ancho justo.
 - Tests: `tabBarAndroidModals.test.ts`, `sesionActivityRender.test.ts` (evalúa el layout compilado con solo los globales de la extensión, en todos sus estados) y la campanita en `comunica/sessionPlans.test.ts`.
+## 2026-12-05 14:02 — Reglas: la contraseña de edición de MCM Cantoral, desde el panel
+
+Sin cambios en la app. Solo reglas (sin desplegar).
+
+- Dos nodos nuevos bajo `/_config/cantoral` para que mcmpanel ponga la contraseña de edición de MCM Cantoral con fecha de caducidad: `adminCodes/<id>` (nombre y caducidad; el panel lo lee y lo escribe con la bandera `legacyPanelWrites`) y `adminCodeHashes/<id>` (solo la huella SHA-256 de 64 hex; el panel la escribe pero **nadie la lee**). El resto de `/_config` sigue cerrado. La comparación la hace la Cloud Function `claimCantoralAdmin` del repo `mcmcantoral`.
+- Tests en `__tests__/databaseRules.test.ts`; detalle en `docs/SEGURIDAD.md` §3.1.ter.
 
 ## 2026-12-04 12:50 — Coro en vivo: se entra por el coro, banner nuevo y la Live Activity abre la canción
 
