@@ -4,6 +4,10 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 17:15 — Ficha del monitor: resumen del trimestre
+
+- Nueva tarjeta «Este trimestre» arriba de «Cómo va este curso» (la ven coordinación y acompañamiento): sábados (%), reuniones (fracción) y listas de su grupo, solo del trimestre actual (1.º sep-dic, 2.º ene-mar, 3.º abr-ago). Se calcula en la app con los cuadraditos de `GET /v1/monitors/:id`; sin endpoint nuevo. `utils/comunica/trimester.ts`.
+
 ## 2026-12-10 11:50 — 2.7.1: paquetes de Expo al día y runtimeVersion 2.7.1
 
 - Parches de Expo SDK 58 que pedía `expo install --check`: `expo` 58.1.2, `react-native` 0.88.2, `react-native-screens` 4.31.0, `expo-router` 58.0.35, `expo-widgets` 58.0.32, `@expo/ui` 58.1.1, `expo-file-system` 58.0.17, `expo-observe` 58.1.1, `expo-secure-store` 58.0.4 y `expo-status-bar` 58.0.6.
