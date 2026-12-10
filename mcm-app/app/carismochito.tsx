@@ -21,6 +21,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CarismochitoMascot from '@/components/CarismochitoMascot';
+import CarismochitoBigView from '@/components/CarismochitoBigView';
+import { PressableFeedback } from 'heroui-native';
 import AppChip from '@/components/ui/AppChip';
 import PageContainer from '@/components/ui/PageContainer';
 import ProgressRing from '@/components/ui/ProgressRing';
@@ -72,6 +74,8 @@ export default function CarismochitoCollectionScreen() {
   // `?nuevo=<id>`: se llega desde el aviso de captura. Esa tarjeta se marca y
   // la lista baja hasta ella.
   const { nuevo } = useLocalSearchParams<{ nuevo?: string }>();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openVariant = CARISMOCHITO_VARIANTS.find((v) => v.id === openId);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [gridY, setGridY] = useState<number | null>(null);
   const [newRowY, setNewRowY] = useState<number | null>(null);
@@ -165,6 +169,7 @@ export default function CarismochitoCollectionScreen() {
                     count={collection[v.id]?.count ?? 0}
                     isDark={isDark}
                     isNew={v.id === nuevo}
+                    onOpen={() => setOpenId(v.id)}
                   />
                 ))}
                 {/* Relleno para que la última fila no estire sus tarjetas. */}
@@ -178,6 +183,12 @@ export default function CarismochitoCollectionScreen() {
           </View>
         </PageContainer>
       </ScrollView>
+      <CarismochitoBigView
+        variant={openVariant ?? null}
+        count={openId ? (collection[openId]?.count ?? 0) : 0}
+        firstAt={openId ? collection[openId]?.firstAt : undefined}
+        onClose={() => setOpenId(null)}
+      />
     </View>
   );
 }
@@ -187,35 +198,34 @@ function VariantCard({
   count,
   isDark,
   isNew = false,
+  onOpen,
 }: {
   variant: CarismochitoVariant;
   count: number;
   isDark: boolean;
   /** El que se acaba de atrapar (se llega con `?nuevo=`). */
   isNew?: boolean;
+  /** Abrirlo en grande (solo los encontrados). */
+  onOpen: () => void;
 }) {
   const t = themeColors(isDark);
   const found = count > 0;
   const rarity = RARITY_LABEL[variant.rarity];
 
-  return (
-    <View
-      style={[
-        styles.cell,
-        styles.card,
-        { backgroundColor: t.card },
-        isNew && found && styles.cardNew,
-      ]}
-      accessible
-      accessibilityLabel={
-        found
-          ? `${variant.name}, ${rarity}, atrapado ${count} ${count === 1 ? 'vez' : 'veces'}`
-          : `Carismochito ${rarity.toLowerCase()} sin encontrar`
-      }
-    >
+  const cardStyle = [
+    styles.cell,
+    styles.card,
+    { backgroundColor: t.card },
+    isNew && found && styles.cardNew,
+  ];
+  const label = found
+    ? `${variant.name}, ${rarity}, atrapado ${count} ${count === 1 ? 'vez' : 'veces'}. Toca para verlo en grande`
+    : `Carismochito ${rarity.toLowerCase()} sin encontrar`;
+  const content = (
+    <>
       <View style={styles.cardMascot}>
         <CarismochitoMascot
-          size={72}
+          size={88}
           dance={0}
           variant={variant.id}
           silhouette={!found}
@@ -240,7 +250,25 @@ function VariantCard({
         <Text style={[styles.cardCount, { color: t.text }]}>×{count}</Text>
       ) : null}
       {isNew && found ? <NewSticker /> : null}
-    </View>
+    </>
+  );
+
+  if (!found) {
+    return (
+      <View style={cardStyle} accessible accessibilityLabel={label}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <PressableFeedback
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={cardStyle}
+    >
+      {content}
+    </PressableFeedback>
   );
 }
 
@@ -342,7 +370,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   cardMascot: {
-    height: 88,
+    height: 104,
     justifyContent: 'center',
   },
   cardName: {

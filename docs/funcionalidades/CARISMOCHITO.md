@@ -29,7 +29,12 @@
   no puede agitar el móvil (p. ej. con el iPad sobre el atril). Al salir, el
   icono del launcher vuelve al normal también en Android.
 - Mientras está activo, **Carismochito se asoma por los bordes** de vez en
-  cuando (cada 45-90 s), menos en pantallas de lectura y presentación:
+  cuando. Cada asomada se sortea entera (`utils/carismochitoPeek.ts`): borde
+  (laterales, abajo y, menos, arriba boca abajo; nunca el mismo dos veces
+  seguidas), punto del borde, inclinación, tamaño, cuánto se queda y cuánto
+  tarda en volver (casi siempre 40-110 s, a veces 18-35 s y alguna vez vuelve
+  a los 3-5 s; con la caza, más a menudo). Con la caza no sale el mismo
+  Carismochito dos veces seguidas. No sale en las pantallas de lectura y presentación:
   evangelio, oración, Revisión, la hoja de canción, canción a pantalla
   completa, materiales y profundiza (`hooks/useSuppressCarismochito.ts`, que va
   por foco de pantalla). En esas pantallas el acelerómetro **también se
@@ -52,6 +57,9 @@
   **«Ver colección»**; tocar la viñeta entera también abre la colección
   (`/carismochito?nuevo=<id>`), que baja hasta ese y le pega «¡NUEVO!»
   (`components/CarismochitoCatchCard.tsx`).
+- **En la colección**, tocar uno encontrado lo abre **en grande**
+  (`components/CarismochitoBigView.tsx`: el dibujo a todo lo ancho, rareza,
+  pista, cuántas veces y la fecha del primero).
 - **Animaciones**: todas en el hilo de UI (Reanimated), solo transform y
   opacity, y con «Reducir movimiento» se quedan en fundidos (sin líneas,
   temblor, ondas ni partículas). Las partículas son propias
