@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -7,7 +13,9 @@ import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
+  useReducedMotion,
   withDelay,
+  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -18,7 +26,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
-import ConfettiCannon from 'react-native-confetti-cannon';
 import { useCarismochito } from '@/contexts/CarismochitoContext';
 import { useCarismochitoHunt } from '@/contexts/CarismochitoHuntContext';
 import { useToast } from '@/contexts/AppToastContext';
@@ -31,11 +38,19 @@ import { h } from '@/utils/haptics';
 import { useShakeDetector } from '@/hooks/useShakeDetector';
 import CarismochitoMascot from '@/components/CarismochitoMascot';
 import ChargeDots from '@/components/CarismochitoChargeDots';
+import { AwakenFlash, CelebrationBurst } from '@/components/CarismochitoAwaken';
+import {
+  CarismoBurst,
+  LightRays,
+  ShockRing,
+} from '@/components/CarismochitoFx';
 import {
   CarismochitoOnboarding,
   CarismochitoExitConfirm,
+  CarismochitoIconAsk,
 } from '@/components/CarismochitoDialogs';
-import colors, { CarismoColors } from '@/constants/colors';
+import { CarismoColors, CarismochitoPalettes } from '@/constants/colors';
+import { motionEasings, springs } from '@/constants/animations';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 
@@ -45,70 +60,110 @@ const G_LIGHT = CarismoColors.dark; // verde lima claro
 const G_GLOW = CarismoColors.glow; // verde brillo
 const G_DARK = CarismoColors.deep; // verde casi negro
 
-/* Paleta festiva del confeti (verdes protagonistas + toques de marca). */
-const CONFETTI_COLORS = [
-  G,
-  G_GLOW,
-  G_LIGHT,
-  colors.green,
-  CarismoColors.leaf,
-  colors.yellow,
-  colors.info,
-  colors.accent,
-];
-
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /* -------------------------------------------------------------------------- */
-/* Cuenta atrás con anillo de progreso                                        */
+/* Cuenta atrás: el modo «se carga»                                           */
 /* -------------------------------------------------------------------------- */
+/*
+ * Tres segundos que tienen que sentirse como algo que se carga y va a
+ * estallar: rayos de luz que giran y ganan fuerza, una onda de choque en cada
+ * segundo, el número que entra de un golpe y la mascota temblando cada vez
+ * más. Todo en el hilo de UI y solo con transform/opacity.
+ */
 
 const RING_SIZE = 230;
-const RING_STROKE = 12;
-const RING_R = (RING_SIZE - RING_STROKE) / 2;
+const RING_STROKE = 10;
+// Deja sitio al brillo ancho del trazo: si no, el SVG lo recorta en cuadrado.
+const RING_R = (RING_SIZE - RING_STROKE * 2.4) / 2;
 const RING_C = 2 * Math.PI * RING_R;
+/** Entrada del fondo y del contenido. */
+const ENTER_MS = 320;
+/** Golpe de cada número al entrar. */
+const NUMBER_MS = 420;
+/** Medio ciclo del temblor de la mascota (rápido: es un zumbido). */
+const SHIVER_MS = 55;
 
 function CountdownScreen({
   countdown,
   totalSeconds,
   onCancel,
+  reducedMotion,
 }: {
   countdown: number;
   totalSeconds: number;
   onCancel: () => void;
+  reducedMotion: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const enter = useSharedValue(0);
-  const numberScale = useSharedValue(1);
-  // Progreso del anillo: 0 (lleno) → 1 (vacío) de forma continua.
+  const numberIn = useSharedValue(1);
+  const punch = useSharedValue(0);
+  const shiver = useSharedValue(0);
+  // Progreso continuo de toda la cuenta atrás: 0 → 1.
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    enter.set(withSpring(1, { stiffness: 90, damping: 10, mass: 1 }));
-    // El anillo se vacía suavemente durante toda la cuenta atrás.
+    enter.set(withTiming(1, { duration: ENTER_MS, easing: motionEasings.out }));
     progress.set(
       withTiming(1, {
         duration: totalSeconds * 1000,
         easing: Easing.linear,
       }),
     );
-  }, [enter, progress, totalSeconds]);
+    if (!reducedMotion) {
+      shiver.set(withRepeat(withTiming(1, { duration: SHIVER_MS }), -1, true));
+    }
+    return () => {
+      cancelAnimation(progress);
+      cancelAnimation(shiver);
+    };
+  }, [enter, progress, shiver, totalSeconds, reducedMotion]);
 
   useEffect(() => {
-    // Cada segundo el número entra de golpe desde pequeño.
-    numberScale.set(0.5);
-    numberScale.set(withSpring(1, { stiffness: 80, damping: 6, mass: 1 }));
-  }, [countdown, numberScale]);
+    // Cada segundo: el número entra desde grande y desenfocado (escala +
+    // opacidad) y la mascota recibe un golpe.
+    numberIn.set(0);
+    numberIn.set(
+      withTiming(1, { duration: NUMBER_MS, easing: motionEasings.out }),
+    );
+    punch.set(1);
+    punch.set(
+      withTiming(0, { duration: NUMBER_MS, easing: motionEasings.out }),
+    );
+  }, [countdown, numberIn, punch]);
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: enter.get() }));
   const contentStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(enter.get(), [0, 1], [0.9, 1]) }],
+    transform: [
+      { translateY: interpolate(enter.get(), [0, 1], [24, 0]) },
+      { scale: interpolate(enter.get(), [0, 1], [0.94, 1]) },
+    ],
   }));
   const numberStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: numberScale.get() }],
+    opacity: numberIn.get(),
+    transform: [{ scale: interpolate(numberIn.get(), [0, 1], [1.9, 1]) }],
+  }));
+  const mascotStyle = useAnimatedStyle(() => {
+    const p = progress.get();
+    // El temblor crece con la carga: casi nada al empezar, 3 px al final.
+    const amp = reducedMotion ? 0 : 0.4 + 2.6 * p;
+    return {
+      transform: [
+        { translateX: (shiver.get() - 0.5) * 2 * amp },
+        { scale: 0.92 + 0.14 * p + 0.1 * punch.get() },
+      ],
+    };
+  });
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: 0.18 + 0.4 * progress.get() + 0.3 * punch.get(),
+    transform: [{ scale: 0.8 + 0.35 * progress.get() + 0.08 * punch.get() }],
   }));
   // El anillo es una prop de SVG, no un estilo: va por `useAnimatedProps`.
   const ringProps = useAnimatedProps(() => ({
+    strokeDashoffset: interpolate(progress.get(), [0, 1], [0, RING_C]),
+  }));
+  const ringGlowProps = useAnimatedProps(() => ({
     strokeDashoffset: interpolate(progress.get(), [0, 1], [0, RING_C]),
   }));
 
@@ -123,10 +178,13 @@ function CountdownScreen({
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      {/* Halo difuso detrás */}
+      {reducedMotion ? null : <LightRays intensity={progress} />}
+      {/* Halo difuso que crece con la carga */}
       <View pointerEvents="none" style={styles.haloOuter}>
-        <View style={styles.halo} />
+        <Animated.View style={[styles.halo, glowStyle]} />
       </View>
+      {/* Una onda de choque por segundo */}
+      {reducedMotion ? null : <ShockRing key={countdown} size={RING_SIZE} />}
 
       <Animated.View
         style={[
@@ -135,10 +193,10 @@ function CountdownScreen({
           contentStyle,
         ]}
       >
-        <Text style={styles.activatingLabel}>activando modo</Text>
+        <Text style={styles.activatingLabel}>Despertando a</Text>
         <Text style={styles.carismoTitle}>CARISMOCHITO</Text>
 
-        {/* Anillo + mascota bailando + número dentro */}
+        {/* Anillo + mascota cargándose + número dentro */}
         <View style={styles.ringBox}>
           <Svg
             width={RING_SIZE}
@@ -149,15 +207,29 @@ function CountdownScreen({
               cx={RING_SIZE / 2}
               cy={RING_SIZE / 2}
               r={RING_R}
-              stroke="rgba(255,255,255,0.12)"
+              stroke="rgba(255,255,255,0.10)"
               strokeWidth={RING_STROKE}
               fill="none"
             />
+            {/* Brillo ancho y suave bajo el trazo: el anillo «arde». */}
             <AnimatedCircle
               cx={RING_SIZE / 2}
               cy={RING_SIZE / 2}
               r={RING_R}
               stroke={G_GLOW}
+              strokeOpacity={0.25}
+              strokeWidth={RING_STROKE * 2.4}
+              strokeLinecap="round"
+              fill="none"
+              strokeDasharray={`${RING_C} ${RING_C}`}
+              animatedProps={ringGlowProps}
+              transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+            />
+            <AnimatedCircle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_R}
+              stroke={G_LIGHT}
               strokeWidth={RING_STROKE}
               strokeLinecap="round"
               fill="none"
@@ -169,7 +241,9 @@ function CountdownScreen({
           </Svg>
 
           <View style={styles.ringInner} pointerEvents="none">
-            <CarismochitoMascot size={132} dance={2} />
+            <Animated.View style={mascotStyle}>
+              <CarismochitoMascot size={132} dance={2} />
+            </Animated.View>
             <Animated.Text style={[styles.number, numberStyle]}>
               {countdown}
             </Animated.Text>
@@ -180,61 +254,17 @@ function CountdownScreen({
           Agita otra vez o pulsa Cancelar para cortar
         </Text>
 
-        <Pressable
+        <PressableFeedback
           onPress={onCancel}
-          style={({ pressed }) => [
-            styles.cancelBtn,
-            pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
-          ]}
+          style={styles.cancelBtn}
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Cancelar la activación"
         >
           <Text style={styles.cancelText}>Cancelar</Text>
-        </Pressable>
+        </PressableFeedback>
       </Animated.View>
     </Animated.View>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* Confeti de celebración (estalla al activar y desaparece)                   */
-/* -------------------------------------------------------------------------- */
-
-function CelebrationConfetti() {
-  // Tras el estallido inicial dejamos de renderizar el confeti: la pantalla
-  // queda limpia y sólo permanece el badge + la barra verde.
-  const [showing, setShowing] = useState(true);
-
-  useEffect(() => {
-    const t = setTimeout(() => setShowing(false), 4200);
-    return () => clearTimeout(t);
-  }, []);
-
-  if (!showing) return null;
-
-  return (
-    <View
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, styles.confettiRoot]}
-    >
-      <ConfettiCannon
-        count={90}
-        origin={{ x: -10, y: -20 }}
-        explosionSpeed={420}
-        fallSpeed={2800}
-        fadeOut
-        autoStart
-        colors={CONFETTI_COLORS}
-      />
-      <ConfettiCannon
-        count={90}
-        origin={{ x: 10, y: -20 }}
-        explosionSpeed={420}
-        fallSpeed={2800}
-        fadeOut
-        autoStart
-        colors={CONFETTI_COLORS}
-      />
-    </View>
   );
 }
 
@@ -243,6 +273,10 @@ function CelebrationConfetti() {
 /* -------------------------------------------------------------------------- */
 
 const PEEK_SIZE = 96;
+/** Cuánto salta hacia dentro al atraparlo. */
+const CATCH_JUMP = 64;
+/** La captura entera: salto + remolino hasta desaparecer. */
+const CATCH_MS = 760;
 /** Cuánto del cuerpo queda dentro de la pantalla cuando asoma. */
 const PEEK_REVEAL = 58;
 /** Tiempo visible asomándose antes de retirarse. */
@@ -256,6 +290,8 @@ const HUNT_MIN_GAP_MS = 20000;
 const HUNT_MAX_GAP_MS = 45000;
 /** Y se queda un poco más, para que dé tiempo a tocarlo. */
 const HUNT_HOLD_MS = 3000;
+/** Anillo que se abre donde lo atrapas. */
+const CATCH_RING = 90;
 
 function randomGap(hunting: boolean) {
   const [min, max] = hunting
@@ -297,20 +333,27 @@ function PeekMascotBody({
   onCatch: (() => void) | null;
 }) {
   const style = useAnimatedStyle(() => {
-    // Al atraparlo: salta hacia dentro, crece y se desvanece.
+    // Al atraparlo, en dos tiempos: sale del escondite de un salto (se
+    // endereza, crece y entra en pantalla) y luego se lo «traga» la colección
+    // girando sobre sí mismo hasta desaparecer.
     const c = caught.get();
-    const inward = isRight ? -40 : 40;
+    const inward = isRight ? -CATCH_JUMP : CATCH_JUMP;
+    const lean = isRight ? -90 : 90;
     return {
-      opacity: slide.get() * (1 - c),
+      opacity: slide.get() * interpolate(c, [0, 0.8, 1], [1, 1, 0]),
       transform: [
         {
           translateX:
-            interpolate(slide.get(), [0, 1], [hiddenX, shownX]) + inward * c,
+            interpolate(slide.get(), [0, 1], [hiddenX, shownX]) +
+            inward * interpolate(c, [0, 0.35, 1], [0, 1, 1.1]),
         },
+        { translateY: interpolate(c, [0, 0.35, 1], [0, -18, -40]) },
         // Girada 90°: asoma tumbada de lado desde el borde. Al atraparlo se
-        // endereza, como si saliera del escondite.
-        { rotate: `${(isRight ? -90 : 90) * (1 - c)}deg` },
-        { scale: 1 + 0.5 * c },
+        // endereza y, al final, da una vuelta entera mientras se encoge.
+        {
+          rotate: `${interpolate(c, [0, 0.35, 1], [lean, 0, -lean * 4])}deg`,
+        },
+        { scale: interpolate(c, [0, 0.35, 1], [1, 1.75, 0]) },
       ],
     };
   });
@@ -349,7 +392,19 @@ function SidePeekMascot() {
   const { huntEnabled, suppressed, summonToken, catchCarismochito } =
     useCarismochitoHunt();
   const { toast } = useToast();
+  const { width, height } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const [peek, setPeek] = useState<Peek | null>(null);
+  // Chispas al atraparlo, donde estaba. `key` para que dos capturas seguidas
+  // monten dos explosiones y no reutilicen la anterior.
+  const [sparks, setSparks] = useState<{
+    x: number;
+    y: number;
+    key: number;
+    /** Raro o legendario: más chispas y un segundo anillo. */
+    rare: boolean;
+    colors: string[];
+  } | null>(null);
   const slide = useSharedValue(0);
   const caught = useSharedValue(0);
   const sideRef = useRef<'left' | 'right'>('right');
@@ -466,12 +521,31 @@ function SidePeekMascot() {
     catchingRef.current = true;
     const result = catchCarismochito(peek.variant.id);
     h.formSuccess();
+    if (!reducedMotion) {
+      // Donde aterriza el salto, que es donde estalla.
+      const inset = PEEK_REVEAL / 2 + CATCH_JUMP;
+      const v = peek.variant;
+      const pal = v.palette ? CarismochitoPalettes[v.palette] : null;
+      setSparks({
+        x: peek.side === 'right' ? width - inset : inset,
+        y: peek.topPct * height + PEEK_SIZE / 2 - 18,
+        key: Date.now(),
+        rare: v.rarity === 'raro' || v.rarity === 'legendario',
+        colors: [
+          pal?.skin ?? G,
+          pal?.mohawkA ?? G_GLOW,
+          pal?.mohawkB ?? G_LIGHT,
+          G_GLOW,
+          CarismoColors.onDeep,
+        ],
+      });
+    }
     cancelAnimation(slide);
     slide.set(1);
     caught.set(
       withTiming(
         1,
-        { duration: 420, easing: Easing.out(Easing.cubic) },
+        { duration: CATCH_MS, easing: motionEasings.out },
         (finished) => {
           'worklet';
           // Si una aparición forzada la interrumpe, no cerrar la nueva.
@@ -488,9 +562,48 @@ function SidePeekMascot() {
           : `${result.variant.name} atrapado · llevas ${result.count}`,
       });
     }
-  }, [peek, catchCarismochito, slide, caught, finishPeek, toast]);
+  }, [
+    peek,
+    catchCarismochito,
+    slide,
+    caught,
+    finishPeek,
+    toast,
+    reducedMotion,
+    width,
+    height,
+  ]);
 
-  if (!peek) return null;
+  const sparksLayer = sparks ? (
+    <View pointerEvents="none" style={styles.peekRoot} key={sparks.key}>
+      <View
+        style={[
+          styles.catchRing,
+          { left: sparks.x - CATCH_RING / 2, top: sparks.y - CATCH_RING / 2 },
+        ]}
+      >
+        <ShockRing size={CATCH_RING} color={sparks.colors[0]} to={2.4} />
+        {sparks.rare ? (
+          <ShockRing
+            size={CATCH_RING * 0.7}
+            color={sparks.colors[2]}
+            to={3.6}
+            durationMs={CATCH_MS + 300}
+          />
+        ) : null}
+      </View>
+      <CarismoBurst
+        count={sparks.rare ? 34 : 20}
+        power={sparks.rare ? 620 : 460}
+        durationMs={sparks.rare ? 1300 : 1000}
+        origin={{ x: sparks.x, y: sparks.y }}
+        palette={sparks.colors}
+        onDone={() => setSparks(null)}
+      />
+    </View>
+  ) : null;
+
+  if (!peek) return sparksLayer;
 
   const isRight = peek.side === 'right';
   // Oculta fuera de pantalla → asoma dejando PEEK_REVEAL px dentro.
@@ -509,6 +622,7 @@ function SidePeekMascot() {
         palette={peek.variant?.palette ?? null}
         onCatch={peek.variant ? onCatch : null}
       />
+      {sparksLayer}
     </View>
   );
 }
@@ -518,15 +632,33 @@ function SidePeekMascot() {
 /* -------------------------------------------------------------------------- */
 
 /** Tiempo que el badge superior permanece visible antes de retirarse solo. */
-const BADGE_VISIBLE_MS = 3800;
+const BADGE_VISIBLE_MS = 4200;
+/** El badge entra cuando el despertar ya ha abierto la pantalla. */
+const BADGE_DELAY_MS = 450;
+/** Destello que le cruza una vez al llegar. */
+const SHINE_MS = 900;
+const SHINE_DELAY_MS = 350;
+const BADGE_EXIT_MS = 420;
 
 function FloatingBadge({ onOpenInfo }: { onOpenInfo: () => void }) {
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   const enter = useSharedValue(0);
+  const shine = useSharedValue(0);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    enter.set(withSpring(1, { stiffness: 80, damping: 9, mass: 1 }));
+    // Celebración: aquí sí rebota (design.md §6, «bouncy solo para
+    // celebración»).
+    enter.set(withDelay(BADGE_DELAY_MS, withSpring(1, springs.pop)));
+    if (!reducedMotion) {
+      shine.set(
+        withDelay(
+          BADGE_DELAY_MS + SHINE_DELAY_MS,
+          withTiming(1, { duration: SHINE_MS, easing: motionEasings.inOut }),
+        ),
+      );
+    }
 
     // Se asoma para anunciar el modo y, pasados unos segundos, se desliza
     // hacia arriba y se desmonta para no estorbar (se sigue saliendo agitando).
@@ -534,20 +666,34 @@ function FloatingBadge({ onOpenInfo }: { onOpenInfo: () => void }) {
       enter.set(
         withTiming(
           0,
-          { duration: 420, easing: Easing.in(Easing.cubic) },
+          { duration: BADGE_EXIT_MS, easing: Easing.in(Easing.cubic) },
           () => {
             'worklet';
             scheduleOnRN(setHidden, true);
           },
         ),
       );
-    }, BADGE_VISIBLE_MS);
-    return () => clearTimeout(t);
-  }, [enter]);
+    }, BADGE_DELAY_MS + BADGE_VISIBLE_MS);
+    return () => {
+      clearTimeout(t);
+      cancelAnimation(enter);
+      cancelAnimation(shine);
+    };
+  }, [enter, shine, reducedMotion]);
 
   const badgeStyle = useAnimatedStyle(() => ({
-    opacity: enter.get(),
-    transform: [{ translateY: interpolate(enter.get(), [0, 1], [-60, 0]) }],
+    opacity: Math.min(1, enter.get()),
+    transform: [
+      { translateY: interpolate(enter.get(), [0, 1], [-70, 0]) },
+      { scale: interpolate(enter.get(), [0, 1], [0.7, 1]) },
+    ],
+  }));
+  const shineStyle = useAnimatedStyle(() => ({
+    opacity: shine.get() > 0 && shine.get() < 1 ? 1 : 0,
+    transform: [
+      { translateX: interpolate(shine.get(), [0, 1], [-90, 320]) },
+      { rotate: '18deg' },
+    ],
   }));
 
   if (hidden) return null;
@@ -557,14 +703,11 @@ function FloatingBadge({ onOpenInfo }: { onOpenInfo: () => void }) {
       pointerEvents="box-none"
       style={[styles.badgeRoot, { top: insets.top + 8 }, badgeStyle]}
     >
-      <Pressable
+      <PressableFeedback
         onPress={onOpenInfo}
         accessibilityRole="button"
         accessibilityLabel="Modo Carismochito activo. Tócame para saber más"
-        style={({ pressed }) => [
-          styles.badge,
-          pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
-        ]}
+        style={styles.badge}
         hitSlop={6}
       >
         <CarismochitoMascot size={38} dance={1} />
@@ -572,7 +715,23 @@ function FloatingBadge({ onOpenInfo }: { onOpenInfo: () => void }) {
           <Text style={styles.badgeTitle}>MODO CARISMOCHITO</Text>
           <Text style={styles.badgeSubtitle}>Tócame para saber más</Text>
         </View>
-      </Pressable>
+        {/* El recorte va aparte: con `overflow` en el badge, iOS perdería su
+            sombra. */}
+        <View pointerEvents="none" style={styles.shineClip}>
+          <Animated.View style={[styles.shine, shineStyle]}>
+            <LinearGradient
+              colors={[
+                'rgba(255,255,255,0)',
+                'rgba(232,255,184,0.55)',
+                'rgba(255,255,255,0)',
+              ]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+        </View>
+      </PressableFeedback>
     </Animated.View>
   );
 }
@@ -598,9 +757,15 @@ export default function CarismochitoOverlay() {
     exitConfirmVisible,
     confirmExit,
     cancelExit,
+    iconAskVisible,
+    chooseAppIcon,
+    openIconAsk,
+    appIconOn,
+    canChangeIcon,
   } = useCarismochito();
 
   const { huntEnabled, suppressed } = useCarismochitoHunt();
+  const reducedMotion = useReducedMotion();
 
   // El contexto decide qué hacer con cada sacudida según el estado. El
   // acelerómetro se pausa en las pantallas de lectura y presentación (las
@@ -611,9 +776,14 @@ export default function CarismochitoOverlay() {
   return (
     <>
       {state === 'active' ? <SidePeekMascot /> : null}
-      {/* Celebración (confeti + badge) sólo en activación nueva, no al
-          restaurar el modo al reabrir la app. */}
-      {state === 'active' && freshlyActivated ? <CelebrationConfetti /> : null}
+      {/* Celebración (despertar + explosión + badge) sólo en activación
+          nueva, no al restaurar el modo al reabrir la app. */}
+      {state === 'active' && freshlyActivated ? (
+        <AwakenFlash reducedMotion={reducedMotion} />
+      ) : null}
+      {state === 'active' && freshlyActivated && !reducedMotion ? (
+        <CelebrationBurst />
+      ) : null}
       {state === 'active' && freshlyActivated ? (
         <FloatingBadge onOpenInfo={openOnboarding} />
       ) : null}
@@ -626,6 +796,7 @@ export default function CarismochitoOverlay() {
             countdown={countdown}
             totalSeconds={countdownSeconds}
             onCancel={cancelCountdown}
+            reducedMotion={reducedMotion}
           />
         </View>
       ) : null}
@@ -636,6 +807,16 @@ export default function CarismochitoOverlay() {
         onDismiss={dismissOnboarding}
         onExit={state === 'active' ? requestExit : undefined}
         huntEnabled={huntEnabled}
+        onChangeIcon={
+          state === 'active' && canChangeIcon ? openIconAsk : undefined
+        }
+        appIconOn={appIconOn}
+      />
+      {/* ¿Cambiar también el icono de la app? Nunca se cambia sin preguntar. */}
+      <CarismochitoIconAsk
+        visible={iconAskVisible}
+        currentlyOn={appIconOn}
+        onChoose={chooseAppIcon}
       />
       {/* Confirmación antes de salir (tras un par de sacudidas fuertes). */}
       <CarismochitoExitConfirm
@@ -652,12 +833,6 @@ export default function CarismochitoOverlay() {
 /* -------------------------------------------------------------------------- */
 
 const styles = StyleSheet.create({
-  /* Confeti de celebración */
-  confettiRoot: {
-    zIndex: 9600,
-    elevation: 58,
-  },
-
   /* Mascota asomándose girada 90° desde un lateral */
   peekRoot: {
     ...StyleSheet.absoluteFill,
@@ -681,6 +856,24 @@ const styles = StyleSheet.create({
         filter: `drop-shadow(0px 0px 10px ${G_GLOW})`,
       },
     }),
+  },
+
+  catchRing: {
+    position: 'absolute',
+    width: CATCH_RING,
+    height: CATCH_RING,
+  },
+  shineClip: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radii.full,
+    overflow: 'hidden',
+  },
+  shine: {
+    position: 'absolute',
+    top: -20,
+    bottom: -20,
+    left: 0,
+    width: 60,
   },
 
   /* Badge flotante */
