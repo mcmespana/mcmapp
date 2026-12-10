@@ -86,6 +86,22 @@ cuentan, pero lanza solo lo necesario y cancela lo que sobre.
 - Nombres de fichero con el tamaño: si iPhone e iPad se llaman igual, se suben al hueco equivocado («dimensiones no válidas»).
 - Comprobar con PIL que cada PNG mide lo que dice y no tiene alfa.
 - Textos sin nada navideño.
+- iOS: Maestro ve los botones por su `accessibilityLabel`, no por el texto que
+  se lee («Ahora no, entrar directamente» es «Saltar y entrar en la app»; el
+  «Saltar» de «Personaliza tu cantoral» es «Cerrar y empezar a usar el
+  cantoral»). Si cambia un texto o una etiqueta de esas pantallas, cámbialo en
+  `pasos.yaml`. Para ver qué ve Maestro: `zz-jerarquia.json` y
+  `screen-hierarchy/` del artefacto.
+- iOS: cada `openLink` abre «Open in "MCM App"?» en el simulador; el flujo toca
+  «Open» detrás de cada enlace.
+- iOS: la imagen `macos-15` (Xcode 16) no compila Expo 58 / RN 0.88: hace falta
+  `macos-26` (Xcode 26). La compilación tarda ~50 min; para repetir capturas,
+  `run_id` del run que compiló.
+- Tableta Android: abrir Fotos congela el emulador entero (también con 4 GB de
+  RAM). Por eso Fotos es la última y Maestro lleva un tope de 20 min: la
+  tableta sale con 5 pantallas (01–05) y el carrusel se salta la que falte.
+- La 01 (Inicio) se captura casi al final: en frío la build de tienda se queda
+  un buen rato en la pantalla azul de arranque.
 
 ## Estado y siguiente paso (9/12/2026, 23:45)
 

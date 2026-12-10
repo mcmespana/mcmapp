@@ -85,10 +85,21 @@ appId: ${APP_ID}
     visible: '.*Hoy.*'
     timeout: 30000
     optional: true
+- waitForAnimationToEnd
 - tapOn:
     text: '11'
     optional: true
 - waitForAnimationToEnd
+# En iOS el primer toque llegaba mientras el calendario aún cargaba y volvía a
+# marcar hoy: si no se ve el día 11 abierto, otra vez.
+- runFlow:
+    when:
+      notVisible: '.*Viernes 11.*'
+    commands:
+      - tapOn:
+          text: '11'
+          optional: true
+      - waitForAnimationToEnd
 - takeScreenshot: 05-calendario
 
 # 01 · Inicio, casi al final: en frío la build de tienda tarda en pintar Inicio
@@ -100,6 +111,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: '.*(Ver calendario|PRÓXIMOS EVENTOS|Próximos eventos).*'
     timeout: 60000
+    optional: true
+# El aviso «En solo 1 minuto» (localidad) sale si se saltó la bienvenida.
+- tapOn:
+    text: 'Cerrar este aviso'
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 01-inicio
@@ -115,5 +130,32 @@ appId: ${APP_ID}
     visible: '.*Congreso.*'
     timeout: 30000
     optional: true
+# En iOS el enlace no cambia a Fotos (con la barra nativa, Fotos va en «Más»):
+# se entra a mano, por el acceso de Inicio (iPhone) o por «Más» (iPad).
+- runFlow:
+    when:
+      notVisible: '.*Congreso.*'
+    commands:
+      - tapOn:
+          text: 'Fotos'
+          optional: true
+      - extendedWaitUntil:
+          visible: '.*Congreso.*'
+          timeout: 20000
+          optional: true
+- runFlow:
+    when:
+      notVisible: '.*Congreso.*'
+    commands:
+      - tapOn:
+          text: 'Más'
+          optional: true
+      - tapOn:
+          text: 'Fotos'
+          optional: true
+      - extendedWaitUntil:
+          visible: '.*Congreso.*'
+          timeout: 20000
+          optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 06-fotos
