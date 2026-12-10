@@ -60,6 +60,8 @@ import AssignSheet from '../grupos/AssignSheet';
 import { FichaSection, Fold, openUrl, Pager } from '../grupos/FichaParts';
 import { useGroups } from '@/hooks/comunica/usePasarLista';
 import FollowUps from './FollowUps';
+import { madridDay } from '@/utils/comunica/madrid';
+import { trimesterSummary } from '@/utils/comunica/trimester';
 
 export const FORBIDDEN_MONITOR = {
   title: 'Este monitor no está en los grupos de tu alcance.',
@@ -130,6 +132,8 @@ function Ficha({
       </View>
 
       <Contact monitor={m} />
+
+      <TrimesterCard data={data} />
 
       <FichaSection title="Cómo va este curso">
         <View style={[styles.card, { backgroundColor: t.card }]}>
@@ -432,6 +436,63 @@ function Round({
 }
 
 /** Una pista entera se toca: abre una hoja con cada sesión y su porqué. */
+function TrimesterCard({ data }: { data: MonitorDetail }) {
+  const t = useComunicaTheme();
+  const s = trimesterSummary(data, madridDay(new Date()));
+  const pct = (x: { pct: number | null; counted: number } | null) =>
+    x && x.counted > 0 ? `${x.pct} %` : 'sin datos';
+  const rows: { title: string; value: string; foot?: string }[] = [];
+  if (s.weekly)
+    rows.push({
+      title: 'Sábados',
+      value: pct(s.weekly),
+      foot: `Vino a ${s.weekly.attended} de ${s.weekly.counted}`,
+    });
+  if (s.meetings)
+    rows.push({
+      title: 'Reuniones',
+      value: `${s.meetings.attended} de ${s.meetings.counted}`,
+    });
+  if (s.lists.expected > 0)
+    rows.push({
+      title: 'Listas de su grupo',
+      value: `${s.lists.withList} de ${s.lists.expected}`,
+      foot:
+        s.lists.other > 0
+          ? `${s.lists.mine} suyas, ${s.lists.other} de otra persona`
+          : undefined,
+    });
+  return (
+    <FichaSection title={`Este trimestre · ${s.trimester.label}`}>
+      <View style={[styles.card, { backgroundColor: t.card }]}>
+        {!s.hasData ? (
+          <View style={styles.row}>
+            <Text style={[styles.small, { color: t.textSecondary }]}>
+              Todavía no hay sesiones celebradas este trimestre.
+            </Text>
+          </View>
+        ) : (
+          rows.map((r) => (
+            <View key={r.title} style={styles.row}>
+              <View style={styles.trackHead}>
+                <Text style={[styles.body, styles.bold, { color: t.text }]}>
+                  {r.title}
+                </Text>
+                <Text style={[styles.body, { color: t.text }]}>{r.value}</Text>
+              </View>
+              {r.foot ? (
+                <Text style={[styles.small, { color: t.textSecondary }]}>
+                  {r.foot}
+                </Text>
+              ) : null}
+            </View>
+          ))
+        )}
+      </View>
+    </FichaSection>
+  );
+}
+
 function TrackRow({ title, view }: { title: string; view: TrackView | null }) {
   const t = useComunicaTheme();
   const [open, setOpen] = useState(false);
