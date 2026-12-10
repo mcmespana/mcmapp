@@ -30,7 +30,7 @@ oxfmt, Jest, Metro y Tailwind de la app no lo ven; además está en
   runner de macOS (`expo prebuild` + `xcodebuild`, sin firma) si no se le pasa
   `app_url`. Se puede reutilizar el `.app` de un run anterior con `run_id`.
 
-## Paso a paso para la 2.7.0
+## Paso a paso para la 2.7.1
 
 Todo se hace desde la raíz del monorepo. Los dos workflows se lanzan solos al
 empujar a una rama `claudito/**` que toque su fichero; si no, desde GitHub →
@@ -38,7 +38,7 @@ Actions → *Run workflow*. Los repos son públicos: los minutos de macOS no
 cuentan, pero lanza solo lo necesario y cancela lo que sobre.
 
 1. **Android** — «Capturas Google Play» (`screenshots-android.yml`). Input
-   `aab_url`: la URL del `.aab` de la 2.7.0 (EAS → build → *Download*, empieza
+   `aab_url`: la URL del `.aab` de la 2.7.1 (EAS → build → *Download*, empieza
    por `https://expo.dev/artifacts/eas/…aab`). Si no se pasa, usa `AAB_URL`
    (la 2.7.0 (43) de abajo). Unos 15 min el móvil y 20 la tableta. Saca dos
    artefactos: `capturas-android-movil` y `capturas-android-tableta`.
@@ -106,7 +106,7 @@ cuentan, pero lanza solo lo necesario y cancela lo que sobre.
 
 ## Estado (10/12/2026, 03:30)
 
-Primera tanda completa, con builds que **no** son la 2.7.0 definitiva:
+Primera tanda completa, con builds que **no** son la definitiva (la 2.7.1, que sale el 10/12/2026):
 
 | Dispositivo | Capturas | Run de GitHub Actions |
 | --- | --- | --- |
@@ -122,7 +122,8 @@ los acepta; no hace falta otro simulador).
 Pendiente:
 - ⚠️ **Recordatorio para el usuario:** desactivó temporalmente la bienvenida
   (onboarding) de MCM Panel para estas capturas: **hay que volver a activarla**.
-- Repetirlo con la 2.7.0 definitiva (paso a paso de arriba). iOS: si para
+- Repetirlo con la 2.7.1 (paso a paso de arriba; para Android basta con
+  pasar la URL de su `.aab` en `aab_url`). iOS: si para
   entonces hay cuota de EAS, mejor una build de simulador (`app_url`) que
   compilar en el runner.
 - Textos del carrusel y de las creatividades: los revisa el usuario.
