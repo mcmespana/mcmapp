@@ -146,6 +146,9 @@ raf(function(){var now2=window.scrollY||window.pageYOffset||0;if(Math.abs(now2-y
 export function makeKeydownForwarder(target: Window) {
   return (e: KeyboardEvent) => {
     if (e.key === 'Tab') return;
+    // Ya la usó la hoja (el atril pasa página con las flechas): no sube, o
+    // la pantalla haría lo suyo además (otra página o otra canción).
+    if (e.defaultPrevented) return;
     const Ctor = (target as unknown as { KeyboardEvent: typeof KeyboardEvent })
       .KeyboardEvent;
     const forwarded = new Ctor('keydown', {

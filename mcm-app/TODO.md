@@ -93,13 +93,12 @@ fork se crea desde un `main` anterior, se traen con un parche
 
 ### Navidad (plan B de Villancicos Solidarios, sábado 19/12)
 
-- [ ] **Fase 1 de `mcmapp-cantoral/docs/PROMPT_APP_NAVIDAD.md`**:
-      subcategorías, «también en» (`alsoIn`), marcado `<i>`/`<u>`/`<b>` y
-      anotaciones `[*CLAP]`, duración. El cantoral ya publica esos campos y
-      la app los ignora. Si la tienda tarda con MCM Cantoral, los villancicos
-      se verán en MCM App: conviene tenerlo antes del 19/12. Detalle:
-      `docs/planes/fork-cantoral/02-datos-offline.md` §4. Al terminar, avisar
-      para poner `APP_MARKUP = True` en el repo del cantoral.
+- [x] **Fase 1 de `mcmapp-cantoral/docs/PROMPT_APP_NAVIDAD.md`** — hecha el
+      2026-12-10 (CHANGELOG): subcategorías, «también en», marcado y duración.
+      Falta solo, fuera de este repo: poner `APP_MARKUP = True` en
+      `mcmapp-cantoral/scripts/chordpro.py` y regenerar `mcm-sheet.js` del
+      admin. Sin hacer aún aquí: la subcategoría en la cabecera de la hoja y
+      cabeceras pegajosas.
 
 ## Planes del 2026-11-16 (pañuelo y cantos para el domingo)
 

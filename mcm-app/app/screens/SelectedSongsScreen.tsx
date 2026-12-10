@@ -57,6 +57,8 @@ import ProgressWithMessage from '@/components/ProgressWithMessage';
 
 import { h } from '@/utils/haptics';
 import PlaylistRow from '@/components/playlist/PlaylistRow';
+import { estimateSongSeconds } from '@/utils/songDuration';
+import { parseDuration } from '@/utils/songCategories';
 import { createStyles } from '@/components/playlist/selectedSongsStyles';
 import SundayReadingsSheet from '@/components/playlist/SundayReadingsSheet';
 import { useChoirHistory } from '@/hooks/useChoirHistory';
@@ -132,6 +134,7 @@ interface Song {
   capo?: number;
   info?: string;
   content?: string;
+  duration?: string;
 }
 
 interface CategorizedSongs {
@@ -346,6 +349,17 @@ const SelectedSongsScreen: React.FC = () => {
   const visibleCount = allSongsData
     ? flatSelectedSongs.length
     : selectedSongs.length;
+
+  // «~32 min»: la duración que trae la canción o, si no, una estimación por la
+  // letra (`utils/songDuration.ts`). Es orientativa; en el repertorio
+  // largo sirve para cuadrar la celebración.
+  const totalSeconds = useMemo(() => {
+    let total = 0;
+    for (const s of flatSelectedSongs) {
+      total += parseDuration(s.duration) ?? estimateSongSeconds(s.content) ?? 0;
+    }
+    return total > 0 ? total : null;
+  }, [flatSelectedSongs]);
 
   const songIndexMap = useMemo(() => {
     const m = new Map<string, number>();
@@ -1752,6 +1766,7 @@ const SelectedSongsScreen: React.FC = () => {
     () => (
       <PlaylistHeaderBar
         visibleCount={visibleCount}
+        totalSeconds={totalSeconds}
         link={link}
         isSynced={sharing.isSynced}
         onPressStatus={() => openChoirSheet('save')}
@@ -1765,6 +1780,7 @@ const SelectedSongsScreen: React.FC = () => {
     [
       sung.enabled,
       visibleCount,
+      totalSeconds,
       link,
       sharing.isSynced,
       sharing.clearWithUndo,

@@ -25,6 +25,12 @@
  * Modo atril (`paged`, pantalla completa): páginas en vez de scroll, que se
  * pasan con un toque en el borde, deslizando o con un pedal Bluetooth.
  *
+ * Columnas a elección (`cols-1` / `cols-2` / `cols-3` en el body; sin
+ * ninguna, «Auto»): con 2 o 3 se reparte siempre así si caben a lo ancho.
+ * Con `flow` (el Atril en iPad), si la canción no cabe entera ni a columnas,
+ * se pasa sola a páginas de columnas (`autopaged`) en vez de quedarse en
+ * una columna con scroll: el ancho del iPad no se tira.
+ *
  * El script está escrito en ES5 dentro de un string a propósito: Hermes no
  * guarda el código fuente de las funciones, así que no se puede generar con
  * `fn.toString()`. Los tests lo evalúan tal cual (`__tests__/songSheetLayout`).
@@ -46,6 +52,8 @@ export const CHORUS_STYLE_CLASSES = CHORUS_STYLES.map((c) => `ch-${c.id}`);
 
 const L = SongSheetColors.light;
 const D = SongSheetColors.dark;
+const ST = SongSheetColors.stage;
+const SU = SongSheetColors.sun;
 
 export const SHEET_CSS = `
   body {
@@ -59,6 +67,19 @@ export const SHEET_CSS = `
     --sh-muted: ${D.muted}; --sh-label: ${D.label};
     --sh-chorus-bar: ${D.chorusBar}; --sh-chorus-bg: ${D.chorusBg};
     --sh-filler: ${D.filler};
+  }
+  /* Atril: «Escenario» (negro real) y «Sol» (contraste máximo). */
+  body.sheet-stage {
+    --sh-text: ${ST.text}; --sh-title: ${ST.title}; --sh-chord: ${ST.chord};
+    --sh-muted: ${ST.muted}; --sh-label: ${ST.label};
+    --sh-chorus-bar: ${ST.chorusBar}; --sh-chorus-bg: ${ST.chorusBg};
+    --sh-filler: ${ST.filler};
+  }
+  body.sheet-sun {
+    --sh-text: ${SU.text}; --sh-title: ${SU.title}; --sh-chord: ${SU.chord};
+    --sh-muted: ${SU.muted}; --sh-label: ${SU.label};
+    --sh-chorus-bar: ${SU.chorusBar}; --sh-chorus-bg: ${SU.chorusBg};
+    --sh-filler: ${SU.filler};
   }
   .sheet {
     font-size: var(--song-font-size);
@@ -146,6 +167,13 @@ export const SHEET_CSS = `
     margin-right: 0.35em;
   }
   .w.bis .t { color: var(--sh-muted); font-style: italic; }
+  /* Marcado del cantoral: \`<i>\` 2ª voz, \`<u>\` altas/bajas, \`<b>\`
+     énfasis. Distinguible también sin color (estilo y peso). */
+  .t.mk-i { font-style: italic; color: var(--sh-muted); }
+  .t.mk-u { text-decoration: underline; text-underline-offset: 0.18em; }
+  .t.mk-b { font-weight: 700; }
+  /* Anotación (\`[*CLAP]\`): va donde un acorde pero no lo es. */
+  .c.an { font-weight: 600; font-style: italic; font-size: 0.78em; color: var(--sh-label); }
   .ln.co { gap: 0.15em 1em; }
   .ln.co .c { padding-right: 0; }
   .cn { color: var(--sh-muted); font-style: italic; line-height: 1.2; }
@@ -302,6 +330,13 @@ export const SHEET_CSS = `
     body.paged { padding-left: 28px; padding-right: 28px; }
   }
   body.cols .sheet .sec.chorus { margin-left: 0; }
+  /* Páginas solas (\`flow\`, el Atril en iPad): si a columnas no cabe, en
+     vez de una columna con scroll, columnas en páginas. El número de
+     página lo pinta la pantalla (le llega con \`sheet-pages\`). */
+  body.autopaged .pages-ind { display: none; }
+  @media (min-width: 720px) {
+    body.autopaged { padding-left: 28px; padding-right: 28px; }
+  }
 `;
 
 /**
@@ -549,13 +584,23 @@ export const SHEET_LAYOUT_JS = `
     sheet.style.columnCount = '';
     sheet.style.fontSize = '';
   }
-  function tryColumns(sheet, limitH, viewW) {
+  /** Columnas pedidas: 1, 2 o 3 (\`cols-N\` en el body); 0 = «Auto». */
+  function colsPref() {
+    var c = document.body.classList;
+    return c.contains('cols-1') ? 1 : c.contains('cols-2') ? 2 : c.contains('cols-3') ? 3 : 0;
+  }
+  /** ¿Caben dos columnas a lo ancho, aunque sea con la letra un 20 % menor? */
+  function roomForColumns(sheet, viewW) {
+    var base = parseFloat(getComputedStyle(sheet).fontSize) || 16;
+    var small = base * SCALES[SCALES.length - 1];
+    return viewW - 56 >= 2 * small * 19 + small * 2.2;
+  }
+  function tryColumns(sheet, limitH, viewW, pref) {
     var body = document.body;
     var base = parseFloat(getComputedStyle(sheet).fontSize) || 16;
     // Fuera antes de tocar nada si no caben dos columnas ni con la letra más
     // pequeña: cada intento es otra maquetación entera.
-    var small = base * SCALES[SCALES.length - 1];
-    if (viewW - 56 < 2 * small * 19 + small * 2.2) return false;
+    if (!roomForColumns(sheet, viewW)) return false;
     // Con columnas el texto usa todo el ancho de la pantalla (sin el margen
     // que lo centra a 760 px): se mide ya con ese ancho.
     body.classList.add('cols');
@@ -566,7 +611,10 @@ export const SHEET_LAYOUT_JS = `
       var maxCols = Math.min(3, Math.floor((width + gap) / (fs * 19 + gap)));
       if (maxCols < 2) continue;
       sheet.style.fontSize = SCALES[si] === 1 ? '' : fs + 'px';
-      for (var k = 2; k <= maxCols; k++) {
+      // Con 2 o 3 pedidas, solo esas (o las que quepan a lo ancho).
+      var fromK = pref > 1 ? Math.min(pref, maxCols) : 2;
+      var toK = pref > 1 ? fromK : maxCols;
+      for (var k = fromK; k <= toK; k++) {
         sheet.style.columnCount = String(k);
         relayout();
         if (fitsWithin(limitH)) return true;
@@ -596,7 +644,7 @@ export const SHEET_LAYOUT_JS = `
     var root = document.documentElement;
     root.style.width = h + 'px';
     relayout();
-    var ok = fitsWithin(w) || tryColumns(sheet, w, h);
+    var ok = fitsWithin(w) || tryColumns(sheet, w, h, 0);
     root.style.width = '';
     resetColumns(sheet);
     return ok;
@@ -642,6 +690,23 @@ export const SHEET_LAYOUT_JS = `
     var ind = indicator();
     ind.hidden = pageCount < 2;
     ind.textContent = (page + 1) + ' / ' + pageCount;
+    notifyPages();
+  }
+
+  // La pantalla necesita saber si la hoja va en páginas (para el número de
+  // página y para no pasar de canción al deslizar entre páginas).
+  // Durante un \`refit\` la hoja pasa por estados de paso (sin páginas y
+  // luego con ellas): solo se avisa del final, al acabar. Avisar del de paso
+  // («1 página» y enseguida «3») hacía que la pantalla cambiara dos veces de
+  // modo en cada maquetación, y eso disparaba otra (usuario, 8/12/2026).
+  var lastPages = '', fitting = false;
+  function notifyPages() {
+    if (fitting) return;
+    var paged = document.body.classList.contains('paged');
+    var key = paged ? page + '/' + pageCount : '0/1';
+    if (key === lastPages) return;
+    lastPages = key;
+    post({ type: 'sheet-pages', page: paged ? page : 0, count: paged ? pageCount : 1 });
   }
 
   function goPage(delta) {
@@ -665,7 +730,11 @@ export const SHEET_LAYOUT_JS = `
     var cs = getComputedStyle(body);
     var padBottom = parseFloat(cs.paddingBottom) || 0;
     var top = wrap.getBoundingClientRect().top;
-    var pageH = Math.max(120, window.innerHeight - top - padBottom);
+    // En iOS el detalle desplaza la hoja bajo la cabecera con un
+    // contentInset que el documento no ve (\`__SONG_VIEW_INSET__\`).
+    var inset = window.__SONG_VIEW_INSET__ || 0;
+    var pageH = Math.max(120, window.innerHeight - inset - top - padBottom);
+    var pref = colsPref();
     var base = parseFloat(getComputedStyle(sheet).fontSize) || 16;
     var width = wrap.clientWidth;
     // Como en las columnas del iPad: si con la letra hasta un 20 % más
@@ -673,6 +742,7 @@ export const SHEET_LAYOUT_JS = `
     function layoutAt(si) {
       var fs = base * SCALES[si], gap = fs * 2.2;
       var k = Math.max(1, Math.min(3, Math.floor((width + gap) / (fs * 19 + gap))));
+      if (pref > 0) k = Math.min(k, pref);
       var colW = (width - (k - 1) * gap) / k;
       sheet.style.fontSize = SCALES[si] === 1 ? '' : fs + 'px';
       sheet.style.height = pageH + 'px';
@@ -702,12 +772,30 @@ export const SHEET_LAYOUT_JS = `
     page = 0; pageCount = 1;
     var ind = document.querySelector('.pages-ind');
     if (ind) ind.hidden = true;
+    notifyPages();
   }
 
   function refit() {
+    fitting = true;
+    try {
+      refitNow();
+    } finally {
+      fitting = false;
+      notifyPages();
+    }
+  }
+
+  function refitNow() {
     var sheet = document.querySelector('.sheet');
     if (!sheet) return;
-    if (document.body.classList.contains('paged')) {
+    var body = document.body;
+    // Las páginas solas se deciden de nuevo en cada pasada (otro tamaño,
+    // otra letra, la ventana girada…).
+    if (body.classList.contains('autopaged')) {
+      body.classList.remove('autopaged');
+      body.classList.remove('paged');
+    }
+    if (body.classList.contains('paged')) {
       setRotateHint(false);
       paginate(sheet);
       return;
@@ -715,12 +803,24 @@ export const SHEET_LAYOUT_JS = `
     unpaginate(sheet);
     resetColumns(sheet);
     relayout();
-    if (fitsWithin(window.innerHeight)) { setRotateHint(false); return; }
-    if (tryColumns(sheet, window.innerHeight, window.innerWidth)) {
+    var pref = colsPref();
+    if (pref === 1) { setRotateHint(false); return; }
+    if (pref === 0 && fitsWithin(window.innerHeight)) { setRotateHint(false); return; }
+    if (tryColumns(sheet, window.innerHeight, window.innerWidth, pref)) {
       setRotateHint(false);
       return;
     }
-    var rotate = fitsRotated(sheet);
+    if (body.classList.contains('flow') && roomForColumns(sheet, window.innerWidth)) {
+      body.classList.add('autopaged');
+      body.classList.add('paged');
+      setRotateHint(false);
+      // En páginas no hay scroll: si la hoja venía desplazada, arriba (si
+      // no, en iOS la página podía quedar fuera de la vista, sin letra).
+      if (window.scrollY && window.scrollTo) window.scrollTo(0, 0);
+      paginate(sheet);
+      return;
+    }
+    var rotate = pref === 0 && fitsRotated(sheet);
     relayout();
     setRotateHint(rotate);
   }
@@ -745,12 +845,21 @@ export const SHEET_LAYOUT_JS = `
   };
 
   if (typeof document === 'undefined' || !document.addEventListener) return;
-  window.addEventListener('resize', schedule);
+  // Solo si de verdad cambia el tamaño: iOS manda «resize» también sin
+  // cambio (al animar la pantalla, al entrar un panel…) y cada maquetación
+  // de más se ve como un parpadeo de la letra.
+  var lastW = window.innerWidth, lastH = window.innerHeight;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === lastW && window.innerHeight === lastH) return;
+    lastW = window.innerWidth; lastH = window.innerHeight;
+    schedule();
+  });
   // Pasar de canción: lo decide quien pinta la hoja (la pantalla completa
   // escucha «sheet-nav»; el resto lo ignora). Se avisa al pasar de la última
   // página o de la primera, y al deslizar en horizontal con scroll.
-  function postNav(dir) {
-    var msg = JSON.stringify({ type: 'sheet-nav', dir: dir });
+  function postNav(dir) { post({ type: 'sheet-nav', dir: dir }); }
+  function post(payload) {
+    var msg = JSON.stringify(payload);
     try {
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(msg);
@@ -767,7 +876,10 @@ export const SHEET_LAYOUT_JS = `
   // que mandan los pedales Bluetooth); y también se puede deslizar.
   document.addEventListener('click', function (e) {
     if (!document.body.classList.contains('paged')) return;
-    if (e.target && e.target.closest && e.target.closest('summary, a, button')) return;
+    // Ni un apunte ni una partitura: tocarlos abre lo suyo, no pasa página.
+    if (e.target && e.target.closest && e.target.closest('summary, a, button, [data-ap], .abc-lbl, .abc-box')) return;
+    // Soltar tras un toque largo (apunte, arreglo) no pasa página.
+    if (window.__SONG_LONGPRESS_AT__ && Date.now() - window.__SONG_LONGPRESS_AT__ < 900) return;
     pageOrNav(e.clientX < window.innerWidth / 3 ? -1 : 1);
   });
   document.addEventListener('keydown', function (e) {
