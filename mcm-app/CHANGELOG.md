@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 17:15 — Cantoral: Navidad (fase 1) y tiempos, igual que MCM Cantoral
+
+- **Marcado de la letra**: `<i>` (2ª voz), `<u>` y `<b>` y las anotaciones `[*CLAP]` se pintan en la hoja (antes se veían como texto) y las anotaciones no se transportan. `filterSongsData` usa `contentMarkup` como `content` cuando la canción lo trae. Hoja, maquetación, partituras ABC y PDF puestos al día con los de MCM Cantoral (`songSheet`, `songSheetLayout`, `songSheetAbc`, `songDisplayBridge`, `chordProLint`, `playlistPdfHtml`).
+- **Subcategorías y «también en»** (`utils/songCategories.ts`, nuevo): una categoría con `subcategories` (Navidad) se agrupa con cabeceras (emoji, título, nº) y chips de filtro que se recuerdan por categoría; las canciones prestadas por `alsoIn` salen en su sitio con «↗ Himnos», sin número, y se abren/editan con su categoría de casa. Fuera de su categoría (búsqueda, etiquetas) la canción lleva la insignia con las siglas de su subcategoría.
+- **Duración**: la `duration` (`m:ss`) de la canción sale en la cabecera de la hoja, y «Tu selección» enseña el total («9 canciones · ~32 min») con la duración publicada o, si no la hay, una estimación por la letra (`utils/songDuration.ts`: líneas × 6 s, estribillo tras cada estrofa, `{tempo}`; manda `{duration}`).
+- El editor de texto no marca como error lo que va dentro de `{start_of_abc}`; el deslizar entre canciones del detalle no monta y desmonta la hoja (`songSheetRemountGuard`).
+- Pendiente de este lado: avisar al repo del cantoral para poner `APP_MARKUP = True` (`scripts/chordpro.py`) y regenerar `mcm-sheet.js` del admin (`npm run build:sheet-bundle`).
+
 ## 2026-12-10 17:15 — Ficha del monitor: resumen del trimestre
 
 - Nueva tarjeta «Este trimestre» arriba de «Cómo va este curso» (la ven coordinación y acompañamiento): sábados (%), reuniones (fracción) y listas de su grupo, solo del trimestre actual (1.º sep-dic, 2.º ene-mar, 3.º abr-ago). Se calcula en la app con los cuadraditos de `GET /v1/monitors/:id`; sin endpoint nuevo. `utils/comunica/trimester.ts`.

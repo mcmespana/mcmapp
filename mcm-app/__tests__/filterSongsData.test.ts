@@ -96,3 +96,20 @@ describe('filterSongsData', () => {
     expect(result?.cat2.songs).toHaveLength(2);
   });
 });
+
+describe('marcado del cantoral', () => {
+  it('usa contentMarkup como content donde viene', () => {
+    const input: SongsData = {
+      navidad: {
+        categoryTitle: 'N. Navidad',
+        songs: [
+          { title: 'A', content: 'Hoy es', contentMarkup: 'Hoy <i>es</i>' },
+          { title: 'B', content: 'Burrito' },
+        ],
+      },
+    };
+    const out = filterSongsData(input)!;
+    expect(out.navidad.songs[0].content).toBe('Hoy <i>es</i>');
+    expect(out.navidad.songs[1].content).toBe('Burrito');
+  });
+});

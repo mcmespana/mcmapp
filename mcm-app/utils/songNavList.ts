@@ -27,6 +27,8 @@ export interface SongNavItem {
   author?: string;
   key?: string;
   capo?: number;
+  /** Duración `m:ss` (opcional). */
+  duration?: string;
   content?: string;
   media?: SongMedia;
 }
@@ -158,6 +160,7 @@ export function songNavItemFromEntry(
     author: entry.author,
     key: entry.key,
     capo: entry.capo,
+    duration: entry.duration,
     content: entry.content,
     media: extractSongMedia(entry) ?? undefined,
   };
