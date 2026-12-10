@@ -83,6 +83,9 @@ El glosario completo está en el plan 00 §1. Lo mínimo:
   alcance (`'delegation'` o `{ stages?, segments? }`) y `canSeeHealth`.
   (El resto del acceso —código, verificación, refresco, salir— lo define el
   plan 02.)
+- `POST /v1/auth/app-account` `{ idToken, personId? }` → como `verify` (también «¿Quién eres?»): entrar con la cuenta de
+  Google o Apple de la app (pase de Firebase). `validation`: `bad_app_token` (pedir otro) o `no_match` (ofrecer código o DNI).
+- `POST /v1/auth/exchange` `{ magic }` o `{ token }` → sesión nativa a partir de un enlace del plugin (plan 10).
 - `POST /v1/auth/code` `{ email }` o `{ dni }` → `202 { sentTo }` (el correo tapado, **también por DNI**). **Se dice si
   no existe** (como la web, 31/10/2026): `422 validation` con `no_match` (correo o DNI sin ficha), `no_email` (DNI con
   ficha sin correo) o `bad_body`; `429 rate_limited` con `too_many_misses` (8 fallos en 30 min desde esa red, `retryAfter`
@@ -197,7 +200,8 @@ coordinación y acompañamiento vigentes (`alcance-coord`).
   cada una sobre su evento (`stages`, `stage`). Cada fila lleva `optional`:
   en la semanal, `true` para quien no va por grupos (Apoyo, otros grupos, sin
   grupo), que van en la lista de la etapa por defecto, **de joven a mayor**
-  (sin fecha de nacimiento, al final y por apellido). En una reunión, nunca.
+  (sin fecha de nacimiento, al final y por apellido). En una reunión, `true` para
+  quien está fuera del alcance de quien pasa lista (puede que no le toque ir; plugin, 31/10/2026).
 - `PUT /v1/sessions/:id/monitors-roll` `{ clientId, kind, marks }` →
   `WriteResult` + `rollCall`. **Una marca por fila, ninguna `null`**: el verde
   es un dato y se escribe `yes`. Las filas `optional` sin marcar **no van** y
@@ -432,6 +436,8 @@ Todo cuelga de `/v1/profiles/:pid/…` (403 con un `pid` ajeno). Días `YYYY-MM-
 - `GET /v1/profiles/:pid/registrations` → `{ items: RegistrationCard[] }`: todas (también canceladas y rechazadas, con su chip `status { label, tone }`); la app las ordena (lo abierto por fecha, lo cerrado al revés, los eventos ocultos en «Otros eventos»). **Se guarda en el móvil.**
 - `GET /v1/profiles/:pid/registrations/:rid` → `RegistrationDetail`: importe, respuestas (texto), tutores (nombre, parentesco, teléfono, correo), `payment` (`pending` | `returned` | `paid` | `direct_debit` | `no_commitment` | `none`, con `paymentId`), `manage { canEdit, canCancel, reason, until }` y `edit` (las preguntas con `current` y las necesidades especiales). **No se guarda** (teléfonos, importes).
 - `GET /v1/profiles/:pid/events/:eventId/signup` → `SignupForm`: `blocked` (`already_registered` + `registrationId` | `audience` | `window` con título y mensaje | `advanced_form`), `questions` (2 como mucho, número de opción desde 1), `price`, `paymentMethods` (solo los que el servidor tiene activados) y `specialNeeds`. Sin caché: el guard de duplicados se mira al abrir.
+- `POST /v1/profiles/:pid/events/:eventId/decline` `{ clientId, … }`: «No podemos ir» a un evento de sí / no («No
+  participa», sin cobro). Con precio y plaza, `conflict` `already_registered`. Lo usa `SignupScreen`.
 - `POST /v1/profiles/:pid/registrations` `SignupWrite → SignupResult { registrationId, payment: 'none' | 'noted' | 'error', cardPaymentId }`. **El guard es el servidor**: formulario avanzado → `conflict`/`advanced_form`; duplicado sin caché → `conflict`/`already_registered`; audiencia → `forbidden`/`audience`; plazo → `conflict`/`window_closed`; respuestas o pago mal → `validation` con `reason` `answers` o `payment` (con precio y medios: medio obligatorio y de la lista; domiciliación con IBAN válido). El IBAN solo con domiciliación (el esquema lo rechaza en otro caso) y **nunca** llega a un log, una respuesta ni una caché. Mismo `clientId` = misma inscripción. Con `payment: 'error'` la inscripción se queda. `cardPaymentId` es el pago pendiente con tarjeta (`null` si el CRM no lo generó: se paga por la inscripción).
 - `PATCH /v1/profiles/:pid/registrations/:rid` (solo respuestas y necesidades especiales) y `POST …/:rid/cancel` (estado «cancelada», no se borra): solo con derechos (no cancelada ni rechazada, evento sin pasar, plazo abierto; cancelar además no siendo un curso, de más de 31 días); si no, `conflict`/`window_closed` y no se toca nada.
 - `POST /v1/profiles/:pid/events/:eventId/advanced-form` → `{ url }`: la URL del formulario del CRM con los datos de `pid` ya puestos (solo `http(s)`). Lleva datos personales: ni se guarda ni se registra.

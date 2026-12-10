@@ -1,0 +1,117 @@
+# Coordinación y acompañamiento (área nativa «Comunica»)
+
+## 1. Qué es
+
+Lo que hace quien **coordina** o **acompaña** a los monitores: saber si se pasó lista el sábado, pasar la lista de los
+monitores (de un sábado o de una reunión de programación), crear reuniones, encontrar a un monitor y leer su ficha con
+sus seguimientos, preparar la sesión del sábado y, quien acompaña, llevar su propia lista de «Mis acompañados». La
+pantalla se llama **«Coordinación»** o, si solo acompañas, **«Acompañamiento»**.
+
+## 2. Quién lo ve
+
+| Papel | Qué ve |
+|---|---|
+| `coordination` | Todo, dentro de su **alcance** (`Me.scope`: toda la delegación, una etapa o un segmento; con varias relaciones, la suma) |
+| `accompaniment` | Portada, «Tu equipo» (los monitores de su alcance: etapa o grupo de su relación; sin ninguno, toda la delegación), resumen, fichas y «Mis acompañados». **No** la lista de monitores, las reuniones ni la sesión del sábado |
+| `monitor` | Solo el **Resumen de grupos**; nunca una ficha de monitor |
+
+- Quien tiene los dos papeles ve la unión. Un 403 de portada dice «Esta pantalla es de coordinación y acompañamiento…»;
+  los de coordinación, «Esta pantalla es de coordinación.»; una ficha fuera de alcance, «Este monitor no está en los
+  grupos de tu alcance.»
+- La coordinación de una delegación no vale en otra: con varias delegaciones se elige la de trabajo (plan 17).
+- Quien solo tiene relaciones de monitor en grupos que no pasan lista (casilla `ajmcm_pasar_lista_c`) **no es monitor**:
+  lo decide el middleware al calcular los papeles. En «Tu equipo» esos salen plegados al final («Monitores de grupos que
+  no pasan lista»).
+
+## 3. Pantallas y rutas (`app/(tabs)/comunica/coordinacion/`, componentes en `components/comunica/coordinacion/`)
+
+| Ruta | Qué enseña | Componente |
+|---|---|---|
+| `index` | Portada: «Falta 1 lista» (reunión sin pasar), filas «Mis acompañados» (acomp.), «Lista de monitores», «Reuniones de programación», «Sesión del sábado» (coord.) y «Resumen de grupos»; «Tu equipo»: Sin grupo (con «Vincular», solo coord.), Apoyo, por etapa y los de otros grupos plegados; buscador «Buscar monitor o grupo…» | `CoordinationScreen` |
+| `monitores` (`?tipo=semanal\|reunion&sesion=&etapa=`) | Lista de monitores. Con alcance de varias etapas, un selector de etapa (cada una sobre su evento) | `MonitorsRollScreen` (reutiliza `RollRow`, `MarkSheet`, `SessionPicker` de pasar lista) |
+| `reuniones` | Reuniones del curso (la más reciente arriba), estado y «Nueva reunión»; tocar una abre su lista | `MeetingsScreen`, `NewMeetingSheet` |
+| `resumen` | Por etapa: recuento, última sesión, qué listas faltan, tira por grupo; «Datos por revisar»; campana de recordatorio (coord.) | `SummaryScreen`, `RollStrip`, `RollReminderSheet` |
+| `sesiones` | Sesiones del sábado mandadas, cuántos monitores las han leído, «Preparar la sesión» y horarios | `SessionPlansScreen` |
+| `nueva-sesion` (`?planId=`) | Preparar o corregir una sesión (partes, documentos, aviso, «Y también a») | `SessionPlanComposer`, `ExtraPeopleSheet` |
+| `sesion/[planId]` | Quién la ha leído, recordar, corregir, retirar | `SessionPlanDetailScreen` |
+| `horarios` | Horario de la tarde de siempre y hasta 6 especiales | `SessionSchedulesScreen`, `ScheduleEditor` |
+| `monitor/[id]` (`?desde=grupo:<gid>`) | Ficha del monitor: identidad, contacto, **«Este trimestre»**, «Cómo va este curso», «Sus grupos», **Seguimientos**, «Por dónde ha pasado», «Papeleo» (En regla, Datos MCM, Formación, Datos personales) y anterior/siguiente | `MonitorScreen`, `FollowUps` |
+| `acompanados` | «Mis acompañados»: tus monitores con una línea de aviso o resumen; «Elegir / Cambiar a quién acompaño» | `AccompaniedScreen` |
+
+La sesión del sábado (sesiones, nueva-sesion, sesion, horarios) está explicada en
+[`../SESION_MONITORES.md`](../SESION_MONITORES.md); lo que recibe el monitor, en
+[CALENDARIO_Y_SESION.md](CALENDARIO_Y_SESION.md).
+
+## 4. Datos
+
+| Endpoint | Para qué | En el móvil |
+|---|---|---|
+| `GET /v1/coordination` | Portada: tiras de la última sesión, `weeklyMonitorsRoll` (solo coord.), `team` | Se guarda |
+| `GET /v1/coordination/summary` | Resumen de grupos (`mine`, `rest`, `review`) | Se guarda |
+| `GET /v1/coordination/monitors-roll?kind=&stage=&session=` y `PUT /v1/sessions/:id/monitors-roll` | Lista de monitores | Se guarda; el PUT va por la **cola** `monitors-roll` |
+| `GET /v1/coordination/meetings` y `POST /v1/meetings` | Reuniones y crear una | Se guarda; el POST por la cola `meeting` |
+| `POST /v1/events/:id/sessions/today` | «Crear la sesión de hoy» si el evento no tiene | Cola `session-today` |
+| `POST /v1/coordination/roll-reminders` | Aviso al móvil de los monitores de los grupos elegidos | Sin cola: necesita conexión |
+| `GET /v1/monitors/:id` | Ficha (sin familia, sin salud, sin seguimientos) | Se guarda |
+| `GET /v1/monitors/:id/follow-ups` | Seguimientos | **Nunca** (`persist: false`, 1 min en memoria, solo con conexión) |
+| `POST /v1/monitors/:id/follow-ups` | Escribir un seguimiento | Cola `follow-up`; el texto solo vive en el móvil hasta que sube |
+| `GET` / `PUT /v1/me/accompanied` | «Mis acompañados»: la lista entera de ids (`monitorIds`, máx. 200) | El GET se guarda; el PUT **no va por la cola**, necesita conexión |
+| `PUT /v1/memberships/:id/group` | «Vincular» a un monitor sin grupo | Cola `membership-group` |
+| `/v1/coordination/session-plans…`, `/v1/coordination/session-schedules` | Sesión del sábado y horarios | Ver SESION_MONITORES.md |
+
+«Mis acompañados» se guarda en el servidor (`comunica_mw.accompanied`, no va al CRM): **lo configura solo cada
+acompañante para sí y coordinación no lo ve ni lo asigna** (decisión del 10/12/2026). Cuando una escritura de la cola
+sube, se relee del servidor: lo que diga el servidor es la verdad.
+
+## 5. Reglas que no se rompen
+
+- **Alcance**: sin etapa ni segmento = toda la delegación; un grupo sin segmento no entra en un alcance por segmento.
+  Acompañar no da alcance: ve los monitores de toda la delegación. En una reunión, quien coordina una etapa marca a
+  **todos** los monitores de la delegación, pero los de fuera de su alcance salen sin ficha, sin % y sin aviso
+  (`outOfScope`).
+- **Lista de monitores**: arranca **todo en verde** (`mark: null` se pinta «vino»); el toque pone y quita faltas;
+  mantener pulsado abre la hoja con el motivo. Al guardar va **una marca por fila**, ninguna `null`: el verde es un
+  dato. Sin «Han venido todos» ni «Sin registro». Excepción: las filas `optional` (Apoyo, otros grupos, sin grupo y, en
+  una reunión, quien quizá no toca venir) arrancan en «-», no se mandan ni cuentan si no se tocan y no llevan % ni
+  aviso; van al final (Apoyo desplegado, «Otros monitores» plegado).
+- **La app no verifica comparando con lo de antes** (el fallo del 26/09): al `applied` se relee y manda el servidor.
+- **Aviso de asistencia** (`monitorAlert`, umbrales de `MONITOR_THRESHOLDS`): nada con menos de 4 sesiones marcadas;
+  desde 3 faltas seguidas al final (saltando huecos) «N seguidas sin venir»; si no, «N % de asistencia» por debajo del
+  60 %. Una sesión sin marcar no cuenta en el porcentaje. La lista semanal nunca avisa en ámbar.
+- **Sesiones futuras**: en la semanal solo hoy, lo pasado y la próxima si aún no ha empezado ninguna; una **reunión**
+  futura sí se puede abrir y guardar.
+- **Reunión sin pasar**: solo la última celebrada, sin lista y durante 30 días («Falta 1 lista» / «Recuperar»).
+- **Resumen**: con alcance acotado, solo lo tuyo se cuenta y «El resto de la delegación» va aparte. Recuento por
+  etapa: **suma entera o nada** (todos los grupos con recuento de 3 días o menos). «Sin registro» cuenta como hecha. La
+  tira entera es un solo toque (abre el historial del grupo). La campana avisa solo a monitores de grupos de tu
+  alcance (tope `ROLL_REMINDER_MESSAGE_MAX` = 120 caracteres; no se repite a un grupo en 10 min).
+- **Seguimientos**: incidencias y valoraciones las escribe coordinación y las leen coordinación y acompañamiento; los de
+  **acompañamiento los lee y escribe solo acompañamiento** (ni coordinación ni la persona). **Nadie ve ni escribe los
+  suyos**: sobre uno mismo la sección no existe. Segundo cierre en la app (`visibleFollowUps`); un tipo desconocido no se
+  enseña; por defecto solo este curso. Máximo `FOLLOW_UP_TEXT_MAX` = 4000 caracteres; nunca en el almacén del móvil.
+- **«Este trimestre»** (`utils/comunica/trimester.ts`): trimestres sep-dic, ene-mar y abr-ago, calculados en la app con
+  los cuadraditos de `GET /v1/monitors/:id` (sin endpoint nuevo): sábados %, reuniones «N de M» (nunca %), listas de su
+  grupo «N de M» con «suyas / de otra persona». La línea de «Mis acompañados» da prioridad al aviso, luego «Lista del
+  último sábado sin pasar» y, si no, el resumen del trimestre.
+- **Mis acompañados**: solo monitores de tu alcance; en la hoja de elegir no salen los «sin grupo» ni los de otros
+  grupos, sí Apoyo.
+- **Vincular** solo toca una relación que existe y solo lo hace coordinación.
+- Un monitor de dos etapas sale una sola vez, en la de su curso más bajo, y la otra sección lo nombra.
+
+## 6. Ficheros clave y tests
+
+- Reglas: `utils/comunica/scope.ts`, `monitorsRoll.ts`, `monitorAlert.ts`, `summary.ts`, `meetings.ts`,
+  `monitorDetail.ts`, `followUps.ts`, `team.ts`, `trimester.ts`, `rollReminders.ts`, `sessionPlans.ts`.
+- Hooks: `hooks/comunica/coordination.ts` (`COORDINATION_KEYS`, `useCoordination`, `useMonitorsRoll`, `useAccompanied`,
+  `saveAccompanied`, `useFollowUps`), `sessionPlans.ts`. Contrato: `services/comunica/contract.ts`.
+- Tests (`mcm-app/__tests__/comunica/`): `coordinationRules.test.ts`, `coordinationScreens.test.ts`,
+  `coordinationFake.test.ts`, `trimester.test.ts`, `rollReminders.test.ts`, `sessionPlans.test.ts`,
+  `sessionPlansPace.test.ts`, `fakeServer.test.ts` (incluye `accompanied`).
+
+## 7. Documentos relacionados
+
+- Plan: [`../../planes/area-nativa/06-coordinacion.md`](../../planes/area-nativa/06-coordinacion.md) y
+  [`../../planes/BACKLOG.md`](../../planes/BACKLOG.md) §Q (acompañante)
+- Contrato: [`../../contratos/COMUNICA_API.md`](../../contratos/COMUNICA_API.md) («Coordinación»)
+- [`../SESION_MONITORES.md`](../SESION_MONITORES.md) · [PASAR_LISTA.md](PASAR_LISTA.md) · [GRUPOS.md](GRUPOS.md) ·
+  [CALENDARIO_Y_SESION.md](CALENDARIO_Y_SESION.md)
