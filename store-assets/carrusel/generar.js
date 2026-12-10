@@ -255,13 +255,15 @@ function apaisado(h, d, s) {
   const u = H / 100;
   const { html, aspect } = dispositivo(dev, d.shot);
   const vert = aspect > 1; // la captura de la tableta salió en vertical
-  const devH = vert ? H * 1.02 : H * 0.8;
+  const devH = vert ? H * 1.18 : H * 0.8; // vertical: grande y cortada por abajo (lo de abajo suele ser blanco)
   const devW = devH / aspect;
-  const devLeft = W - devW - (vert ? W * 0.12 : W * 0.05);
-  const devTop = vert ? H * 0.1 : (H - devH) / 2 + H * 0.04;
+  const devLeft = W - devW - (vert ? W * 0.07 : W * 0.05);
+  const devTop = vert ? H * 0.09 : (H - devH) / 2 + H * 0.04;
+  // Título a un tamaño que quepa en dos líneas en la columna de texto.
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css({ W, H, s })}
-    .txt{position:absolute;left:${W * 0.07}px;top:0;height:${H}px;width:${devLeft - W * 0.1}px;display:flex;flex-direction:column;justify-content:center}
-    h1{font-size:${u * (s.serif ? 11.5 : 10.5)}px}
+    .txt{position:absolute;left:${W * 0.07}px;top:0;height:${H}px;width:${devLeft - W * 0.12}px;display:flex;flex-direction:column;justify-content:center}
+    h1{font-size:${u * (s.serif ? 9 : 8)}px;white-space:nowrap}
+    .sub{font-size:${u * 3.3}px;max-width:${u * 62}px}
   </style></head><body>
   <div class="marca" style="width:${H * 1.5}px;height:${H * 1.5}px;right:${-H * 0.45}px;top:${-H * 0.35}px;transform:rotate(-8deg)"></div>
   <div class="halo" style="width:${H * 1.2}px;height:${H * 1.2}px;left:${devLeft + devW / 2 - H * 0.6}px;top:${H * 0.0}px"></div>
@@ -277,7 +279,7 @@ function cierre(h, d, s) {
   const { W, H, dev } = h;
   const land = W > H;
   const u = Math.min(W, H) / 100;
-  const fan = land ? [] : [4, 1, 6];
+  const fan = land ? [] : [4, 1, 6].map((n) => (fs.existsSync(shot(h.dev, n)) ? n : 5));
   const devW = dev === 'ipad' ? W * 0.4 : W * 0.5;
   const base = H * (dev === 'ipad' ? 0.47 : 0.45);
   const pos = [
@@ -318,9 +320,15 @@ function cierre(h, d, s) {
       continue;
     }
     const dir = path.join(OUT, hueco);
+    fs.rmSync(dir, { recursive: true, force: true }); // sin restos de otra tanda
     fs.mkdirSync(dir, { recursive: true });
     const p = await b.newPage({ viewport: { width: h.W, height: h.H } });
     for (const d of DIAPOS) {
+      // Una pantalla que no se pudo capturar (Fotos en la tableta Android) se salta.
+      if (!d.cierre && !fs.existsSync(shot(h.dev, d.shot))) {
+        console.log(`  · ${hueco}: sin captura 0${d.shot}, se salta «${d.nombre}»`);
+        continue;
+      }
       const s = SEC[d.sec];
       const html = d.cierre ? cierre(h, d, s) : h.W > h.H ? apaisado(h, d, s) : vertical(h, d, s);
       const tmp = path.join(dir, `.${d.n}.html`);
