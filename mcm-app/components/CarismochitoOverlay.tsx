@@ -10,7 +10,6 @@ import Animated, {
   Easing,
   cancelAnimation,
   interpolate,
-  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   useReducedMotion,
@@ -24,13 +23,9 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle } from 'react-native-svg';
 import { useCarismochito } from '@/contexts/CarismochitoContext';
 import { useCarismochitoHunt } from '@/contexts/CarismochitoHuntContext';
-import { useToast } from '@/contexts/AppToastContext';
 import {
-  RARITY_LABEL,
   pickVariant,
   type CarismochitoVariant,
 } from '@/utils/carismochitoCollection';
@@ -39,11 +34,21 @@ import { useShakeDetector } from '@/hooks/useShakeDetector';
 import CarismochitoMascot from '@/components/CarismochitoMascot';
 import ChargeDots from '@/components/CarismochitoChargeDots';
 import { AwakenFlash, CelebrationBurst } from '@/components/CarismochitoAwaken';
+import { CarismoBurst } from '@/components/CarismochitoFx';
 import {
-  CarismoBurst,
-  LightRays,
-  ShockRing,
-} from '@/components/CarismochitoFx';
+  CatchCard,
+  CatchPow,
+  type CatchInfo,
+} from '@/components/CarismochitoCatchCard';
+import {
+  ComicLettering,
+  ComicPanel,
+  ComicStar,
+  Halftone,
+  INK,
+  PAPER,
+  SpeedLines,
+} from '@/components/CarismochitoComic';
 import {
   CarismochitoOnboarding,
   CarismochitoExitConfirm,
@@ -58,31 +63,24 @@ import { radii } from '@/constants/uiStyles';
 const G = CarismoColors.light; // verde principal
 const G_LIGHT = CarismoColors.dark; // verde lima claro
 const G_GLOW = CarismoColors.glow; // verde brillo
-const G_DARK = CarismoColors.deep; // verde casi negro
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /* -------------------------------------------------------------------------- */
-/* Cuenta atrás: el modo «se carga»                                           */
+/* Cuenta atrás: viñeta de cómic que se carga                                 */
 /* -------------------------------------------------------------------------- */
 /*
- * Tres segundos que tienen que sentirse como algo que se carga y va a
- * estallar: rayos de luz que giran y ganan fuerza, una onda de choque en cada
- * segundo, el número que entra de un golpe y la mascota temblando cada vez
- * más. Todo en el hilo de UI y solo con transform/opacity.
+ * Tres segundos en estilo cómic: fondo verde plano con trama de puntos, líneas
+ * cinéticas de manga que hierven y aprietan hacia el centro, Carismochito
+ * temblando dentro de una estrella de golpe y el número rotulado a mano que
+ * entra de un porrazo, cada vez con otra inclinación. Solo transform/opacity.
  */
 
-const RING_SIZE = 230;
-const RING_STROKE = 10;
-// Deja sitio al brillo ancho del trazo: si no, el SVG lo recorta en cuadrado.
-const RING_R = (RING_SIZE - RING_STROKE * 2.4) / 2;
-const RING_C = 2 * Math.PI * RING_R;
-/** Entrada del fondo y del contenido. */
-const ENTER_MS = 320;
-/** Golpe de cada número al entrar. */
-const NUMBER_MS = 420;
+const STAR_SIZE = 270;
+/** Entrada de la viñeta: cae desde arriba y se asienta. */
+const ENTER_MS = 360;
 /** Medio ciclo del temblor de la mascota (rápido: es un zumbido). */
 const SHIVER_MS = 55;
+/** Inclinación del número en cada segundo: como rotulado a mano. */
+const NUMBER_TILTS = [-10, 8, -6, 0];
 
 function CountdownScreen({
   countdown,
@@ -104,7 +102,7 @@ function CountdownScreen({
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    enter.set(withTiming(1, { duration: ENTER_MS, easing: motionEasings.out }));
+    enter.set(withSpring(1, springs.pop));
     progress.set(
       withTiming(1, {
         duration: totalSeconds * 1000,
@@ -121,50 +119,53 @@ function CountdownScreen({
   }, [enter, progress, shiver, totalSeconds, reducedMotion]);
 
   useEffect(() => {
-    // Cada segundo: el número entra desde grande y desenfocado (escala +
-    // opacidad) y la mascota recibe un golpe.
+    // Cada segundo, ¡pam!: el número entra desde grande y la estrella recibe
+    // el golpe.
     numberIn.set(0);
-    numberIn.set(
-      withTiming(1, { duration: NUMBER_MS, easing: motionEasings.out }),
-    );
+    numberIn.set(withSpring(1, springs.pop));
     punch.set(1);
-    punch.set(
-      withTiming(0, { duration: NUMBER_MS, easing: motionEasings.out }),
-    );
+    punch.set(withTiming(0, { duration: ENTER_MS, easing: motionEasings.out }));
   }, [countdown, numberIn, punch]);
 
-  const rootStyle = useAnimatedStyle(() => ({ opacity: enter.get() }));
-  const contentStyle = useAnimatedStyle(() => ({
+  const rootStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, enter.get() * 2),
+  }));
+  const captionStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: interpolate(enter.get(), [0, 1], [24, 0]) },
-      { scale: interpolate(enter.get(), [0, 1], [0.94, 1]) },
+      { translateY: interpolate(enter.get(), [0, 1], [-140, 0]) },
+      { rotate: '-3deg' },
     ],
   }));
-  const numberStyle = useAnimatedStyle(() => ({
-    opacity: numberIn.get(),
-    transform: [{ scale: interpolate(numberIn.get(), [0, 1], [1.9, 1]) }],
+  const linesStyle = useAnimatedStyle(() => ({
+    // Las líneas aprietan hacia el centro a medida que se carga.
+    transform: [{ scale: 1.25 - 0.3 * progress.get() }],
+  }));
+  const starStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        scale: interpolate(enter.get(), [0, 1], [0.2, 1]) + 0.12 * punch.get(),
+      },
+      { rotate: `${-8 * punch.get() + 4 * progress.get()}deg` },
+    ],
   }));
   const mascotStyle = useAnimatedStyle(() => {
     const p = progress.get();
-    // El temblor crece con la carga: casi nada al empezar, 3 px al final.
-    const amp = reducedMotion ? 0 : 0.4 + 2.6 * p;
+    // El temblor crece con la carga: casi nada al empezar, 4 px al final.
+    const amp = reducedMotion ? 0 : 0.5 + 3.5 * p;
     return {
       transform: [
         { translateX: (shiver.get() - 0.5) * 2 * amp },
-        { scale: 0.92 + 0.14 * p + 0.1 * punch.get() },
+        { scale: 0.9 + 0.12 * p },
       ],
     };
   });
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: 0.18 + 0.4 * progress.get() + 0.3 * punch.get(),
-    transform: [{ scale: 0.8 + 0.35 * progress.get() + 0.08 * punch.get() }],
-  }));
-  // El anillo es una prop de SVG, no un estilo: va por `useAnimatedProps`.
-  const ringProps = useAnimatedProps(() => ({
-    strokeDashoffset: interpolate(progress.get(), [0, 1], [0, RING_C]),
-  }));
-  const ringGlowProps = useAnimatedProps(() => ({
-    strokeDashoffset: interpolate(progress.get(), [0, 1], [0, RING_C]),
+  const tilt = NUMBER_TILTS[countdown % NUMBER_TILTS.length];
+  const numberStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, numberIn.get() * 2),
+    transform: [
+      { scale: interpolate(numberIn.get(), [0, 1], [2.4, 1]) },
+      { rotate: `${tilt}deg` },
+    ],
   }));
 
   return (
@@ -172,98 +173,51 @@ function CountdownScreen({
       style={[styles.countdownRoot, rootStyle]}
       pointerEvents="auto"
     >
-      <LinearGradient
-        colors={[CarismoColors.abyss, G_DARK, CarismoColors.deepEdge]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {reducedMotion ? null : <LightRays intensity={progress} />}
-      {/* Halo difuso que crece con la carga */}
-      <View pointerEvents="none" style={styles.haloOuter}>
-        <Animated.View style={[styles.halo, glowStyle]} />
-      </View>
-      {/* Una onda de choque por segundo */}
-      {reducedMotion ? null : <ShockRing key={countdown} size={RING_SIZE} />}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: G }]} />
+      <Halftone opacity={0.14} />
+      <Animated.View style={[StyleSheet.absoluteFill, linesStyle]}>
+        <SpeedLines still={reducedMotion} />
+      </Animated.View>
 
-      <Animated.View
+      <View
         style={[
           styles.countdownContent,
           { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
-          contentStyle,
         ]}
       >
-        <Text style={styles.activatingLabel}>Despertando a</Text>
-        <Text style={styles.carismoTitle}>CARISMOCHITO</Text>
+        <Animated.View style={captionStyle}>
+          <ComicPanel innerStyle={styles.caption}>
+            <Text style={styles.captionKicker}>Despertando a…</Text>
+            <ComicLettering text="CARISMOCHITO" size={30} />
+          </ComicPanel>
+        </Animated.View>
 
-        {/* Anillo + mascota cargándose + número dentro */}
-        <View style={styles.ringBox}>
-          <Svg
-            width={RING_SIZE}
-            height={RING_SIZE}
-            style={StyleSheet.absoluteFill}
-          >
-            <Circle
-              cx={RING_SIZE / 2}
-              cy={RING_SIZE / 2}
-              r={RING_R}
-              stroke="rgba(255,255,255,0.10)"
-              strokeWidth={RING_STROKE}
-              fill="none"
-            />
-            {/* Brillo ancho y suave bajo el trazo: el anillo «arde». */}
-            <AnimatedCircle
-              cx={RING_SIZE / 2}
-              cy={RING_SIZE / 2}
-              r={RING_R}
-              stroke={G_GLOW}
-              strokeOpacity={0.25}
-              strokeWidth={RING_STROKE * 2.4}
-              strokeLinecap="round"
-              fill="none"
-              strokeDasharray={`${RING_C} ${RING_C}`}
-              animatedProps={ringGlowProps}
-              transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-            />
-            <AnimatedCircle
-              cx={RING_SIZE / 2}
-              cy={RING_SIZE / 2}
-              r={RING_R}
-              stroke={G_LIGHT}
-              strokeWidth={RING_STROKE}
-              strokeLinecap="round"
-              fill="none"
-              strokeDasharray={`${RING_C} ${RING_C}`}
-              animatedProps={ringProps}
-              // Empieza arriba (12 en punto).
-              transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-            />
-          </Svg>
-
-          <View style={styles.ringInner} pointerEvents="none">
-            <Animated.View style={mascotStyle}>
-              <CarismochitoMascot size={132} dance={2} />
-            </Animated.View>
-            <Animated.Text style={[styles.number, numberStyle]}>
-              {countdown}
-            </Animated.Text>
-          </View>
+        <View style={styles.starBox}>
+          <Animated.View style={starStyle}>
+            <ComicStar size={STAR_SIZE} fill={PAPER} spikes={14} seed={3}>
+              <Animated.View style={mascotStyle}>
+                <CarismochitoMascot size={150} dance={2} />
+              </Animated.View>
+            </ComicStar>
+          </Animated.View>
+          <Animated.View style={[styles.numberBox, numberStyle]}>
+            <ComicLettering text={String(countdown)} size={96} />
+          </Animated.View>
         </View>
 
-        <Text style={styles.subtle}>
-          Agita otra vez o pulsa Cancelar para cortar
-        </Text>
+        <Text style={styles.subtle}>Agita otra vez o pulsa Cancelar</Text>
 
         <PressableFeedback
           onPress={onCancel}
-          style={styles.cancelBtn}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Cancelar la activación"
         >
-          <Text style={styles.cancelText}>Cancelar</Text>
+          <ComicPanel innerStyle={styles.cancelBtn} radius={radii.pillFull}>
+            <Text style={styles.cancelText}>Cancelar</Text>
+          </ComicPanel>
         </PressableFeedback>
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }
@@ -290,8 +244,6 @@ const HUNT_MIN_GAP_MS = 20000;
 const HUNT_MAX_GAP_MS = 45000;
 /** Y se queda un poco más, para que dé tiempo a tocarlo. */
 const HUNT_HOLD_MS = 3000;
-/** Anillo que se abre donde lo atrapas. */
-const CATCH_RING = 90;
 
 function randomGap(hunting: boolean) {
   const [min, max] = hunting
@@ -391,7 +343,6 @@ function PeekMascotBody({
 function SidePeekMascot() {
   const { huntEnabled, suppressed, summonToken, catchCarismochito } =
     useCarismochitoHunt();
-  const { toast } = useToast();
   const { width, height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [peek, setPeek] = useState<Peek | null>(null);
@@ -401,10 +352,11 @@ function SidePeekMascot() {
     x: number;
     y: number;
     key: number;
-    /** Raro o legendario: más chispas y un segundo anillo. */
-    rare: boolean;
+    rarity: CarismochitoVariant['rarity'];
     colors: string[];
   } | null>(null);
+  // La viñeta de la captura, con «Ver colección».
+  const [catchInfo, setCatchInfo] = useState<CatchInfo | null>(null);
   const slide = useSharedValue(0);
   const caught = useSharedValue(0);
   const sideRef = useRef<'left' | 'right'>('right');
@@ -529,11 +481,8 @@ function SidePeekMascot() {
         x: peek.side === 'right' ? width - inset : inset,
         y: peek.topPct * height + PEEK_SIZE / 2 - 18,
         key: Date.now(),
-        rare:
-          v.rarity === 'raro' ||
-          v.rarity === 'muy_raro' ||
-          v.rarity === 'legendario',
-        colors: [G, G_GLOW, G_LIGHT, G_GLOW, CarismoColors.onDeep],
+        rarity: v.rarity,
+        colors: [G, CarismoColors.pow, G_LIGHT, CarismoColors.paper, G_GLOW],
       });
     }
     cancelAnimation(slide);
@@ -550,12 +499,11 @@ function SidePeekMascot() {
       ),
     );
     if (result) {
-      const rarity = RARITY_LABEL[result.variant.rarity];
-      toast.show({
-        variant: 'success',
-        label: result.isNew
-          ? `¡Nuevo! ${result.variant.name} · ${rarity}`
-          : `${result.variant.name} atrapado · llevas ${result.count}`,
+      setCatchInfo({
+        variant: result.variant,
+        isNew: result.isNew,
+        count: result.count,
+        key: Date.now(),
       });
     }
   }, [
@@ -564,42 +512,52 @@ function SidePeekMascot() {
     slide,
     caught,
     finishPeek,
-    toast,
     reducedMotion,
     width,
     height,
   ]);
 
-  const sparksLayer = sparks ? (
-    <View pointerEvents="none" style={styles.peekRoot} key={sparks.key}>
-      <View
-        style={[
-          styles.catchRing,
-          { left: sparks.x - CATCH_RING / 2, top: sparks.y - CATCH_RING / 2 },
-        ]}
-      >
-        <ShockRing size={CATCH_RING} color={sparks.colors[0]} to={2.4} />
-        {sparks.rare ? (
-          <ShockRing
-            size={CATCH_RING * 0.7}
-            color={sparks.colors[2]}
-            to={3.6}
-            durationMs={CATCH_MS + 300}
+  const rare =
+    sparks?.rarity === 'raro' ||
+    sparks?.rarity === 'muy_raro' ||
+    sparks?.rarity === 'legendario';
+  const sparksLayer = (
+    <>
+      {sparks ? (
+        <View pointerEvents="none" style={styles.peekRoot} key={sparks.key}>
+          <CarismoBurst
+            count={rare ? 30 : 18}
+            power={rare ? 620 : 460}
+            durationMs={rare ? 1300 : 1000}
+            origin={{ x: sparks.x, y: sparks.y }}
+            palette={sparks.colors}
+            onDone={() => setSparks(null)}
           />
-        ) : null}
-      </View>
-      <CarismoBurst
-        count={sparks.rare ? 34 : 20}
-        power={sparks.rare ? 620 : 460}
-        durationMs={sparks.rare ? 1300 : 1000}
-        origin={{ x: sparks.x, y: sparks.y }}
-        palette={sparks.colors}
-        onDone={() => setSparks(null)}
-      />
-    </View>
-  ) : null;
+          <CatchPow
+            x={sparks.x}
+            y={sparks.y}
+            rarity={sparks.rarity}
+            onDone={() => {}}
+          />
+        </View>
+      ) : null}
+      {catchInfo ? (
+        <CatchCard
+          key={catchInfo.key}
+          info={catchInfo}
+          onDone={() => setCatchInfo(null)}
+        />
+      ) : null}
+    </>
+  );
 
-  if (!peek) return sparksLayer;
+  if (!peek) {
+    return (
+      <View pointerEvents="box-none" style={styles.peekRoot}>
+        {sparksLayer}
+      </View>
+    );
+  }
 
   const isRight = peek.side === 'right';
   // Oculta fuera de pantalla → asoma dejando PEEK_REVEAL px dentro.
@@ -631,33 +589,38 @@ function SidePeekMascot() {
 const BADGE_VISIBLE_MS = 4200;
 /** El badge entra cuando el despertar ya ha abierto la pantalla. */
 const BADGE_DELAY_MS = 450;
-/** Destello que le cruza una vez al llegar. */
-const SHINE_MS = 900;
-const SHINE_DELAY_MS = 350;
+/** Meneo de la viñeta al llegar. */
+const WIGGLE_MS = 90;
+const WIGGLE_DELAY_MS = 380;
 const BADGE_EXIT_MS = 420;
 
 function FloatingBadge({ onOpenInfo }: { onOpenInfo: () => void }) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const enter = useSharedValue(0);
-  const shine = useSharedValue(0);
+  const wiggle = useSharedValue(0);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     // Celebración: aquí sí rebota (design.md §6, «bouncy solo para
-    // celebración»).
+    // celebración»). Cae como una viñeta pegada de golpe y se menea.
     enter.set(withDelay(BADGE_DELAY_MS, withSpring(1, springs.pop)));
     if (!reducedMotion) {
-      shine.set(
+      wiggle.set(
         withDelay(
-          BADGE_DELAY_MS + SHINE_DELAY_MS,
-          withTiming(1, { duration: SHINE_MS, easing: motionEasings.inOut }),
+          BADGE_DELAY_MS + WIGGLE_DELAY_MS,
+          withSequence(
+            withTiming(1, { duration: WIGGLE_MS }),
+            withTiming(-1, { duration: WIGGLE_MS * 2 }),
+            withTiming(0.5, { duration: WIGGLE_MS * 2 }),
+            withTiming(0, { duration: WIGGLE_MS }),
+          ),
         ),
       );
     }
 
-    // Se asoma para anunciar el modo y, pasados unos segundos, se desliza
-    // hacia arriba y se desmonta para no estorbar (se sigue saliendo agitando).
+    // Se asoma para anunciar el modo y, pasados unos segundos, se va hacia
+    // arriba y se desmonta para no estorbar (se sigue saliendo agitando).
     const t = setTimeout(() => {
       enter.set(
         withTiming(
@@ -673,22 +636,17 @@ function FloatingBadge({ onOpenInfo }: { onOpenInfo: () => void }) {
     return () => {
       clearTimeout(t);
       cancelAnimation(enter);
-      cancelAnimation(shine);
+      cancelAnimation(wiggle);
     };
-  }, [enter, shine, reducedMotion]);
+  }, [enter, wiggle, reducedMotion]);
 
   const badgeStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, enter.get()),
+    opacity: Math.min(1, enter.get() * 2),
     transform: [
-      { translateY: interpolate(enter.get(), [0, 1], [-70, 0]) },
-      { scale: interpolate(enter.get(), [0, 1], [0.7, 1]) },
-    ],
-  }));
-  const shineStyle = useAnimatedStyle(() => ({
-    opacity: shine.get() > 0 && shine.get() < 1 ? 1 : 0,
-    transform: [
-      { translateX: interpolate(shine.get(), [0, 1], [-90, 320]) },
-      { rotate: '18deg' },
+      { translateY: interpolate(enter.get(), [0, 1], [-120, 0]) },
+      {
+        rotate: `${interpolate(enter.get(), [0, 1], [12, -2]) + 5 * wiggle.get()}deg`,
+      },
     ],
   }));
 
@@ -703,30 +661,18 @@ function FloatingBadge({ onOpenInfo }: { onOpenInfo: () => void }) {
         onPress={onOpenInfo}
         accessibilityRole="button"
         accessibilityLabel="Modo Carismochito activo. Tócame para saber más"
-        style={styles.badge}
         hitSlop={6}
       >
-        <CarismochitoMascot size={38} dance={1} />
-        <View style={styles.badgeText}>
-          <Text style={styles.badgeTitle}>MODO CARISMOCHITO</Text>
-          <Text style={styles.badgeSubtitle}>Tócame para saber más</Text>
-        </View>
-        {/* El recorte va aparte: con `overflow` en el badge, iOS perdería su
-            sombra. */}
-        <View pointerEvents="none" style={styles.shineClip}>
-          <Animated.View style={[styles.shine, shineStyle]}>
-            <LinearGradient
-              colors={[
-                'rgba(255,255,255,0)',
-                'rgba(232,255,184,0.55)',
-                'rgba(255,255,255,0)',
-              ]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={StyleSheet.absoluteFill}
-            />
-          </Animated.View>
-        </View>
+        <ComicPanel innerStyle={styles.badge} radius={radii.lg}>
+          <ComicStar size={54} spikes={10} seed={2}>
+            <CarismochitoMascot size={36} dance={1} />
+          </ComicStar>
+          <View style={styles.badgeText}>
+            <Text style={styles.badgeKicker}>¡Activado!</Text>
+            <Text style={styles.badgeTitle}>Modo Carismochito</Text>
+            <Text style={styles.badgeSubtitle}>Toca para saber más</Text>
+          </View>
+        </ComicPanel>
       </PressableFeedback>
     </Animated.View>
   );
@@ -837,39 +783,20 @@ const styles = StyleSheet.create({
   },
   peekMascot: {
     position: 'absolute',
+    // Sombra dura de cómic (sin desenfoque) que sigue la silueta del dibujo.
     ...Platform.select({
       ios: {
-        shadowColor: G_GLOW,
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.7,
-        shadowRadius: 14,
+        shadowColor: INK,
+        shadowOffset: { width: 4, height: 4 },
+        shadowOpacity: 1,
+        shadowRadius: 0,
       },
-      android: { elevation: 12 },
+      android: {},
       default: {
-        // `drop-shadow` y no `boxShadow`: el primero sigue la silueta del
-        // dibujo (como la sombra de iOS); el segundo pintaba la caja entera.
         // @ts-ignore - web only
-        filter: `drop-shadow(0px 0px 10px ${G_GLOW})`,
+        filter: `drop-shadow(4px 4px 0px ${INK})`,
       },
     }),
-  },
-
-  catchRing: {
-    position: 'absolute',
-    width: CATCH_RING,
-    height: CATCH_RING,
-  },
-  shineClip: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: radii.full,
-    overflow: 'hidden',
-  },
-  shine: {
-    position: 'absolute',
-    top: -20,
-    bottom: -20,
-    left: 0,
-    width: 60,
   },
 
   /* Badge flotante */
@@ -884,44 +811,31 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: G_DARK,
-    borderRadius: radii.full,
-    paddingVertical: 6,
-    paddingLeft: 6,
+    gap: 8,
+    paddingVertical: 4,
+    paddingLeft: 4,
     paddingRight: 16,
-    gap: 10,
-    borderWidth: 2,
-    borderColor: G,
-    ...Platform.select({
-      ios: {
-        shadowColor: G,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.55,
-        shadowRadius: 18,
-      },
-      android: {
-        elevation: 16,
-      },
-      default: {
-        // @ts-ignore - web only
-        boxShadow: `0px 6px 22px ${G}AA`,
-      },
-    }),
   },
   badgeText: {
-    paddingRight: 4,
+    paddingRight: 2,
+  },
+  badgeKicker: {
+    color: CarismoColors.light,
+    ...typography.footnote,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    textTransform: 'uppercase',
   },
   badgeTitle: {
-    color: G_LIGHT,
+    color: INK,
+    ...typography.title,
     fontWeight: '900',
-    ...typography.footnote,
-    letterSpacing: 1.4,
+    fontStyle: 'italic',
   },
   badgeSubtitle: {
-    color: CarismoColors.onDeepSoft,
-    fontSize: 10,
-    marginTop: 2,
-    letterSpacing: 0.3,
+    color: INK,
+    ...typography.caption,
+    fontWeight: '600',
   },
 
   /* Modal de cuenta atrás */
@@ -937,109 +851,52 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   countdownContent: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 32,
   },
-  haloOuter: {
-    ...StyleSheet.absoluteFill,
+  caption: {
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 2,
   },
-  halo: {
-    width: 360,
-    height: 360,
-    borderRadius: radii.pillFull,
-    backgroundColor: G,
-    opacity: 0.16,
-    ...Platform.select({
-      ios: {
-        shadowColor: G_GLOW,
-        shadowOpacity: 0.7,
-        shadowRadius: 80,
-        shadowOffset: { width: 0, height: 0 },
-      },
-      android: { elevation: 0 },
-      default: {
-        // @ts-ignore - web only
-        boxShadow: `0px 0px 120px ${G_GLOW}`,
-      },
-    }),
-  },
-  activatingLabel: {
-    color: G_LIGHT,
+  captionKicker: {
+    color: INK,
     ...typography.subhead,
-    fontWeight: '600',
-    letterSpacing: 4,
-    textTransform: 'uppercase',
-    opacity: 0.85,
-  },
-  carismoTitle: {
-    color: CarismoColors.onDeep,
-    fontSize: 28,
     fontWeight: '900',
-    letterSpacing: 3,
-    marginTop: 4,
-    marginBottom: 18,
-    textShadowColor: G_GLOW,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 18,
+    fontStyle: 'italic',
   },
-  ringBox: {
-    width: RING_SIZE,
-    height: RING_SIZE,
+  starBox: {
+    width: STAR_SIZE,
+    height: STAR_SIZE,
+    marginTop: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ringInner: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  number: {
+  numberBox: {
     position: 'absolute',
-    bottom: 6,
-    color: '#ffffff',
-    fontSize: 52,
-    fontWeight: '900',
-    textShadowColor: G_GLOW,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 16,
-    includeFontPadding: false,
+    right: -18,
+    bottom: -6,
   },
   subtle: {
-    color: CarismoColors.onDeepMuted,
-    ...typography.caption,
-    marginTop: 22,
-    marginBottom: 28,
+    color: INK,
+    ...typography.subhead,
+    fontWeight: '800',
+    marginTop: 30,
+    marginBottom: 18,
     textAlign: 'center',
-    opacity: 0.85,
   },
   cancelBtn: {
-    paddingVertical: 14,
-    paddingHorizontal: 36,
-    borderRadius: 30,
-    backgroundColor: '#ffffff',
-    borderWidth: 2,
-    borderColor: G,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 10,
-      },
-      android: { elevation: 8 },
-      default: {
-        // @ts-ignore - web only
-        boxShadow: '0px 4px 14px rgba(0,0,0,0.3)',
-      },
-    }),
+    paddingVertical: 12,
+    paddingHorizontal: 34,
   },
   cancelText: {
-    color: G_DARK,
-    fontWeight: '800',
+    color: INK,
     ...typography.body,
-    letterSpacing: 1.2,
+    fontWeight: '900',
+    fontStyle: 'italic',
     textTransform: 'uppercase',
   },
 });

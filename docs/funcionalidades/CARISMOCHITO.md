@@ -36,8 +36,24 @@
   pausa**: agitar el móvil mientras se lee o se canta no activa ni apaga el
   modo.
 
+- **Estilo cómic** (rediseño del 10/12/2026, a petición del usuario: nada de
+  neón ni degradados «de IA»). Carismochito es un dibujo de tinta y color
+  plano, y el modo habla igual: contornos de tinta, **sombras duras
+  desplazadas** (otra caja de tinta detrás, sin desenfoque), estrellas de golpe
+  con onomatopeyas («¡ZAS!», «¡PAM!»…), líneas cinéticas de manga que hierven y
+  tramas de puntos. Las piezas están en `components/CarismochitoComic.tsx`
+  (`ComicPanel`, `ComicStar`, `ComicLettering`, `SpeedLines`, `Halftone`) y los
+  colores en `CarismoColors.ink`, `paper` y `pow`. Cuenta atrás en viñeta con
+  el número rotulado, despertar con «¡ZAS!» y la página que se arranca, aviso
+  «¡Activado!» que cae y se menea, medidor de casillas y diálogos de papel que
+  caen torcidos (estos con el `Animated` de RN porque viven en un `Modal`).
+- **Al atrapar uno**: estrella con onomatopeya según la rareza y una viñeta
+  arriba («¡Uno nuevo!» / «¡Atrapado!», rareza, cuántos llevas) con el botón
+  **«Ver colección»**; tocar la viñeta entera también abre la colección
+  (`/carismochito?nuevo=<id>`), que baja hasta ese y le pega «¡NUEVO!»
+  (`components/CarismochitoCatchCard.tsx`).
 - **Animaciones**: todas en el hilo de UI (Reanimated), solo transform y
-  opacity, y con «Reducir movimiento» se quedan en fundidos (sin rayos,
+  opacity, y con «Reducir movimiento» se quedan en fundidos (sin líneas,
   temblor, ondas ni partículas). Las partículas son propias
   (`components/CarismochitoFx.tsx`: un solo valor animado por explosión);
   `react-native-confetti-cannon` ya no se usa aquí (solo en el Wordle
@@ -47,6 +63,8 @@ Código: `contexts/CarismochitoContext.tsx` (la máquina de estados),
 `components/CarismochitoOverlay.tsx` (cuenta atrás, asomadas, captura, aviso),
 `components/CarismochitoAwaken.tsx` (el despertar),
 `components/CarismochitoFx.tsx` (partículas, ondas, rayos),
+`components/CarismochitoComic.tsx` (piezas de cómic),
+`components/CarismochitoCatchCard.tsx` (aviso de captura),
 `components/CarismochitoChargeDots.tsx` (medidor de carga),
 `components/CarismochitoDialogs.tsx`, `components/CarismochitoMascot.tsx`.
 

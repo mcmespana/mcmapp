@@ -476,6 +476,14 @@ export const CarismoColors = {
   onDeepMuted: '#A3D86E',
   /** Verde hoja: solo para el confeti. */
   leaf: '#7AC943',
+  /**
+   * Estilo cómic del modo (rediseño del 10/12/2026): tinta de los contornos y
+   * sombras duras, y el papel crema de los bocadillos y viñetas.
+   */
+  ink: '#15120E',
+  paper: '#FFF6DC',
+  /** Amarillo de las estrellas de golpe («¡ZAS!»): el de COM, algo más cálido. */
+  pow: '#FFD23F',
 } as const;
 
 /** Las piezas de color del dibujo vectorial de Carismochito. */
