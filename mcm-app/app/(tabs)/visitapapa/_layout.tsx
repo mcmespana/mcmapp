@@ -18,10 +18,15 @@ import {
 } from '@/utils/eventRoutes';
 import { requestReflexionComposer } from '@/utils/reflexionesComposerRequests';
 import {
+  EVENT_GATED_ROUTES,
   eventHubScreenOptions,
   eventStackScreenOptions,
   renderEventScreens,
+  withEventGate,
 } from '@/app/screens/eventStackScreens';
+
+// La puerta de los eventos restringidos, en todas las pantallas del evento.
+const gateLayout = withEventGate(EVENT_GATED_ROUTES.visitapapa);
 
 // expo-router 58: el arranque del stack se declara así, no con `initialRouteName`.
 export const unstable_settings = { anchor: 'index' };
@@ -111,6 +116,7 @@ export default function VisitaPapaLayout() {
               webStatusBarHeight,
               isDark,
             })}
+            screenLayout={gateLayout}
           >
             <Stack.Screen
               name="index"

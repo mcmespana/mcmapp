@@ -22,6 +22,7 @@ import spacing from '@/constants/spacing';
 import { radii } from '@/constants/uiStyles';
 import { isEventArchived } from '@/constants/events';
 import { useActiveMeta } from '@/contexts/ActiveEventContext';
+import { useIsEventVisible } from '@/contexts/EventAccessContext';
 import { masHref } from '@/utils/eventRoutes';
 import { themeColors } from '@/constants/colors';
 import typography from '@/constants/typography';
@@ -46,9 +47,11 @@ export default function EventosPasadosScreen() {
   const { events: allEvents } = useActiveMeta();
   // Ya vienen con el `_meta` del panel aplicado (incluido el evento en curso,
   // que puede estar archivado sólo en remoto), así que basta con filtrar.
+  // Un restringido en modo «invisible» sin acceso no sale (EventAccessContext).
+  const isEventVisible = useIsEventVisible();
   const events = React.useMemo(
-    () => allEvents.filter(isEventArchived),
-    [allEvents],
+    () => allEvents.filter((e) => isEventArchived(e) && isEventVisible(e.id)),
+    [allEvents, isEventVisible],
   );
 
   return (

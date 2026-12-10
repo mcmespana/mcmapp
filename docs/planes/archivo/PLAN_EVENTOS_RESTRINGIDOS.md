@@ -1,15 +1,29 @@
 # Plan — Eventos restringidos a los inscritos
 
-> **Estado (2026-11-26): plan escrito. No se ha empezado.** **No se ejecuta antes
-> del 1/12/2026**: el Congreso M+C (27–29/11) ocupa ahora el hueco del evento,
-> y no se toca un evento en marcha. Desde el 1/12, cualquier agente que toque
-> `mcmapp`, `comunicaMiddleware` o `mcmpanel` dice en una frase que esto está
-> pendiente (regla en el `CLAUDE.md` de los tres repos). Esa regla se quita en el
-> commit que archive este plan.
+> **✅ HECHO (app, 2026-12-10) — archivado. No se re-ejecuta.** Fases F3–F6 y
+> la parte de la app de F9 en `mcmapp` (rama `claudito/quirky-cannon-7604gu`,
+> OTA ✅ solo JS). El middleware (F1–F2) y el panel (F7) van en sus repos. La
+> F8 (prueba real con móviles) queda para el usuario.
 >
-> Afecta a tres repos: **`comunicaMiddleware`** (un endpoint nuevo y el límite de
-> `app-account`), **`mcmpanel`** (el bloque «Acceso» del evento) y **`mcmapp`**
-> (la puerta). La app sale entera por **OTA** (✅ solo JS).
+> **Lo que cambió frente a este plan** (el contrato final manda sobre el texto
+> de abajo):
+>
+> - **Ya no hay `crmEvents` en Firebase.** Los eventos del CRM se enlazan al
+>   evento de la app desde **Comunica Tools** («Evento de la MCM App» en el
+>   evento de cada delegación) y el middleware los resuelve. `_meta.access` es
+>   solo `{ mode, family, message }`.
+> - El endpoint es `GET /v1/me/event-access?events=<appEventId>,…` (1–10 ids de
+>   la **app**) y contesta `{ linked, self, child }` por evento. `linked: false`
+>   = sin eventos del CRM enlazados → nadie entra (salvo admin).
+> - `access` sin `mode` = abierto; solo un modo desconocido = `notice`.
+> - La caché va por `personId` y evento de la app (sin `ruleKey`): la regla de
+>   `family` se aplica al leerla.
+> - La puerta va en el `screenLayout` de las dos pilas (`withEventGate`), no
+>   dentro de `renderEventScreens`: expo-router 58 no deja poner un componente
+>   en un `Stack.Screen`.
+>
+> Doc viva: [`EVENTOS.md`](../../funcionalidades/EVENTOS.md) § «Eventos
+> restringidos» y [`COMUNICA_API.md`](../../contratos/COMUNICA_API.md).
 
 ---
 

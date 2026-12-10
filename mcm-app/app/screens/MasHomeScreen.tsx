@@ -17,6 +17,7 @@ import { masHref } from '@/utils/eventRoutes';
 import { useResolvedProfileConfig } from '@/hooks/useResolvedProfileConfig';
 import { useVisibleTabs } from '@/hooks/useVisibleTabs';
 import { useActiveMeta } from '@/contexts/ActiveEventContext';
+import { useIsEventVisible } from '@/contexts/EventAccessContext';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { takePendingMasScreen } from '@/utils/masNavigation';
 import { MAS_EVENT_HUB_SCREEN, MAS_STACK_MIRROR } from '@/utils/tabNavigation';
@@ -113,6 +114,9 @@ export default function MasHomeScreen() {
   const { activeEvent } = useActiveMeta();
   const eventTabId = activeEvent.tabId;
   const { isAdmin } = useAdminStatus();
+  // Un evento restringido en modo «invisible» sin acceso no sale como tarjeta.
+  // (La de desbordamiento del evento en curso ya la quita `useVisibleTabs`.)
+  const isEventVisible = useIsEventVisible();
   const navigationItems = React.useMemo(() => {
     const items: NavigationItem[] = [];
 
@@ -155,7 +159,8 @@ export default function MasHomeScreen() {
 
     for (const id of resolved.masItems) {
       const entry = MAS_ITEM_CATALOG[id];
-      if (entry) items.push(entry);
+      if (entry && (!entry.eventId || isEventVisible(entry.eventId)))
+        items.push(entry);
     }
 
     if (isAdmin) {
@@ -163,7 +168,14 @@ export default function MasHomeScreen() {
     }
 
     return items;
-  }, [resolved.masItems, visibleTabs, isAdmin, eventTabId, activeEvent.id]);
+  }, [
+    resolved.masItems,
+    visibleTabs,
+    isAdmin,
+    eventTabId,
+    activeEvent.id,
+    isEventVisible,
+  ]);
 
   // Deep-link desde la Home: si hay una pantalla pendiente, navegar a ella
   useFocusEffect(

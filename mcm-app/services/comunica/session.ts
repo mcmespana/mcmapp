@@ -454,6 +454,7 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     unregisterDevice: authed((id) => api.unregisterDevice(id)),
     // Mis datos de monitor (plan 09).
     getMyProfiles: authed((o) => api.getMyProfiles(o)),
+    getEventAccess: authed((e) => api.getEventAccess(e)),
     getProfileDocuments: authed((pid) => api.getProfileDocuments(pid)),
     getProfileDocument: authed((pid, id) => api.getProfileDocument(pid, id)),
     createProfileDocument: authed((pid, f, file) =>

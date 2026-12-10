@@ -189,6 +189,7 @@ describe('servidor falso', () => {
         managedReg.personId,
       ),
       myProfiles: await fam.getMyProfiles(),
+      eventAccess: await fam.getEventAccess(['congresomc27', 'hijo-x']),
       profileDetails: await fam.getProfileDetails(famId),
       updateProfileDetails: await fam.updateProfileDetails(famId, {
         clientId: CLIENT(61),

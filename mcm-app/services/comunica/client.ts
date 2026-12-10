@@ -77,6 +77,7 @@ import {
   WriteResult,
   MeResponse,
   MyProfiles,
+  EventAccess,
   ActivityList,
   CalendarData,
   DocumentResponse,
@@ -150,6 +151,8 @@ export interface ComunicaApi {
   getMe(): Promise<MeResponse>;
   /** Familias (plan 11): quien ha entrado y sus hijos. Con `fresh`, se mira otra vez quiénes son los míos. */
   getMyProfiles(opts?: ReadOptions): Promise<MyProfiles>;
+  /** Eventos restringidos de la app: ¿inscrito (o un hijo) en cada uno? 1–10 ids de la app. */
+  getEventAccess(events: string[]): Promise<EventAccess>;
   /** Familias (plan 16): los documentos del perfil. NUNCA se guardan en el móvil. */
   getProfileDocuments(pid: string): Promise<DocumentsResponse>;
   getProfileDocument(pid: string, id: string): Promise<DocumentResponse>;
@@ -1049,6 +1052,14 @@ export function createHttpClient({
         'GET',
         `/v1/me/profiles${q(opts)}`,
         MyProfiles,
+        undefined,
+        READ_RETRIES,
+      ),
+    getEventAccess: (events) =>
+      request(
+        'GET',
+        `/v1/me/event-access?events=${events.map(enc).join(',')}`,
+        EventAccess,
         undefined,
         READ_RETRIES,
       ),

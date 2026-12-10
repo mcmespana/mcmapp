@@ -4,6 +4,20 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 03:00 — Pañuelo: el troncho se acerca de verdad
+
+- Al tocar el troncho, el visor gira el pañuelo y ahora lo acerca ×2,2 (antes ×1,35, apenas se notaba). El pellizco sigue funcionando después. Visor regenerado (`npm run build:panuelo`).
+
+## 2026-12-10 00:55 — Eventos restringidos a los inscritos (puerta, acceso y entrada automática en Comunica)
+
+- **Nuevo**: un evento puede ser solo para inscritos con `activities/<id>/_meta.access = { mode: 'open' | 'notice' | 'strict', family, message }` (lo pone el panel; sin `access` o sin `mode`, todo como siempre). Los eventos del CRM se enlazan al evento de la app desde Comunica Tools («Evento de la MCM App»); la app pregunta a `GET /v1/me/event-access?events=<appEventId>` del middleware (`linked`, `self`, `child`).
+- Estados (`utils/eventAccess.ts`, puro): `open` (sin regla o admin de la app), `granted`, `checking`, `needs-comunica`, `not-enrolled`, `unavailable`. Modo con aviso: el evento se ve y la puerta explica; modo invisible: solo se ve con acceso (pestaña, botón y banners de la Home, «Evalúa», «Más» y «Eventos pasados») y, por enlace o notificación, una pantalla neutra.
+- **Puerta** `components/events/EventGate.tsx` en el `screenLayout` de las dos pilas de evento (`withEventGate`): cubre el hub y todas las subpantallas.
+- `contexts/EventAccessContext.tsx` (raíz): comprueba al arrancar, al cambiar la sesión de Comunica, al volver a primer plano (máx. cada 5 min) y con «Comprobar otra vez». **Sin eventos con regla no hace ninguna llamada nueva.** Caché `@eventAccess/v1` por ficha (concedido 21 días, no 10 min, stale-if-error 60 días), borrada al salir de Comunica. Suscribe sola al tema `event-<id>` al conceder.
+- **Entrada automática en Comunica** solo por un evento restringido (`autoEnterForRestrictedEvent`): cuenta de la app sin correo oculto de Apple, sin «salí a propósito», como mucho cada 6 h (24 h tras `no_match`). Varias fichas → «Elige quién eres». Tras entrar desde la puerta, vuelve al evento (`returnTo`, solo `/visitapapa…` y `/mas/…`).
+- **Arreglo**: `useCurrentEvent` devuelve el evento con el `_meta` del panel aplicado (antes, el registro en crudo).
+- Contrato: `EventAccess` y `getEventAccess` en `services/comunica/contract.ts`, `client.ts`, `session.ts` y el servidor falso (ids `sin-enlace…`, `no-inscrito…`, `hijo…`). `useAdminStatus(enabled)`.
+- Plan archivado: `docs/planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md`. Doc: `EVENTOS.md` § «Eventos restringidos».
 ## 2026-12-10 00:40 — Capturas y creatividades de las tiendas (montaje, copiado de MCM Cantoral)
 
 - Workflows `Capturas App Store` (macOS, iPhone 6,9" + iPad 13") y `Capturas Google Play` (Linux con KVM, Pixel 7 + Pixel Tablet) con Maestro: barra de estado limpia y pasos compartidos en `.maestro/screenshots/pasos.yaml`. iOS compila la build de simulador en el runner si no hay URL de EAS.
@@ -48,6 +62,14 @@
   ninguna. La red, dos como antes. Antes eran dos inmediatos por consulta: unas
   12 llamadas en la portada con un 503. El error con «Reintentar» sale a los
   ~5 s.
+## 2026-12-09 23:55 — OTA en segundo plano con la app cerrada (preparado, sin mergear)
+
+Rama `claude/project-thread-m836a8`. Nueva tarea `expo-background-task`
+(`services/backgroundOta.ts`) que cada ~6 h (a criterio del sistema) comprueba
+y descarga la OTA sin aplicarla, para que al abrir la app ya esté lista.
+Dependencias nuevas `expo-background-task` y `expo-task-manager` (nativas): no
+va por OTA, hace falta build nativo y `[skip-ota]` al mergear. Pendiente en
+`TODO.md`.
 
 ## 2026-12-09 23:27 — Comunica: menos peticiones al middleware en segundo plano
 
@@ -146,6 +168,12 @@ Solo JS.
   - **La campanita**: a la hora de lo siguiente (`staleDate`, sin que la app esté abierta) el icono se transforma en una campana y dice «Es la hora» y lo que toca, con lo que queda detrás y sus horas (props `ringKicker`, `ringClock`, `ringLabel`, `ringAfter` de `sesionLiveUpdate`). Al acabar la tarde, «Sesión terminada».
 - La Live Activity del **horario de un evento** tenía la misma pastilla estirada: mismo reloj con ancho justo.
 - Tests: `tabBarAndroidModals.test.ts`, `sesionActivityRender.test.ts` (evalúa el layout compilado con solo los globales de la extensión, en todos sus estados) y la campanita en `comunica/sessionPlans.test.ts`.
+## 2026-12-05 14:02 — Reglas: la contraseña de edición de MCM Cantoral, desde el panel
+
+Sin cambios en la app. Solo reglas (sin desplegar).
+
+- Dos nodos nuevos bajo `/_config/cantoral` para que mcmpanel ponga la contraseña de edición de MCM Cantoral con fecha de caducidad: `adminCodes/<id>` (nombre y caducidad; el panel lo lee y lo escribe con la bandera `legacyPanelWrites`) y `adminCodeHashes/<id>` (solo la huella SHA-256 de 64 hex; el panel la escribe pero **nadie la lee**). El resto de `/_config` sigue cerrado. La comparación la hace la Cloud Function `claimCantoralAdmin` del repo `mcmcantoral`.
+- Tests en `__tests__/databaseRules.test.ts`; detalle en `docs/SEGURIDAD.md` §3.1.ter.
 
 ## 2026-12-04 12:50 — Coro en vivo: se entra por el coro, banner nuevo y la Live Activity abre la canción
 
