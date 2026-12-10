@@ -12,6 +12,20 @@
 
 ---
 
+## Preparado, a la espera de build nativo
+
+### Descargar OTA con la app cerrada (si David lo pide)
+
+- [ ] **Rama `claude/project-thread-m836a8`** (sin mergear a `main`): tarea de
+      `expo-background-task` que comprueba y descarga la OTA con la app cerrada
+      (`services/backgroundOta.ts`, registro en `app/_layout.tsx`, plugin en
+      `app.json`). Solo descarga, no aplica. Necesita **build nativo**
+      (`expo-background-task` y `expo-task-manager` son nativos; permisos de
+      segundo plano en iOS), así que al mergear el commit lleva `[skip-ota]`.
+      Mejor esfuerzo: iOS decide cuándo despierta (pocas veces al día), Android
+      mínimo ~15 min; no corre con cierre forzado ni ahorro de batería. Probarlo
+      en un build de desarrollo antes de mergear.
+
 ## Prioridad alta
 
 > Orden propuesto (repriorízalo si no lo ves).
@@ -414,4 +428,4 @@ activa a propósito agitando el móvil, quien entre ahí es porque quiere).
 
 ## Ramas sin fusionar que merece la pena retomar (revisión del 9/12/2026)
 
-- [ ] **`claude/serene-lovelace-shwwc7`** (5/12): reglas de Firebase para el nodo `montajes` (equipo técnico de MCM Cantoral) y para las contraseñas de edición del Cantoral (`_config/cantoral/adminCodes` y `adminCodeHashes`, las que gestiona la sección «Cantoral · Contraseñas» del panel). `main` aún no las tiene en `database.rules.json`; hay que fusionarlas y desplegarlas siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.
+- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`). **Falta desplegarlas** siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.
