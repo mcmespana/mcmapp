@@ -414,7 +414,7 @@ Documentar NO:
 - **Apple Team ID**: `5P53S6QB23`
 - **EAS Project ID**: `aa9f2d3a-b74a-4169-bad4-e851015e30c6`
 - **App version**: 2.7.1 (build de tienda del 2026-12-10: App Store Connect pide una versión mayor que la 2.7 publicada; trae la descarga de OTA en segundo plano). La 2.7.0 (Live Activities + audio en segundo plano; `native/2.7.0` mergeada en `main` el 2026-12-03) y la 2.6.0 (2026-11-25) son las anteriores
-- **Runtime version**: 2.7.0 (**no** sube con la 2.7.1: así las OTAs llegan a la vez a la 2.7.0 y a la 2.7.1. Subió en la 2.7.0 porque cambiaron módulos nativos — `expo-widgets`, `heroui-native` 1.1 con TrueSheet, audio en segundo plano: las builds 2.6.x dejan de recibir OTAs nuevas)
+- **Runtime version**: 2.7.1 (sube con la 2.7.1 porque la 2.7.1 actualiza paquetes nativos —`react-native` 0.88.2, `react-native-screens` 4.31, `expo` 58.1.2—: la 2.7.0 deja de recibir OTAs nuevas, decisión del usuario del 2026-12-10. La 2.7.0 subió porque cambiaron módulos nativos —`expo-widgets`, `heroui-native` 1.1 con TrueSheet, audio en segundo plano—, y las 2.6.x se quedaron sin OTAs)
 
 ## HeroUI Native — UI Library
 

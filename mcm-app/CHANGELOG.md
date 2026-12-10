@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 11:50 — 2.7.1: paquetes de Expo al día y runtimeVersion 2.7.1
+
+- Parches de Expo SDK 58 que pedía `expo install --check`: `expo` 58.1.2, `react-native` 0.88.2, `react-native-screens` 4.31.0, `expo-router` 58.0.35, `expo-widgets` 58.0.32, `@expo/ui` 58.1.1, `expo-file-system` 58.0.17, `expo-observe` 58.1.1, `expo-secure-store` 58.0.4 y `expo-status-bar` 58.0.6.
+- Fuera `patches/react-native-screens+4.30.1.patch` (MCMAPP-X, «Collection was mutated» en la cabecera de iOS): la 4.31 ya trae el arreglo. `__tests__/screensHeaderPatch.test.ts` sigue comprobando que el código nativo itera sobre una copia y que no queda un parche para otra versión.
+- **`runtimeVersion` 2.7.1** (corrige la entrada de las 11:15): con módulos nativos nuevos, las OTA de `main` ya no pueden ir a la 2.7.0. Por decisión del usuario, no habrá más OTA para la 2.7.0: quien no actualice desde la tienda se queda con lo que tiene. Lleva `[skip-ota]`.
+
 ## 2026-12-10 11:15 — Versión 2.7.1 para la App Store (sin tocar la runtimeVersion)
 
 - `version` 2.7.1 en `app.json`: App Store Connect ya tiene la 2.7.1 en preparación y una build 2.7.0 no puede ir ahí (la 2.7 está publicada). La `runtimeVersion` se queda en 2.7.0 a propósito: la 2.7 de las tiendas y la 2.7.1 siguen recibiendo las mismas OTA (el JS ya comprueba si el binario tiene los módulos nativos nuevos, como la OTA en segundo plano). Hace falta build nueva.
