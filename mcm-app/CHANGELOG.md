@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 19:05 — Carismochito: animaciones nuevas, icono preguntado y colección en el perfil
+
+- **Animaciones renovadas** del modo: medidor de carga (segmentos con fogonazo, la mascota se despierta con cada sacudida), cuenta atrás con rayos que giran, una onda de choque por segundo y la mascota temblando cada vez más, **despertar** al llegar a cero (el fondo estalla, Carismochito sale hacia la cámara) y explosión de partículas propia (`components/CarismochitoFx.tsx`, Reanimated en el hilo de UI; sustituye a `react-native-confetti-cannon` en el modo). La **captura** también: salto, remolino, onda y chispas con los colores de la variante (más si es rara). Con «Reducir movimiento», solo fundidos.
+- **El icono de la app ya no cambia solo**: al activar el modo se pregunta «¿Cambiar también el icono de la app?» (con los dos iconos). La respuesta se guarda (`@carismochito_icon`) y se cambia desde la explicación del modo. Sin icono alternativo (web, build vieja) no se pregunta.
+- **«Mis Carismochitos»** en Ajustes → Perfil, debajo de «Mi pañuelo», con cuántos llevas; solo con el interruptor de Carismochito abierto.
+- Docs: `docs/funcionalidades/CARISMOCHITO.md`.
+
 ## 2026-12-10 17:55 — «Mis acompañados» (pantalla de acompañante)
 
 - Nueva pantalla `comunica/coordinacion/acompanados`, con su fila en Acompañamiento (solo papel `accompaniment`). Cada acompañante elige, de los monitores de su alcance, a quién acompaña; solo él ve y cambia su lista (coordinación no la asigna, decisión del usuario del 10/12/2026). Cada fila dice lo que hay que mirar (racha de faltas, % bajo, lista del último sábado sin pasar) o el resumen del trimestre, y abre la ficha.
