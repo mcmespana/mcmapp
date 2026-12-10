@@ -79,3 +79,6 @@ firebase.json
 .agents/
 .claude/
 credentials.json
+
+# Editor de capturas de las tiendas (raíz del monorepo; no va en la build)
+store-assets/

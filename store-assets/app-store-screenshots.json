@@ -1,0 +1,1369 @@
+{
+  "schemaVersion": 3,
+  "appName": "MCM App",
+  "themeId": "mcm-app",
+  "fontId": "template-default",
+  "connectedCanvas": true,
+  "locales": [
+    "es"
+  ],
+  "locale": "es",
+  "device": "iphone",
+  "orientation": "portrait",
+  "appIcon": "/app-icon.png",
+  "slidesByDevice": {
+    "iphone": [
+      {
+        "id": "s_iphone_1",
+        "layout": "hero",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/01.png",
+        "transforms": {
+          "device": {
+            "x": 160,
+            "y": 720,
+            "width": 1000,
+            "height": 2037,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        },
+        "backgroundColor": "#253883"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_iphone_2",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Más de 250\ncanciones"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/02.png",
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "layout": "device-top",
+        "id": "s_iphone_3",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Toca y canta\nsin papeles"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/03.png",
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_iphone_4",
+        "label": {
+          "es": "CONTIGO"
+        },
+        "headline": {
+          "es": "Cada día,\nel Evangelio"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/04.png",
+        "backgroundColor": "#F3E6CC"
+      },
+      {
+        "layout": "device-top",
+        "id": "s_iphone_5",
+        "label": {
+          "es": "CALENDARIO"
+        },
+        "headline": {
+          "es": "No te pierdas\nni una"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/05.png",
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_iphone_6",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/06.png",
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "id": "s_iphone_7",
+        "layout": "no-device",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM,\nen tu bolsillo."
+        },
+        "screenshot": "",
+        "inverted": false,
+        "imageElements": [
+          {
+            "id": "icon",
+            "src": "/app-icon-round.png",
+            "transform": {
+              "x": 396,
+              "y": 573,
+              "width": 528,
+              "height": 528,
+              "zIndex": 3
+            },
+            "fit": "contain"
+          }
+        ],
+        "transforms": {
+          "caption": {
+            "x": 79,
+            "y": 1244,
+            "width": 1161,
+            "height": 717,
+            "zIndex": 4
+          }
+        },
+        "textElements": [
+          {
+            "id": "sub",
+            "text": {
+              "es": "Avisos, cantoral, oración,\ncalendario y fotos,\ntodo en una sola app."
+            },
+            "transform": {
+              "x": 105,
+              "y": 1688,
+              "width": 1108,
+              "height": 344,
+              "zIndex": 4
+            },
+            "fontSize": 59,
+            "fontWeight": 500,
+            "color": "#FFFFFF",
+            "align": "center"
+          }
+        ]
+      }
+    ],
+    "android": [
+      {
+        "id": "s_android_1",
+        "layout": "hero",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/01.png",
+        "transforms": {
+          "device": {
+            "x": 160,
+            "y": 500,
+            "width": 760,
+            "height": 1548,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        },
+        "backgroundColor": "#253883"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_android_2",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Más de 250\ncanciones"
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/02.png",
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "layout": "device-top",
+        "id": "s_android_3",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Toca y canta\nsin papeles"
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/03.png",
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_android_4",
+        "label": {
+          "es": "CONTIGO"
+        },
+        "headline": {
+          "es": "Cada día,\nel Evangelio"
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/04.png",
+        "backgroundColor": "#F3E6CC"
+      },
+      {
+        "layout": "device-top",
+        "id": "s_android_5",
+        "label": {
+          "es": "CALENDARIO"
+        },
+        "headline": {
+          "es": "No te pierdas\nni una"
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/05.png",
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_android_6",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro"
+        },
+        "screenshot": "/screenshots/android/phone/{locale}/06.png",
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "id": "s_android_7",
+        "layout": "no-device",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM,\nen tu bolsillo."
+        },
+        "screenshot": "",
+        "inverted": false,
+        "imageElements": [
+          {
+            "id": "icon",
+            "src": "/app-icon-round.png",
+            "transform": {
+              "x": 324,
+              "y": 384,
+              "width": 432,
+              "height": 432,
+              "zIndex": 3
+            },
+            "fit": "contain"
+          }
+        ],
+        "transforms": {
+          "caption": {
+            "x": 64,
+            "y": 912,
+            "width": 950,
+            "height": 480,
+            "zIndex": 4
+          }
+        },
+        "textElements": [
+          {
+            "id": "sub",
+            "text": {
+              "es": "Avisos, cantoral, oración,\ncalendario y fotos,\ntodo en una sola app."
+            },
+            "transform": {
+              "x": 86,
+              "y": 1209,
+              "width": 907,
+              "height": 307,
+              "zIndex": 4
+            },
+            "fontSize": 48,
+            "fontWeight": 500,
+            "color": "#FFFFFF",
+            "align": "center"
+          }
+        ]
+      }
+    ],
+    "ipad": [
+      {
+        "id": "s_ipad_1",
+        "layout": "hero",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/01.png",
+        "transforms": {
+          "device": {
+            "x": 232,
+            "y": 760,
+            "width": 1600,
+            "height": 2078,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        },
+        "backgroundColor": "#253883"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_ipad_2",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Más de 250\ncanciones"
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/02.png",
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "layout": "device-top",
+        "id": "s_ipad_3",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Toca y canta\nsin papeles"
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/03.png",
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_ipad_4",
+        "label": {
+          "es": "CONTIGO"
+        },
+        "headline": {
+          "es": "Cada día,\nel Evangelio"
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/04.png",
+        "backgroundColor": "#F3E6CC"
+      },
+      {
+        "layout": "device-top",
+        "id": "s_ipad_5",
+        "label": {
+          "es": "CALENDARIO"
+        },
+        "headline": {
+          "es": "No te pierdas\nni una"
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/05.png",
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "layout": "device-bottom",
+        "id": "s_ipad_6",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro"
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/06.png",
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "id": "s_ipad_7",
+        "layout": "no-device",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM,\nen tu bolsillo."
+        },
+        "screenshot": "",
+        "inverted": false,
+        "imageElements": [
+          {
+            "id": "icon",
+            "src": "/app-icon-round.png",
+            "transform": {
+              "x": 619,
+              "y": 550,
+              "width": 825,
+              "height": 825,
+              "zIndex": 3
+            },
+            "fit": "contain"
+          }
+        ],
+        "transforms": {
+          "caption": {
+            "x": 123,
+            "y": 1512,
+            "width": 1816,
+            "height": 688,
+            "zIndex": 4
+          }
+        },
+        "textElements": [
+          {
+            "id": "sub",
+            "text": {
+              "es": "Avisos, cantoral, oración,\ncalendario y fotos,\ntodo en una sola app."
+            },
+            "transform": {
+              "x": 165,
+              "y": 2150,
+              "width": 1733,
+              "height": 330,
+              "zIndex": 4
+            },
+            "fontSize": 92,
+            "fontWeight": 500,
+            "color": "#FFFFFF",
+            "align": "center"
+          }
+        ]
+      }
+    ],
+    "tvos": [
+      {
+        "id": "s_mxgcucmn_d",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Made for\nthe living room."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_e",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_f",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxgcucmn_g",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "watchos": [
+      {
+        "id": "s_mxgcucmn_h",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "On your\nwrist."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_i",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One glance.\nDone."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_j",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Always\nwith you."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "carplay": [
+      {
+        "id": "s_mxgcucmn_k",
+        "layout": "split-landscape",
+        "label": {
+          "en": "CARPLAY"
+        },
+        "headline": {
+          "en": "Eyes on\nthe road."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_l",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Everything, one tap away."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_m",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Made for every drive."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "mac": [
+      {
+        "id": "s_mxgcucmn_n",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Made for\nyour Mac."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_o",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Everything in\none window."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_p",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "One shortcut away."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxgcucmn_q",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Work across windows."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxgcucmn_r",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "android-7": [
+      {
+        "id": "s_android-7_1",
+        "layout": "split-landscape",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/01.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#253883"
+      },
+      {
+        "id": "s_android-7_2",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Más de 250\ncanciones"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/02.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "id": "s_android-7_3",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Toca y canta\nsin papeles"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/03.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "id": "s_android-7_4",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CONTIGO"
+        },
+        "headline": {
+          "es": "Cada día,\nel Evangelio"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/04.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#F3E6CC"
+      },
+      {
+        "id": "s_android-7_5",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CALENDARIO"
+        },
+        "headline": {
+          "es": "No te pierdas\nni una"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/05.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "id": "s_android-7_6",
+        "layout": "split-landscape",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/06.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 757,
+            "y": 240,
+            "width": 1125,
+            "height": 703,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 45,
+            "y": 225,
+            "width": 690,
+            "height": 750,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "id": "s_android-7_7",
+        "layout": "no-device",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM,\nen tu bolsillo."
+        },
+        "inverted": false,
+        "screenshot": "",
+        "imageElements": [
+          {
+            "id": "icon",
+            "src": "/app-icon-round.png",
+            "transform": {
+              "x": 780,
+              "y": 120,
+              "width": 360,
+              "height": 360,
+              "zIndex": 3
+            },
+            "fit": "contain"
+          }
+        ],
+        "transforms": {
+          "caption": {
+            "x": 115,
+            "y": 528,
+            "width": 1689,
+            "height": 360,
+            "zIndex": 4
+          }
+        },
+        "textElements": [
+          {
+            "id": "sub",
+            "text": {
+              "es": "Avisos, cantoral, oración, calendario y fotos,\ntodo en una sola app."
+            },
+            "transform": {
+              "x": 153,
+              "y": 852,
+              "width": 1612,
+              "height": 192,
+              "zIndex": 4
+            },
+            "fontSize": 54,
+            "fontWeight": 500,
+            "color": "#FFFFFF",
+            "align": "center"
+          }
+        ]
+      }
+    ],
+    "android-10": [
+      {
+        "id": "s_android-10_1",
+        "layout": "split-landscape",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/01.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#253883"
+      },
+      {
+        "id": "s_android-10_2",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Más de 250\ncanciones"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/02.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "id": "s_android-10_3",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CANTORAL"
+        },
+        "headline": {
+          "es": "Toca y canta\nsin papeles"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/03.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#FFC81F"
+      },
+      {
+        "id": "s_android-10_4",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CONTIGO"
+        },
+        "headline": {
+          "es": "Cada día,\nel Evangelio"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/04.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#F3E6CC"
+      },
+      {
+        "id": "s_android-10_5",
+        "layout": "split-landscape",
+        "label": {
+          "es": "CALENDARIO"
+        },
+        "headline": {
+          "es": "No te pierdas\nni una"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/05.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "id": "s_android-10_6",
+        "layout": "split-landscape",
+        "label": {
+          "es": "FOTOS"
+        },
+        "headline": {
+          "es": "Revive cada\nencuentro"
+        },
+        "screenshot": "/screenshots/android/tablet/landscape/{locale}/06.png",
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "device": {
+            "x": 1010,
+            "y": 320,
+            "width": 1500,
+            "height": 938,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 60,
+            "y": 300,
+            "width": 920,
+            "height": 1000,
+            "zIndex": 4
+          }
+        },
+        "backgroundColor": "#C9E8FA"
+      },
+      {
+        "id": "s_android-10_7",
+        "layout": "no-device",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM,\nen tu bolsillo."
+        },
+        "inverted": false,
+        "screenshot": "",
+        "imageElements": [
+          {
+            "id": "icon",
+            "src": "/app-icon-round.png",
+            "transform": {
+              "x": 1040,
+              "y": 160,
+              "width": 480,
+              "height": 480,
+              "zIndex": 3
+            },
+            "fit": "contain"
+          }
+        ],
+        "transforms": {
+          "caption": {
+            "x": 153,
+            "y": 704,
+            "width": 2252,
+            "height": 480,
+            "zIndex": 4
+          }
+        },
+        "textElements": [
+          {
+            "id": "sub",
+            "text": {
+              "es": "Avisos, cantoral, oración, calendario y fotos,\ntodo en una sola app."
+            },
+            "transform": {
+              "x": 204,
+              "y": 1136,
+              "width": 2150,
+              "height": 256,
+              "zIndex": 4
+            },
+            "fontSize": 72,
+            "fontWeight": 500,
+            "color": "#FFFFFF",
+            "align": "center"
+          }
+        ]
+      }
+    ],
+    "feature-graphic": [
+      {
+        "id": "s_fg",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {
+          "es": "Todo el MCM. En tu bolsillo."
+        },
+        "screenshot": ""
+      }
+    ],
+    "duo-outer": [
+      {
+        "id": "s_mxgcucmn_x",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Everything,\none hand."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_y",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_z",
+        "layout": "two-devices",
+        "label": {
+          "en": "OPEN IT"
+        },
+        "headline": {
+          "en": "Open it for\nthe full view."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxgcucmn_10",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxgcucmn_11",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "duo-outer-landscape": [
+      {
+        "id": "s_mxgcucmn_12",
+        "layout": "hero",
+        "label": {
+          "en": "TURN IT"
+        },
+        "headline": {
+          "en": "Made for the wide view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_13",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_14",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "duo-inner": [
+      {
+        "id": "s_mxgcucmn_15",
+        "layout": "hero",
+        "label": {
+          "en": "UNFOLD IT"
+        },
+        "headline": {
+          "en": "Room for\nthe whole view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_16",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_17",
+        "layout": "two-devices",
+        "label": {
+          "en": "FOLDED + OPEN"
+        },
+        "headline": {
+          "en": "Turn it, open it,\nkeep going."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxgcucmn_18",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "duo-inner-landscape": [
+      {
+        "id": "s_mxgcucmn_19",
+        "layout": "hero",
+        "label": {
+          "en": "UNFOLD IT"
+        },
+        "headline": {
+          "en": "Lead with the two-pane view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_1a",
+        "layout": "two-devices",
+        "label": {
+          "en": "FOLDED + OPEN"
+        },
+        "headline": {
+          "en": "Same moment, closed and open."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxgcucmn_1b",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxgcucmn_1c",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Show what only the wide screen can."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxgcucmn_1d",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so much more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-universal": [
+      {
+        "id": "s_mxgcucmn_1e",
+        "layout": "split-landscape",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-header": [
+      {
+        "id": "s_creative-header",
+        "layout": "split-landscape",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/01.png"
+      }
+    ],
+    "creative-search": [
+      {
+        "id": "s_creative-search",
+        "layout": "split-landscape",
+        "label": {
+          "es": "MCM APP"
+        },
+        "headline": {
+          "es": "Todo el MCM.\nEn tu bolsillo."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/01.png"
+      }
+    ]
+  },
+  "crossScreenMockupsByDevice": {},
+  "scene": {
+    "backdrop": "spotlight",
+    "span": false,
+    "decoration": "none",
+    "shadow": 60,
+    "glow": 45,
+    "tilt": 0,
+    "headlineWeight": 700,
+    "headlineScale": 1,
+    "headlineCase": "as-typed",
+    "captionAlign": "center"
+  }
+}

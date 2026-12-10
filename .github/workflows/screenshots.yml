@@ -1,0 +1,181 @@
+# Capturas para la App Store en simuladores de iOS (iPhone 16 Pro Max, 6,9",
+# e iPad Pro 13" M4), con la barra de estado limpia (9:41, batería llena).
+# Instala una build de SIMULADOR (.app) y sigue
+# `.maestro/screenshots/flow.yaml`. Las capturas quedan como artefacto del run.
+#
+# De dónde sale la build:
+#   - `app_url` (lo normal): la URL del .tar.gz de una build de simulador de
+#     EAS (perfil con `"ios": { "simulator": true }`).
+#   - Vacío: el job `compilar` la compila AQUÍ, en el runner de macOS, con
+#     `expo prebuild` + `xcodebuild` (sin EAS ni firma; ~30-40 min). Es lo que
+#     se usó en diciembre de 2026, con la cuota de EAS agotada y sin ninguna
+#     build de simulador de MCM App en EAS.
+#
+# Repo público: los minutos de macOS no cuestan. Aun así no lo lances de más:
+# solo arranca solo al empujar ESTE fichero a una rama `claudito/**`.
+# Paso a paso: docs/desarrollo/CAPTURAS_TIENDAS.md.
+name: Capturas App Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'URL del .tar.gz de la build de simulador (EAS). Vacío: se compila en el runner'
+        required: false
+      run_id:
+        description: 'O el id de un run anterior de este workflow cuyo .app compilado reutilizar'
+        required: false
+  push:
+    branches: ['claudito/**']
+    paths:
+      - '.github/workflows/screenshots.yml'
+
+permissions:
+  contents: read
+  actions: read # para bajar el .app de un run anterior
+
+concurrency:
+  group: capturas-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_URL: ${{ inputs.app_url || '' }}
+  # Run anterior cuyo artefacto `app-simulador` se reutiliza (vacío: ninguno).
+  # Al empujar a una rama no hay inputs: se cambia aquí.
+  RUN_ID: ${{ inputs.run_id || '' }}
+
+jobs:
+  origen:
+    runs-on: ubuntu-latest
+    outputs:
+      compilar: ${{ steps.o.outputs.compilar }}
+    steps:
+      - id: o
+        run: |
+          if [ -z "$APP_URL" ] && [ -z "$RUN_ID" ]; then c=true; else c=false; fi
+          echo "compilar=$c" >> "$GITHUB_OUTPUT"
+          echo "app_url=${APP_URL:-—} run_id=${RUN_ID:-—} compilar=$c"
+
+  compilar:
+    # Sin URL ni run anterior, se compila la app para simulador desde la rama.
+    needs: origen
+    if: ${{ needs.origen.outputs.compilar == 'true' }}
+    # Expo 58 / RN 0.88 piden Xcode 26: el de macos-15 no resuelve sus paquetes Swift.
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      EXPO_NO_CAPABILITY_SYNC: '1'
+      EXPO_NO_TELEMETRY: '1'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+      EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+      EXPO_PUBLIC_FIREBASE_DATABASE_URL: ${{ secrets.EXPO_PUBLIC_FIREBASE_DATABASE_URL }}
+      EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+      EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+      EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+      EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+      EXPO_PUBLIC_CORS_PROXY_URL: ${{ secrets.EXPO_PUBLIC_CORS_PROXY_URL }}
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: 333436090762-mimunbdpp07nv2hr8mvc2u52ncgrlsr3.apps.googleusercontent.com
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 333436090762-tl5ltg6f1ad7lrqtbs3jq3ae2uu3v0sr.apps.googleusercontent.com
+      EXPO_PUBLIC_COMUNICA_API: https://comunica-middleware.vercel.app
+    defaults:
+      run:
+        working-directory: mcm-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: mcm-app/package-lock.json
+      - name: Xcode más reciente
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Dependencias
+        run: npm ci
+      - name: Prebuild de iOS
+        run: npx expo prebuild --platform ios --no-install
+      - name: Pods
+        run: cd ios && pod install
+      - name: Compilar para simulador (Release, sin firma)
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO > ../xcodebuild.log 2>&1 \
+            || { grep -E 'error:|BUILD FAILED' ../xcodebuild.log | head -60; tail -80 ../xcodebuild.log; exit 1; }
+          tail -5 ../xcodebuild.log
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          echo "App: $APP"
+          tar czf "$GITHUB_WORKSPACE/app-simulador.tar.gz" -C "$(dirname "$APP")" "$(basename "$APP")"
+          ls -la "$GITHUB_WORKSPACE/app-simulador.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-simulador
+          path: app-simulador.tar.gz
+          retention-days: 7
+
+  capturas:
+    needs: compilar
+    # Corre tanto si se ha compilado como si se ha saltado (hay `app_url`).
+    if: ${{ always() && (needs.compilar.result == 'success' || needs.compilar.result == 'skipped') }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Un simulador por runner: tres a la vez en la misma máquina la cuelgan.
+      matrix:
+        include:
+          # El primero que exista en el runner (todos son 6,9" / 13").
+          - name: iphone-6.9
+            device: 'iPhone 17 Pro Max|iPhone 16 Pro Max'
+          - name: ipad-13
+            device: 'iPad Pro 13-inch (M5)|iPad Pro 13-inch (M4)'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: ${{ env.APP_URL == '' }}
+        with:
+          name: app-simulador
+          run-id: ${{ env.RUN_ID || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Simulador
+        run: |
+          IFS='|' read -ra CAND <<< "${{ matrix.device }}"
+          for D in "${CAND[@]}"; do
+            UDID=$(xcrun simctl list devices available | grep -F "$D (" | head -1 | grep -oE '[0-9A-F-]{36}')
+            [ -n "$UDID" ] && echo "Simulador: $D" && break
+          done
+          if [ -z "$UDID" ]; then xcrun simctl list devices available; exit 1; fi
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          if [ -n "$APP_URL" ]; then curl -fsSL -o app-simulador.tar.gz "$APP_URL"; fi
+          tar xzf app-simulador.tar.gz
+          xcrun simctl install "$UDID" *.app
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Capturas
+        continue-on-error: true
+        run: |
+          mkdir -p out
+          maestro --device "$UDID" test --test-output-dir "$PWD/out" \
+            .maestro/screenshots/flow.yaml
+      - name: Cómo quedó la pantalla
+        if: always()
+        run: |
+          xcrun simctl io "$UDID" screenshot out/zz-final.png || true
+          maestro --device "$UDID" hierarchy > out/zz-jerarquia.json 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ matrix.name }}
+          path: out/
