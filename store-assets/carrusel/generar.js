@@ -36,6 +36,7 @@ const DIAPOS = [
     etiqueta: 'MCM APP',
     pildoras: ['Avisos al momento', 'Próximas actividades'],
     pilSitio: [['i', 0.56], ['d', 0.98]],
+    pilSitioIphone: [['i', 0.56], ['d', 0.885]],
     titulo: ['Todo el MCM.', '<em>En tu bolsillo.</em>'],
     sub: 'Avisos, actividades y todo lo del movimiento, a un toque.',
   },
