@@ -88,12 +88,20 @@ El interruptor es `global.carismochito` en `/profileConfig`
 ### Qué incluye (todo junto, sin partes ocultas)
 
 - Modo de agitar 5 veces, cuenta atrás, tema verde, icono del launcher.
-- La **caza**: se asoma más a menudo (20-45 s) y más rato (3 s), en **8
-  variantes** sorteadas por peso — común (clásico, de campo), poco común
-  (celeste, MIC, COM), raro (LC, nocturno) y legendario (dorado). **Tocarlo lo
-  atrapa**: vibración, sale del escondite de un salto, gira hasta
-  desaparecer, onda y chispas con los colores de la variante (más y con doble
-  onda si es rara o legendaria) y un toast.
+- La **caza**: se asoma más a menudo (20-45 s) y más rato (3 s), en **19
+  variantes** dibujadas (10/12/2026) sorteadas por peso: común (el de siempre
+  y los pañuelos MIC, verde y amarillo), poco común (campista, playero,
+  músico, navideño), raro (esquiador, Rey Mago, petardero, peregrino, de
+  Pascua), muy raro (los de sitios: baturro, danzante de Villacañas, chulapo,
+  huertano, magdalenero) y legendario (superhéroe). **Tocarlo lo atrapa**:
+  vibración, sale del escondite de un salto, gira hasta desaparecer, onda y
+  chispas (más y con doble onda desde raro) y un toast.
+- Los dibujos van en `assets/carismochitos/<id>.webp` (600 px de alto) y se
+  enlazan en `constants/carismochitoArt.ts`; un test falla si una variante se
+  queda sin dibujo. Los originales grandes y los prompts con que se generaron
+  están en los archivos del proyecto (`carismochito/`). Las variantes de
+  paleta de antes (de campo, celeste, COM, LC, nocturno, dorado) se quitaron:
+  sus ids no se reutilizan (`verde` y `rojo` sí siguen, ahora con dibujo).
 - La **colección** (`app/carismochito.tsx`): anillo de progreso, contador y una
   ficha por variante (silueta mientras no la has encontrado). Redirige a Inicio
   si el interruptor está cerrado.
@@ -105,7 +113,7 @@ Pendiente de definir con Izan — esto es el esqueleto para no perder el hilo:
 1. **Abrir el interruptor** (`"all"`) coincidiendo con la fecha del
    aniversario. Antes, probarlo en alpha con los probadores.
 2. **Dónde se enlaza la colección**: en Ajustes → Perfil, **debajo de «Mi
-   pañuelo»**, la fila «Mis Carismochitos» (con «N de 8 encontrados»), solo
+   pañuelo»**, la fila «Mis Carismochitos» (con «N de 19 encontrados»), solo
    con el interruptor abierto (10/12/2026). También desde el panel del
    Laboratorio y la explicación del modo.
 3. **Dónde vivirá a la larga**: junto al pañuelo virtual, en la vista de
@@ -133,7 +141,7 @@ RTDB          users/{uid}/carismochitos/{variantId} = { count, firstAt }
 
 Código: `utils/carismochitoCollection.ts` (puro: catálogo, sorteo, fusión),
 `contexts/CarismochitoHuntContext.tsx`, `components/preview-channel/CarismochitoLabPanel.tsx`,
-paletas en `constants/colors.ts` (`CarismochitoPalettes`).
+dibujos en `constants/carismochitoArt.ts`.
 
 Analítica: `carismochito_activado` y `carismochito_atrapado { rareza, nuevo }`.
 
