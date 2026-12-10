@@ -9,17 +9,21 @@
 #   - Nada navideño (usuario, 9/12/2026): canciones de siempre.
 #
 # Las pestañas se abren por enlace (`mcmapp://…`) y no tocando la barra: en
-# iPhone la barra nativa solo enseña cinco y el resto cae en «Más».
+# iPhone la barra nativa solo enseña cinco y el resto cae en «Más». En el
+# simulador de iOS cada enlace pregunta «Open in "MCM App"?» (a veces tarda en
+# salir): se espera hasta 10 s y se toca «Open».
 appId: ${APP_ID}
 ---
 # Bienvenida: se salta entera con un toque.
 # La build de tienda tarda en arrancar en el emulador (pantalla azul): margen amplio.
+# En iOS el botón se anuncia por su etiqueta de accesibilidad («Saltar y entrar
+# en la app»), no por el texto que se ve: se buscan los dos.
 - extendedWaitUntil:
-    visible: 'Ahora no, entrar directamente'
+    visible: '(Ahora no, entrar directamente|Saltar y entrar en la app)'
     timeout: 240000
     optional: true
 - tapOn:
-    text: 'Ahora no, entrar directamente'
+    text: '(Ahora no, entrar directamente|Saltar y entrar en la app)'
     optional: true
 # Avisos del sistema que a veces salen en el emulador o el simulador.
 - tapOn:
@@ -29,14 +33,38 @@ appId: ${APP_ID}
     text: '(Allow|Permitir)'
     optional: true
 
-# 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral».
+# 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral»
+# (en iOS su botón se anuncia como «Cerrar y empezar a usar el cantoral»).
 - openLink: mcmapp://cancionero
+- extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
+# A veces el cantoral tarda en abrirse y la hoja sale después: se espera a una
+# de las dos cosas, se cierra la hoja y, si sigue, se vuelve a cerrar.
+- extendedWaitUntil:
+    visible: '.*(Canciones Entrada|Personaliza tu cantoral|Cerrar y empezar a usar el cantoral).*'
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd
+- tapOn:
+    text: '(Saltar|Cerrar y empezar a usar el cantoral)'
+    optional: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: '.*(Personaliza tu cantoral|Cerrar y empezar a usar el cantoral).*'
+    commands:
+      - tapOn:
+          text: '(Saltar|Cerrar y empezar a usar el cantoral)'
+          optional: true
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: '.*Canciones Entrada.*'
     timeout: 30000
-    optional: true
-- tapOn:
-    text: 'Saltar'
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 02-cantoral
@@ -48,7 +76,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: '.*Dios Est.*Aqu.*'
 - tapOn:
-    text: 'Saltar'
+    text: '(Saltar|Cerrar y empezar a usar el cantoral)'
     optional: true
 - extendedWaitUntil:
     visible: '.*tan cierto como.*'
@@ -60,6 +88,13 @@ appId: ${APP_ID}
 # 04 · Contigo (evangelio del día y momentos de oración)
 - openLink: mcmapp://contigo
 - extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
+- extendedWaitUntil:
     visible: '.*(EVANGELIO DEL D|Evangelio del d).*'
     timeout: 30000
     optional: true
@@ -69,22 +104,68 @@ appId: ${APP_ID}
 # 05 · Calendario (mes, con el día de un evento abierto)
 - openLink: mcmapp://calendario
 - extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
+- extendedWaitUntil:
     visible: '.*Hoy.*'
     timeout: 30000
     optional: true
+- waitForAnimationToEnd
 - tapOn:
     text: '11'
     optional: true
 - waitForAnimationToEnd
+# En iOS el primer toque llegaba mientras el calendario aún cargaba y volvía a
+# marcar hoy: si no se ve el día 11 abierto, otra vez.
+- runFlow:
+    when:
+      notVisible: '.*Viernes 11.*'
+    commands:
+      - tapOn:
+          text: '11'
+          optional: true
+      - waitForAnimationToEnd
 - takeScreenshot: 05-calendario
 
 # 01 · Inicio, casi al final: en frío la build de tienda tarda en pintar Inicio
 # (se quedaba en la pantalla azul de arranque); a estas alturas ya está cargada.
 - openLink: mcmapp://
 - extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
+- extendedWaitUntil:
     visible: '.*(Ver calendario|PRÓXIMOS EVENTOS|Próximos eventos).*'
     timeout: 60000
     optional: true
+# El aviso «En solo 1 minuto» (localidad) sale si se saltó la bienvenida.
+# Android ve su X («Cerrar este aviso»); en iOS el aviso entero es un solo
+# botón («Completa tu perfil») y la X no existe para Maestro: se toca por
+# posición. Primero donde cae en el iPad (en el iPhone ese punto es el hueco a
+# la derecha del título) y, si sigue ahí, donde cae en el iPhone.
+- tapOn:
+    text: 'Cerrar este aviso'
+    optional: true
+- runFlow:
+    when:
+      visible: 'Completa tu perfil'
+    commands:
+      - tapOn:
+          point: '46%,9%'
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Completa tu perfil'
+    commands:
+      - tapOn:
+          point: '89%,16%'
 - waitForAnimationToEnd
 - takeScreenshot: 01-inicio
 
@@ -93,8 +174,48 @@ appId: ${APP_ID}
 # emulador entero; así, si pasa, el resto ya está capturado.
 - openLink: mcmapp://fotos
 - extendedWaitUntil:
+    visible: '(Open|Abrir)'
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
+- extendedWaitUntil:
     visible: '.*Congreso.*'
     timeout: 30000
     optional: true
+# En iOS el enlace no cambia a Fotos (con la barra nativa, Fotos va en «Más»):
+# se entra a mano, por el acceso de Inicio (iPhone) o por «Más» (iPad).
+- runFlow:
+    when:
+      notVisible: '.*Congreso.*'
+    commands:
+      - tapOn:
+          text: 'Fotos'
+          optional: true
+      - extendedWaitUntil:
+          visible: '.*Congreso.*'
+          timeout: 20000
+          optional: true
+- runFlow:
+    when:
+      notVisible: '.*Congreso.*'
+    commands:
+      - tapOn:
+          text: 'Más'
+          optional: true
+      - tapOn:
+          text: 'Fotos'
+          optional: true
+      - extendedWaitUntil:
+          visible: '.*Congreso.*'
+          timeout: 20000
+          optional: true
 - waitForAnimationToEnd
-- takeScreenshot: 06-fotos
+# Solo si de verdad está en Fotos: en el iPad la app no enseña Fotos en ningún
+# sitio y el carrusel se salta la pantalla que falte.
+- runFlow:
+    when:
+      visible: '.*Congreso.*'
+    commands:
+      - takeScreenshot: 06-fotos
