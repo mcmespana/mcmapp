@@ -17,6 +17,7 @@ import {
   type CarismochitoPalette,
   type CarismochitoPaletteId,
 } from '@/constants/colors';
+import { CARISMOCHITO_ART } from '@/constants/carismochitoArt';
 
 /* -------------------------------------------------------------------------- */
 /* PNG opcional                                                               */
@@ -173,10 +174,19 @@ export default function CarismochitoMascot({
    * siempre (el PNG). `silueta` es el de "todavía no lo has encontrado".
    */
   palette,
+  /**
+   * Una variante de la colección (`id` de `CARISMOCHITO_VARIANTS`): se pinta
+   * su dibujo. Manda sobre `palette`.
+   */
+  variant,
+  /** La variante como silueta: «todavía no lo has encontrado». */
+  silhouette = false,
 }: {
   size?: number;
   dance?: 0 | 1 | 2;
   palette?: CarismochitoPaletteId | null;
+  variant?: string | null;
+  silhouette?: boolean;
 }) {
   const sway = useSharedValue(0); // rotación + balanceo lateral
   const bob = useSharedValue(0); // salto vertical + escala
@@ -239,7 +249,15 @@ export default function CarismochitoMascot({
 
   return (
     <Animated.View style={danceStyle}>
-      {palette ? (
+      {variant && CARISMOCHITO_ART[variant] != null ? (
+        <Image
+          source={CARISMOCHITO_ART[variant]}
+          style={[styles.png, { width: size, height: size }]}
+          contentFit="contain"
+          transition={150}
+          tintColor={silhouette ? CarismochitoPalettes.silueta.skin : undefined}
+        />
+      ) : palette ? (
         <CarismochitoFace size={size} palette={CarismochitoPalettes[palette]} />
       ) : MASCOT_PNG != null ? (
         <Image

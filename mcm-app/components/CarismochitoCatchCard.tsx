@@ -12,7 +12,6 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -45,6 +44,7 @@ export const RARITY_INK: Record<CarismochitoRarity, string> = {
   comun: CarismoColors.light,
   poco_comun: colors.info,
   raro: colors.purple,
+  muy_raro: colors.accent,
   legendario: POW,
 };
 
@@ -53,6 +53,7 @@ const POW_WORD: Record<CarismochitoRarity, string> = {
   comun: '¡ZAS!',
   poco_comun: '¡PAM!',
   raro: '¡TOMA!',
+  muy_raro: '¡BUAH!',
   legendario: '¡¡GUAU!!',
 };
 
@@ -78,7 +79,8 @@ export function CatchPow({
 }) {
   const k = useSharedValue(0);
   const out = useSharedValue(0);
-  const big = rarity === 'raro' || rarity === 'legendario';
+  const big =
+    rarity === 'raro' || rarity === 'muy_raro' || rarity === 'legendario';
   const size = big ? POW_SIZE * 1.25 : POW_SIZE;
 
   useEffect(() => {
@@ -242,7 +244,7 @@ export function CatchCard({
                 spikes={10}
                 seed={4}
               >
-                <CarismochitoMascot size={46} palette={variant.palette} />
+                <CarismochitoMascot size={46} variant={variant.id} />
               </ComicStar>
             </View>
             <View style={styles.cardText}>

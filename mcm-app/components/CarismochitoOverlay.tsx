@@ -10,7 +10,6 @@ import Animated, {
   Easing,
   cancelAnimation,
   interpolate,
-  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   useReducedMotion,
@@ -24,8 +23,6 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle } from 'react-native-svg';
 import { useCarismochito } from '@/contexts/CarismochitoContext';
 import { useCarismochitoHunt } from '@/contexts/CarismochitoHuntContext';
 import {
@@ -57,7 +54,7 @@ import {
   CarismochitoExitConfirm,
   CarismochitoIconAsk,
 } from '@/components/CarismochitoDialogs';
-import { CarismoColors, CarismochitoPalettes } from '@/constants/colors';
+import { CarismoColors } from '@/constants/colors';
 import { motionEasings, springs } from '@/constants/animations';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -66,9 +63,7 @@ import { radii } from '@/constants/uiStyles';
 const G = CarismoColors.light; // verde principal
 const G_LIGHT = CarismoColors.dark; // verde lima claro
 const G_GLOW = CarismoColors.glow; // verde brillo
-const G_DARK = CarismoColors.deep; // verde casi negro
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /* -------------------------------------------------------------------------- */
 /* Cuenta atrás: viñeta de cómic que se carga                                 */
@@ -275,7 +270,7 @@ function PeekMascotBody({
   hiddenX,
   shownX,
   topPct,
-  palette,
+  variantId,
   onCatch,
 }: {
   slide: SharedValue<number>;
@@ -284,7 +279,7 @@ function PeekMascotBody({
   hiddenX: number;
   shownX: number;
   topPct: number;
-  palette: CarismochitoVariant['palette'];
+  variantId: string | null;
   /** Solo con la caza encendida: sin esto, no se puede tocar. */
   onCatch: (() => void) | null;
 }) {
@@ -315,7 +310,7 @@ function PeekMascotBody({
   });
 
   const mascot = (
-    <CarismochitoMascot size={PEEK_SIZE} dance={1} palette={palette} />
+    <CarismochitoMascot size={PEEK_SIZE} dance={1} variant={variantId} />
   );
 
   return (
@@ -481,19 +476,12 @@ function SidePeekMascot() {
       // Donde aterriza el salto, que es donde estalla.
       const inset = PEEK_REVEAL / 2 + CATCH_JUMP;
       const v = peek.variant;
-      const pal = v.palette ? CarismochitoPalettes[v.palette] : null;
       setSparks({
         x: peek.side === 'right' ? width - inset : inset,
         y: peek.topPct * height + PEEK_SIZE / 2 - 18,
         key: Date.now(),
         rarity: v.rarity,
-        colors: [
-          pal?.skin ?? G,
-          pal?.mohawkA ?? CarismoColors.pow,
-          pal?.mohawkB ?? G_LIGHT,
-          CarismoColors.pow,
-          CarismoColors.paper,
-        ],
+        colors: [G, CarismoColors.pow, G_LIGHT, CarismoColors.paper, G_GLOW],
       });
     }
     cancelAnimation(slide);
@@ -528,7 +516,10 @@ function SidePeekMascot() {
     height,
   ]);
 
-  const rare = sparks?.rarity === 'raro' || sparks?.rarity === 'legendario';
+  const rare =
+    sparks?.rarity === 'raro' ||
+    sparks?.rarity === 'muy_raro' ||
+    sparks?.rarity === 'legendario';
   const sparksLayer = (
     <>
       {sparks ? (
@@ -581,7 +572,7 @@ function SidePeekMascot() {
         hiddenX={hiddenX}
         shownX={shownX}
         topPct={peek.topPct}
-        palette={peek.variant?.palette ?? null}
+        variantId={peek.variant?.id ?? null}
         onCatch={peek.variant ? onCatch : null}
       />
       {sparksLayer}
