@@ -1,7 +1,7 @@
 # Capturas y creatividades de las tiendas (App Store y Google Play)
 
 > Sistema copiado de MCM Cantoral (`mcmespana/mcmcantoral`, 9/12/2026) y
-> adaptado a MCM App. **Estado: EN MONTAJE** (ver «Estado y siguiente paso»).
+> adaptado a MCM App. **Estado: FUNCIONANDO** (10/12/2026; ver «Estado»).
 
 ## Piezas
 
@@ -103,22 +103,27 @@ cuentan, pero lanza solo lo necesario y cancela lo que sobre.
 - La 01 (Inicio) se captura casi al final: en frío la build de tienda se queda
   un buen rato en la pantalla azul de arranque.
 
-## Estado y siguiente paso (9/12/2026, 23:45)
+## Estado (10/12/2026, 03:30)
 
-- ⚠️ **Recordatorio para el usuario al acabar TODAS las capturas:** desactivó
-  temporalmente la bienvenida (onboarding) en MCM Panel para estas capturas.
-  Hay que recordarle que la vuelva a activar.
-- iOS: la imagen `macos-15` no compila (Xcode 16 no resuelve los paquetes
-  Swift de Expo 58): se pasó a `macos-26` con Xcode 26.
+Primera tanda completa, con builds que **no** son la 2.7.0 definitiva:
 
-- Primer run de Android (`48431570427`): el móvil se quedó en la pantalla azul
-  de arranque (la build de tienda tarda en el emulador): hay que esperar más
-  (subir el `extendedWaitUntil` de la bienvenida y/o `sleep` tras instalar) y
-  la tableta muestra la app en vertical con bandas negras (la app está
-  bloqueada en vertical): rotar el emulador a vertical
-  (`adb shell settings put system user_rotation 0` + `accelerometer_rotation 0`,
-  o `wm size 1600x2560`) y componer la tableta apaisada con la captura vertical
-  (lo hace `carrusel/generar.js`).
-- Run de iOS `48431570390`: compilando en el runner.
-- Falta: `carrusel/empaquetar.py` (comprobar tamaños/alfa y zip por hueco),
-  CHANGELOG, PR.
+| Dispositivo | Capturas | Run de GitHub Actions |
+| --- | --- | --- |
+| iPhone 6,9" (iPhone 17 Pro Max) | 01–06 | `48454512923` (app compilada en `48432899651`) |
+| iPad 13" (iPad Pro M5) | 01–05 (sin Fotos: en el iPad la app no la enseña) | `48452551678` |
+| Móvil Android (Pixel 7, API 34) | 01–06 | `48441055716` |
+| Tableta Android (Pixel Tablet, API 34) | 01–05 (Fotos congela el emulador) | `48441055716` |
+
+Zip entregado: `MCM-App-tiendas-2026-12-10.zip` (52 ficheros comprobados).
+Los iPhone de 6,5" se generan reescalando la composición de 6,9" (App Store
+los acepta; no hace falta otro simulador).
+
+Pendiente:
+- ⚠️ **Recordatorio para el usuario:** desactivó temporalmente la bienvenida
+  (onboarding) de MCM Panel para estas capturas: **hay que volver a activarla**.
+- Repetirlo con la 2.7.0 definitiva (paso a paso de arriba). iOS: si para
+  entonces hay cuota de EAS, mejor una build de simulador (`app_url`) que
+  compilar en el runner.
+- Textos del carrusel y de las creatividades: los revisa el usuario.
+- Contigo muestra el tiempo litúrgico del día de la captura (en diciembre,
+  «Adviento»); no es navideño, pero si molesta, capturar en otra fecha.
