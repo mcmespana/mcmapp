@@ -35,6 +35,7 @@ const DIAPOS = [
     n: '01', nombre: 'inicio', sec: 'azul', shot: 1,
     etiqueta: 'MCM APP',
     pildoras: ['Avisos al momento', 'Próximas actividades'],
+    pilSitio: [['i', 0.56], ['d', 0.98]],
     titulo: ['Todo el MCM.', '<em>En tu bolsillo.</em>'],
     sub: 'Avisos, actividades y todo lo del movimiento, a un toque.',
   },
@@ -43,6 +44,7 @@ const DIAPOS = [
     etiqueta: 'CANTORAL',
     titulo: ['Más de 250', 'canciones'],
     pildoras: ['Con acordes', 'Audio y vídeo'],
+    pilSitio: [['i', 0.5], ['d', 0.86]],
     sub: 'Con sus acordes y ordenadas por momentos de la misa.',
   },
   {
@@ -50,6 +52,7 @@ const DIAPOS = [
     etiqueta: 'CANTORAL',
     titulo: ['Toca y canta', 'sin papeles'],
     pildoras: ['Tono y cejilla', 'Modo coro'],
+    pilSitio: [['d', 0.42], ['i', 1.4]],
     sub: 'Letra y acordes bien grandes, para leerlos de un vistazo.',
   },
   {
@@ -57,6 +60,7 @@ const DIAPOS = [
     etiqueta: 'CONTIGO',
     titulo: ['Cada día,', 'el Evangelio'],
     pildoras: ['Evangelio del día', 'Rato de oración'],
+    pilSitio: [['d', 0.29], ['d', 1.12]],
     sub: 'Con las lecturas, un rato de oración y el examen del día.',
   },
   {
@@ -233,9 +237,13 @@ function vertical(h, d, s) {
   ${(d.pildoras || [])
     .map((t, i) => {
       const c = COLOR_PIL[d.sec][i];
-      const y = devTop + devW * (i === 0 ? 0.42 : 0.86);
+      // Sitio de cada píldora: [lado, altura en anchos de móvil]. Se elige a
+      // mano por diapositiva para que caiga en un hueco y no tape texto.
+      const def = i === 0 ? ['i', 0.42] : ['d', 0.86];
+      const [lado, f] = (!ipad && d.pilSitio?.[i]) || (ipad && d.pilSitioIpad?.[i]) || def;
+      const y = devTop + devW * f;
       const z = ipad ? 'zoom:.8;' : '';
-      return pil(t, c, i === 0 ? `${z}left:${pad * 0.55}px;top:${y}px` : `${z}right:${pad * 0.55}px;top:${y}px`);
+      return pil(t, c, `${z}${lado === 'i' ? 'left' : 'right'}:${pad * 0.55}px;top:${y}px`);
     })
     .join('')}
   </body></html>`;
