@@ -14,10 +14,43 @@
  * componente): por eso este módulo se importa en `app/_layout.tsx`.
  */
 import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import * as Updates from 'expo-updates';
-import * as TaskManager from 'expo-task-manager';
-import * as BackgroundTask from 'expo-background-task';
 import { logger } from '@/utils/logger';
+
+type TaskManagerModule = typeof import('expo-task-manager');
+type BackgroundTaskModule = typeof import('expo-background-task');
+
+/**
+ * Los dos paquetes son NATIVOS y los binarios de tienda anteriores no los
+ * traen. Importarlos a pelo revienta el arranque en cuanto una OTA lleve este
+ * fichero a un binario viejo (`requireNativeModule` lanza al cargar). Así que
+ * solo se cargan si el binario tiene los dos módulos; si no, todo es un no-op.
+ */
+function loadNative(): {
+  TaskManager: TaskManagerModule;
+  BackgroundTask: BackgroundTaskModule;
+} | null {
+  if (Platform.OS === 'web') return null;
+  try {
+    if (
+      !requireOptionalNativeModule('ExpoTaskManager') ||
+      !requireOptionalNativeModule('ExpoBackgroundTask')
+    ) {
+      return null;
+    }
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    return {
+      TaskManager: require('expo-task-manager') as TaskManagerModule,
+      BackgroundTask: require('expo-background-task') as BackgroundTaskModule,
+    };
+    /* eslint-enable @typescript-eslint/no-require-imports */
+  } catch {
+    return null;
+  }
+}
+
+const native = loadNative();
 
 export const BACKGROUND_OTA_TASK = 'mcm-background-ota';
 /** Pedimos cada 6 h (en minutos); el sistema lo respeta como mínimo, no como promesa. */
@@ -25,7 +58,7 @@ export const BACKGROUND_OTA_INTERVAL_MIN = 6 * 60;
 
 /** Solo tiene sentido en un binario con OTA activa y fuera de web / desarrollo. */
 export function canRunBackgroundOta(): boolean {
-  return Platform.OS !== 'web' && !__DEV__ && Updates.isEnabled;
+  return !!native && !__DEV__ && Updates.isEnabled;
 }
 
 /** Comprueba y descarga sin aplicar. Devuelve si ha bajado algo nuevo. */
@@ -37,7 +70,8 @@ export async function fetchOtaInBackground(): Promise<boolean> {
   return fetched.isNew;
 }
 
-if (Platform.OS !== 'web') {
+if (native) {
+  const { TaskManager, BackgroundTask } = native;
   TaskManager.defineTask(BACKGROUND_OTA_TASK, async () => {
     try {
       const isNew = await fetchOtaInBackground();
@@ -52,7 +86,8 @@ if (Platform.OS !== 'web') {
 
 /** Registra la tarea periódica (idempotente). Llamar una vez al arrancar. */
 export async function registerBackgroundOta(): Promise<void> {
-  if (!canRunBackgroundOta()) return;
+  if (!native || !canRunBackgroundOta()) return;
+  const { TaskManager, BackgroundTask } = native;
   try {
     const status = await BackgroundTask.getStatusAsync();
     if (status !== BackgroundTask.BackgroundTaskStatus.Available) return;
