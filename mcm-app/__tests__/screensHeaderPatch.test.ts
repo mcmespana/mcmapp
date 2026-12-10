@@ -1,28 +1,32 @@
 // Guardarraíl de MCMAPP-X (iOS, 4 personas en la 2.6.0): crash
 // «Collection was mutated while being enumerated» en
 // `-[RNSScreenStackHeaderConfig updateHeaderStateInShadowTreeInContextOfNavigationBar:]`.
-// La estable 4.30.1 itera `reactSubviews` mientras actualizar el estado de una
-// subvista puede montar/desmontar otras; 4.31 lo arregla iterando una copia
-// (software-mansion/react-native-screens#4811). Hasta subir a una versión que
-// lo traiga, lo hace `patches/react-native-screens+4.30.1.patch`. Si este test
-// falla tras subir la librería, mira si ya viene arreglado y borra el parche.
+// La 4.30.1 iteraba `reactSubviews` mientras actualizar el estado de una
+// subvista podía montar/desmontar otras. Hasta la 2.7.0 lo arreglaba
+// `patches/react-native-screens+4.30.1.patch`; desde la 2.7.1 viene en la
+// propia librería (4.31, software-mansion/react-native-screens#4811) y el
+// parche se borró. Si este test falla tras cambiar de versión, vuelve a
+// parchearlo.
 
-import { existsSync, readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 const root = join(__dirname, '..');
 
 describe('parche de react-native-screens (cabecera iOS)', () => {
-  it('el parche está en el repo y apunta a la versión instalada', () => {
+  it('no queda un parche viejo para otra versión', () => {
     const version = JSON.parse(
       readFileSync(
         join(root, 'node_modules/react-native-screens/package.json'),
         'utf8',
       ),
     ).version as string;
-    expect(
-      existsSync(join(root, `patches/react-native-screens+${version}.patch`)),
-    ).toBe(true);
+    const parches = readdirSync(join(root, 'patches')).filter((f) =>
+      f.startsWith('react-native-screens+'),
+    );
+    for (const f of parches) {
+      expect(f).toBe(`react-native-screens+${version}.patch`);
+    }
   });
 
   it('el código nativo itera sobre una copia de reactSubviews', () => {
