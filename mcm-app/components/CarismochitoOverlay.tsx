@@ -64,7 +64,6 @@ const G = CarismoColors.light; // verde principal
 const G_LIGHT = CarismoColors.dark; // verde lima claro
 const G_GLOW = CarismoColors.glow; // verde brillo
 
-
 /* -------------------------------------------------------------------------- */
 /* Cuenta atrás: viñeta de cómic que se carga                                 */
 /* -------------------------------------------------------------------------- */
@@ -143,7 +142,9 @@ function CountdownScreen({
   }));
   const starStyle = useAnimatedStyle(() => ({
     transform: [
-      { scale: interpolate(enter.get(), [0, 1], [0.2, 1]) + 0.12 * punch.get() },
+      {
+        scale: interpolate(enter.get(), [0, 1], [0.2, 1]) + 0.12 * punch.get(),
+      },
       { rotate: `${-8 * punch.get() + 4 * progress.get()}deg` },
     ],
   }));

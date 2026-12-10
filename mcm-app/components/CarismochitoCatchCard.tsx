@@ -251,7 +251,7 @@ export function CatchCard({
               <Text style={styles.cardKicker}>
                 {isNew ? '¡Uno nuevo!' : '¡Atrapado!'}
               </Text>
-              <Text style={styles.cardName} numberOfLines={1}>
+              <Text style={styles.cardName} numberOfLines={2}>
                 {variant.name}
               </Text>
               <View style={styles.metaRow}>
