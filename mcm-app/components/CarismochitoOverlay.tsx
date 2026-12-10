@@ -233,6 +233,15 @@ function CountdownScreen({
 /* -------------------------------------------------------------------------- */
 
 const PEEK_SIZE = 96;
+/**
+ * Se dibuja a este tamaño y se encoge con `scale` hasta PEEK_SIZE: al crecer
+ * (tamaño sorteado y el salto de la captura, hasta ×2,2) el dibujo nunca se
+ * amplía por encima de su tamaño real y no se ve borroso.
+ */
+const PEEK_RENDER = PEEK_SIZE * 2.25;
+const PEEK_DOWN = PEEK_SIZE / PEEK_RENDER;
+/** Lo que sobra a cada lado por dibujarlo más grande. */
+const PEEK_PAD = (PEEK_RENDER - PEEK_SIZE) / 2;
 /** Cuánto salta hacia dentro al atraparlo. */
 const CATCH_JUMP = 64;
 /** La captura entera: salto + remolino hasta desaparecer. */
@@ -295,13 +304,15 @@ function PeekMascotBody({
         {
           rotate: `${interpolate(c, [0, 0.35, 1], [lean, 0, -lean * 4])}deg`,
         },
-        { scale: scale * interpolate(c, [0, 0.35, 1], [1, 1.75, 0]) },
+        {
+          scale: PEEK_DOWN * scale * interpolate(c, [0, 0.35, 1], [1, 1.75, 0]),
+        },
       ],
     };
   });
 
   const mascot = (
-    <CarismochitoMascot size={PEEK_SIZE} dance={1} variant={variantId} />
+    <CarismochitoMascot size={PEEK_RENDER} dance={1} variant={variantId} />
   );
 
   return (
@@ -309,17 +320,18 @@ function PeekMascotBody({
       pointerEvents={onCatch ? 'auto' : 'none'}
       style={[
         styles.peekMascot,
-        { [side]: 0 },
+        { [side]: -PEEK_PAD },
         vertical
-          ? { left: `${along * 100}%`, marginLeft: -PEEK_SIZE / 2 }
-          : { top: `${along * 100}%`, marginTop: -PEEK_SIZE / 2 },
+          ? { left: `${along * 100}%`, marginLeft: -PEEK_RENDER / 2 }
+          : { top: `${along * 100}%`, marginTop: -PEEK_RENDER / 2 },
         style,
       ]}
     >
       {onCatch ? (
         <PressableFeedback
           onPress={onCatch}
-          hitSlop={12}
+          // En unidades del dibujo grande, que luego se encoge.
+          hitSlop={28}
           accessibilityRole="button"
           accessibilityLabel="¡Un Carismochito! Tócalo para atraparlo"
         >
@@ -771,14 +783,11 @@ const styles = StyleSheet.create({
   },
   peekMascot: {
     position: 'absolute',
-    // Sombra dura de cómic (sin desenfoque) que sigue la silueta del dibujo.
+    // Sombra dura de cómic que sigue la silueta, solo en web. En iOS la sombra
+    // de capa sobre un dibujo con transparencia se pinta fuera de pantalla y,
+    // con la vista girando y creciendo, el Carismochito salía difuminado.
     ...Platform.select({
-      ios: {
-        shadowColor: INK,
-        shadowOffset: { width: 4, height: 4 },
-        shadowOpacity: 1,
-        shadowRadius: 0,
-      },
+      ios: {},
       android: {},
       default: {
         // @ts-ignore - web only
