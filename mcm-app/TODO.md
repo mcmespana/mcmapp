@@ -428,4 +428,4 @@ activa a propósito agitando el móvil, quien entre ahí es porque quiere).
 
 ## Ramas sin fusionar que merece la pena retomar (revisión del 9/12/2026)
 
-- [ ] **`claude/serene-lovelace-shwwc7`** (5/12): reglas de Firebase para el nodo `montajes` (equipo técnico de MCM Cantoral) y para las contraseñas de edición del Cantoral (`_config/cantoral/adminCodes` y `adminCodeHashes`, las que gestiona la sección «Cantoral · Contraseñas» del panel). `main` aún no las tiene en `database.rules.json`; hay que fusionarlas y desplegarlas siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.
+- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`). **Falta desplegarlas** siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.
