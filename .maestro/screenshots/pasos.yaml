@@ -32,7 +32,8 @@ appId: ${APP_ID}
     text: '(Allow|Permitir)'
     optional: true
 
-# 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral».
+# 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral»
+# (en iOS su botón se anuncia como «Cerrar y empezar a usar el cantoral»).
 - openLink: mcmapp://cancionero
 - tapOn:
     text: '(Open|Abrir)'
@@ -42,7 +43,7 @@ appId: ${APP_ID}
     timeout: 30000
     optional: true
 - tapOn:
-    text: 'Saltar'
+    text: '(Saltar|Cerrar y empezar a usar el cantoral)'
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 02-cantoral
@@ -54,7 +55,7 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: '.*Dios Est.*Aqu.*'
 - tapOn:
-    text: 'Saltar'
+    text: '(Saltar|Cerrar y empezar a usar el cantoral)'
     optional: true
 - extendedWaitUntil:
     visible: '.*tan cierto como.*'
