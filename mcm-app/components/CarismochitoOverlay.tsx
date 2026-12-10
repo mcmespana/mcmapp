@@ -535,7 +535,13 @@ function SidePeekMascot() {
   const sparksLayer = (
     <>
       {sparks ? (
-        <View pointerEvents="none" style={styles.peekRoot} key={sparks.key}>
+        <View
+          pointerEvents="none"
+          style={styles.peekRoot}
+          // Prefijo propio: la viñeta nace en el mismo milisegundo y son
+          // hermanas; con la misma `key` React avisa y puede duplicar una.
+          key={`sparks-${sparks.key}`}
+        >
           <CarismoBurst
             count={rare ? 30 : 18}
             power={rare ? 620 : 460}
@@ -554,7 +560,7 @@ function SidePeekMascot() {
       ) : null}
       {catchInfo ? (
         <CatchCard
-          key={catchInfo.key}
+          key={`card-${catchInfo.key}`}
           info={catchInfo}
           onDone={() => setCatchInfo(null)}
         />

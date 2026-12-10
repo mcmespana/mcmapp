@@ -100,14 +100,9 @@ const Probe = () => <CarismochitoOverlay />;
 
 describe('captura de un Carismochito', () => {
   beforeEach(() => {
-    // Las chispas y la viñeta llevan de `key` el mismo `Date.now()` y React
-    // avisa de claves repetidas entre hermanos. Pendiente de arreglar (avisado
-    // el 10/12/2026); aquí solo se calla ese aviso, no los demás.
-    const realError = console.error;
-    jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      if (String(args[0]).includes('two children with the same key')) return;
-      realError(...args);
-    });
+    // Las chispas y la viñeta nacen en el mismo milisegundo: si compartieran
+    // `key`, React avisaría de claves repetidas (pasó hasta el 10/12/2026).
+    jest.spyOn(console, 'error');
     jest.useFakeTimers();
     mockMounts.card = 0;
     mockMounts.pow = 0;
@@ -135,6 +130,10 @@ describe('captura de un Carismochito', () => {
     ).toBeNull();
     expect(mockMounts.card).toBe(1);
     expect(mockMounts.pow).toBe(1);
+    const dupKey = (console.error as jest.Mock).mock.calls.some((c) =>
+      String(c[0]).includes('two children with the same key'),
+    );
+    expect(dupKey).toBe(false);
   });
 
   it('un segundo toque mientras salta no cuenta otra captura', async () => {
