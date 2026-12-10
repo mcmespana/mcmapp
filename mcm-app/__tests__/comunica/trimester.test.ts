@@ -43,3 +43,54 @@ describe('trimesterSummary', () => {
     expect(s.hasData).toBe(true);
   });
 });
+
+import { accompaniedLine } from '@/utils/comunica/trimester';
+
+describe('accompaniedLine', () => {
+  const base = { weekly: null, meetings: null, rollCalls: [] } as any;
+  it('avisa de la racha de faltas', () => {
+    const marks = [
+      'yes',
+      'yes',
+      'no_unjustified',
+      'no_unjustified',
+      'no_justified',
+    ];
+    const r = accompaniedLine(
+      {
+        ...base,
+        weekly: {
+          registered: true,
+          squares: marks.map((m, i) => ({
+            sessionId: `${i}`,
+            date: `2026-10-0${i + 1}`,
+            mark: m,
+          })),
+        },
+      },
+      '2026-10-20',
+    );
+    expect(r).toEqual({ text: '3 seguidas sin venir', alert: true });
+  });
+  it('avisa de la lista sin pasar', () => {
+    const r = accompaniedLine(
+      {
+        ...base,
+        rollCalls: [
+          {
+            group: { id: 'g', code: 'C1' },
+            squares: [{ sessionId: 'a', date: '2026-10-17', state: 'missing' }],
+          },
+        ],
+      },
+      '2026-10-20',
+    );
+    expect(r.alert).toBe(true);
+  });
+  it('sin nada, el resumen', () => {
+    expect(accompaniedLine(base, '2026-10-20')).toEqual({
+      text: 'Sin sesiones este trimestre',
+      alert: false,
+    });
+  });
+});

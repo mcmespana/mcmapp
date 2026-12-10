@@ -223,6 +223,13 @@ coordinación y acompañamiento vigentes (`alcance-coord`).
 - `GET /v1/monitors/:id` → la ficha del monitor (sin seguimientos, sin
   familia, sin salud). Coordinación (monitor de su alcance) o acompañamiento;
   si no, 403.
+- `GET /v1/me/accompanied` → `{ generatedAt, monitorIds }`: los monitores que
+  este acompañante ha elegido llevar (solo los que siguen en su alcance).
+  **Solo acompañamiento** (coordinación tampoco; 403). `PUT /v1/me/accompanied`
+  `{ clientId, monitorIds }` → `WriteResult` + `monitorIds`: la lista entera; un
+  monitor fuera de su alcance → 403. Se guarda en `comunica_mw.accompanied`
+  (no va al CRM). Decisión del usuario, 10/12/2026: lo configura solo cada
+  acompañante para sí.
 - `GET /v1/monitors/:id/follow-ups` → `{ readable, writable, items }`. **El
   móvil no lo guarda nunca.** Sobre uno mismo, `readable` y `writable`
   vacíos. Incidencias y valoraciones: las escribe coordinación y las leen

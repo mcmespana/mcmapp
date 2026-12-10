@@ -24,6 +24,9 @@ import {
   FollowUpWriteResult,
   type Meeting,
   MeetingsResponse,
+  AccompaniedResponse,
+  AccompaniedWrite,
+  AccompaniedWriteResult,
   MeetingWrite,
   MeetingWriteResult,
   RollReminderResult,
@@ -91,6 +94,8 @@ type CoordinationApi = Pick<
   | 'getMonitorsRoll'
   | 'saveMonitorsRoll'
   | 'getMeetings'
+  | 'getAccompanied'
+  | 'putAccompanied'
   | 'createMeeting'
   | 'sendRollReminders'
   | 'getMonitor'
@@ -124,6 +129,8 @@ export function createCoordinationRoutes(
     d().groups.filter((g) => g.delegationId === ctx.delegationId());
   const isCoord = () => ctx.roles().includes('coordination');
   const isAcomp = () => ctx.roles().includes('accompaniment');
+  // Mis acompañados del servidor falso: uno por delegación (solo hay una persona).
+  const accompanied = new Map<string, string[]>();
   const requireCoord = () => {
     if (!isCoord()) throw forbidden();
   };
@@ -432,6 +439,35 @@ export function createCoordinationRoutes(
         weeklyMonitorsRoll: weekly,
         lastSession: strips(scopedGroups(), 1),
         team: team(),
+      });
+    },
+
+    async getAccompanied() {
+      await ctx.gate('accompanied');
+      if (!isAcomp()) throw forbidden();
+      const inScope = new Set(team().map((m) => m.id));
+      return AccompaniedResponse.parse({
+        generatedAt: ctx.nowIso(),
+        monitorIds: (accompanied.get(ctx.delegationId()) ?? []).filter((id) =>
+          inScope.has(id),
+        ),
+      });
+    },
+
+    async putAccompanied(body) {
+      await ctx.gate('putAccompanied', true);
+      if (!isAcomp()) throw forbidden();
+      const parsed = AccompaniedWrite.safeParse(body);
+      if (!parsed.success) throw validation('bad_body', 'Falta la lista');
+      const inScope = new Set(team().map((m) => m.id));
+      const ids = [...new Set(parsed.data.monitorIds)];
+      if (ids.some((id) => !inScope.has(id))) throw forbidden();
+      accompanied.set(ctx.delegationId(), ids);
+      ctx.bumpWrites();
+      return AccompaniedWriteResult.parse({
+        clientId: parsed.data.clientId,
+        status: 'applied',
+        monitorIds: ids,
       });
     },
 

@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 17:55 — «Mis acompañados» (pantalla de acompañante)
+
+- Nueva pantalla `comunica/coordinacion/acompanados`, con su fila en Acompañamiento (solo papel `accompaniment`). Cada acompañante elige, de los monitores de su alcance, a quién acompaña; solo él ve y cambia su lista (coordinación no la asigna, decisión del usuario del 10/12/2026). Cada fila dice lo que hay que mirar (racha de faltas, % bajo, lista del último sábado sin pasar) o el resumen del trimestre, y abre la ficha.
+- Contrato: `GET` y `PUT /v1/me/accompanied` (`AccompaniedResponse`, `AccompaniedWrite`) en `contract.ts`, `client.ts`, `session.ts` y el servidor falso. Guardar necesita conexión (no va por la cola). Middleware: tabla `comunica_mw.accompanied`.
+- `accompaniedLine` en `utils/comunica/trimester.ts`, con tests.
+
 ## 2026-12-10 17:15 — Ficha del monitor: resumen del trimestre
 
 - Nueva tarjeta «Este trimestre» arriba de «Cómo va este curso» (la ven coordinación y acompañamiento): sábados (%), reuniones (fracción) y listas de su grupo, solo del trimestre actual (1.º sep-dic, 2.º ene-mar, 3.º abr-ago). Se calcula en la app con los cuadraditos de `GET /v1/monitors/:id`; sin endpoint nuevo. `utils/comunica/trimester.ts`.
@@ -44,6 +50,7 @@
 - **Arreglo**: `useCurrentEvent` devuelve el evento con el `_meta` del panel aplicado (antes, el registro en crudo).
 - Contrato: `EventAccess` y `getEventAccess` en `services/comunica/contract.ts`, `client.ts`, `session.ts` y el servidor falso (ids `sin-enlace…`, `no-inscrito…`, `hijo…`). `useAdminStatus(enabled)`.
 - Plan archivado: `docs/planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md`. Doc: `EVENTOS.md` § «Eventos restringidos».
+
 ## 2026-12-10 00:40 — Capturas y creatividades de las tiendas (montaje, copiado de MCM Cantoral)
 
 - Workflows `Capturas App Store` (macOS, iPhone 6,9" + iPad 13") y `Capturas Google Play` (Linux con KVM, Pixel 7 + Pixel Tablet) con Maestro: barra de estado limpia y pasos compartidos en `.maestro/screenshots/pasos.yaml`. iOS compila la build de simulador en el runner si no hay URL de EAS.
@@ -88,6 +95,7 @@
   ninguna. La red, dos como antes. Antes eran dos inmediatos por consulta: unas
   12 llamadas en la portada con un 503. El error con «Reintentar» sale a los
   ~5 s.
+
 ## 2026-12-09 23:55 — OTA en segundo plano con la app cerrada (preparado, sin mergear)
 
 Rama `claude/project-thread-m836a8`. Nueva tarea `expo-background-task`
@@ -194,6 +202,7 @@ Solo JS.
   - **La campanita**: a la hora de lo siguiente (`staleDate`, sin que la app esté abierta) el icono se transforma en una campana y dice «Es la hora» y lo que toca, con lo que queda detrás y sus horas (props `ringKicker`, `ringClock`, `ringLabel`, `ringAfter` de `sesionLiveUpdate`). Al acabar la tarde, «Sesión terminada».
 - La Live Activity del **horario de un evento** tenía la misma pastilla estirada: mismo reloj con ancho justo.
 - Tests: `tabBarAndroidModals.test.ts`, `sesionActivityRender.test.ts` (evalúa el layout compilado con solo los globales de la extensión, en todos sus estados) y la campanita en `comunica/sessionPlans.test.ts`.
+
 ## 2026-12-05 14:02 — Reglas: la contraseña de edición de MCM Cantoral, desde el panel
 
 Sin cambios en la app. Solo reglas (sin desplegar).
