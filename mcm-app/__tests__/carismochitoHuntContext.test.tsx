@@ -121,7 +121,7 @@ describe('capturas', () => {
     mockUser.current = { uid: 'secreto' };
     const hook = await mount();
     await act(async () => {
-      hook.result.current.catchCarismochito('dorado');
+      hook.result.current.catchCarismochito('superheroe');
     });
     expect(trackEvent).toHaveBeenCalledWith('carismochito_atrapado', {
       rareza: 'legendario',
@@ -145,11 +145,11 @@ describe('capturas', () => {
     mockUser.current = { uid: 'u1' };
     const hook = await mount();
     await act(async () => {
-      hook.result.current.catchCarismochito('morado');
+      hook.result.current.catchCarismochito('chulapo');
     });
     expect(helpers.syncCarismochitoEntry).toHaveBeenCalledWith(
       'u1',
-      'morado',
+      'chulapo',
       expect.objectContaining({ count: 1 }),
     );
   });

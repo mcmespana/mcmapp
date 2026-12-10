@@ -38,6 +38,7 @@ const RARITY_COLOR: Record<CarismochitoRarity, string> = {
   comun: CarismoColors.light,
   poco_comun: colors.info,
   raro: colors.purple,
+  muy_raro: colors.accent,
   legendario: colors.yellow,
 };
 
@@ -173,7 +174,8 @@ function VariantCard({
         <CarismochitoMascot
           size={72}
           dance={0}
-          palette={found ? variant.palette : 'silueta'}
+          variant={variant.id}
+          silhouette={!found}
         />
       </View>
       <Text

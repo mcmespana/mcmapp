@@ -8,7 +8,7 @@ import {
   summarizeCollection,
   type CarismochitoVariant,
 } from '@/utils/carismochitoCollection';
-import { CarismochitoPalettes } from '@/constants/colors';
+import { CARISMOCHITO_ART } from '@/constants/carismochitoArt';
 
 describe('catálogo de variantes', () => {
   it('no repite ids: son la clave con la que se guarda la colección', () => {
@@ -16,11 +16,15 @@ describe('catálogo de variantes', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('toda paleta que nombra una variante existe de verdad', () => {
-    for (const v of CARISMOCHITO_VARIANTS) {
-      if (v.palette !== null) {
-        expect(CarismochitoPalettes).toHaveProperty(v.palette);
-      }
+  it('toda variante tiene su dibujo, y no sobra ningún dibujo', () => {
+    const ids = CARISMOCHITO_VARIANTS.map((v) => v.id).sort();
+    expect(Object.keys(CARISMOCHITO_ART).sort()).toEqual(ids);
+  });
+
+  it('no reutiliza los ids de las variantes de paleta que se quitaron', () => {
+    const ids = new Set(CARISMOCHITO_VARIANTS.map((v) => v.id));
+    for (const old of ['celeste', 'lima', 'morado', 'nocturno', 'dorado']) {
+      expect(ids.has(old)).toBe(false);
     }
   });
 
@@ -36,14 +40,13 @@ describe('catálogo de variantes', () => {
 
 describe('pickVariant', () => {
   const three: CarismochitoVariant[] = [
-    { id: 'a', name: 'A', rarity: 'comun', weight: 7, palette: null, hint: '' },
-    { id: 'b', name: 'B', rarity: 'raro', weight: 2, palette: null, hint: '' },
+    { id: 'a', name: 'A', rarity: 'comun', weight: 7, hint: '' },
+    { id: 'b', name: 'B', rarity: 'raro', weight: 2, hint: '' },
     {
       id: 'c',
       name: 'C',
       rarity: 'legendario',
       weight: 1,
-      palette: null,
       hint: '',
     },
   ];
@@ -198,7 +201,7 @@ describe('summarizeCollection', () => {
   it('cuenta capturas totales y variantes distintas del catálogo', () => {
     const s = summarizeCollection({
       clasico: { count: 4, firstAt: 1 },
-      dorado: { count: 1, firstAt: 1 },
+      superheroe: { count: 1, firstAt: 1 },
       del_futuro: { count: 7, firstAt: 1 },
     });
     // La desconocida no cuenta: no hay casilla donde enseñarla.
@@ -218,7 +221,7 @@ describe('summarizeCollection', () => {
   });
 
   it('getVariant encuentra por id y no inventa las que no existen', () => {
-    expect(getVariant('dorado')?.rarity).toBe('legendario');
+    expect(getVariant('superheroe')?.rarity).toBe('legendario');
     expect(getVariant('no-existe')).toBeUndefined();
   });
 });
