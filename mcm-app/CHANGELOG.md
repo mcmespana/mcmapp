@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 19:20 — Carismochito: 19 variantes dibujadas en la colección
+
+- La colección pasa de 8 recoloreados a **19 Carismochitos dibujados** (`assets/carismochitos/`, enlazados en `constants/carismochitoArt.ts`): común (el de siempre, MIC, pañuelo verde y amarillo), poco común (campista, playero, músico, navideño), raro (esquiador, Rey Mago, petardero, peregrino, de Pascua), **muy raro** (rareza nueva: baturro, danzante de Villacañas, chulapo, huertano, magdalenero) y legendario (superhéroe).
+- Se quitan las variantes de paleta (de campo, celeste, COM, LC, nocturno, dorado). Las capturas viejas de esos ids se conservan en los datos pero ya no salen en la colección. La silueta de «sin encontrar» es el dibujo teñido de gris.
+- Docs: `docs/funcionalidades/CARISMOCHITO.md`.
+
 ## 2026-12-10 19:05 — Carismochito: animaciones nuevas, icono preguntado y colección en el perfil
 
 - **Animaciones renovadas** del modo: medidor de carga (segmentos con fogonazo, la mascota se despierta con cada sacudida), cuenta atrás con rayos que giran, una onda de choque por segundo y la mascota temblando cada vez más, **despertar** al llegar a cero (el fondo estalla, Carismochito sale hacia la cámara) y explosión de partículas propia (`components/CarismochitoFx.tsx`, Reanimated en el hilo de UI; sustituye a `react-native-confetti-cannon` en el modo). La **captura** también: salto, remolino, onda y chispas con los colores de la variante (más si es rara). Con «Reducir movimiento», solo fundidos.

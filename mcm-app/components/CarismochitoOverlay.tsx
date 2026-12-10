@@ -49,7 +49,7 @@ import {
   CarismochitoExitConfirm,
   CarismochitoIconAsk,
 } from '@/components/CarismochitoDialogs';
-import { CarismoColors, CarismochitoPalettes } from '@/constants/colors';
+import { CarismoColors } from '@/constants/colors';
 import { motionEasings, springs } from '@/constants/animations';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -319,7 +319,7 @@ function PeekMascotBody({
   hiddenX,
   shownX,
   topPct,
-  palette,
+  variantId,
   onCatch,
 }: {
   slide: SharedValue<number>;
@@ -328,7 +328,7 @@ function PeekMascotBody({
   hiddenX: number;
   shownX: number;
   topPct: number;
-  palette: CarismochitoVariant['palette'];
+  variantId: string | null;
   /** Solo con la caza encendida: sin esto, no se puede tocar. */
   onCatch: (() => void) | null;
 }) {
@@ -359,7 +359,7 @@ function PeekMascotBody({
   });
 
   const mascot = (
-    <CarismochitoMascot size={PEEK_SIZE} dance={1} palette={palette} />
+    <CarismochitoMascot size={PEEK_SIZE} dance={1} variant={variantId} />
   );
 
   return (
@@ -525,19 +525,15 @@ function SidePeekMascot() {
       // Donde aterriza el salto, que es donde estalla.
       const inset = PEEK_REVEAL / 2 + CATCH_JUMP;
       const v = peek.variant;
-      const pal = v.palette ? CarismochitoPalettes[v.palette] : null;
       setSparks({
         x: peek.side === 'right' ? width - inset : inset,
         y: peek.topPct * height + PEEK_SIZE / 2 - 18,
         key: Date.now(),
-        rare: v.rarity === 'raro' || v.rarity === 'legendario',
-        colors: [
-          pal?.skin ?? G,
-          pal?.mohawkA ?? G_GLOW,
-          pal?.mohawkB ?? G_LIGHT,
-          G_GLOW,
-          CarismoColors.onDeep,
-        ],
+        rare:
+          v.rarity === 'raro' ||
+          v.rarity === 'muy_raro' ||
+          v.rarity === 'legendario',
+        colors: [G, G_GLOW, G_LIGHT, G_GLOW, CarismoColors.onDeep],
       });
     }
     cancelAnimation(slide);
@@ -619,7 +615,7 @@ function SidePeekMascot() {
         hiddenX={hiddenX}
         shownX={shownX}
         topPct={peek.topPct}
-        palette={peek.variant?.palette ?? null}
+        variantId={peek.variant?.id ?? null}
         onCatch={peek.variant ? onCatch : null}
       />
       {sparksLayer}

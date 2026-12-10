@@ -86,7 +86,7 @@ export interface AnalyticsEvents {
    * vistazo y el catálogo puede crecer sin romperlo.
    */
   carismochito_atrapado: {
-    rareza: 'comun' | 'poco_comun' | 'raro' | 'legendario';
+    rareza: 'comun' | 'poco_comun' | 'raro' | 'muy_raro' | 'legendario';
     /** Primera vez que esa persona atrapa esa variante. */
     nuevo: boolean;
   };
