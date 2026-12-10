@@ -4,6 +4,10 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 21:05 — Carismochito: la asomada ya no se ve difuminada
+
+- La mascota que se asoma se dibuja a 2,25× y se encoge con `scale`, así que al crecer (tamaño sorteado y salto de la captura) nunca se amplía por encima de su tamaño real. Se quita en iOS la sombra de capa de la asomada, que se pintaba fuera de pantalla y difuminaba el dibujo al girar y crecer (en web sigue el `drop-shadow`).
+
 ## 2026-12-10 20:41 — Carismochito: captura sin duplicar, dibujos nítidos y completar colección
 
 - **La captura salía doble**: al acabar el salto, la estrella y la viñeta cambiaban de sitio en el árbol y React las montaba otra vez. Ahora el árbol tiene siempre la misma forma.
