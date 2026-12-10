@@ -36,7 +36,7 @@
 
 import { convertChord, Notation } from './chordNotation';
 import { transposeKey } from './transposeKey';
-import { parseChordPro } from './songDocument';
+import { abcTransposeFor, parseChordPro } from './songDocument';
 import {
   buildSheet,
   renderSheetHtml,
@@ -239,8 +239,10 @@ function songBlock(
   if (song.content && song.content.trim()) {
     try {
       const model = songModel(song.content, transpose, opts.notation);
-      // Las partituras ABC siguen al transporte, como en la app.
-      body = renderSheetHtml(model, { abcTranspose: transpose });
+      // Las partituras ABC, en lo que suena (tono y cejilla), como en la app.
+      body = renderSheetHtml(model, {
+        abcTranspose: abcTransposeFor(transpose, effectiveCapo),
+      });
       abc = sheetHasAbc(model);
       long =
         estimateSongHeightPt(model, {
