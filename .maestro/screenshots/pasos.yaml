@@ -9,17 +9,20 @@
 #   - Nada navideño (usuario, 9/12/2026): canciones de siempre.
 #
 # Las pestañas se abren por enlace (`mcmapp://…`) y no tocando la barra: en
-# iPhone la barra nativa solo enseña cinco y el resto cae en «Más».
+# iPhone la barra nativa solo enseña cinco y el resto cae en «Más». En el
+# simulador de iOS cada enlace pregunta «Open in "MCM App"?»: se toca «Open».
 appId: ${APP_ID}
 ---
 # Bienvenida: se salta entera con un toque.
 # La build de tienda tarda en arrancar en el emulador (pantalla azul): margen amplio.
+# En iOS el botón se anuncia por su etiqueta de accesibilidad («Saltar y entrar
+# en la app»), no por el texto que se ve: se buscan los dos.
 - extendedWaitUntil:
-    visible: 'Ahora no, entrar directamente'
+    visible: '(Ahora no, entrar directamente|Saltar y entrar en la app)'
     timeout: 240000
     optional: true
 - tapOn:
-    text: 'Ahora no, entrar directamente'
+    text: '(Ahora no, entrar directamente|Saltar y entrar en la app)'
     optional: true
 # Avisos del sistema que a veces salen en el emulador o el simulador.
 - tapOn:
@@ -31,6 +34,9 @@ appId: ${APP_ID}
 
 # 02 · Cantoral (categorías). La primera vez sale «Personaliza tu cantoral».
 - openLink: mcmapp://cancionero
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
 - extendedWaitUntil:
     visible: '.*Canciones Entrada.*'
     timeout: 30000
@@ -59,6 +65,9 @@ appId: ${APP_ID}
 
 # 04 · Contigo (evangelio del día y momentos de oración)
 - openLink: mcmapp://contigo
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
 - extendedWaitUntil:
     visible: '.*(EVANGELIO DEL D|Evangelio del d).*'
     timeout: 30000
@@ -68,6 +77,9 @@ appId: ${APP_ID}
 
 # 05 · Calendario (mes, con el día de un evento abierto)
 - openLink: mcmapp://calendario
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
 - extendedWaitUntil:
     visible: '.*Hoy.*'
     timeout: 30000
@@ -81,6 +93,9 @@ appId: ${APP_ID}
 # 01 · Inicio, casi al final: en frío la build de tienda tarda en pintar Inicio
 # (se quedaba en la pantalla azul de arranque); a estas alturas ya está cargada.
 - openLink: mcmapp://
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
 - extendedWaitUntil:
     visible: '.*(Ver calendario|PRÓXIMOS EVENTOS|Próximos eventos).*'
     timeout: 60000
@@ -92,6 +107,9 @@ appId: ${APP_ID}
 # tableta, Fotos (muchas imágenes grandes con GPU por software) congelaba el
 # emulador entero; así, si pasa, el resto ya está capturado.
 - openLink: mcmapp://fotos
+- tapOn:
+    text: '(Open|Abrir)'
+    optional: true
 - extendedWaitUntil:
     visible: '.*Congreso.*'
     timeout: 30000
