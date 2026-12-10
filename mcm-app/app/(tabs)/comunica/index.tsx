@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import ComunicaScreen from '@/app/screens/ComunicaScreen';
 import AccessScreen from '@/components/comunica/acceso/AccessScreen';
@@ -50,6 +50,8 @@ function NativeGate() {
 
 function GateContent() {
   const { session } = useArea();
+  // Desde la puerta de un evento restringido: a dónde volver tras entrar.
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   useComunicaLinks();
   if (session.status === 'loading') {
     return (
@@ -75,7 +77,10 @@ function GateContent() {
             headerRight: undefined,
           }}
         />
-        <AccessScreen revoked={session.reason === 'revoked'} />
+        <AccessScreen
+          revoked={session.reason === 'revoked'}
+          returnTo={returnTo}
+        />
       </>
     );
   }

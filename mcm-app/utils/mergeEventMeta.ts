@@ -13,6 +13,7 @@
 
 import type { EventConfig } from '@/constants/events';
 import { isSafeHeroSvg } from '@/utils/eventHeroSvg';
+import { parseEventAccess } from '@/utils/eventAccess';
 
 /**
  * Forma del nodo `activities/<id>/_meta` tal cual lo escribe el panel (plano,
@@ -34,6 +35,11 @@ export interface RemoteEventMeta {
    * Solo se admite SVG «seguro» (`utils/eventHeroSvg.ts`).
    */
   heroSvg?: string;
+  /**
+   * Acceso solo para inscritos: `{ mode, family?, message? }`. Se valida con
+   * `parseEventAccess`; sin él (o sin `mode`), abierto como siempre.
+   */
+  access?: unknown;
   updatedAt?: string;
 }
 
@@ -55,6 +61,7 @@ const isHexColor = (v: unknown): v is string =>
  * - `heroImageUrl`: URL `https://…` (otro esquema o texto suelto se ignora).
  * - `heroSvg`: SVG seguro; la imagen subida tiene prioridad sobre él.
  * - `status`: solo `'active'` o `'archived'`.
+ * - `access`: validado con `parseEventAccess` (eventos restringidos).
  */
 export function mergeEventMeta(
   base: EventConfig,
@@ -82,6 +89,8 @@ export function mergeEventMeta(
   if (meta.status === 'active' || meta.status === 'archived') {
     merged.status = meta.status;
   }
+  const access = parseEventAccess(meta.access);
+  if (access) merged.access = access;
 
   return merged;
 }

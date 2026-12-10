@@ -37,6 +37,7 @@ import colors, {
   themeColors,
 } from '@/constants/colors';
 import { useActiveMeta } from '@/contexts/ActiveEventContext';
+import { useIsEventVisible } from '@/contexts/EventAccessContext';
 import { useTabScroll } from '@/components/tabs/useTabScroll';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import useFontScale from '@/hooks/useFontScale';
@@ -263,7 +264,11 @@ export default function Home() {
   // desde el panel MCM) deja de destacarse: sin banner, sin botón en la Home y
   // sin tab (esto último lo filtra `useVisibleTabs`). Se sigue viendo en
   // "Más > Eventos pasados".
-  const eventArchived = isEventArchived(activeEvent);
+  // Un evento restringido en modo «invisible» sin acceso cuenta como archivado
+  // aquí: sin botón, sin banner y sin «Evalúa» (`EventAccessContext`).
+  const isEventVisible = useIsEventVisible();
+  const eventArchived =
+    isEventArchived(activeEvent) || !isEventVisible(activeEvent.id);
   const hasEventAccess =
     !eventArchived &&
     activeTabId !== '' &&
@@ -995,14 +1000,16 @@ export default function Home() {
             )}
 
             {/* ── CTA «Evalúa …» de los eventos — destacado y directo ── */}
-            {events.map((ev) => (
-              <EventEvaluationCta
-                key={ev.id}
-                event={ev}
-                large={large}
-                onOpen={openEventEvaluation}
-              />
-            ))}
+            {events
+              .filter((ev) => isEventVisible(ev.id))
+              .map((ev) => (
+                <EventEvaluationCta
+                  key={ev.id}
+                  event={ev}
+                  large={large}
+                  onOpen={openEventEvaluation}
+                />
+              ))}
 
             {/* ── CTA "Evalúa la app": una fila tranquila, no un bloque de color ── */}
             {showAppEvalBanner && (

@@ -35,8 +35,11 @@ export function useCurrentEvent(): EventConfig {
   const route = useRoute();
   const params = (route.params ?? {}) as { eventId?: string };
   const contextEventId = useContext(EventIdContext);
-  const { activeEventId } = useActiveMeta();
-  return getEvent(params.eventId ?? contextEventId ?? activeEventId);
+  const { activeEventId, events } = useActiveMeta();
+  const base = getEvent(params.eventId ?? contextEventId ?? activeEventId);
+  // Con el `_meta` del panel ya aplicado (título, color, logo, acceso): antes
+  // se devolvía el registro en crudo y el hub ignoraba lo del panel.
+  return events.find((e) => e.id === base.id) ?? base;
 }
 
 /**

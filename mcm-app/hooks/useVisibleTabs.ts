@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useResolvedProfileConfig } from '@/hooks/useResolvedProfileConfig';
 import { useActiveMeta } from '@/contexts/ActiveEventContext';
 import { isEventArchived } from '@/constants/events';
+import { useEventAccess } from '@/contexts/EventAccessContext';
 
 /**
  * Tabs que el usuario debe ver realmente: los `tabs` del perfil resuelto
@@ -15,13 +16,18 @@ import { isEventArchived } from '@/constants/events';
  *
  * Lo consumen `app/(tabs)/_layout.tsx` (barra de tabs) y `MasHomeScreen`
  * (tarjetas de overflow en iOS), para que el tab no reaparezca como tarjeta.
+ *
+ * Tampoco se ve si el evento es restringido en modo «invisible» (`strict`) y
+ * la persona no tiene acceso (`EventAccessContext`).
  */
 export function useVisibleTabs(): Set<string> {
   const resolved = useResolvedProfileConfig();
   const { activeEvent } = useActiveMeta();
 
+  const { visible: eventVisible } = useEventAccess(activeEvent.id);
+
   const archivedTabId =
-    isEventArchived(activeEvent) && activeEvent.tabId
+    (isEventArchived(activeEvent) || !eventVisible) && activeEvent.tabId
       ? activeEvent.tabId
       : undefined;
 

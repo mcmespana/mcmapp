@@ -24,6 +24,7 @@
 import type { ComponentProps } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import type { MaterialIcons } from '@/components/ui/icons';
+import type { EventAccessRule } from '@/utils/eventAccess';
 
 export interface EventSection {
   label: string;
@@ -110,6 +111,12 @@ export interface EventConfig {
    * Vacío/ausente = sin tab propio (evento solo accesible desde "Más").
    */
   tabId?: string;
+  /**
+   * Acceso solo para inscritos (`activities/<id>/_meta.access`, lo pone el
+   * panel). Ausente = abierto, como siempre. Ver `utils/eventAccess.ts` y
+   * «Eventos restringidos» en `docs/funcionalidades/EVENTOS.md`.
+   */
+  access?: EventAccessRule;
   sections: EventSection[];
 }
 
