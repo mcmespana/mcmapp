@@ -14,17 +14,15 @@
 
 ## Preparado, a la espera de build nativo
 
-### Descargar OTA con la app cerrada (si David lo pide)
+### Descargar OTA con la app cerrada
 
-- [ ] **Rama `claude/project-thread-m836a8`** (sin mergear a `main`): tarea de
-      `expo-background-task` que comprueba y descarga la OTA con la app cerrada
-      (`services/backgroundOta.ts`, registro en `app/_layout.tsx`, plugin en
-      `app.json`). Solo descarga, no aplica. Necesita **build nativo**
-      (`expo-background-task` y `expo-task-manager` son nativos; permisos de
-      segundo plano en iOS), así que al mergear el commit lleva `[skip-ota]`.
+- [ ] **Ya en `main`** (merge del 10/12, `services/backgroundOta.ts`) y va en
+      la build de tienda **2.7.1**. Los módulos nativos solo se cargan si el
+      binario los tiene, así que la 2.7.0 no se rompe con las OTAs. Falta
+      probarlo en un iPhone y un Android con la 2.7.1: dejar la app cerrada
+      unas horas tras publicar una OTA y ver que la abre ya actualizada.
       Mejor esfuerzo: iOS decide cuándo despierta (pocas veces al día), Android
-      mínimo ~15 min; no corre con cierre forzado ni ahorro de batería. Probarlo
-      en un build de desarrollo antes de mergear.
+      mínimo ~15 min; no corre con cierre forzado ni ahorro de batería.
 
 ## Prioridad alta
 
