@@ -58,6 +58,14 @@
   ninguna. La red, dos como antes. Antes eran dos inmediatos por consulta: unas
   12 llamadas en la portada con un 503. El error con «Reintentar» sale a los
   ~5 s.
+## 2026-12-09 23:55 — OTA en segundo plano con la app cerrada (preparado, sin mergear)
+
+Rama `claude/project-thread-m836a8`. Nueva tarea `expo-background-task`
+(`services/backgroundOta.ts`) que cada ~6 h (a criterio del sistema) comprueba
+y descarga la OTA sin aplicarla, para que al abrir la app ya esté lista.
+Dependencias nuevas `expo-background-task` y `expo-task-manager` (nativas): no
+va por OTA, hace falta build nativo y `[skip-ota]` al mergear. Pendiente en
+`TODO.md`.
 
 ## 2026-12-09 23:27 — Comunica: menos peticiones al middleware en segundo plano
 

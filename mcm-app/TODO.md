@@ -12,6 +12,20 @@
 
 ---
 
+## Preparado, a la espera de build nativo
+
+### Descargar OTA con la app cerrada (si David lo pide)
+
+- [ ] **Rama `claude/project-thread-m836a8`** (sin mergear a `main`): tarea de
+      `expo-background-task` que comprueba y descarga la OTA con la app cerrada
+      (`services/backgroundOta.ts`, registro en `app/_layout.tsx`, plugin en
+      `app.json`). Solo descarga, no aplica. Necesita **build nativo**
+      (`expo-background-task` y `expo-task-manager` son nativos; permisos de
+      segundo plano en iOS), así que al mergear el commit lleva `[skip-ota]`.
+      Mejor esfuerzo: iOS decide cuándo despierta (pocas veces al día), Android
+      mínimo ~15 min; no corre con cierre forzado ni ahorro de batería. Probarlo
+      en un build de desarrollo antes de mergear.
+
 ## Prioridad alta
 
 > Orden propuesto (repriorízalo si no lo ves).
