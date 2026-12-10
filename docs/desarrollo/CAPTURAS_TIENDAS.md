@@ -83,6 +83,7 @@ cuentan, pero lanza solo lo necesario y cancela lo que sobre.
 - Un simulador por runner: tres a la vez cuelgan la máquina.
 - `extendedWaitUntil` antes de pantallas que cargan contenido.
 - Android: navegación por gestos, cerrar diálogos del sistema, tocar «Wait» si sale «isn't responding»; en la tableta sale la barra de tareas: recortar los últimos 120 px.
+- App Store Connect enseña por defecto el hueco de **6,1"/6,3"**, que solo admite 1179×2556 o 1206×2622: ahí van las carpetas de 6,3" (o 6,1"). Las de 6,9" y 6,5" van en sus pestañas; si se sueltan en la de 6,3" dice «las dimensiones del archivo no son válidas».
 - Nombres de fichero con el tamaño: si iPhone e iPad se llaman igual, se suben al hueco equivocado («dimensiones no válidas»).
 - Comprobar con PIL que cada PNG mide lo que dice y no tiene alfa.
 - Textos sin nada navideño.

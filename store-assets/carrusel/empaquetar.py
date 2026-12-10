@@ -29,6 +29,8 @@ HUECOS = {
     'appstore-iphone-6.9': 'App Store - iPhone 6,9 pulgadas (1320x2868)',
     'appstore-iphone-6.5': 'App Store - iPhone 6,5 pulgadas (1284x2778)',
     'appstore-iphone-6.5-1242': 'App Store - iPhone 6,5 pulgadas, alternativa (1242x2688)',
+    'appstore-iphone-6.3': 'App Store - iPhone 6,3 pulgadas (1206x2622)',
+    'appstore-iphone-6.1': 'App Store - iPhone 6,1 pulgadas (1179x2556)',
     'appstore-ipad-13': 'App Store - iPad 13 pulgadas (2064x2752)',
     'play-telefono': 'Google Play - Telefono (1080x1920)',
     'play-tablet-7': 'Google Play - Tablet 7 pulgadas (1920x1200)',

@@ -118,6 +118,9 @@ const HUECOS = {
   'appstore-iphone-6.9': { W: 1320, H: 2868, dev: 'iphone' },
   'appstore-iphone-6.5': { W: 1284, H: 2778, dev: 'iphone' },
   'appstore-iphone-6.5-1242': { W: 1242, H: 2688, dev: 'iphone' },
+  // Hueco de 6,1"/6,3" de App Store Connect (solo admite estas dos medidas).
+  'appstore-iphone-6.3': { W: 1206, H: 2622, dev: 'iphone' },
+  'appstore-iphone-6.1': { W: 1179, H: 2556, dev: 'iphone' },
   'appstore-ipad-13': { W: 2064, H: 2752, dev: 'ipad' },
   'play-telefono': { W: 1080, H: 1920, dev: 'android' },
   'play-tablet-7': { W: 1920, H: 1200, dev: 'tablet' },
