@@ -1,6 +1,6 @@
 # Revisión A — capa no visual (24/10/2026)
 
-Tests que reproducen 1, 3 y 4: /tmp/claude-0/-home-user/61d40735-69b8-5919-8ca5-f89127f461eb/scratchpad/review-a/__tests__/ (outboxLeak.test.ts, intentOrder.test.ts).
+Tests que reproducen 1, 3 y 4 (en una carpeta temporal de aquella sesión, ya no existe): /tmp/claude-0/-home-user/61d40735-69b8-5919-8ca5-f89127f461eb/scratchpad/review-a/__tests__/ (outboxLeak.test.ts, intentOrder.test.ts).
 
 ALTA
 1. La cola sobrevive a «Salir»/cambio de persona — ComunicaAreaProvider.tsx:189-284, outbox.ts:399, :365/:408. La cola se crea en un useMemo sin teardown; reintentos programados (setTimeout) y envíos en vuelo siguen. Tras salir, changed() reescribe @comunica/A/outbox y re-registra A en @comunica/people; si entra B, getComunicaApi() usa el token de B → la lista de A se sube como B. Arreglo: outbox.dispose() (cancela timers, flag disposed que impide envíos y escrituras), llamarlo en el cleanup del efecto; en signOut, endSession + dispose antes de clearAll.
