@@ -106,8 +106,8 @@ fallos estaban en el **ciclo de vida** (cola y sesión al salir o cambiar de
 persona), en **guardarraíles que no podían fallar** y en **decisiones que el
 código no seguía** (se escribió sin leer las respuestas del 21/10).
 
-Informes completos: [`revision-24-10/A-servicios.md`](revision-24-10/A-servicios.md)
-(capa no visual) y [`revision-24-10/B-pantallas.md`](revision-24-10/B-pantallas.md)
+Informes completos (archivados el 10/12/2026, ya aplicados): [`A-servicios.md`](../archivo/revision-area-nativa-2026-10/A-servicios.md)
+(capa no visual) y [`B-pantallas.md`](../archivo/revision-area-nativa-2026-10/B-pantallas.md)
 (pantallas).
 
 ## Arreglado el 24/10 (commits en la rama)
@@ -145,7 +145,7 @@ Repaso del repo tras dos sesiones trabajando a la vez (sin desarrollar nada):
   que no van por grupos salen sin marcar; Apoyo destacado en Coordinación; la
   portada y el calendario sin sesiones de los chavales; «Sin grupo» solo
   MIC-COM). Leer esos commits del plugin antes de seguir con el 06.
-- El parche `revision-24-10/a-medias-f1.patch` quedó sin aplicar ese día (se
+- El parche `a-medias-f1.patch` (nunca se guardó en el repo) quedó sin aplicar ese día (se
   aplicó y revisó el 28/10, ver abajo).
 - **Build de TestFlight**: el 24/10 por la mañana se lanzó el workflow
   `eas-build.yml` desde esta rama (iOS, `production`, con envío); según la nota
