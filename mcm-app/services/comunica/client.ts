@@ -31,6 +31,9 @@ import {
   type FollowUpWrite,
   FollowUpWriteResult,
   MeetingsResponse,
+  AccompaniedResponse,
+  AccompaniedWriteResult,
+  type AccompaniedWrite,
   type MeetingWrite,
   MeetingWriteResult,
   RollReminderResult,
@@ -312,6 +315,9 @@ export interface ComunicaApi {
     body: MonitorsRollWrite,
   ): Promise<MonitorsRollWriteResult>;
   getMeetings(opts?: ReadOptions): Promise<MeetingsResponse>;
+  /** Mis acompañados (solo acompañamiento). */
+  getAccompanied(opts?: ReadOptions): Promise<AccompaniedResponse>;
+  putAccompanied(body: AccompaniedWrite): Promise<AccompaniedWriteResult>;
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
@@ -851,6 +857,16 @@ export function createHttpClient({
         undefined,
         READ_RETRIES,
       ),
+    getAccompanied: (opts) =>
+      request(
+        'GET',
+        `/v1/me/accompanied${q(opts)}`,
+        AccompaniedResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    putAccompanied: (body) =>
+      request('PUT', '/v1/me/accompanied', AccompaniedWriteResult, body),
     createMeeting: (body) =>
       request('POST', '/v1/meetings', MeetingWriteResult, body),
     sendRollReminders: (body) =>

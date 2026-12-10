@@ -5,7 +5,7 @@
 // con los cuadraditos que ya da `GET /v1/monitors/:id` (sin endpoint nuevo).
 
 import type { MonitorDetail } from '@/services/comunica/contract';
-import { monitorTrack, type MonitorTrack } from './monitorAlert';
+import { monitorAlert, monitorTrack, type MonitorTrack } from './monitorAlert';
 import { rollCallTrack } from './monitorDetail';
 
 export type TrimesterNumber = 1 | 2 | 3;
@@ -94,4 +94,35 @@ export function trimesterSummary(
     lists: { withList, expected, mine, other },
     hasData,
   };
+}
+
+/**
+ * La línea de «Mis acompañados» (BACKLOG §Q): lo primero que haya que mirar
+ * (racha de faltas o % bajo, una lista sin pasar en sus grupos) o, si no, el
+ * resumen del trimestre. `alert` = va en ámbar.
+ */
+export function accompaniedLine(
+  detail: Pick<MonitorDetail, 'weekly' | 'meetings' | 'rollCalls'>,
+  today: string,
+): { text: string; alert: boolean } {
+  const weekly =
+    detail.weekly?.registered === true
+      ? monitorAlert(detail.weekly.squares.map((s) => s.mark))
+      : null;
+  if (weekly) return { text: weekly, alert: true };
+  const lastMissing = detail.rollCalls.some((rc) => {
+    const done = rc.squares.filter((s) => s.date <= today);
+    return done.length > 0 && done[done.length - 1]!.state === 'missing';
+  });
+  if (lastMissing)
+    return { text: 'Lista del último sábado sin pasar', alert: true };
+  const s = trimesterSummary(detail, today);
+  if (!s.hasData) return { text: 'Sin sesiones este trimestre', alert: false };
+  const bits: string[] = [];
+  if (s.weekly && s.weekly.counted > 0) bits.push(`Sábados ${s.weekly.pct} %`);
+  if (s.meetings && s.meetings.counted > 0)
+    bits.push(`reuniones ${s.meetings.attended} de ${s.meetings.counted}`);
+  if (s.lists.expected > 0)
+    bits.push(`listas ${s.lists.withList} de ${s.lists.expected}`);
+  return { text: bits.join(' · ') || 'Sin datos este trimestre', alert: false };
 }
