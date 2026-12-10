@@ -34,6 +34,7 @@ export const COORDINATION_KEYS = {
     stage ?? '',
     session ?? '',
   ],
+  accompanied: ['coordination', 'accompanied'],
   monitor: (id: string) => ['coordination', 'monitor', id],
   // El último trozo es el nombre de la ruta: `persist.ts` lo descarta por él.
   followUps: (id: string) => ['coordination', 'monitor', id, 'followUps'],
@@ -81,6 +82,22 @@ export function useMeetings() {
     fetch: () => getComunicaApi().getMeetings(),
     staleTime: STALE.state,
   });
+}
+
+/** Mis acompañados (solo acompañamiento). */
+export function useAccompanied(enabled = true) {
+  return useAreaQuery({
+    key: COORDINATION_KEYS.accompanied,
+    route: 'accompanied',
+    fetch: () => getComunicaApi().getAccompanied(),
+    staleTime: STALE.state,
+    enabled,
+  });
+}
+
+/** Guarda la lista entera. Necesita conexión (no va por la cola): es un ajuste, no un dato del sábado. */
+export async function saveAccompanied(monitorIds: string[]) {
+  return getComunicaApi().putAccompanied({ clientId: uuidV4(), monitorIds });
 }
 
 export function useMonitorDetail(id: string) {

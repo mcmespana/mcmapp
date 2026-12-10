@@ -44,7 +44,7 @@
 | **Fork MCM Cantoral (21/11)** | 🆕 Plan cerrado, **todas las decisiones contestadas**, en `main`. Sale en modo Navidad para Villancicos Solidarios (**sáb 19/12, Cuatro Esquinas**), **con wifi local** (hay router). **Maqueta A/B hecha** (<https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>); **repo `mcmespana/mcmcantoral` creado (21/11)** con toda la historia de `main` @ `d4338986`; siguiente: **Fase 0 allí** (la ejecuta Izan) y elegir estilo con Izan. Bugs del cantoral de MCM App **arreglados en `main` (21/11)**; Fase 1 de Navidad sin hacer (`mcm-app/TODO.md`). Detalle §L |
 | **Eventos restringidos (26/11)** | ✅ **Hecho en la app el 2026-12-10** (plan archivado). Falta la F8: probar con móviles en `preview` tras desplegar middleware y panel. Detalle §M |
 | **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 `main` ya es 2.7.0 (rama nativa mergeada el 3/12): pantalla bloqueada + Live Activities del rato de oración, del **horario del evento** y del **coro en vivo** (base nativa hecha; falta la build 2.7 y probar en iPhone). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
-| **Pantalla de acompañante (9/12)** | 📝 Anotada para **la semana del 14/12**, sin empezar. La mayor parte de los datos ya existe en el contrato de Comunica; falta decidir cómo se asignan los monitores a cada acompañante 🔒 y el resumen del trimestre. Detalle §Q |
+| **Pantalla de acompañante (9/12)** | ✅ **Hecha el 10/12**: «Mis acompañados» (cada acompañante elige los suyos, `GET/PUT /v1/me/accompanied`) y resumen del trimestre en la ficha. Pendiente: aplicar la tabla `comunica_mw.accompanied` en Supabase (la pega el usuario) e incidencias nuevas en la lista. Detalle §Q |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
 | **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tandas 1-4 hechas; queda la 5, Laboratorio, opcional)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
 | **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio) · 👽 **Marcianada**: Live Activities movidas por el servidor (APNs)                                                                                                                                                                                                                                   |
@@ -584,7 +584,7 @@ excepciones por carpeta, y `lint-staged`. Empezar por el Cantoral y luego aquí.
 
 ### Q. Pantalla de acompañante en Comunica (usuario, 09/12/2026)
 
-**Para la semana que viene (14/12), sin empezar.** Una pantalla para quien
+**✅ Hecho el 10/12/2026** (resto, historia): asignación explícita, la configura solo cada acompañante (decisión del usuario), en `comunica_mw.accompanied`. **Para la semana que viene (14/12), sin empezar.** Una pantalla para quien
 acompaña a monitores: ve a los que tiene asignados y, de cada uno, una fichita
 con el resumen del trimestre. El usuario avisa de que «muchas cosas ya existen,
 pero habría que tener más».

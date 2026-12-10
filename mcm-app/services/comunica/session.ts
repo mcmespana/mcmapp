@@ -422,6 +422,8 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     saveMonitorsRoll: authed((s, b) => api.saveMonitorsRoll(s, b)),
     getMeetings: authed((o) => api.getMeetings(o)),
     createMeeting: authed((b) => api.createMeeting(b)),
+    getAccompanied: authed((o) => api.getAccompanied(o)),
+    putAccompanied: authed((b) => api.putAccompanied(b)),
     sendRollReminders: authed((b) => api.sendRollReminders(b)),
     getSessionSchedules: authed((o) => api.getSessionSchedules(o)),
     putSessionSchedules: authed((b) => api.putSessionSchedules(b)),

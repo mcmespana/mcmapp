@@ -2798,6 +2798,27 @@ export type ManagedPerson = z.infer<typeof ManagedPerson>;
  * (cada ruta tiene datos en el servidor falso; ninguna lectura que se guarda
  * lleva texto de salud).
  */
+// ── Mis acompañados (BACKLOG §Q, 10/12/2026) ─────────────────────────────────
+
+/**
+ * `GET /v1/me/accompanied` — los monitores que este acompañante ha elegido
+ * llevar (solo los que siguen en su alcance). Solo acompañamiento. Lo configura
+ * cada acompañante para sí; coordinación no lo ve ni lo asigna.
+ */
+export const AccompaniedResponse = read({ monitorIds: z.array(Id) });
+export type AccompaniedResponse = z.infer<typeof AccompaniedResponse>;
+
+/** `PUT /v1/me/accompanied` — la lista entera. Fuera de su alcance → 403. */
+export const AccompaniedWrite = z.object({
+  clientId: ClientId,
+  monitorIds: z.array(Id).max(200),
+});
+export type AccompaniedWrite = z.infer<typeof AccompaniedWrite>;
+export const AccompaniedWriteResult = WriteResult.extend({
+  monitorIds: z.array(Id),
+});
+export type AccompaniedWriteResult = z.infer<typeof AccompaniedWriteResult>;
+
 export const ROUTES = {
   code: {
     method: 'POST',
@@ -3014,6 +3035,18 @@ export const ROUTES = {
     method: 'POST',
     path: '/v1/me/session-plans/:id/read',
     response: SessionPlanReadResult,
+    persist: false,
+  },
+  accompanied: {
+    method: 'GET',
+    path: '/v1/me/accompanied',
+    response: AccompaniedResponse,
+    persist: true,
+  },
+  putAccompanied: {
+    method: 'PUT',
+    path: '/v1/me/accompanied',
+    response: AccompaniedWriteResult,
     persist: false,
   },
   monitor: {
