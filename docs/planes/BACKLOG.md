@@ -584,7 +584,7 @@ excepciones por carpeta, y `lint-staged`. Empezar por el Cantoral y luego aquí.
 
 ### Q. Pantalla de acompañante en Comunica (usuario, 09/12/2026)
 
-**✅ Hecho el 10/12/2026** (resto, historia): asignación explícita, la configura solo cada acompañante (decisión del usuario), en `comunica_mw.accompanied`. **Para la semana que viene (14/12), sin empezar.** Una pantalla para quien
+**✅ Hecho el 10/12/2026**: «Mis acompañados» (asignación explícita que configura solo cada acompañante, en `comunica_mw.accompanied`) y «Este trimestre» en la ficha. Doc: `docs/funcionalidades/comunica/COORDINACION.md`. Queda pendiente: incidencias nuevas en la lista. Lo de abajo es el planteamiento original (9/12): Una pantalla para quien
 acompaña a monitores: ve a los que tiene asignados y, de cada uno, una fichita
 con el resumen del trimestre. El usuario avisa de que «muchas cosas ya existen,
 pero habría que tener más».
