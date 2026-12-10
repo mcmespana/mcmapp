@@ -110,7 +110,7 @@ Primera tanda completa, con builds que **no** son la 2.7.0 definitiva:
 | Dispositivo | Capturas | Run de GitHub Actions |
 | --- | --- | --- |
 | iPhone 6,9" (iPhone 17 Pro Max) | 01–06 | `48454512923` (app compilada en `48432899651`) |
-| iPad 13" (iPad Pro M5) | 01–05 (sin Fotos: en el iPad la app no la enseña) | `48452551678` |
+| iPad 13" (iPad Pro M5) | 01–05 (sin Fotos: en el iPad la app no la enseña) | `48454512923` |
 | Móvil Android (Pixel 7, API 34) | 01–06 | `48441055716` |
 | Tableta Android (Pixel Tablet, API 34) | 01–05 (Fotos congela el emulador) | `48441055716` |
 
