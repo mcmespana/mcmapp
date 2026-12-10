@@ -1522,7 +1522,7 @@ describe('el color viene de Comunica', () => {
     mockScarf.value = 'blue';
     const { root } = await mount();
     expect(labelsOf(root)).not.toContain('Color del pañuelo');
-    expect(textOf(root)).toContain('Azul · Incorporación y crecimiento');
+    expect(textOf(root)).toContain('Incorporación y crecimiento');
     expect(root.findAllByType('BottomSheet' as never)).toHaveLength(0);
     expect(mockPanuelo.changeStage).not.toHaveBeenCalled();
   });

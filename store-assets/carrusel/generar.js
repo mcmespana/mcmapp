@@ -36,6 +36,7 @@ const DIAPOS = [
     etiqueta: 'MCM APP',
     pildoras: ['Avisos al momento', 'Próximas actividades'],
     pilSitio: [['i', 0.56], ['d', 0.98]],
+    pilSitioIphone: [['i', 0.56], ['d', 0.885]],
     titulo: ['Todo el MCM.', '<em>En tu bolsillo.</em>'],
     sub: 'Avisos, actividades y todo lo del movimiento, a un toque.',
   },
@@ -45,6 +46,7 @@ const DIAPOS = [
     titulo: ['Más de 250', 'canciones'],
     pildoras: ['Con acordes', 'Audio y vídeo'],
     pilSitio: [['i', 0.5], ['d', 0.86]],
+    pilSitioIphone: [['i', 0.41], ['d', 0.86]],
     sub: 'Con sus acordes y ordenadas por momentos de la misa.',
   },
   {
@@ -53,6 +55,7 @@ const DIAPOS = [
     titulo: ['Toca y canta', 'sin papeles'],
     pildoras: ['Tono y cejilla', 'Modo coro'],
     pilSitio: [['d', 0.42], ['i', 1.4]],
+    pilSitioIphone: [['d', 0.42], ['i', 1.275]],
     sub: 'Letra y acordes bien grandes, para leerlos de un vistazo.',
   },
   {
@@ -61,6 +64,7 @@ const DIAPOS = [
     titulo: ['Cada día,', 'el Evangelio'],
     pildoras: ['Evangelio del día', 'Rato de oración'],
     pilSitio: [['d', 0.29], ['d', 1.12]],
+    pilSitioIphone: [['d', 0.29], ['d', 1.49]],
     sub: 'Con las lecturas, un rato de oración y el examen del día.',
   },
   {
@@ -223,7 +227,8 @@ function vertical(h, d, s) {
   const lineH = (s.serif ? 11.2 : 10.2) * u * k;
   const textoH = top + (4.1 + 4.7) * u * k + d.titulo.length * lineH + (2.6 + 4.1 * 2 * 1.3) * u * k;
   const devW = ipad ? 0.8 * W : dev === 'android' ? 0.74 * W : 0.8 * W;
-  const devTop = textoH + 5 * u;
+  // En el iPad las píldoras van en fila bajo el subtítulo (flotando tapaban la pantalla).
+  const devTop = textoH + 5 * u + (ipad ? 7 * u : 0);
   const { html } = dispositivo(dev, d.shot);
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css({ W, H, s })}
     .txt{position:absolute;left:${pad}px;top:${top}px;right:${pad}px;${ipad ? 'zoom:.75' : ''}}
@@ -232,15 +237,17 @@ function vertical(h, d, s) {
   <div class="marca" style="width:${W * 1.25}px;height:${W * 1.25}px;right:${-W * 0.42}px;top:${-W * 0.2}px;transform:rotate(-8deg)"></div>
   <div class="halo" style="width:${W * 1.1}px;height:${W * 1.1}px;left:${(W - W * 1.1) / 2}px;top:${devTop + W * 0.15}px"></div>
   <div class="txt">${puntos()}<div class="lab">${d.etiqueta}</div>
-    <h1>${d.titulo.join('<br>')}</h1><div class="sub">${d.sub}</div></div>
+    <h1>${d.titulo.join('<br>')}</h1><div class="sub">${d.sub}</div>
+    ${ipad ? `<div class="pils">${(d.pildoras || []).map((t, i) => pil(t, COLOR_PIL[d.sec][i])).join('')}</div>` : ''}</div>
   <div class="dev" style="width:${devW}px;left:${(W - devW) / 2}px;top:${devTop}px">${html}</div>
-  ${(d.pildoras || [])
+  ${(ipad ? [] : d.pildoras || [])
     .map((t, i) => {
       const c = COLOR_PIL[d.sec][i];
       // Sitio de cada píldora: [lado, altura en anchos de móvil]. Se elige a
       // mano por diapositiva para que caiga en un hueco y no tape texto.
       const def = i === 0 ? ['i', 0.42] : ['d', 0.86];
-      const [lado, f] = (!ipad && d.pilSitio?.[i]) || (ipad && d.pilSitioIpad?.[i]) || def;
+      const [lado, f] =
+        (dev === 'iphone' && d.pilSitioIphone?.[i]) || (!ipad && d.pilSitio?.[i]) || (ipad && d.pilSitioIpad?.[i]) || def;
       const y = devTop + devW * f;
       const z = ipad ? 'zoom:.8;' : '';
       return pil(t, c, `${z}${lado === 'i' ? 'left' : 'right'}:${pad * 0.55}px;top:${y}px`);
@@ -255,13 +262,15 @@ function apaisado(h, d, s) {
   const u = H / 100;
   const { html, aspect } = dispositivo(dev, d.shot);
   const vert = aspect > 1; // la captura de la tableta salió en vertical
-  const devH = vert ? H * 1.02 : H * 0.8;
+  const devH = vert ? H * 1.18 : H * 0.8; // vertical: grande y cortada por abajo (lo de abajo suele ser blanco)
   const devW = devH / aspect;
-  const devLeft = W - devW - (vert ? W * 0.12 : W * 0.05);
-  const devTop = vert ? H * 0.1 : (H - devH) / 2 + H * 0.04;
+  const devLeft = W - devW - (vert ? W * 0.07 : W * 0.05);
+  const devTop = vert ? H * 0.09 : (H - devH) / 2 + H * 0.04;
+  // Título a un tamaño que quepa en dos líneas en la columna de texto.
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css({ W, H, s })}
-    .txt{position:absolute;left:${W * 0.07}px;top:0;height:${H}px;width:${devLeft - W * 0.1}px;display:flex;flex-direction:column;justify-content:center}
-    h1{font-size:${u * (s.serif ? 11.5 : 10.5)}px}
+    .txt{position:absolute;left:${W * 0.07}px;top:0;height:${H}px;width:${devLeft - W * 0.12}px;display:flex;flex-direction:column;justify-content:center}
+    h1{font-size:${u * (s.serif ? 9 : 8)}px;white-space:nowrap}
+    .sub{font-size:${u * 3.3}px;max-width:${u * 62}px}
   </style></head><body>
   <div class="marca" style="width:${H * 1.5}px;height:${H * 1.5}px;right:${-H * 0.45}px;top:${-H * 0.35}px;transform:rotate(-8deg)"></div>
   <div class="halo" style="width:${H * 1.2}px;height:${H * 1.2}px;left:${devLeft + devW / 2 - H * 0.6}px;top:${H * 0.0}px"></div>
@@ -277,9 +286,9 @@ function cierre(h, d, s) {
   const { W, H, dev } = h;
   const land = W > H;
   const u = Math.min(W, H) / 100;
-  const fan = land ? [] : [4, 1, 6];
-  const devW = dev === 'ipad' ? W * 0.4 : W * 0.5;
-  const base = H * (dev === 'ipad' ? 0.47 : 0.45);
+  const fan = land ? [] : [4, 1, 6].map((n) => (fs.existsSync(shot(h.dev, n)) ? n : 5));
+  const devW = dev === 'ipad' ? W * 0.34 : W * 0.5;
+  const base = H * (dev === 'ipad' ? 0.55 : 0.45);
   const pos = [
     { x: W / 2 - devW * 1.0, y: base + devW * 0.16, r: -9 },
     { x: W / 2 + devW * 0.0, y: base + devW * 0.16, r: 9 },
@@ -318,9 +327,15 @@ function cierre(h, d, s) {
       continue;
     }
     const dir = path.join(OUT, hueco);
+    fs.rmSync(dir, { recursive: true, force: true }); // sin restos de otra tanda
     fs.mkdirSync(dir, { recursive: true });
     const p = await b.newPage({ viewport: { width: h.W, height: h.H } });
     for (const d of DIAPOS) {
+      // Una pantalla que no se pudo capturar (Fotos en la tableta Android) se salta.
+      if (!d.cierre && !fs.existsSync(shot(h.dev, d.shot))) {
+        console.log(`  · ${hueco}: sin captura 0${d.shot}, se salta «${d.nombre}»`);
+        continue;
+      }
       const s = SEC[d.sec];
       const html = d.cierre ? cierre(h, d, s) : h.W > h.H ? apaisado(h, d, s) : vertical(h, d, s);
       const tmp = path.join(dir, `.${d.n}.html`);

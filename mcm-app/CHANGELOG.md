@@ -4,6 +4,18 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 09:30 — «Tu pañuelo»: más sitio, cabecera limpia y el troncho se toca
+
+- **Visor**: el pañuelo sube un poco en pantalla (`VIEW_LIFT`) para que no se coma lo que cuelga (llaveros, chapas) la hoja de abajo. **El troncho ahora se toca en el pañuelo** como cualquier pieza (antes solo desde la colección): gira, se acerca y abre su ficha con «Verla de cerca». Visor regenerado.
+- **Pantalla** (`app/panuelo.tsx`): compartir pasa a la cabecera, junto al «?»; «Decorar» es solo un icono, en la misma fila que el color; el color ya no lleva su nombre (basta el punto), solo la etapa.
+- **Ficha de la pieza** más baja: origen en una línea con la fecha corta a la derecha (`9/12/2026`) y la descripción plegada a una línea, que se abre al tocarla.
+
+## 2026-12-10 03:35 — Capturas de las tiendas: hechas con la 2.7.0 (iPhone, iPad, móvil y tableta Android)
+
+- Capturas reales en `store-assets/public/screenshots/`: iPhone 6,9" y móvil Android con las 6 pantallas; iPad 13" y tableta Android con 5 (en el iPad la app no enseña Fotos y en el emulador de la tableta Fotos lo congela).
+- Flujo de Maestro afinado para iOS (botones por su etiqueta de accesibilidad, diálogo «Open» de cada enlace, aviso de localidad, Fotos por Inicio) y para la tableta (Fotos al final, tope de 20 min, más RAM).
+- `store-assets/carrusel/importar.py` copia las capturas de los artefactos; el generador se salta las pantallas sin captura, coloca las píldoras por diapositiva y rehace las tabletas apaisadas. Zip por hueco con `empaquetar.py`. Guía actualizada: `docs/desarrollo/CAPTURAS_TIENDAS.md`. Ningún cambio en el código de la app.
+
 ## 2026-12-10 03:00 — Pañuelo: el troncho se acerca de verdad
 
 - Al tocar el troncho, el visor gira el pañuelo y ahora lo acerca ×2,2 (antes ×1,35, apenas se notaba). El pellizco sigue funcionando después. Visor regenerado (`npm run build:panuelo`).

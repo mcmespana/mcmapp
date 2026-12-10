@@ -129,6 +129,17 @@ const ITEM_WEIGHT: Record<PanueloViewerItem['kind'], number> = {
 /** Dónde va el troncho respecto al nudo, y cuánto baja el nudo al llevarlo. */
 const TRONCHO_Y = -0.14;
 const KNOT_DROP = -0.36;
+/**
+ * Cuánto sube el pañuelo en pantalla (unidades del modelo): arriba solo hay
+ * los controles y abajo, la hoja de la pieza, que se comía lo que cuelga.
+ */
+const VIEW_LIFT = 0.3;
+const lookTarget = () =>
+  new THREE.Vector3(
+    BOUNDS.center.x,
+    BOUNDS.center.y - VIEW_LIFT,
+    BOUNDS.center.z,
+  );
 /** Cuánto se acerca la cámara al enseñar el troncho. */
 const TRONCHO_ZOOM = 2.2;
 /** Péndulo de las piezas que cuelgan: rigidez y freno (ζ ≈ 0,3: se mecen). */
@@ -209,6 +220,8 @@ class Viewer {
     startTime: number;
     moved: boolean;
     entry?: Entry;
+    /** El dedo empezó sobre el troncho (que no es una pieza cosida). */
+    troncho?: boolean;
     pinchDistance?: number;
     pinchZoom?: number;
     /** Desfase entre el dedo y el centro de la pieza al cogerla. */
@@ -728,7 +741,11 @@ class Viewer {
       2 * (this.distance - z) * Math.tan((this.camera.fov * Math.PI) / 360);
     const span = Math.min(visible, visible * this.camera.aspect);
     return {
-      position: new THREE.Vector3(BOUNDS.center.x, BOUNDS.center.y, z),
+      position: new THREE.Vector3(
+        BOUNDS.center.x,
+        BOUNDS.center.y - VIEW_LIFT,
+        z,
+      ),
       scale: (span * 0.29) / entry.radius,
     };
   }
@@ -760,7 +777,7 @@ class Viewer {
       this.burst(pose.position);
     }
     this.dimmer.visible = true;
-    const axis = this.camera.position.clone().sub(BOUNDS.center).normalize();
+    const axis = this.camera.position.clone().sub(lookTarget()).normalize();
     this.dimmer.position.copy(pose.position).addScaledVector(axis, -0.9);
     this.dimmer.quaternion.copy(this.camera.quaternion);
     const dim = this.dimmer.material as THREE.MeshBasicMaterial;
@@ -1144,6 +1161,19 @@ class Viewer {
     return null;
   }
 
+  /** ¿Hay el troncho bajo el dedo, sin nada por delante (el pañuelo, de espaldas, lo tapa)? */
+  private pickTroncho(x: number, y: number): boolean {
+    const troncho = this.troncho;
+    if (!troncho) return false;
+    this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
+    this.scene.updateMatrixWorld();
+    const hit = this.raycaster.intersectObject(this.panuelo.group, true)[0];
+    for (let o = hit?.object ?? null; o; o = o.parent) {
+      if (o === troncho) return true;
+    }
+    return false;
+  }
+
   /** El punto del triángulo que hay bajo el dedo, si lo hay. */
   private pickFlap(x: number, y: number): [number, number] | null {
     this.raycaster.setFromCamera(this.ndc(x, y), this.camera);
@@ -1186,7 +1216,12 @@ class Viewer {
     if (entry && this.mode === 'edit') {
       this.gesture = { ...base, kind: 'pending-item', entry };
     } else {
-      this.gesture = { ...base, kind: 'orbit', entry: entry ?? undefined };
+      this.gesture = {
+        ...base,
+        kind: 'orbit',
+        entry: entry ?? undefined,
+        troncho: !entry && this.pickTroncho(e.clientX, e.clientY),
+      };
     }
   }
 
@@ -1292,6 +1327,18 @@ class Viewer {
       return;
     }
     if (!tap) return;
+    if (g.troncho && this.tronchoId && !this.focused) {
+      // Como cualquier pieza: se le da y se enseña de cerca.
+      post({ type: 'haptic', kind: this.mode === 'edit' ? 'select' : 'tap' });
+      if (this.mode === 'edit') this.select(null, false);
+      this.showTroncho();
+      post(
+        this.mode === 'edit'
+          ? { type: 'select', id: this.tronchoId }
+          : { type: 'focus', id: this.tronchoId },
+      );
+      return;
+    }
     const entry = g.entry ?? null;
     if (this.mode === 'edit') {
       this.select(entry, false);
@@ -1389,10 +1436,10 @@ class Viewer {
     // Un poco desde arriba: se ve el volumen del rollo y la sombra del suelo.
     this.camera.position.set(
       BOUNDS.center.x,
-      BOUNDS.center.y + d * Math.sin(CAMERA_TILT),
+      BOUNDS.center.y - VIEW_LIFT + d * Math.sin(CAMERA_TILT),
       d * Math.cos(CAMERA_TILT),
     );
-    this.camera.lookAt(BOUNDS.center);
+    this.camera.lookAt(lookTarget());
     this.camera.updateProjectionMatrix();
   }
 
