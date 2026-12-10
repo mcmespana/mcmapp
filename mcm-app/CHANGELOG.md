@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-10 20:41 — Carismochito: captura sin duplicar, dibujos nítidos y completar colección
+
+- **La captura salía doble**: al acabar el salto, la estrella y la viñeta cambiaban de sitio en el árbol y React las montaba otra vez. Ahora el árbol tiene siempre la misma forma.
+- **Ya no se ven borrosos**: dibujos a 1024 px de alto (antes 600) y `allowDownscaling={false}` en `CarismochitoMascot`, que crece con `scale` en la asomada y la captura.
+- Laboratorio Alpha: **«Empezar de cero»** pide un segundo toque en vez de un `Alert` (que no salía desde el `Modal`) y **«Completar la colección»** con la contraseña fija «coco» (`completeCollection` en `CarismochitoHuntContext`, con test).
+
 ## 2026-12-10 19:55 — Carismochito: asomadas al azar y la colección en grande
 
 - **Asomadas mucho más aleatorias** (`utils/carismochitoPeek.ts`, con tests): ya no va de un lateral al otro a media altura cada 45-90 s. Cada vez se sortean el borde (también abajo y arriba, boca abajo), el punto, la inclinación, el tamaño, cuánto se queda y cuánto tarda en volver, con alguna vuelta casi inmediata. Con la caza no repite el mismo Carismochito dos veces seguidas.

@@ -254,7 +254,8 @@ export default function CarismochitoMascot({
           source={CARISMOCHITO_ART[variant]}
           style={[styles.png, { width: size, height: size }]}
           contentFit="contain"
-          transition={150}
+          // Sin fundido ni reducción: crece con `scale` y se veía borroso.
+          allowDownscaling={false}
           tintColor={silhouette ? CarismochitoPalettes.silueta.skin : undefined}
         />
       ) : palette ? (
@@ -264,7 +265,8 @@ export default function CarismochitoMascot({
           source={MASCOT_PNG}
           style={[styles.png, { width: size, height: size }]}
           contentFit="contain"
-          transition={150}
+          // Sin fundido ni reducción: crece con `scale` y se veía borroso.
+          allowDownscaling={false}
         />
       ) : (
         <CarismochitoFace size={size} palette={CarismochitoPalettes.verde} />

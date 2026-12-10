@@ -11,6 +11,7 @@
 import React from 'react';
 import { renderHook, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { CARISMOCHITO_VARIANTS } from '@/utils/carismochitoCollection';
 import {
   type CatchResult,
   COLLECTION_KEY,
@@ -212,6 +213,28 @@ describe('empezar de cero', () => {
     expect(hook.result.current.collection).toEqual({});
     expect(await storedCollection()).toEqual({});
     expect(helpers.clearCarismochitos).toHaveBeenCalledWith('u1');
+  });
+});
+
+describe('completar la colección (laboratorio)', () => {
+  it('da por atrapados los que faltan sin tocar los que ya había', async () => {
+    mockUser.current = { uid: 'u1' };
+    const hook = await mount();
+    await act(async () => {
+      hook.result.current.catchCarismochito('rojo');
+      hook.result.current.catchCarismochito('rojo');
+    });
+    await act(async () => {
+      hook.result.current.completeCollection();
+    });
+    const col = hook.result.current.collection;
+    for (const v of CARISMOCHITO_VARIANTS) expect(col[v.id]).toBeTruthy();
+    expect(col.rojo.count).toBe(2);
+    expect(helpers.syncCarismochitoEntry).toHaveBeenCalledWith(
+      'u1',
+      'verde',
+      expect.objectContaining({ count: 1 }),
+    );
   });
 });
 

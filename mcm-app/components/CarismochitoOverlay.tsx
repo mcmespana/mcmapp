@@ -550,23 +550,20 @@ function SidePeekMascot() {
     </>
   );
 
-  if (!peek) {
-    return (
-      <View pointerEvents="box-none" style={styles.peekRoot}>
-        {sparksLayer}
-      </View>
-    );
-  }
-
+  // Una sola forma de árbol, haya asomada o no: si el aviso de captura
+  // cambiara de sitio al acabar el salto, React lo montaría otra vez y la
+  // estrella y la viñeta salían dos veces.
   return (
     <View pointerEvents="box-none" style={styles.peekRoot}>
-      <PeekMascotBody
-        slide={slide}
-        caught={caught}
-        peek={peek}
-        variantId={peek.variant?.id ?? null}
-        onCatch={peek.variant ? onCatch : null}
-      />
+      {peek ? (
+        <PeekMascotBody
+          slide={slide}
+          caught={caught}
+          peek={peek}
+          variantId={peek.variant?.id ?? null}
+          onCatch={peek.variant ? onCatch : null}
+        />
+      ) : null}
       {sparksLayer}
     </View>
   );

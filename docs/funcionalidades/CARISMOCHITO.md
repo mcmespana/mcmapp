@@ -109,7 +109,10 @@ El interruptor es `global.carismochito` en `/profileConfig`
   con `"alpha"`: **sin toques escondidos** (se retiró el de 5 toques en el título
   del laboratorio y el interruptor propio de la caza). Dentro del Laboratorio
   Alpha, el panel «Caza de Carismochitos» sale solo y ofrece ver la colección,
-  hacerlo aparecer ya y empezar de cero.
+  hacerlo aparecer ya, **completar la colección** (con la contraseña fija
+  «coco», para probar; decisión del usuario del 10/12/2026) y empezar de cero
+  (con un segundo toque en el mismo botón: el `Alert` de antes no salía desde
+  el `Modal` del laboratorio).
 
 ### Qué incluye (todo junto, sin partes ocultas)
 
@@ -122,7 +125,7 @@ El interruptor es `global.carismochito` en `/profileConfig`
   huertano, magdalenero) y legendario (superhéroe). **Tocarlo lo atrapa**:
   vibración, sale del escondite de un salto, gira hasta desaparecer, onda y
   chispas (más y con doble onda desde raro) y un toast.
-- Los dibujos van en `assets/carismochitos/<id>.webp` (600 px de alto) y se
+- Los dibujos van en `assets/carismochitos/<id>.webp` (1024 px de alto, para que no se vean borrosos en grande ni al crecer en la captura; `allowDownscaling={false}` en `CarismochitoMascot`) y se
   enlazan en `constants/carismochitoArt.ts`; un test falla si una variante se
   queda sin dibujo. Los originales grandes y los prompts con que se generaron
   están en los archivos del proyecto (`carismochito/`). Las variantes de
