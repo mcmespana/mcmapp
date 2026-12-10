@@ -9,6 +9,7 @@
 - **Visor**: el pañuelo sube un poco en pantalla (`VIEW_LIFT`) para que no se coma lo que cuelga (llaveros, chapas) la hoja de abajo. **El troncho ahora se toca en el pañuelo** como cualquier pieza (antes solo desde la colección): gira, se acerca y abre su ficha con «Verla de cerca». Visor regenerado.
 - **Pantalla** (`app/panuelo.tsx`): compartir pasa a la cabecera, junto al «?»; «Decorar» es solo un icono, en la misma fila que el color; el color ya no lleva su nombre (basta el punto), solo la etapa.
 - **Ficha de la pieza** más baja: origen en una línea con la fecha corta a la derecha (`9/12/2026`) y la descripción plegada a una línea, que se abre al tocarla.
+
 ## 2026-12-10 03:35 — Capturas de las tiendas: hechas con la 2.7.0 (iPhone, iPad, móvil y tableta Android)
 
 - Capturas reales en `store-assets/public/screenshots/`: iPhone 6,9" y móvil Android con las 6 pantallas; iPad 13" y tableta Android con 5 (en el iPad la app no enseña Fotos y en el emulador de la tableta Fotos lo congela).
