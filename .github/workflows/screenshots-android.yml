@@ -18,6 +18,7 @@ on:
     paths:
       - '.github/workflows/screenshots-android.yml'
       - '.maestro/screenshots/**'
+      - '.github/scripts/capturas-android.sh'
 
 env:
   # Por defecto: Android 2.7.0 (43), build de EAS b5cb5345 del 4/12/2026.
@@ -74,6 +75,9 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           disable-animations: true
+          # Más memoria: con la de serie, Fotos congelaba la tableta.
+          ram-size: 4096M
+          heap-size: 512M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/scripts/capturas-android.sh
       - uses: actions/upload-artifact@v4

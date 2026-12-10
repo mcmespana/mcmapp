@@ -78,17 +78,8 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: 05-calendario
 
-# 06 · Fotos (álbumes de los encuentros)
-- openLink: mcmapp://fotos
-- extendedWaitUntil:
-    visible: '.*Congreso.*'
-    timeout: 30000
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: 06-fotos
-
-# 01 · Inicio, AL FINAL: en frío la build de tienda tarda en pintar Inicio (se
-# quedaba en la pantalla azul de arranque); a estas alturas ya está cargada.
+# 01 · Inicio, casi al final: en frío la build de tienda tarda en pintar Inicio
+# (se quedaba en la pantalla azul de arranque); a estas alturas ya está cargada.
 - openLink: mcmapp://
 - extendedWaitUntil:
     visible: '.*(Ver calendario|PRÓXIMOS EVENTOS|Próximos eventos).*'
@@ -96,3 +87,14 @@ appId: ${APP_ID}
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 01-inicio
+
+# 06 · Fotos (álbumes de los encuentros), LA ÚLTIMA: en el emulador de la
+# tableta, Fotos (muchas imágenes grandes con GPU por software) congelaba el
+# emulador entero; así, si pasa, el resto ya está capturado.
+- openLink: mcmapp://fotos
+- extendedWaitUntil:
+    visible: '.*Congreso.*'
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 06-fotos

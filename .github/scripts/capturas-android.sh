@@ -24,8 +24,10 @@ demo clock -e hhmm 0941
 demo battery -e level 100 -e plugged false
 demo network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4
 demo notifications -e visible false
-maestro test --test-output-dir "$PWD/out" .maestro/screenshots/flow-android.yaml || true
-adb exec-out screencap -p > out/zz-final.png || true
+# Con tope: si el emulador se congela (le pasaba a la tableta en Fotos), no se
+# comen los 40 min del job y las capturas hechas se suben igual.
+timeout 20m maestro test --test-output-dir "$PWD/out" .maestro/screenshots/flow-android.yaml || true
+timeout 30s adb exec-out screencap -p > out/zz-final.png || true
 # Árbol de la pantalla final: sirve para ajustar los textos del flujo.
-maestro hierarchy > out/zz-jerarquia.json 2>/dev/null || true
+timeout 60s maestro hierarchy > out/zz-jerarquia.json 2>/dev/null || true
 ls -la out
