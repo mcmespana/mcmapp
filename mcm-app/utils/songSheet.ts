@@ -29,6 +29,7 @@
 import type { Song } from 'chordsheetjs';
 import { ARR_SENTINEL } from './arrangements';
 import { convertChord, type Notation } from './chordNotation';
+import { foldFromSentinel, foldGroupHtml, isFoldSentinel } from './songFold';
 
 /** Centinela de `{chorus}`: se convierte en comentario antes de parsear. */
 export const CHORUS_REF_SENTINEL = '@@CHORUS@@';
@@ -87,6 +88,8 @@ export interface SheetSection {
   repeatOf: { index: number; exact: boolean; sameChords: boolean } | null;
   /** El estribillo no venía marcado: se deduce porque el bloque se repite. */
   inferred?: boolean;
+  /** Parte plegada (`FOLD_SENTINEL`, `songFold.ts`): su etiqueta. */
+  fold?: string;
   /**
    * Líneas en blanco que había en el `.cho` justo antes de esta sección (0,
    * 1 o 2 = «dos o más»). Es el hueco que pidió quien maquetó la canción, y
@@ -417,6 +420,8 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
 
   /** Hueco del párrafo en curso: lo hereda la PRIMERA sección que se abra. */
   let paraBreak: 0 | 1 | 2 = 0;
+  /** Dentro de una parte plegada (`songFold.ts`): su etiqueta. */
+  let folding: string | null = null;
   const open = (kind: SectionKind, label: string | null, type: string) => {
     current = {
       kind,
@@ -426,6 +431,7 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
       repeatOf: null,
       breakBefore: paraBreak,
     };
+    if (folding !== null) current.fold = folding;
     paraBreak = 0;
     currentType = type;
     sections.push(current);
@@ -552,6 +558,11 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
             text: value.slice(ARR_SENTINEL.length).trim(),
             src,
           });
+          continue;
+        }
+        if (isFoldSentinel(value)) {
+          close();
+          folding = foldFromSentinel(value);
           continue;
         }
         if (value.startsWith(CHORUS_REF_SENTINEL)) {
@@ -989,6 +1000,14 @@ export function renderSheetHtml(
     const label =
       s.label ??
       (s.kind === 'chorus' || s.kind === 'bridge' ? KIND_LABEL[s.kind] : null);
+    if (s.fold) {
+      const g = foldGroupHtml(sections, i, (r) =>
+        sectionBody(r, lineNumbers, abcTranspose),
+      );
+      parts.push(g.html);
+      i += g.n;
+      continue;
+    }
     if (s.repeatOf) {
       // Repeticiones seguidas del mismo estribillo → «Estribillo ×2».
       let times = 1;
