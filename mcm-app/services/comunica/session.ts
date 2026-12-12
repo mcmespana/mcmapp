@@ -471,6 +471,10 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     ),
     getProfilePayments: authed((pid) => api.getProfilePayments(pid)),
     getProfilePayment: authed((pid, id) => api.getProfilePayment(pid, id)),
+    getProfilePayAccount: authed((pid) => api.getProfilePayAccount(pid)),
+    updateProfilePayAccount: authed((pid, b) =>
+      api.updateProfilePayAccount(pid, b),
+    ),
     getCardCheckout: authed((pid, s) => api.getCardCheckout(pid, s)),
     createCardAttempt: authed((pid, b) => api.createCardAttempt(pid, b)),
     checkCardAttempt: authed((pid, id, b) => api.checkCardAttempt(pid, id, b)),

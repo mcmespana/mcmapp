@@ -4,6 +4,20 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-12 21:15 — Comunica: «Forma de pago» (cambiar la cuenta domiciliada)
+
+- Pantalla nueva `comunica/pagos/forma`: quien ha entrado (un familiar
+  también, aunque esté viendo a un hijo) elige domiciliación, transferencia o
+  Bizum y cambia el IBAN y el titular. El IBAN se comprueba en la app (módulo
+  97) y en el servidor (además, país SEPA). La cuenta nunca vuelve entera y lo
+  escrito no toca el disco ni la cola.
+- Se llega desde la fila «Forma de pago» al final de Pagos y desde «Cambiar la
+  cuenta» en el alta cuando ya hay una cuenta guardada. Hasta ahora la app no
+  tenía forma de cambiarla: el servidor (`/v1/profiles/:pid/payment-method`)
+  estaba hecho desde el 5/11 sin pantalla.
+- La cuenta nueva llega sola a los recibos domiciliados que aún no se han
+  cobrado. Test: `__tests__/comunica/payAccount.test.ts`.
+
 ## 2026-12-07 00:57 — Sesión del sábado: la Live Activity ya no enseña el horario entero
 
 Solo JS: el diseño de la Live Activity viaja en el bundle.

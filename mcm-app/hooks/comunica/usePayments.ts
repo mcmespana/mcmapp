@@ -9,9 +9,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { comunicaNow, getComunicaApi } from '@/services/comunica';
+import { isComunicaApiError } from '@/services/comunica/client';
 import type {
   CardAttemptResult,
   CardAttemptStatus,
+  PayAccountRead,
+  PayAccountSaved,
+  PayAccountWrite,
 } from '@/services/comunica/contract';
 import { readDrawer, writeDrawer } from '@/services/comunica/storage';
 import {
@@ -24,7 +28,7 @@ import {
 } from '@/utils/comunica/cardAttempt';
 import { uuidV4 } from '@/utils/comunica/uuid';
 import { useMe } from './useMe';
-import { useAreaQuery } from './useAreaQuery';
+import { areaKey, useAreaQuery } from './useAreaQuery';
 import { invalidateAfterRegistration } from './useRegistrations';
 
 const GC = 5 * 60_000;
@@ -346,4 +350,60 @@ export function useResumedAttempt(pid: string | null | undefined) {
     };
   }, [personId, pid, qc]);
   return state;
+}
+
+// ── La forma de pago (12/12/2026) ───────────────────────────────────────────
+//
+// De QUIEN PAGA (quien ha entrado), también viendo a un hijo. Nada en el móvil: memoria 5 min y se vuelve a pedir al entrar. El IBAN escrito solo vive en
+// el estado de la pantalla; el servidor devuelve lo releído, tapado.
+
+export const payAccountKey = (pid: string) => ['pagos', pid, 'forma'] as const;
+
+export function usePayAccount(pid: string | null | undefined) {
+  return useAreaQuery({
+    key: [...payAccountKey(pid ?? '')],
+    route: 'profilePayAccount',
+    fetch: () => getComunicaApi().getProfilePayAccount(pid!),
+    staleTime: 0,
+    gcTime: GC,
+    enabled: !!pid,
+    retry: false,
+  });
+}
+
+/** Guarda directo y con conexión. Un `clientId` por «Guardar», el mismo en los reintentos tras un fallo de red o del CRM. */
+export function useSavePayAccount(pid: string) {
+  const qc = useQueryClient();
+  const [saving, setSaving] = useState(false);
+  const id = useRef<string | null>(null);
+  const save = useCallback(
+    async (
+      body: Omit<PayAccountWrite, 'clientId'>,
+    ): Promise<PayAccountSaved> => {
+      setSaving(true);
+      try {
+        id.current ??= uuidV4();
+        const r = await getComunicaApi().updateProfilePayAccount(pid, {
+          ...body,
+          clientId: id.current,
+        });
+        id.current = null;
+        qc.setQueryData<PayAccountRead>(areaKey(payAccountKey(pid)), {
+          ...r.current,
+          generatedAt: comunicaNow().toISOString(),
+        });
+        // La cuenta sale en los pagos (tapada) y en el alta de cualquier actividad.
+        void qc.invalidateQueries({ queryKey: areaKey(['pagos']) });
+        void qc.invalidateQueries({ queryKey: areaKey(['signup']) });
+        return r;
+      } catch (e) {
+        if (!(isComunicaApiError(e) && e.retryable)) id.current = null;
+        throw e;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [pid, qc],
+  );
+  return { save, saving };
 }
