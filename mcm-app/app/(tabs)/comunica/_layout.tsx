@@ -203,6 +203,10 @@ export default function ComunicaLayout() {
           <Stack.Screen name="pagos/[id]" options={{ title: 'Pago' }} />
           <Stack.Screen name="pagos/pagar" options={{ title: 'Pagar' }} />
           <Stack.Screen
+            name="pagos/forma"
+            options={{ title: 'Forma de pago' }}
+          />
+          <Stack.Screen
             name="documentos/index"
             options={{ title: 'Documentos' }}
           />

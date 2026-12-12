@@ -20,6 +20,7 @@
 | `pagos/[id]` | Importe, medio, tipo, cuenta enmascarada, concepto, referencia; si se devolvió, por qué y qué hacer | `pagos/PaymentDetailScreen` |
 | `pagos/pagar` (`pago=<id>` o `inscripcion=<id>`) | Resumen «Pagar 35,00 €», «Pagar otra cantidad» y resultado | `pagos/PayScreen`, `PaymentResult` |
 | (hoja sobre `pagar`) | WebView del banco | `pagos/CardGatewaySheet` (`SimulatedGateway` solo con el servidor falso) |
+| `pagos/forma` | **Forma de pago** (12/12/2026): domiciliación, transferencia o Bizum, y la cuenta y el titular para domiciliar. Se llega desde la fila «Forma de pago» al final de Pagos y desde «Cambiar la cuenta» del alta con cuenta guardada | `pagos/PayAccountScreen` |
 
 `usePayLink` lleva a `pagar` desde una inscripción: con pago pendiente `?pago=`, sin compromiso `?inscripcion=`.
 
@@ -31,6 +32,7 @@
 | `GET …/payments/:id` | Ficha; el IBAN solo como `accountMasked` |
 | `GET …/card-checkout?payment= \| ?registration=` | `payable: true` con concepto e importe, o `false` (`not_payable`, `missing_payer_data`, `nothing_to_pay`). Solo lee |
 | `POST …/card-attempts` | Crea el intento (`amountCents ≥ 100`, `channel`) → `launchUrl` de un solo uso (10 min) y `returnUrlPrefix` |
+| `GET` / `PUT …/payment-method` | Forma de pago de **quien ha entrado** (también viendo a un hijo: `forName`). La cuenta, solo tapada (`ibanMasked`). Con un IBAN escrito, el servidor lo lleva a lo domiciliado que aún no se ha cobrado; lo que ya va en remesa, no (`inProgress`). Errores `invalid_iban` (módulo 97 o fuera de SEPA) e `invalid_holder` |
 | `POST …/card-attempts/:id/check` | El servidor devuelve `started`, `confirming`, `paid`, `failed` o `abandoned` |
 
 - **Nada de Pagos se guarda en el móvil** (`persist: false`): importes, conceptos, cuenta enmascarada ni correo del pagador. Solo memoria de la sesión.

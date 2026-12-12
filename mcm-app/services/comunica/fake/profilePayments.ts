@@ -21,6 +21,11 @@ import {
   CardCheckout,
   PaymentDetail,
   PaymentsList,
+  PayAccountRead,
+  PayAccountSaved,
+  PayAccountWrite,
+  type PayAccount,
+  type PayAccountKind,
   type PayMethod,
   type PayStatus,
   type RouteName,
@@ -32,6 +37,7 @@ import { EVENTS } from './profileEvents';
 import { registrationsOf } from './registrations';
 import { worstEnabled, worstPayment } from './worst';
 import { addDays } from '@/utils/comunica/madrid';
+import { isValidIban, normalizeIban } from '@/utils/comunica/iban';
 
 export interface PaymentsCtx {
   data: () => FakeData;
@@ -53,7 +59,9 @@ export type ProfilePaymentKeys =
   | 'getProfilePayment'
   | 'getCardCheckout'
   | 'createCardAttempt'
-  | 'checkCardAttempt';
+  | 'checkCardAttempt'
+  | 'getProfilePayAccount'
+  | 'updateProfilePayAccount';
 type PaymentsApi = Pick<ComunicaApi, ProfilePaymentKeys>;
 
 const forbidden = () =>
@@ -325,7 +333,25 @@ interface State {
   payments: Map<string, FakePayment>;
   attempts: Map<string, Attempt>;
   tx: number;
+  /** La forma de pago guardada de cada persona (el IBAN entero solo vive aquí, como en la ficha del CRM). */
+  accounts: Map<
+    string,
+    { kind: PayAccountKind | null; iban: string; holder: string }
+  >;
 }
+
+const PAY_ACCOUNT_OPTIONS: PayAccount['options'] = [
+  { kind: 'domiciliacion', label: 'Domiciliación bancaria' },
+  { kind: 'transferencia', label: 'Transferencia' },
+  { kind: 'bizum', label: 'Bizum' },
+];
+/** Países SEPA (los del servidor): fuera de ellos el banco rechaza el recibo. */
+const SEPA =
+  'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO CH GB GI GG JE IM MC SM VA AD'.split(
+    ' ',
+  );
+const maskIban = (iban: string) =>
+  iban.length > 8 ? `${iban.slice(0, 4)} •••• ${iban.slice(-4)}` : '••••';
 const states = new WeakMap<FakeData, State>();
 
 export function profilePaymentsRoutes(ctx: PaymentsCtx): PaymentsApi {
@@ -342,6 +368,16 @@ export function profilePaymentsRoutes(ctx: PaymentsCtx): PaymentsApi {
         ),
         attempts: new Map(),
         tx: 0,
+        accounts: new Map([
+          [
+            MARTA,
+            {
+              kind: 'domiciliacion',
+              iban: 'ES9121000418450200051332',
+              holder: 'Marta García',
+            },
+          ],
+        ]),
       };
       states.set(d, s);
     }
@@ -362,6 +398,16 @@ export function profilePaymentsRoutes(ctx: PaymentsCtx): PaymentsApi {
   /** ¿Es de este perfil visto por quien ha entrado? (pagador = yo; viendo a un hijo, destinatario = ese hijo). */
   const visibleTo = (p: FakePayment, who: { id: string; self: boolean }) =>
     p.payer === meId() && (who.self || p.recipient === who.id);
+  const payAccountOf = (who: { id: string; self: boolean }): PayAccount => {
+    const a = state().accounts.get(meId());
+    return {
+      kind: a?.kind ?? null,
+      options: PAY_ACCOUNT_OPTIONS,
+      ibanMasked: a?.iban ? maskIban(a.iban) : null,
+      holder: a?.holder || null,
+      forName: who.self ? null : (nameOf(who.id) ?? null),
+    };
+  };
   const payable = (p: FakePayment) =>
     (p.status === 'pending' || p.status === 'failed') && !p.confirmingSince;
 
@@ -551,6 +597,77 @@ export function profilePaymentsRoutes(ctx: PaymentsCtx): PaymentsApi {
         generatedAt: ctx.nowIso(),
         checkout: checkoutOf(who, source),
       });
+    },
+
+    async getProfilePayAccount(pid) {
+      await ctx.gate('profilePayAccount');
+      const who = allowedProfile(ctx as never, pid);
+      return PayAccountRead.parse({
+        generatedAt: ctx.nowIso(),
+        ...payAccountOf(who),
+      });
+    },
+
+    async updateProfilePayAccount(pid, body) {
+      await ctx.gate('updateProfilePayAccount', true);
+      const who = allowedProfile(ctx as never, pid);
+      const parsed = PayAccountWrite.safeParse(body);
+      if (!parsed.success)
+        throw validation('bad_body', 'Los datos no tienen la forma esperada');
+      const w = parsed.data;
+      const repeated = ctx.seen.get(w.clientId);
+      if (repeated) return repeated as PayAccountSaved;
+      const had = state().accounts.get(meId()) ?? {
+        kind: null,
+        iban: '',
+        holder: '',
+      };
+      const written = normalizeIban(w.iban);
+      const iban = written || had.iban;
+      const holder = (w.holder ?? '').replace(/\s+/g, ' ').trim() || had.holder;
+      if (w.kind === 'domiciliacion') {
+        if (!isValidIban(iban) || !SEPA.includes(iban.slice(0, 2)))
+          throw validation(
+            'invalid_iban',
+            'Ese IBAN no parece válido. Revisa que lo hayas copiado entero.',
+          );
+        if (!holder)
+          throw validation(
+            'invalid_holder',
+            'Escribe el nombre del titular de la cuenta.',
+          );
+      }
+      // Con otro medio, el IBAN y el titular guardados no se pierden.
+      const next =
+        w.kind === 'domiciliacion'
+          ? { kind: w.kind, iban, holder }
+          : { ...had, kind: w.kind };
+      state().accounts.set(meId(), next);
+      // La cuenta nueva llega solo a lo pendiente domiciliado que paga quien ha entrado.
+      let payments = 0;
+      if (w.kind === 'domiciliacion' && written) {
+        for (const p of state().payments.values()) {
+          if (
+            p.payer === meId() &&
+            p.method === 'direct_debit' &&
+            p.status === 'pending'
+          ) {
+            p.accountMasked = maskIban(iban);
+            payments++;
+          }
+        }
+      }
+      ctx.bumpWrites(1 + payments);
+      const result = PayAccountSaved.parse({
+        ok: true,
+        partial: false,
+        updated: { commitments: payments ? 1 : 0, payments, inProgress: 0 },
+        flagged:
+          had.kind === 'domiciliacion' && w.kind !== 'domiciliacion' ? 1 : 0,
+        current: payAccountOf(who),
+      });
+      ctx.seen.set(w.clientId, result);
+      return result;
     },
 
     async createCardAttempt(pid, body) {
