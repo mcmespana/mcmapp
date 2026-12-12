@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-12 11:40 — Estrofas que no se cantan, plegadas
+
+- Una estrofa (o varias) puede marcarse como «Otras estrofas»: sale plegada en
+  la hoja y se abre al tocarla. En el `.cho` es una `{start_of_verse:
+  label="…"}` estándar con la marca `{x_mcm_collapsed}` (las directivas `x_`
+  las ignoran los demás lectores ChordPro). Portado de MCM Cantoral
+  (`utils/songFold.ts`); sin botón nuevo en el editor.
+
 ## 2026-12-10 23:05 — Carismochito: claves distintas para las chispas y la viñeta
 
 - Al atraparlo, las chispas y la viñeta de la captura nacían en el mismo

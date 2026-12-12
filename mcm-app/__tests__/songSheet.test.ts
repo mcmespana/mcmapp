@@ -6,6 +6,7 @@
  */
 import { ChordProParser } from 'chordsheetjs';
 import { preprocessArrangements } from '@/utils/arrangements';
+import { markFoldedEnvs } from '@/utils/songFold';
 import {
   buildSheet,
   buildSongMap,
@@ -430,5 +431,38 @@ describe('marcado <i>/<u>/<b> y anotaciones', () => {
     const html = renderSheetHtml(sheet(esc('{c: <i>voces graves</i>}\nLetra')));
     expect(html).toContain('voces graves');
     expect(html).not.toContain('&lt;');
+  });
+});
+
+describe('partes plegadas ({x_mcm_collapsed})', () => {
+  const cho = `{title: T}
+[C]Uno canta
+[G]y sigue
+
+{start_of_verse: label="Otras estrofas"}
+{x_mcm_collapsed}
+[C]Dos no se canta
+
+[G]Tres tampoco
+{end_of_verse}
+`;
+  const parse = (t: string) =>
+    new ChordProParser().parse(markFoldedEnvs(preprocessArrangements(t)));
+  it('marca las secciones y las pliega en un solo details', () => {
+    const model = buildSheet(parse(cho), { notation: 'EN' });
+    expect(model.sections.map((s) => s.fold)).toEqual([
+      undefined,
+      'Otras estrofas',
+      'Otras estrofas',
+    ]);
+    const html = renderSheetHtml(model);
+    expect(html.match(/<details class="extra-fold"/g)).toHaveLength(1);
+    expect(html).toContain('Tres');
+  });
+  it('sin la marca es una estrofa normal', () => {
+    const model = buildSheet(parse(cho.replace('{x_mcm_collapsed}\n', '')), {
+      notation: 'EN',
+    });
+    expect(model.sections.every((s) => !s.fold)).toBe(true);
   });
 });
