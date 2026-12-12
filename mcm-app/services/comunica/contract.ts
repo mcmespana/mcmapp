@@ -774,6 +774,60 @@ export const PaymentDetail = Payment.extend({
 });
 export type PaymentDetail = z.infer<typeof PaymentDetail>;
 
+// ── Familias: forma de pago (12/12/2026) ────────────────────────────────────
+//
+// `GET` y `PUT /v1/profiles/:pid/payment-method` (comunicaMiddleware:src/contract-profile-payment-method.ts). La forma de pago es DE QUIEN PAGA: se lee
+// y se cambia la de quien ha entrado (el familiar), también si se está viendo a un hijo (`forName`). El IBAN nunca vuelve entero (`ibanMasked`) y el escrito
+// solo vive en el estado de la pantalla: ni caché, ni cola, ni log. Con domiciliación y un IBAN escrito, la cuenta nueva llega SOLO a lo que no se ha cobrado.
+
+export const PayAccountKind = z.enum([
+  'domiciliacion',
+  'transferencia',
+  'bizum',
+]);
+export type PayAccountKind = z.infer<typeof PayAccountKind>;
+
+export const PayAccount = z.object({
+  /** Lo guardado; null si no hay nada. */
+  kind: PayAccountKind.nullable(),
+  /** Lo que se ofrece, en este orden. */
+  options: z.array(z.object({ kind: PayAccountKind, label: z.string() })),
+  /** «ES93 •••• 8644», nunca entero. */
+  ibanMasked: z.string().nullable(),
+  holder: z.string().nullable(),
+  /** Nombre de pila del hijo visto; null si se mira a sí mismo. */
+  forName: z.string().nullable(),
+});
+export type PayAccount = z.infer<typeof PayAccount>;
+
+export const PayAccountRead = PayAccount.extend({ generatedAt: Instant });
+export type PayAccountRead = z.infer<typeof PayAccountRead>;
+
+export const PayAccountWrite = z.strictObject({
+  clientId: ClientId,
+  kind: PayAccountKind,
+  /** Vacío u omitido = mantener el guardado. Solo cuenta con domiciliación. */
+  iban: z.string().max(60).optional(),
+  holder: z.string().max(255).optional(),
+});
+export type PayAccountWrite = z.infer<typeof PayAccountWrite>;
+
+export const PayAccountSaved = z.object({
+  ok: z.literal(true),
+  /** Guardado, pero algún pago pendiente no se pudo actualizar. */
+  partial: z.boolean(),
+  updated: z.object({
+    commitments: z.number().int().min(0),
+    payments: z.number().int().min(0),
+    /** Compromisos con un recibo ya en camino: se quedan como estaban. */
+    inProgress: z.number().int().min(0),
+  }),
+  /** Compromisos marcados para tesorería (dejó la domiciliación). */
+  flagged: z.number().int().min(0),
+  current: PayAccount,
+});
+export type PayAccountSaved = z.infer<typeof PayAccountSaved>;
+
 /**
  * `GET /v1/profiles/:pid/card-checkout?payment=<id>` o `?registration=<id>`: si se puede pagar con tarjeta y qué se pagaría. SOLO LEE:
  * no crea ningún intento ni escribe en el CRM. `payer` es quien ha entrado (el familiar, si se ve a un hijo), tal cual está en su ficha.
@@ -3292,6 +3346,18 @@ export const ROUTES = {
     method: 'GET',
     path: '/v1/profiles/:pid/payments/:id',
     response: PaymentDetail,
+    persist: false,
+  },
+  profilePayAccount: {
+    method: 'GET',
+    path: '/v1/profiles/:pid/payment-method',
+    response: PayAccountRead,
+    persist: false,
+  },
+  updateProfilePayAccount: {
+    method: 'PUT',
+    path: '/v1/profiles/:pid/payment-method',
+    response: PayAccountSaved,
     persist: false,
   },
   cardCheckout: {

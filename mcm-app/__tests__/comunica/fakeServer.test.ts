@@ -262,6 +262,12 @@ describe('servidor falso', () => {
       cardCheckout: await fam.getCardCheckout(LUCIA, {
         payment: 'pay-transfer-110',
       }),
+      profilePayAccount: await fam.getProfilePayAccount(LUCIA),
+      updateProfilePayAccount: await fam.updateProfilePayAccount(famId, {
+        clientId: CLIENT(99),
+        kind: 'domiciliacion',
+        holder: 'Marta García',
+      }),
       profileDocuments: await fam.getProfileDocuments(LUCIA),
       profileDocument: await fam.getProfileDocument(LUCIA, 'doc-aut'),
       createProfileDocument: await fam.createProfileDocument(

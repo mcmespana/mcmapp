@@ -477,6 +477,15 @@ function Form({
               Pagar de otra forma
             </Text>
           ) : null}
+          {saved && draft.method === 'direct_debit' ? (
+            <Text
+              accessibilityRole="button"
+              onPress={() => router.push('/comunica/pagos/forma' as never)}
+              style={[styles.link, { color: t.accentText }]}
+            >
+              Cambiar la cuenta
+            </Text>
+          ) : null}
           {draft.method === 'direct_debit' && !saved ? (
             <FormSection title="Domiciliación">
               <TextFormField

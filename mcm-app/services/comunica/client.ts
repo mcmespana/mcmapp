@@ -93,6 +93,9 @@ import {
   CardAttemptStatus,
   CardCheckout,
   PaymentDetail,
+  PayAccountRead,
+  PayAccountSaved,
+  type PayAccountWrite,
   PaymentsList,
   AdvancedFormResult,
   RegistrationDetail,
@@ -190,6 +193,13 @@ export interface ComunicaApi {
   /** Familias (plan 15): los pagos del perfil. Nunca se guardan en el móvil. */
   getProfilePayments(pid: string): Promise<PaymentsList>;
   getProfilePayment(pid: string, id: string): Promise<PaymentDetail>;
+  /** La forma de pago de quien ha entrado (la cuenta, tapada). Nunca se guarda en el móvil. */
+  getProfilePayAccount(pid: string): Promise<PayAccountRead>;
+  /** Directo y con conexión (sin cola: lleva el IBAN). */
+  updateProfilePayAccount(
+    pid: string,
+    body: PayAccountWrite,
+  ): Promise<PayAccountSaved>;
   /** Si se puede pagar con tarjeta y qué se pagaría. SOLO lee: no crea ningún intento. */
   getCardCheckout(
     pid: string,
@@ -1141,6 +1151,15 @@ export function createHttpClient({
         'GET',
         `/v1/profiles/${enc(pid)}/payments/${enc(id)}`,
         PaymentDetail,
+      ),
+    getProfilePayAccount: (pid) =>
+      request('GET', `/v1/profiles/${enc(pid)}/payment-method`, PayAccountRead),
+    updateProfilePayAccount: (pid, body) =>
+      request(
+        'PUT',
+        `/v1/profiles/${enc(pid)}/payment-method`,
+        PayAccountSaved,
+        body,
       ),
     getCardCheckout: (pid, source) =>
       request(
