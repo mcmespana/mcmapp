@@ -10,14 +10,20 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import EmptyState from '@/components/ui/EmptyState';
 import { useActiveProfile } from '@/hooks/comunica/useActiveProfile';
-import { usePayments, useResumedAttempt } from '@/hooks/comunica/usePayments';
+import {
+  usePayAccount,
+  usePayments,
+  useResumedAttempt,
+} from '@/hooks/comunica/usePayments';
 import { firstNameOf } from '@/utils/comunica/profiles';
 import { paymentBlocks, PAYMENTS_TEXT as TXT } from '@/utils/comunica/payments';
+import { payAccountLine } from '@/utils/comunica/payAccount';
 import type { Payment } from '@/services/comunica/contract';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState, { isNetwork } from '../comun/AreaState';
 import RecordNote from '../comun/record/RecordNote';
-import { SectionLabel } from '../comun/Section';
+import NavRow from '../comun/NavRow';
+import Section, { SectionLabel } from '../comun/Section';
 import SyncBadge from '../comun/SyncBadge';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import PaymentCard from './PaymentCard';
@@ -29,6 +35,7 @@ export default function PaymentsScreen({ note }: { note?: string }) {
   const { active, isSelf } = useActiveProfile();
   const q = usePayments(active?.id);
   const resumed = useResumedAttempt(active?.id);
+  const account = usePayAccount(active?.id);
   const first = active ? firstNameOf(active) : '';
   const child = !isSelf && first ? first : null;
   const open = (p: Payment) =>
@@ -103,6 +110,16 @@ export default function PaymentsScreen({ note }: { note?: string }) {
           }}
         </AreaState>
       )}
+      {account.data ? (
+        <Section title="Forma de pago">
+          <NavRow
+            icon="creditcard"
+            title={child ? 'Tu forma de pago' : 'Cómo pagas'}
+            subtitle={payAccountLine(account.data)}
+            onPress={() => router.push('/comunica/pagos/forma' as never)}
+          />
+        </Section>
+      ) : null}
     </AreaScreen>
   );
 }
