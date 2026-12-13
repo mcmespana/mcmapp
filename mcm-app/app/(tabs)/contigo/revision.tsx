@@ -57,11 +57,18 @@ import { styles } from '@/components/contigo/revisionStyles';
 import colors from '@/constants/colors';
 import { durations, springs } from '@/constants/animations';
 import {
+  REVISION_FOCUS_KEY,
   carryGratefulText,
+  focusPerdon,
+  focusRevisa,
+  focusStepName,
   gratefulItemsToSave,
+  normalizeFocus,
   padListItems,
   revisionHasContent,
+  secondStepToSave,
   stepDotWidth,
+  type RevisionFocus,
   type RevisionMode,
 } from '@/utils/contigoRevision';
 
@@ -69,7 +76,19 @@ const REVISION_STORAGE = '@contigo_revision_';
 
 type Mode = RevisionMode;
 
-const STEP_NAMES = ['Agradecer', 'Revisar'] as const;
+/** Qué hacer después de agradecer. Fuera del componente: no cambian. */
+const FOCUS_OPTIONS = [
+  { value: 'revisar' as const, label: 'Revisar' },
+  { value: 'perdon' as const, label: 'Pedir perdón' },
+  { value: 'ambos' as const, label: 'Las dos' },
+];
+
+/** La pastilla de arriba, según lo que se haga después de agradecer. */
+const FOCUS_PILL: Record<RevisionFocus, string> = {
+  revisar: 'Agradecer y revisar',
+  perdon: 'Agradecer y pedir perdón',
+  ambos: 'Agradecer, revisar y pedir perdón',
+};
 
 /** Las dos formas de agradecer. Fuera del componente: no cambian. */
 const GRATEFUL_MODES = [
@@ -140,8 +159,19 @@ export default function RevisionScreen() {
   const [items, setItems] = useState<string[]>(['', '', '']);
   const [singleGrat, setSingleGrat] = useState('');
   const [revText, setRevText] = useState('');
+  const [perdonText, setPerdonText] = useState('');
+  // Revisar, pedir perdón o las dos. Un día nuevo arranca con lo que se eligió
+  // la última vez; uno guardado, con lo que tenía.
+  const [focus, setFocusState] = useState<RevisionFocus>('revisar');
+  const lastFocus = useRef<RevisionFocus>('revisar');
+  const setFocus = useCallback((f: RevisionFocus) => {
+    setFocusState(f);
+    lastFocus.current = f;
+    AsyncStorage.setItem(REVISION_FOCUS_KEY, f).catch(() => {});
+  }, []);
 
   const totalSteps = 2;
+  const stepNames = ['Agradecer', focusStepName(focus)];
 
   // Aplica un registro de revisión (local o hidratado de RTDB) al formulario.
   // Mode is read from the saved record (no inference from array shape).
@@ -161,6 +191,18 @@ export default function RevisionScreen() {
         setSingleGrat('');
       }
       setRevText(data?.grateful?.revision || '');
+      const perdon =
+        typeof data?.grateful?.perdon === 'string' ? data.grateful.perdon : '';
+      setPerdonText(perdon);
+      // Lo guardado antes de existir «pedir perdón» no trae `focus`: era
+      // revisar.
+      setFocusState(
+        data?.grateful?.focus
+          ? normalizeFocus(data.grateful.focus)
+          : perdon
+            ? 'perdon'
+            : 'revisar',
+      );
     } catch {}
   }, []);
 
@@ -181,7 +223,14 @@ export default function RevisionScreen() {
       setItems(['', '', '']);
       setSingleGrat('');
       setRevText('');
+      setPerdonText('');
       setMode('list');
+      const storedFocus = await AsyncStorage.getItem(REVISION_FOCUS_KEY).catch(
+        () => null,
+      );
+      if (!mounted) return;
+      if (storedFocus) lastFocus.current = normalizeFocus(storedFocus);
+      setFocusState(lastFocus.current);
 
       if (!authUser) return;
       const remote = await fetchContigoRevisions(authUser.uid);
@@ -226,7 +275,14 @@ export default function RevisionScreen() {
   };
 
   // Un día en blanco no cuenta como examen hecho (ni racha, ni celebración).
-  const canSave = revisionHasContent({ mode, items, singleGrat, revText });
+  const canSave = revisionHasContent({
+    mode,
+    items,
+    singleGrat,
+    revText,
+    focus,
+    perdonText,
+  });
 
   const handleSave = async () => {
     if (!canSave) return;
@@ -236,7 +292,8 @@ export default function RevisionScreen() {
       grateful: {
         mode,
         items: gratefulItemsToSave(mode, items, singleGrat),
-        revision: revText,
+        ...secondStepToSave(focus, revText, perdonText),
+        focus,
       },
     };
     try {
@@ -332,9 +389,9 @@ export default function RevisionScreen() {
       <View style={styles.pillRow}>
         <Text
           style={[styles.pillText, { color: purple }]}
-          accessibilityLabel="Revisión: agradecer y revisar"
+          accessibilityLabel={`Revisión: ${FOCUS_PILL[focus].toLowerCase()}`}
         >
-          Agradecer y revisar
+          {FOCUS_PILL[focus]}
         </Text>
       </View>
 
@@ -357,7 +414,7 @@ export default function RevisionScreen() {
         ))}
       </View>
       <Text style={[styles.stepLabel, { color: W.textSec }]}>
-        Paso {step + 1} de {totalSteps} · {STEP_NAMES[step]}
+        Paso {step + 1} de {totalSteps} · {stepNames[step]}
       </Text>
 
       {/* ── Body ── */}
@@ -401,10 +458,14 @@ export default function RevisionScreen() {
                   setSingleGrat={setSingleGrat}
                 />
               ) : (
-                <RevisarStep
+                <SecondStep
                   isDark={isDark}
-                  text={revText}
-                  setText={setRevText}
+                  focus={focus}
+                  setFocus={setFocus}
+                  revText={revText}
+                  setRevText={setRevText}
+                  perdonText={perdonText}
+                  setPerdonText={setPerdonText}
                 />
               )}
             </Animated.View>
@@ -665,45 +726,88 @@ function GratefulStep({
   );
 }
 
-// ── Step 2: Revisar ───────────────────────────────────────────────────
-function RevisarStep({
+// ── Step 2: Revisar y/o pedir perdón ──────────────────────────────────
+// Después de agradecer, cada uno elige: revisar lo que no ha ido bien, pedir
+// perdón, o las dos cosas (en ese orden).
+function SecondStep({
   isDark,
-  text,
-  setText,
+  focus,
+  setFocus,
+  revText,
+  setRevText,
+  perdonText,
+  setPerdonText,
 }: {
   isDark: boolean;
-  text: string;
-  setText: (v: string) => void;
+  focus: RevisionFocus;
+  setFocus: (f: RevisionFocus) => void;
+  revText: string;
+  setRevText: (v: string) => void;
+  perdonText: string;
+  setPerdonText: (v: string) => void;
 }) {
   const W = warm(isDark);
+  const purple = isDark ? WARM_DARK.purple : WARM_LIGHT.purple;
+  const both = focus === 'ambos';
+  const field = {
+    color: W.text,
+    borderColor: W.border,
+    backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
+    minHeight: both ? 140 : 220,
+  };
   return (
     <View>
-      <Text style={[styles.h2, { color: W.text }]}>
-        Aquellas cosas que no han ido tan bien...
-      </Text>
-      <Text style={[styles.helpText, { color: W.textSec }]}>
-        Quizá te hayas equivocado en alguna cosa o no te hayas sentido demasiado
-        bien. Escríbelo aquí y recupéralo en otro momento para revisarlo mejor
-      </Text>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        placeholder="Tengo que revisarme..."
-        placeholderTextColor={W.textMuted}
-        multiline
-        textAlignVertical="top"
-        style={[
-          styles.textarea,
-          {
-            color: W.text,
-            borderColor: W.border,
-            backgroundColor: isDark
-              ? 'rgba(255,255,255,0.04)'
-              : 'rgba(0,0,0,0.02)',
-            minHeight: 220,
-          },
-        ]}
+      <SegmentedControl
+        options={FOCUS_OPTIONS}
+        value={focus}
+        onChange={setFocus}
+        accentColor={purple}
+        accessibilityLabel="Qué quieres hacer ahora"
+        style={styles.modeSwitch}
       />
+
+      {focusRevisa(focus) ? (
+        <View>
+          <Text style={[styles.h2, { color: W.text }]}>
+            Aquellas cosas que no han ido tan bien...
+          </Text>
+          <Text style={[styles.helpText, { color: W.textSec }]}>
+            Quizá te hayas equivocado en alguna cosa o no te hayas sentido
+            demasiado bien. Escríbelo aquí y recupéralo en otro momento para
+            revisarlo mejor
+          </Text>
+          <TextInput
+            value={revText}
+            onChangeText={setRevText}
+            placeholder="Tengo que revisarme..."
+            placeholderTextColor={W.textMuted}
+            multiline
+            textAlignVertical="top"
+            accessibilityLabel="Lo que tengo que revisar"
+            style={[styles.textarea, field]}
+          />
+        </View>
+      ) : null}
+
+      {focusPerdon(focus) ? (
+        <View style={both ? { marginTop: 24 } : undefined}>
+          <Text style={[styles.h2, { color: W.text }]}>Pide perdón</Text>
+          <Text style={[styles.helpText, { color: W.textSec }]}>
+            Pon delante de Jesús aquello en lo que hoy no has amado bien. Él no
+            lleva cuentas: te mira con cariño y te ayuda a empezar de nuevo
+          </Text>
+          <TextInput
+            value={perdonText}
+            onChangeText={setPerdonText}
+            placeholder="Perdóname, Jesús, por..."
+            placeholderTextColor={W.textMuted}
+            multiline
+            textAlignVertical="top"
+            accessibilityLabel="Lo que pido perdón"
+            style={[styles.textarea, field]}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

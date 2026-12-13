@@ -190,7 +190,15 @@ export async function syncContigoRevision(
   date: string,
   data: {
     type: string;
-    grateful: { mode: string; items: string[]; revision: string };
+    grateful: {
+      mode: string;
+      items: string[];
+      revision: string;
+      /** Lo que se pide perdón (desde el 13/12/2026; antes no existía). */
+      perdon?: string;
+      /** `revisar` | `perdon` | `ambos`. Sin él, revisar. */
+      focus?: string;
+    };
   },
 ): Promise<void> {
   try {
@@ -204,7 +212,15 @@ export async function syncContigoRevision(
 export interface StoredContigoRevision {
   date: string;
   type: string;
-  grateful: { mode: string; items: string[]; revision: string };
+  grateful: {
+    mode: string;
+    items: string[];
+    revision: string;
+    /** Lo que se pide perdón (desde el 13/12/2026; antes no existía). */
+    perdon?: string;
+    /** `revisar` | `perdon` | `ambos`. Sin él, revisar. */
+    focus?: string;
+  };
 }
 
 /** Descarga todas las revisiones diarias de CONTIGO del usuario desde RTDB.
