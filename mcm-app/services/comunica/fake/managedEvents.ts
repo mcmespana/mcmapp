@@ -41,6 +41,9 @@ import {
   ManagedEventsResponse,
   ManagedPerson,
   NoteBody,
+  PayBody,
+  DoorBody,
+  DoorResult,
   PersonalData,
   RoomBody,
   type CheckinState,
@@ -78,6 +81,8 @@ export type ManagedKeys =
   | 'checkinManaged'
   | 'noteManaged'
   | 'setManagedRoom'
+  | 'payManaged'
+  | 'setManagedDoor'
   | 'getManagedPerson'
   | 'getManagedHealth'
   | 'getManagedPersonal';
@@ -179,6 +184,7 @@ interface FakeManagedEvent {
   rooms: ManagedRoom[];
   extras: RoomExtra[];
   checkins: Map<string, CheckinState>;
+  doorPrice: number | null;
 }
 
 interface State {
@@ -464,6 +470,18 @@ function build(today: string, nowIso: string): State {
     if (Object.keys(c).length > 2) checkins.set(id, c);
   });
 
+  // Lo que deben según el CRM: casi todos pagado (35 €), unos pocos pendientes
+  // o a medias, para ver el aviso al marcar «Llega».
+  active.forEach((p, i) => {
+    if (p.reg.role === 'team') return;
+    p.reg.pay =
+      i % 7 === 2
+        ? { due: 35, paid: 0 }
+        : i % 11 === 5
+          ? { due: 35, paid: 20 }
+          : { due: 35, paid: 35 };
+  });
+
   const nextPeople = makePeople(
     'pas',
     r,
@@ -473,6 +491,18 @@ function build(today: string, nowIso: string): State {
     ],
     0,
   );
+  // Pascua joven: evento local, sin pagos en el CRM, por grupos de los sábados.
+  const GROUPS = [
+    { id: 'f-ge-grp-c6', name: 'Nefeli', code: 'C6' },
+    { id: 'f-ge-grp-c2', name: 'Betania', code: 'C2' },
+    { id: 'f-ge-grp-l1', name: 'Emaús', code: 'L1' },
+  ];
+  nextPeople.forEach((p, i) => {
+    const age = p.reg.age ?? 20;
+    const g = age < 14 ? GROUPS[1] : age < 18 ? GROUPS[0] : GROUPS[2];
+    if (i % 6 !== 5) p.reg.group = g;
+  });
+
   const pastPeople = makePeople(
     'con',
     r,
@@ -505,6 +535,7 @@ function build(today: string, nowIso: string): State {
         rooms,
         extras,
         checkins,
+        doorPrice: null,
       },
       {
         id: MANAGED_NEXT,
@@ -515,6 +546,7 @@ function build(today: string, nowIso: string): State {
         rooms: [],
         extras: [],
         checkins: new Map(),
+        doorPrice: 12,
       },
       {
         id: MANAGED_PAST,
@@ -525,6 +557,7 @@ function build(today: string, nowIso: string): State {
         rooms: [],
         extras: [],
         checkins: pastCheckins,
+        doorPrice: null,
       },
       {
         id: MANAGED_OTHER,
@@ -535,6 +568,7 @@ function build(today: string, nowIso: string): State {
         rooms: [],
         extras: [],
         checkins: new Map(),
+        doorPrice: null,
       },
     ],
   };
@@ -619,6 +653,7 @@ export function managedEventsRoutes(ctx: ManagedCtx): ManagedApi {
         since: lastOf(rows, minuteAgo()),
         rooms: e.rooms,
         roomExtras: e.extras,
+        doorPrice: e.doorPrice,
       });
     },
 
@@ -681,6 +716,7 @@ export function managedEventsRoutes(ctx: ManagedCtx): ManagedApi {
           ...(prev?.note ? { note: prev.note } : {}),
           ...(prev?.noteBy ? { noteBy: prev.noteBy } : {}),
           ...(prev?.roomId ? { roomId: prev.roomId } : {}),
+          ...(prev?.door ? { door: prev.door } : {}),
           ...(parsed.data.to === 'in' ? { arrivedAt: at, arrivedBy: by } : {}),
           ...(parsed.data.to === 'absent' ? { absent: true as const } : {}),
           updatedAt: ctx.nowIso(),
@@ -709,6 +745,7 @@ export function managedEventsRoutes(ctx: ManagedCtx): ManagedApi {
         ...(prev?.arrivedBy ? { arrivedBy: prev.arrivedBy } : {}),
         ...(prev?.absent ? { absent: true as const } : {}),
         ...(prev?.roomId ? { roomId: prev.roomId } : {}),
+        ...(prev?.door ? { door: prev.door } : {}),
         ...(note ? { note, noteBy: whoMarks() } : {}),
         updatedAt: ctx.nowIso(),
       });
@@ -750,6 +787,57 @@ export function managedEventsRoutes(ctx: ManagedCtx): ManagedApi {
       return CheckinResult.parse({
         checkins: ids.map((id) => e.checkins.get(id)),
       });
+    },
+
+    async payManaged(eventId, body) {
+      const parsed = PayBody.safeParse(body);
+      if (!parsed.success) throw validation('No se ha entendido el cobro.');
+      await ctx.gate('managedPay', true);
+      const e = mine(eventId);
+      const id = parsed.data.registrationId;
+      if (!e.people.some((p) => p.reg.registrationId === id)) {
+        throw forbidden('registration_out_of_scope');
+      }
+      const prev = e.checkins.get(id);
+      const { door: _old, absent, ...rest } = prev ?? { registrationId: id };
+      void _old;
+      const { pay, amount, arrive } = parsed.data;
+      const by = whoMarks();
+      e.checkins.set(id, {
+        ...rest,
+        registrationId: id,
+        ...(arrive
+          ? { arrivedAt: ctx.nowIso(), arrivedBy: by }
+          : absent
+            ? { absent }
+            : {}),
+        ...(pay
+          ? {
+              door: {
+                pay,
+                ...(pay !== 'unpaid' && amount !== undefined
+                  ? { amount: Math.round(amount * 100) / 100 }
+                  : {}),
+                by,
+                at: ctx.nowIso(),
+              },
+            }
+          : {}),
+        updatedAt: ctx.nowIso(),
+      });
+      return CheckinResult.parse({ checkins: [e.checkins.get(id)] });
+    },
+
+    async setManagedDoor(eventId, body) {
+      const parsed = DoorBody.safeParse(body);
+      if (!parsed.success) throw validation('Ese precio no es válido.');
+      await ctx.gate('managedDoor', true);
+      const e = mine(eventId);
+      e.doorPrice =
+        parsed.data.price == null
+          ? null
+          : Math.round(parsed.data.price * 100) / 100;
+      return DoorResult.parse({ doorPrice: e.doorPrice });
     },
 
     async getManagedPerson(eventId, personId) {

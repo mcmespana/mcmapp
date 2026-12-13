@@ -185,6 +185,15 @@ describe('servidor falso', () => {
         registrationIds: [managedReg.registrationId],
         roomId: managed.rooms[0].id,
       }),
+      managedPay: await gestor.payManaged('f-ge-encuentro', {
+        registrationId: managedReg.registrationId,
+        pay: 'cash',
+        amount: 12,
+        arrive: true,
+      }),
+      managedDoor: await gestor.setManagedDoor('f-ge-encuentro', {
+        price: 12,
+      }),
       managedPersonal: await gestor.getManagedPersonal(
         'f-ge-encuentro',
         managedReg.personId,

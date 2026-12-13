@@ -2699,6 +2699,12 @@ export const ManagedEventsResponse = read({
 });
 export type ManagedEventsResponse = z.infer<typeof ManagedEventsResponse>;
 
+/** El cobro en la puerta: `unpaid` = ha entrado sin pagar (salta el aviso). */
+export const DOOR_PAYS = ['bizum', 'cash', 'unpaid'] as const;
+export const DoorPay = z.enum(DOOR_PAYS);
+export type DoorPay = z.infer<typeof DoorPay>;
+export const DOOR_AMOUNT_MAX = 99999;
+
 /** El estado de check-in de una inscripción. Sin fila = falta (no ha llegado ni se sabe que no viene). */
 export const CheckinState = z.object({
   registrationId: Id,
@@ -2712,6 +2718,15 @@ export const CheckinState = z.object({
   noteBy: z.string().optional(),
   /** La habitación (de `rooms` del detalle), si se le ha puesto en Comunica Tools. */
   roomId: Id.optional(),
+  /** Lo cobrado al llegar (no va al CRM): Bizum, efectivo o «entra sin pagar». */
+  door: z
+    .object({
+      pay: DoorPay,
+      amount: z.number().nonnegative().optional(),
+      by: z.string().optional(),
+      at: Instant.optional(),
+    })
+    .optional(),
   updatedAt: Instant,
 });
 export type CheckinState = z.infer<typeof CheckinState>;
@@ -2732,6 +2747,14 @@ export const ManagedRegistration = z.object({
   badges: PersonBadges,
   /** Solo si la inscripción está cancelada (no va). */
   registrationStatus: NotGoingStatus.optional(),
+  /** Lo que tiene que pagar según el CRM (pagos sin anular) y lo cobrado. `due - paid > 0` = debe. */
+  pay: z
+    .object({ due: z.number().nonnegative(), paid: z.number().nonnegative() })
+    .optional(),
+  /** Su grupo de los sábados (la relación vigente de grupo o de participante). */
+  group: z
+    .object({ id: Id, name: z.string(), code: z.string().nullable() })
+    .optional(),
 });
 export type ManagedRegistration = z.infer<typeof ManagedRegistration>;
 
@@ -2769,6 +2792,8 @@ export const ManagedEventDetail = read({
   rooms: z.array(ManagedRoom),
   /** Lo puesto a mano en las habitaciones (cuenta en la ocupación). */
   roomExtras: z.array(RoomExtra).default([]),
+  /** El precio en la puerta (euros) si el evento cobra al llegar; si no, `null`. */
+  doorPrice: z.number().positive().nullable().default(null),
 });
 export type ManagedEventDetail = z.infer<typeof ManagedEventDetail>;
 
@@ -2809,6 +2834,29 @@ export const RoomBody = z.object({
   roomId: Id.nullable(),
 });
 export type RoomBody = z.infer<typeof RoomBody>;
+
+/**
+ * `POST /v1/managed-events/:id/pay` — el cobro en la puerta de una inscripción (`null` = quitarlo). Con `arrive`, además la
+ * marca como llegada en el mismo paso. No va al CRM.
+ */
+export const PayBody = z.object({
+  registrationId: Id,
+  pay: DoorPay.nullable(),
+  amount: z.number().nonnegative().max(DOOR_AMOUNT_MAX).optional(),
+  arrive: z.boolean().optional(),
+  at: Instant.optional(),
+});
+export type PayBody = z.infer<typeof PayBody>;
+
+/** `POST /v1/managed-events/:id/door` — el precio en la puerta (`null` = no cobra en la puerta). */
+export const DoorBody = z.object({
+  price: z.number().positive().max(DOOR_AMOUNT_MAX).nullable(),
+});
+export type DoorBody = z.infer<typeof DoorBody>;
+export const DoorResult = z.object({
+  doorPrice: z.number().positive().nullable(),
+});
+export type DoorResult = z.infer<typeof DoorResult>;
 
 /** Respuesta de `checkin`, `note` y `room`: cómo han quedado esas inscripciones. */
 export const CheckinResult = z.object({ checkins: z.array(CheckinState) });
@@ -3186,6 +3234,18 @@ export const ROUTES = {
     method: 'POST',
     path: '/v1/managed-events/:id/room',
     response: CheckinResult,
+    persist: false,
+  },
+  managedPay: {
+    method: 'POST',
+    path: '/v1/managed-events/:id/pay',
+    response: CheckinResult,
+    persist: false,
+  },
+  managedDoor: {
+    method: 'POST',
+    path: '/v1/managed-events/:id/door',
+    response: DoorResult,
     persist: false,
   },
   managedPerson: {

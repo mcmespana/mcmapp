@@ -13,6 +13,7 @@ import { ManagedEventDetail as DetailSchema } from '@/services/comunica/contract
 import type { OutboxEntry } from '@/services/comunica/outbox';
 import {
   arrivedHeadline,
+  asksPayment,
   arrivedOf,
   CHECKIN_KIND,
   CHECKIN_NOTE_KIND,
@@ -21,11 +22,15 @@ import {
   checkinStats,
   classifyManaged,
   cleanNote,
+  defaultGroupBy,
+  doorTotals,
   effectiveCheckins,
   filterChips,
   groupBysFor,
   matchesQuery,
   mergeCheckins,
+  owedOf,
+  payLook,
   pendingByRegistration,
   pendingIn,
   planCheckin,
@@ -404,5 +409,111 @@ describe('notas y lista de eventos', () => {
     expect(b.past.map((e) => e.id)).toEqual(['ayer', 'antes']);
     expect(arrivedOf({ arrived: 1, registered: 3 })).toBe('1/3 han llegado');
     expect(arrivedOf({ arrived: 0, registered: 0 })).toBe('Sin inscritos');
+  });
+});
+
+describe('cobro en la puerta y grupos de COM-LC', () => {
+  const owing = reg(10, 'Pablo', 'Ruiz', { pay: { due: 35, paid: 15 } });
+  const paid = reg(11, 'Sara', 'Gil', { pay: { due: 35, paid: 35 } });
+  const free = reg(12, 'Leo', 'Sanz');
+
+  it('lo que debe: primero lo del CRM, si no el precio en la puerta', () => {
+    expect(owedOf(owing, 12)).toBe(20);
+    expect(owedOf(paid, 12)).toBe(0);
+    expect(owedOf(free, 12)).toBe(12);
+    expect(owedOf(free, null)).toBe(0);
+  });
+
+  it('debe antes de llegar, rojo si ha entrado sin pagar, verde en la puerta', () => {
+    expect(payLook(owing, undefined, null)).toEqual({
+      kind: 'owes',
+      amount: 20,
+    });
+    expect(
+      payLook(owing, { status: 'in', door: undefined } as never, null),
+    ).toEqual({ kind: 'unpaid', amount: 20 });
+    expect(
+      payLook(
+        free,
+        { status: 'pending', door: { pay: 'unpaid' } } as never,
+        12,
+      ),
+    ).toEqual({ kind: 'unpaid', amount: 12 });
+    expect(
+      payLook(
+        owing,
+        { status: 'in', door: { pay: 'bizum', amount: 20 } } as never,
+        null,
+      ),
+    ).toEqual({ kind: 'door', pay: 'bizum', amount: 20 });
+    expect(payLook(paid, undefined, null)).toEqual({ kind: 'none' });
+    expect(asksPayment(payLook(free, undefined, 12))).toBe(true);
+    expect(asksPayment(payLook(free, undefined, null))).toBe(false);
+  });
+
+  it('suma la caja de la puerta y cuenta a quien entra sin pagar', () => {
+    const d = {
+      registrations: [owing, paid, free, reg(13, 'Ana', 'Mir')],
+      rooms: [],
+      doorPrice: 12,
+    };
+    const eff = new Map([
+      ['r10', { status: 'in', queued: false } as never],
+      [
+        'r12',
+        {
+          status: 'in',
+          queued: false,
+          door: { pay: 'cash', amount: 12 },
+        } as never,
+      ],
+      [
+        'r13',
+        {
+          status: 'in',
+          queued: false,
+          door: { pay: 'bizum', amount: 10 },
+        } as never,
+      ],
+    ]);
+    const t = doorTotals(checkinRows(d, eff));
+    expect(t).toMatchObject({
+      cash: 12,
+      bizum: 10,
+      paidCount: 2,
+      unpaidCount: 1,
+    });
+  });
+
+  it('agrupa por grupo, los más jóvenes primero y «Sin grupo» al final', () => {
+    const g = (id: string, name: string) => ({ id, name, code: null });
+    const d = {
+      registrations: [
+        reg(20, 'A', 'Mayor', { age: 17, group: g('g2', 'Nefeli') }),
+        reg(21, 'B', 'Peque', { age: 12, group: g('g1', 'Betania') }),
+        reg(22, 'C', 'Peque', { age: 13, group: g('g1', 'Betania') }),
+        reg(23, 'D', 'Suelto', { age: 15 }),
+      ],
+      rooms: [],
+    };
+    const rows = checkinRows(d, new Map());
+    expect(
+      checkinSections(rows, { groupBy: 'group' }).map((s) => s.title),
+    ).toEqual(['Betania', 'Nefeli', 'Sin grupo']);
+    expect(
+      checkinSections(rows, { groupBy: 'age' }).map((s) => s.title),
+    ).toEqual(['12 años', '13 años', '15 años', '17 años']);
+    expect(groupBysFor([], d.registrations)).toContain('group');
+    expect(groupBysFor([], [free])).not.toContain('group');
+  });
+
+  it('un evento local con grupos empieza agrupado por grupo', () => {
+    const g = { id: 'g1', name: 'Betania', code: null };
+    const local = {
+      event: { ...detail.event, delegation: VC },
+      registrations: [reg(30, 'A', 'B', { group: g }), reg(31, 'C', 'D')],
+    };
+    expect(defaultGroupBy(local)).toBe('group');
+    expect(defaultGroupBy({ ...local, event: detail.event })).toBe('name');
   });
 });

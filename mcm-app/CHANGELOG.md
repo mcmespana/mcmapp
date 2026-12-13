@@ -4,6 +4,19 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-13 12:15 — Check-in del gestor: cobrar en la puerta y agrupar por grupo y edad
+
+- **Cobro en la puerta en el check-in**: si quien llega debe algo (lo pendiente
+  en el CRM o el **precio en la puerta** del evento, botón «Cobro»), «Llega»
+  abre una hoja con **Bizum / Efectivo / Entra sin pagar**: un toque y queda la
+  llegada y el cobro. Quien entra sin pagar queda con «Debe» en rojo; la
+  cabecera suma lo cobrado; filtro «Pago»; fila «Pago» en la ficha. Cola nueva
+  `checkin-pay`; rutas `POST /v1/managed-events/:id/pay` y `/door` del
+  middleware. Nada va al CRM (Supabase, junto al check-in).
+- **Agrupar por Grupo** (COM-LC o MIC/COM, los más jóvenes primero) **y por
+  Edad**. Un evento local con grupos empieza agrupado por grupo.
+- Ver `docs/funcionalidades/comunica/GESTOR_DE_EVENTO.md`.
+
 ## 2026-12-13 12:30 — Contigo: fondo «Naturaleza», días por aviso y «pedir perdón» en el examen
 
 Tres peticiones de una usuaria:

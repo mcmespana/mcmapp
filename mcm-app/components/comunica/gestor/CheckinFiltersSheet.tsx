@@ -164,6 +164,28 @@ export default function CheckinFiltersSheet({
           />
         </Group>
 
+        {options.owes > 0 || options.paidAtDoor > 0 ? (
+          <Group title="Pago">
+            <Pill
+              label="Todos"
+              selected={!refine.pay}
+              onPress={() => set({ pay: undefined })}
+            />
+            <Pill
+              label="Deben"
+              count={options.owes}
+              selected={refine.pay === 'owes'}
+              onPress={() => set({ pay: 'owes' })}
+            />
+            <Pill
+              label="Pagado en la puerta"
+              count={options.paidAtDoor}
+              selected={refine.pay === 'door'}
+              onPress={() => set({ pay: 'door' })}
+            />
+          </Group>
+        ) : null}
+
         {hasRooms ? (
           <Group title="Habitación">
             <Pill
