@@ -4,6 +4,39 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-13 12:15 — Check-in del gestor: cobrar en la puerta y agrupar por grupo y edad
+
+- **Cobro en la puerta en el check-in**: si quien llega debe algo (lo pendiente
+  en el CRM o el **precio en la puerta** del evento, botón «Cobro»), «Llega»
+  abre una hoja con **Bizum / Efectivo / Entra sin pagar**: un toque y queda la
+  llegada y el cobro. Quien entra sin pagar queda con «Debe» en rojo; la
+  cabecera suma lo cobrado; filtro «Pago»; fila «Pago» en la ficha. Cola nueva
+  `checkin-pay`; rutas `POST /v1/managed-events/:id/pay` y `/door` del
+  middleware. Nada va al CRM (Supabase, junto al check-in).
+- **Agrupar por Grupo** (COM-LC o MIC/COM, los más jóvenes primero) **y por
+  Edad**. Un evento local con grupos empieza agrupado por grupo.
+- Ver `docs/funcionalidades/comunica/GESTOR_DE_EVENTO.md`.
+
+## 2026-12-13 12:30 — Contigo: fondo «Naturaleza», días por aviso y «pedir perdón» en el examen
+
+Tres peticiones de una usuaria:
+
+- **Temporizador de oración:** el fondo «Lluvia» (ruido rosa constante, se
+  hacía demasiado fuerte) se sustituye por **«Naturaleza»**: un arroyo suave
+  con burbujas y pajarillos lejanos, sintetizado como todo lo demás
+  (`utils/prayerSounds.ts`). Quien tenía «lluvia» guardada pasa sola a
+  «naturaleza» (`RETIRED_AMBIENTS` en `normalizeTimerConfig`).
+- **Recordatorios:** cada hora tiene **sus propios días** (p. ej. 6:15 de
+  lunes a viernes y 7:30 el fin de semana). Campo nuevo `timeDays` en
+  `HabitReminder`; `days` pasa a ser la unión. El plan solo programa las horas
+  de cada día y la primera de ese día es el «1.º» aviso. Lo guardado de antes
+  sigue sonando igual. Ver `docs/funcionalidades/RECORDATORIOS_CONTIGO.md`.
+- **Examen del día:** después de agradecer se elige **Revisar, Pedir perdón o
+  Las dos** (se recuerda para la próxima vez, `@contigo_revision_focus`). El
+  registro de la revisión (local y `users/{uid}/contigo/revisions`) gana
+  `grateful.perdon` y `grateful.focus`; lo viejo se lee como «revisar». La
+  exportación de Contigo incluye «Pido perdón».
+
 ## 2026-12-12 21:15 — Comunica: «Forma de pago» (cambiar la cuenta domiciliada)
 
 - Pantalla nueva `comunica/pagos/forma`: quien ha entrado (un familiar

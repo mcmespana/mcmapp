@@ -43,11 +43,11 @@ describe('renderAmbient', () => {
     expect(renderAmbient('silencio', SR)).toBeNull();
   });
 
-  it.each(['brisa', 'lluvia'] as const)(
+  it.each(['brisa', 'naturaleza'] as const)(
     '%s: bucle sin costura y por debajo de las campanas',
     (id) => {
       const out = renderAmbient(id, SR)!;
-      expect(out.length).toBe(AMBIENT_LOOP_SECONDS * SR);
+      expect(out.length).toBe(AMBIENT_LOOP_SECONDS[id] * SR);
       let peak = 0;
       for (const v of out) peak = Math.max(peak, Math.abs(v));
       expect(peak).toBeLessThanOrEqual(RENDER_PEAK / 2 + 1e-6);
@@ -59,6 +59,19 @@ describe('renderAmbient', () => {
       typical /= out.length - 1;
       expect(Math.abs(out[0] - out[out.length - 1])).toBeLessThan(typical * 8);
     },
+  );
+});
+
+it('la naturaleza no es más fuerte que la brisa (la lluvia sí lo era)', () => {
+  // La lluvia que sustituye tenía un RMS de ~0,11 y se hacía «demasiado
+  // fuerte»; la brisa (~0,08) gusta. El fondo nuevo se queda por debajo.
+  const rms = (a: Float32Array) => {
+    let sum = 0;
+    for (const v of a) sum += v * v;
+    return Math.sqrt(sum / a.length);
+  };
+  expect(rms(renderAmbient('naturaleza', SR)!)).toBeLessThan(
+    rms(renderAmbient('brisa', SR)!),
   );
 });
 

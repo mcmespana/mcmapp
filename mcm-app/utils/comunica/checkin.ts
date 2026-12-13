@@ -16,11 +16,17 @@
 //   · La habitación, por tandas como la llegada
 //     (`checkin-room:<evento>:<tanda>`): un POST pone la misma habitación (o
 //     ninguna) a varios. Volver a moverlos los saca de las tandas de antes.
-//   · Agrupa y filtra, pero no recalcula: curso, papel y delegación vienen
-//     del servidor.
+//   · El cobro en la puerta, una entrada por inscripción
+//     (`checkin-pay:<evento>:<id>`): gana la última. «Llega» a quien debe algo
+//     pone dos entradas (la llegada y el cobro): tocan columnas distintas en el
+//     servidor, así que el orden en que suban no importa.
+//   · Agrupa y filtra, pero no recalcula: curso, papel, delegación, grupo y lo
+//     que se debe vienen del servidor.
 
 import type {
   CheckinBody,
+  DoorPay,
+  PayBody,
   RoomBody,
   CheckinState,
   CheckinTarget,
@@ -43,7 +49,13 @@ import { fold } from './search';
 export const CHECKIN_KIND = 'checkin';
 export const CHECKIN_NOTE_KIND = 'checkin-note';
 export const CHECKIN_ROOM_KIND = 'checkin-room';
-const KINDS = [CHECKIN_KIND, CHECKIN_NOTE_KIND, CHECKIN_ROOM_KIND];
+export const CHECKIN_PAY_KIND = 'checkin-pay';
+const KINDS = [
+  CHECKIN_KIND,
+  CHECKIN_NOTE_KIND,
+  CHECKIN_ROOM_KIND,
+  CHECKIN_PAY_KIND,
+];
 
 export const checkinQueueKey = (eventId: string, batch: string) =>
   `checkin:${eventId}:${batch}`;
@@ -51,6 +63,8 @@ export const noteQueueKey = (eventId: string, registrationId: string) =>
   `checkin-note:${eventId}:${registrationId}`;
 export const roomQueueKey = (eventId: string, batch: string) =>
   `checkin-room:${eventId}:${batch}`;
+export const payQueueKey = (eventId: string, registrationId: string) =>
+  `checkin-pay:${eventId}:${registrationId}`;
 
 /** Lo que va en la cola: el cuerpo del POST tal cual, siempre con su hora. */
 export type CheckinPayload = Required<CheckinBody>;
@@ -60,6 +74,15 @@ export interface NotePayload {
 }
 /** La habitación: el cuerpo del POST tal cual (`null` = sin habitación). */
 export type RoomPayload = RoomBody;
+/** El cobro en la puerta: el cuerpo del POST (sin `arrive`: la llegada va en su tanda). */
+export type PayPayload = Pick<PayBody, 'registrationId' | 'pay' | 'amount'>;
+
+/** Lo cobrado en la puerta, como se pinta. */
+export interface DoorState {
+  pay: DoorPay;
+  amount?: number;
+  by?: string;
+}
 
 const isMine = (e: OutboxEntry, eventId: string) => e.meta.eventId === eventId;
 /** Lo que el servidor rechazó (403, validación): no se reintenta solo ni se pinta como hecho. */
@@ -117,6 +140,8 @@ export interface PendingChange {
   note?: string;
   /** La habitación que espera para subir (`null` = quitarla). */
   room?: string | null;
+  /** El cobro que espera para subir (`null` = quitarlo). */
+  door?: DoorState | null;
 }
 
 /**
@@ -143,6 +168,17 @@ export function pendingByRegistration(
       for (const id of p.registrationIds) {
         out.set(id, { ...out.get(id), room: p.roomId });
       }
+    } else if (e.kind === CHECKIN_PAY_KIND) {
+      const p = e.payload as PayPayload;
+      out.set(p.registrationId, {
+        ...out.get(p.registrationId),
+        door: p.pay
+          ? {
+              pay: p.pay,
+              ...(p.amount !== undefined ? { amount: p.amount } : {}),
+            }
+          : null,
+      });
     }
   }
   return out;
@@ -210,6 +246,8 @@ export interface Effective {
   note?: string;
   noteBy?: string;
   roomId?: string;
+  /** Lo cobrado en la puerta (o «entra sin pagar»). */
+  door?: DoorState;
   /** Hay algo de esta persona en la cola del móvil. */
   queued: boolean;
 }
@@ -245,6 +283,16 @@ export function effectiveCheckins(
     const note = p && p.note !== undefined ? p.note || undefined : s?.note;
     const roomId =
       p && p.room !== undefined ? (p.room ?? undefined) : s?.roomId;
+    const door: DoorState | undefined =
+      p && p.door !== undefined
+        ? (p.door ?? undefined)
+        : s?.door
+          ? {
+              pay: s.door.pay,
+              ...(s.door.amount !== undefined ? { amount: s.door.amount } : {}),
+              ...(s.door.by ? { by: s.door.by } : {}),
+            }
+          : undefined;
     out.set(id, {
       status,
       ...(arrivedAt ? { arrivedAt } : {}),
@@ -256,6 +304,7 @@ export function effectiveCheckins(
           ? { noteBy: me }
           : {}),
       ...(roomId ? { roomId } : {}),
+      ...(door ? { door } : {}),
       queued: !!p,
     });
   }
@@ -318,6 +367,123 @@ export function restLine(s: Pick<CheckinStats, 'pending' | 'absent'>) {
     .join(' · ');
 }
 
+// ── El cobro ────────────────────────────────────────────────────────────────
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/** «15 €», «12,50 €». */
+export const euros = (n: number) =>
+  `${cents(n).toLocaleString('es-ES', {
+    minimumFractionDigits: Number.isInteger(cents(n)) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })} €`;
+
+/**
+ * Lo que tiene que pagar antes de lo de la puerta: lo pendiente en el CRM y,
+ * si en el CRM no tiene nada que pagar, el precio en la puerta del evento.
+ * Quien ya lo tiene todo pagado en el CRM no debe nada aunque haya precio.
+ */
+export function owedOf(
+  reg: Pick<ManagedRegistration, 'pay'>,
+  doorPrice: number | null | undefined,
+): number {
+  if (reg.pay && reg.pay.due > 0) {
+    return Math.max(0, cents(reg.pay.due - reg.pay.paid));
+  }
+  return doorPrice && doorPrice > 0 ? doorPrice : 0;
+}
+
+/**
+ * Cómo está de pago, para la fila:
+ *   · `door`: ha pagado en la puerta (Bizum o efectivo).
+ *   · `unpaid`: debe y ya ha llegado (o se marcó «entra sin pagar»): ROJO.
+ *   · `owes`: debe y aún no ha llegado: aviso suave.
+ *   · `none`: no debe nada.
+ */
+export type PayLook =
+  | { kind: 'none' }
+  | { kind: 'door'; pay: 'bizum' | 'cash'; amount?: number }
+  | { kind: 'owes' | 'unpaid'; amount: number };
+
+export function payLook(
+  reg: Pick<ManagedRegistration, 'pay'>,
+  eff: Pick<Effective, 'status' | 'door'> | undefined,
+  doorPrice: number | null | undefined,
+): PayLook {
+  const door = eff?.door;
+  if (door && door.pay !== 'unpaid') {
+    return {
+      kind: 'door',
+      pay: door.pay,
+      ...(door.amount !== undefined ? { amount: door.amount } : {}),
+    };
+  }
+  const owed = owedOf(reg, doorPrice);
+  if (owed <= 0) return { kind: 'none' };
+  return {
+    kind: door?.pay === 'unpaid' || eff?.status === 'in' ? 'unpaid' : 'owes',
+    amount: owed,
+  };
+}
+
+/** ¿Hay que preguntar cómo paga al marcar «Llega»? */
+export const asksPayment = (look: PayLook) =>
+  look.kind === 'owes' || look.kind === 'unpaid';
+
+export const DOOR_PAY_LABEL: Record<DoorPay, string> = {
+  bizum: 'Bizum',
+  cash: 'Efectivo',
+  unpaid: 'Sin pagar',
+};
+
+/** Lo cobrado en la puerta y cuántos deben (entre los que van). */
+export interface DoorTotals {
+  cash: number;
+  bizum: number;
+  /** Cuántos han pagado en la puerta. */
+  paidCount: number;
+  /** Han llegado (o entrado) sin pagar lo que deben. */
+  unpaidCount: number;
+  /** Deben y aún no han llegado. */
+  owesCount: number;
+}
+
+export function doorTotals(rows: readonly CheckinRowModel[]): DoorTotals {
+  const s: DoorTotals = {
+    cash: 0,
+    bizum: 0,
+    paidCount: 0,
+    unpaidCount: 0,
+    owesCount: 0,
+  };
+  for (const r of rows) {
+    if (r.out) continue;
+    if (r.pay.kind === 'door') {
+      s.paidCount += 1;
+      if (r.pay.pay === 'cash') s.cash = cents(s.cash + (r.pay.amount ?? 0));
+      else s.bizum = cents(s.bizum + (r.pay.amount ?? 0));
+    } else if (r.pay.kind === 'unpaid') s.unpaidCount += 1;
+    else if (r.pay.kind === 'owes') s.owesCount += 1;
+  }
+  return s;
+}
+
+/** «Cobrado: 120 € en efectivo · 45 € por Bizum · 2 sin pagar». */
+export function doorLine(s: DoorTotals): string {
+  return [
+    s.cash > 0 ? `${euros(s.cash)} en efectivo` : null,
+    s.bizum > 0 ? `${euros(s.bizum)} por Bizum` : null,
+    s.unpaidCount > 0
+      ? `${s.unpaidCount} ${s.unpaidCount === 1 ? 'ha entrado' : 'han entrado'} sin pagar`
+      : null,
+    s.owesCount > 0
+      ? `${s.owesCount} ${s.owesCount === 1 ? 'debe' : 'deben'} y no ${s.owesCount === 1 ? 'ha' : 'han'} llegado`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 // ── Filtros, buscador y grupos ──────────────────────────────────────────────
 
 /** Los chips pegados: cómo está su llegada. Lo demás va en la hoja «Filtros». */
@@ -337,6 +503,8 @@ export const FILTER_LABEL: Record<CheckinFilter, string> = {
  */
 export interface CheckinRefine {
   note?: boolean;
+  /** `owes` = deben (lleguen o no); `door` = han pagado en la puerta. */
+  pay?: 'owes' | 'door';
   room?: 'with' | 'without';
   role?: ManagedRegistration['role'];
   delegation?: string;
@@ -345,12 +513,17 @@ export interface CheckinRefine {
 /** Cuántos filtros de la hoja están puestos (el número del botón). */
 export const refineCount = (f: CheckinRefine) =>
   (f.note ? 1 : 0) +
+  (f.pay ? 1 : 0) +
   (f.room ? 1 : 0) +
   (f.role ? 1 : 0) +
   (f.delegation !== undefined ? 1 : 0);
 
 const refines = (r: CheckinRowModel, f: CheckinRefine) =>
   (!f.note || !!r.eff.note) &&
+  (!f.pay ||
+    (f.pay === 'door'
+      ? r.pay.kind === 'door'
+      : r.pay.kind === 'owes' || r.pay.kind === 'unpaid')) &&
   (!f.room || (f.room === 'with') === !!r.room) &&
   (!f.role || r.reg.role === f.role) &&
   (f.delegation === undefined || (r.reg.delegation?.id ?? '') === f.delegation);
@@ -373,6 +546,9 @@ export function refineOptions(
   note: number;
   withRoom: number;
   withoutRoom: number;
+  /** Deben (lleguen o no) y han pagado en la puerta. */
+  owes: number;
+  paidAtDoor: number;
   roles: RefineOption<ManagedRegistration['role']>[];
   delegations: RefineOption[];
 } {
@@ -411,6 +587,9 @@ export function refineOptions(
     note: rows.filter((r) => r.eff.note).length,
     withRoom: active.filter((r) => r.room).length,
     withoutRoom: active.filter((r) => !r.room).length,
+    owes: active.filter((r) => r.pay.kind === 'owes' || r.pay.kind === 'unpaid')
+      .length,
+    paidAtDoor: active.filter((r) => r.pay.kind === 'door').length,
     roles,
     delegations,
   };
@@ -418,8 +597,10 @@ export function refineOptions(
 
 export const GROUP_BYS = [
   'name',
-  'delegation',
+  'group',
+  'age',
   'course',
+  'delegation',
   'role',
   'room',
 ] as const;
@@ -427,15 +608,44 @@ export type CheckinGroupBy = (typeof GROUP_BYS)[number];
 
 export const GROUP_BY_LABEL: Record<CheckinGroupBy, string> = {
   name: 'Nombre',
+  group: 'Grupo',
+  age: 'Edad',
   delegation: 'Delegación',
   course: 'Curso',
   role: 'Papel',
   room: 'Habitación',
 };
 
-/** Por habitación solo si el evento tiene habitaciones. */
-export const groupBysFor = (rooms: readonly ManagedRoom[]): CheckinGroupBy[] =>
-  GROUP_BYS.filter((g) => g !== 'room' || rooms.length > 0);
+/**
+ * Solo lo que separa algo: por habitación si el evento tiene habitaciones, por
+ * grupo si alguien tiene grupo y por edad si se sabe la de alguien.
+ */
+export const groupBysFor = (
+  rooms: readonly ManagedRoom[],
+  registrations: readonly Pick<ManagedRegistration, 'group' | 'age'>[] = [],
+): CheckinGroupBy[] =>
+  GROUP_BYS.filter(
+    (g) =>
+      (g !== 'room' || rooms.length > 0) &&
+      (g !== 'group' || registrations.some((r) => r.group)) &&
+      (g !== 'age' || registrations.some((r) => r.age !== undefined)),
+  );
+
+/**
+ * Cómo se agrupa al abrir: por grupo en un evento local en el que la mayoría
+ * tiene grupo de los sábados (la cena de Navidad: cada grupo junto, los más
+ * jóvenes arriba); si no, por nombre.
+ */
+export function defaultGroupBy(
+  detail: Pick<ManagedEventDetail, 'registrations' | 'event'>,
+): CheckinGroupBy {
+  const going = detail.registrations.filter((r) => !r.registrationStatus);
+  const withGroup = going.filter((r) => r.group).length;
+  const national = /^ece$/i.test(detail.event.delegation.name.trim());
+  return !national && going.length > 0 && withGroup * 2 >= going.length
+    ? 'group'
+    : 'name';
+}
 
 export const ROLE_LABEL = {
   participant: 'Participante',
@@ -456,6 +666,8 @@ export interface CheckinRowModel {
   room: ManagedRoom | null;
   /** «Monitor/a · 1 ESO · Villaclara». */
   line: string;
+  /** Cómo está de pago (CRM + puerta). */
+  pay: PayLook;
   /** Lo que mira el buscador, ya sin acentos. */
   haystack: string;
   sortKey: string;
@@ -471,7 +683,9 @@ export const arrivedTime = (iso?: string) => (iso ? madridTime(iso) : '');
 export { roomHeading, roomShort } from './rooms';
 
 export function checkinRows(
-  detail: Pick<ManagedEventDetail, 'registrations' | 'rooms'>,
+  detail: Pick<ManagedEventDetail, 'registrations' | 'rooms'> & {
+    doorPrice?: number | null;
+  },
   eff: ReadonlyMap<string, Effective>,
 ): CheckinRowModel[] {
   const rooms = new Map(detail.rooms.map((r) => [r.id, r]));
@@ -484,6 +698,7 @@ export function checkinRows(
     const line = [
       reg.role !== 'participant' ? ROLE_LABEL[reg.role] : null,
       reg.schoolLevel?.label ?? null,
+      reg.group ? groupLabel(reg.group) : null,
       reg.delegation?.name ?? null,
     ]
       .filter(Boolean)
@@ -494,12 +709,15 @@ export function checkinRows(
       eff: e,
       room,
       line,
+      pay: payLook(reg, e, detail.doorPrice),
       haystack: fold(
         [
           reg.firstName,
           reg.lastName,
           reg.schoolLevel?.label,
           reg.delegation?.name,
+          reg.group?.name,
+          reg.group?.code,
           ROLE_LABEL[reg.role],
           room ? `hab ${room.code} habitacion ${room.code}` : null,
           e.note,
@@ -515,6 +733,10 @@ export function checkinRows(
     };
   });
 }
+
+/** «Nefeli (C6)» o solo el nombre. */
+export const groupLabel = (g: { name: string; code: string | null }) =>
+  g.code && g.code !== g.name ? `${g.name} (${g.code})` : g.name;
 
 /** Busca por trozos y sin tildes: «lu gar» encuentra a «Lucía García». */
 export function matchesQuery(haystack: string, query: string): boolean {
@@ -552,6 +774,9 @@ export interface CheckinSection {
 
 const bySort = (a: CheckinRowModel, b: CheckinRowModel) =>
   a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0;
+/** Los más jóvenes primero (sin edad, detrás) y, a igual edad, por nombre. */
+const byAge = (a: CheckinRowModel, b: CheckinRowModel) =>
+  (a.reg.age ?? Infinity) - (b.reg.age ?? Infinity) || bySort(a, b);
 
 /**
  * Las secciones de la lista: lo que pasa el chip, la hoja «Filtros» y el
@@ -637,6 +862,54 @@ export function checkinSections(
       'Monitores y equipo',
       going.filter((r) => r.reg.role !== 'participant'),
     );
+  } else if (groupBy === 'group') {
+    // Cada grupo junto; los grupos, de los más jóvenes (edad media) a los
+    // mayores, y «Sin grupo» al final. Dentro, por edad y nombre.
+    const by = new Map<
+      string,
+      { title: string; list: CheckinRowModel[]; ages: number[] }
+    >();
+    for (const r of going) {
+      const g = r.reg.group;
+      const k = g?.id ?? '';
+      const e = by.get(k) ?? {
+        title: g ? groupLabel(g) : 'Sin grupo',
+        list: [],
+        ages: [],
+      };
+      e.list.push(r);
+      if (r.reg.age !== undefined) e.ages.push(r.reg.age);
+      by.set(k, e);
+    }
+    const avg = (a: number[]) =>
+      a.length ? a.reduce((x, y) => x + y, 0) / a.length : Infinity;
+    [...by.entries()]
+      .sort(([ka, a], [kb, b]) =>
+        !ka
+          ? 1
+          : !kb
+            ? -1
+            : avg(a.ages) - avg(b.ages) ||
+              a.title.localeCompare(b.title, 'es', { sensitivity: 'base' }),
+      )
+      .forEach(([k, g]) =>
+        push(`g:${k || 'none'}`, g.title, [...g.list].sort(byAge)),
+      );
+  } else if (groupBy === 'age') {
+    const by = new Map<number, CheckinRowModel[]>();
+    for (const r of going) {
+      const k = r.reg.age ?? -1;
+      by.set(k, [...(by.get(k) ?? []), r]);
+    }
+    [...by.keys()]
+      .sort((a, b) => (a < 0 ? 1 : b < 0 ? -1 : a - b))
+      .forEach((k) =>
+        push(
+          `a:${k}`,
+          k < 0 ? 'Sin edad' : `${k} ${k === 1 ? 'año' : 'años'}`,
+          by.get(k)!,
+        ),
+      );
   } else if (groupBy === 'role') {
     for (const role of ['participant', 'monitor', 'team'] as const) {
       push(

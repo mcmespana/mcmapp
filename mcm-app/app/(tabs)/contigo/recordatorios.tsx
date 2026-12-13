@@ -125,7 +125,7 @@ export default function RecordatoriosScreen() {
                   onTime={(i, v) => setTime(habit, i, v)}
                   onAddTime={() => addTime(habit)}
                   onRemoveTime={(i) => removeTime(habit, i)}
-                  onDay={(d) => toggleDay(habit, d)}
+                  onDay={(i, d) => toggleDay(habit, i, d)}
                   onText={(idx, custom) => setText(habit, idx, custom)}
                   phrase={phrase}
                 />

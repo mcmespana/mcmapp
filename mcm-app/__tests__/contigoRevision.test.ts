@@ -1,5 +1,8 @@
 import {
   carryGratefulText,
+  focusStepName,
+  normalizeFocus,
+  secondStepToSave,
   gratefulItemsToSave,
   padListItems,
   revisionHasContent,
@@ -97,5 +100,48 @@ describe('stepDotWidth', () => {
   it('alarga el actual, deja mediano el pasado y pequeño el futuro', () => {
     expect(stepDotWidth(1, 1)).toBeGreaterThan(stepDotWidth(0, 1));
     expect(stepDotWidth(0, 1)).toBeGreaterThan(stepDotWidth(2, 1));
+  });
+});
+
+describe('pedir perdón', () => {
+  const blank = {
+    mode: 'list' as const,
+    items: ['', '', ''],
+    singleGrat: '',
+    revText: '',
+  };
+
+  it('basta con escribir el perdón si se eligió pedir perdón', () => {
+    expect(
+      revisionHasContent({ ...blank, focus: 'perdon', perdonText: 'algo' }),
+    ).toBe(true);
+    expect(
+      revisionHasContent({ ...blank, focus: 'ambos', perdonText: 'algo' }),
+    ).toBe(true);
+  });
+
+  it('lo que no se ve no cuenta ni se guarda', () => {
+    expect(
+      revisionHasContent({ ...blank, focus: 'revisar', perdonText: 'algo' }),
+    ).toBe(false);
+    expect(secondStepToSave('perdon', 'rev', 'per')).toEqual({
+      revision: '',
+      perdon: 'per',
+    });
+    expect(secondStepToSave('revisar', 'rev', 'per')).toEqual({
+      revision: 'rev',
+      perdon: '',
+    });
+    expect(secondStepToSave('ambos', 'rev', 'per')).toEqual({
+      revision: 'rev',
+      perdon: 'per',
+    });
+  });
+
+  it('sin elección guardada (o rota) es revisar, como antes', () => {
+    expect(normalizeFocus(undefined)).toBe('revisar');
+    expect(normalizeFocus('nada')).toBe('revisar');
+    expect(normalizeFocus('ambos')).toBe('ambos');
+    expect(focusStepName('ambos')).toBe('Revisar y pedir perdón');
   });
 });

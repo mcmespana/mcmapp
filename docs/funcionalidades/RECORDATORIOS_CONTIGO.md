@@ -10,13 +10,18 @@ Avisos del propio móvil para el **evangelio**, el **ratito de oración** y la
   se pide el permiso de notificaciones (una vez).
 - **Hasta 3 avisos al día**, con su hora. Por defecto: evangelio 08:00, oración
   13:00, revisión 21:30.
-- Los **días de la semana** (todos por defecto, siempre al menos uno).
+- Los **días de la semana de cada aviso** (todos por defecto, siempre al menos
+  uno). Así se puede decir «de lunes a viernes a las 6:15 y el fin de semana a
+  las 7:30» (pedido el 13/12/2026). Un aviso nuevo nace con los días que aún no
+  tiene ninguno (o con todos, si ya están cubiertos).
 - El **texto**: uno de los predefinidos o el suyo (hasta 120 caracteres). El
   del evangelio tiene además **«La frase del día»** (la de serie al activarlo):
   el primer aviso lleva la frase de ese día. Ver
   [FRASE_DEL_DIA.md](FRASE_DEL_DIA.md).
 
-El 2.º y el 3.º aviso **solo suenan si ese día aún no has hecho el hábito**.
+Si un día suenan varios avisos, el 2.º y el 3.º de **ese día** **solo suenan
+si aún no has hecho el hábito**; el primero que suena cada día lleva el texto
+elegido (o la frase del día).
 Al tocar un aviso se abre la pantalla del hábito (evangelio, oración o revisión);
 no entra en la campanita de notificaciones.
 
@@ -58,7 +63,9 @@ Límites que hay que conocer:
 ## Datos
 
 - Configuración: AsyncStorage `@contigo_reminders` (`ReminderConfig`). **Solo
-  local**: no se sincroniza con Firebase.
+  local**: no se sincroniza con Firebase. Los días de cada hora van en
+  `timeDays` (`HH:MM` → días); `days` es la unión. Lo guardado antes (sin
+  `timeDays`) se lee como «todas las horas, los `days` de siempre».
 - Hábitos hechos: los lee de `@contigo_habits` (los escribe
   `ContigoHabitsContext`). Las claves están en `constants/contigoStorage.ts`.
 

@@ -301,6 +301,29 @@ describe('Examen del día', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('después de agradecer se elige: revisar, pedir perdón o las dos', async () => {
+    const tree = await montar(RevisionScreen);
+    const continuar = tree.root.find(
+      (n) =>
+        n.props.accessibilityRole === 'button' &&
+        n.props.accessibilityLabel === 'Continuar',
+    );
+    await act(async () => {
+      continuar.props.onPress();
+    });
+    const tabs = tree.root.findAll((n) => n.props.accessibilityRole === 'tab');
+    const labels = new Set(tabs.map((n) => n.props.accessibilityLabel));
+    expect(labels).toEqual(new Set(['Revisar', 'Pedir perdón', 'Las dos']));
+    const perdon = tabs.find(
+      (n) => n.props.accessibilityLabel === 'Pedir perdón',
+    )!;
+    await act(async () => {
+      perdon.props.onPress();
+    });
+    expect(textos(tree)).toContain('Pide perdón');
+    expect(textos(tree)).not.toContain('no han ido tan bien');
+  });
+
   it('sin examen guardado no hay aviso', async () => {
     const tree = await montar(RevisionScreen);
     expect(textos(tree)).not.toContain('Ya hiciste el examen');

@@ -22,6 +22,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
 import type {
   CheckinTarget,
+  DoorPay,
   ManagedEventDetail,
 } from '@/services/comunica/contract';
 import { useArea } from '@/components/comunica/comun/ComunicaAreaProvider';
@@ -29,11 +30,13 @@ import useNetworkStatus from '@/hooks/useNetworkStatus';
 import {
   CHECKIN_KIND,
   CHECKIN_NOTE_KIND,
+  CHECKIN_PAY_KIND,
   CHECKIN_ROOM_KIND,
   checkinQueueKey,
   cleanNote,
   effectiveCheckins,
   noteQueueKey,
+  payQueueKey,
   pendingByRegistration,
   planCheckin,
   rejectedEntries,
@@ -41,6 +44,7 @@ import {
   withCheckins,
   type CheckinPayload,
   type NotePayload,
+  type PayPayload,
   type RoomPayload,
 } from '@/utils/comunica/checkin';
 import { roomUndoGroups } from '@/utils/comunica/rooms';
@@ -328,6 +332,37 @@ export function useCheckin(
     [eventId],
   );
 
+  /**
+   * El cobro en la puerta de una inscripción (`null` = quitarlo). Con
+   * `arrive`, además la marca como llegada: el «Llega» que cobra, un toque.
+   */
+  const setPay = useCallback(
+    async (
+      registrationId: string,
+      pay: DoorPay | null,
+      amount?: number,
+      arrive = false,
+    ): Promise<boolean> => {
+      const { outbox: box, detail: d } = latest.current;
+      if (!box) return false;
+      if (arrive) await mark([registrationId], 'in');
+      const payload: PayPayload = {
+        registrationId,
+        pay,
+        ...(pay && pay !== 'unpaid' && amount !== undefined ? { amount } : {}),
+      };
+      await box.enqueue({
+        key: payQueueKey(eventId, registrationId),
+        kind: CHECKIN_PAY_KIND,
+        clientId: uuidV4(),
+        payload,
+        meta: { eventId, label: d?.event.name ?? '' },
+      });
+      return true;
+    },
+    [eventId, mark],
+  );
+
   const discardRejected = useCallback(async () => {
     const box = latest.current.outbox;
     if (!box) return;
@@ -344,6 +379,7 @@ export function useCheckin(
     mark,
     setNote,
     setRoom,
+    setPay,
     discardRejected,
   };
 }

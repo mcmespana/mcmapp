@@ -23,16 +23,31 @@
 
 El interruptor «Habitación al llegar» es una preferencia del móvil. Mantener pulsado selecciona varios: «No vienen», «Habitación» y «Llegan (N)».
 
+Sin alojamiento en el evento no sale nada de habitaciones (ni botón, ni filtro, ni agrupar). **Agrupar** también por **Grupo** (el de COM-LC o MIC/COM vigente: secciones ordenadas por la edad media, los más jóvenes arriba, «Sin grupo» al final) y por **Edad**. Un evento local donde al menos la mitad tiene grupo empieza agrupado por grupo (`defaultGroupBy`); los nacionales (ECE), por nombre.
+
+### Cobro en la puerta (13/12/2026)
+
+Sirve para los dos casos:
+
+- **Evento con pagos en el CRM** (fines de semana grandes, se paga antes): si al llegar aún debe algo según el CRM, «Llega» no marca directamente sino que abre la hoja «¿cómo paga?». Si entra sin pagar, la fila se queda con **«Debe X €» en rojo** y la cabecera lo cuenta.
+- **Evento sin pagos en el CRM** (la cena de Navidad: efectivo o Bizum allí): el botón **«Cobro»** pone el **precio en la puerta** del evento (lo comparten todos los gestores y Comunica Tools). A partir de ahí, quien no tiene nada pagado en el CRM debe ese precio.
+
+La hoja (`gestor/PaySheet`) trae el importe relleno y tres botones grandes: **Bizum**, **Efectivo** y **Entra sin pagar**. Un toque deja hecho el check-in y el cobro (dos entradas de cola: `checkin` y `checkin-pay`). En la ficha, la fila «Pago» dice lo del CRM y lo de la puerta, con «Cobrar» / «Cambiar» (sin marcar la llegada). Filtro «Pago»: Deben / Pagado en la puerta. La cabecera suma lo cobrado en efectivo y en Bizum.
+
+**Nada va al CRM**: el cobro se guarda junto al check-in en Supabase (`event_checkins.door_*`) y el precio en `event_door`. Los pagos del CRM se marcan en Comunica Tools.
+
 ## 4. Datos
 
 | Método y ruta | Uso | En el móvil |
 |---|---|---|
 | `GET /v1/managed-events` | Eventos que gestiona | Se guarda |
-| `GET /v1/managed-events/:id` | Evento, inscripciones (sin salud, solo `badges`), `checkins`, `rooms`, `roomExtras` | Se guarda (es lo que se usa en la puerta) |
+| `GET /v1/managed-events/:id` | Evento, inscripciones (sin salud, solo `badges`; con `pay` {due, paid} del CRM y `group`), `checkins` (con `door`), `rooms`, `roomExtras`, `doorPrice` | Se guarda (es lo que se usa en la puerta) |
 | `GET …/checkins?since=` | Lo cambiado desde `since` | Se mezcla por `updatedAt`; la respuesta suelta no |
 | `POST …/checkin` `{registrationIds, to, at}` | Llegada / no viene / pendiente | **Cola** (`checkin`), por tandas, siempre con `at` |
 | `POST …/note` | Nota (300 máx., vacía la borra) | **Cola** (`checkin-note`, una entrada por inscripción) |
 | `POST …/room` | Habitación (`null` = sin) | **Cola** (`checkin-room`), con «Deshacer» |
+| `POST …/pay` `{registrationId, pay, amount?, arrive?, at?}` | Cobro en la puerta (`bizum`, `cash`, `unpaid`; `null` lo quita); con `arrive`, también la llegada | **Cola** (`checkin-pay`, una por inscripción) |
+| `POST …/door` `{price}` | Precio en la puerta del evento (`null` = no se cobra) | Directo, con conexión |
 | `GET …/people/:pid` | Ficha (teléfonos, familia, marcas, datos de monitor) | Se guarda como la de Grupos |
 | `GET …/people/:pid/health` | Salud | **Nunca** |
 | `GET …/people/:pid/personal` | Datos personales con documento (DNI) | **Nunca** |
@@ -51,8 +66,8 @@ El interruptor «Habitación al llegar» es una preferencia del móvil. Mantener
 
 ## 6. Ficheros clave y tests
 
-- `mcm-app/components/comunica/gestor/`, `hooks/comunica/managedEvents.ts`, `useOutbox.ts`.
-- `utils/comunica/checkin.ts` (mezcla, cola, cifras, buscador, filtros, `CHECKIN_KIND`, `CHECKIN_NOTE_KIND`, `CHECKIN_ROOM_KIND`), `utils/comunica/rooms.ts`.
+- `mcm-app/components/comunica/gestor/` (cobro: `PaySheet.tsx`, `useDoorPay.tsx`), `hooks/comunica/managedEvents.ts`, `useOutbox.ts`.
+- `utils/comunica/checkin.ts` (mezcla, cola, cifras, buscador, filtros, `CHECKIN_KIND`, `CHECKIN_NOTE_KIND`, `CHECKIN_ROOM_KIND`, `CHECKIN_PAY_KIND`; cobro: `owedOf`, `payLook`, `doorTotals`), `utils/comunica/rooms.ts`.
 - Falso: `services/comunica/fake/managedEvents.ts` (usuarios `coordination` y `memberNoKids`; mando `othersCheckIn`).
 - Tests: `checkinLogic`, `checkinScreens`, `managedEventsFake`, `roomsLogic`, `monitorProfileRules`.
 

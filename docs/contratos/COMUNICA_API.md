@@ -535,6 +535,13 @@ Original: `comunicaMiddleware:src/contract-managed-events.ts`; la app tiene la c
   habitación de una o varias (`null` = sin). Tiene que ser de un alojamiento del evento: si no, 422
   `room_not_in_event`. Pasarse de plazas se deja (lo avisa la app). No toca la llegada ni la nota. La app lo manda por la
   cola (`checkin-room`, por tandas, con «Deshacer»).
+- `POST /v1/managed-events/:id/pay` `{ registrationId, pay: 'bizum' | 'cash' | 'unpaid' | null, amount?, arrive?, at? }`
+  → `{ checkins }` (13/12/2026). Cobro en la puerta (`null` lo quita); con `arrive: true`, además la llegada (con `at`
+  de las últimas 48 h). Se guarda en Supabase junto al check-in (`door`: `{ pay, amount?, by?, at? }`); nada al CRM.
+  La app lo manda por la cola (`checkin-pay`, una por inscripción).
+- `POST /v1/managed-events/:id/door` `{ price: number | null }` → `{ doorPrice }`. Precio en la puerta del evento,
+  compartido con Comunica Tools (`null` = no se cobra). En el detalle: `doorPrice`, y en cada inscripción `pay`
+  (`{ due, paid }` del CRM, sin anulados) y `group` (`{ id, name, code }`, su grupo vigente).
 - `GET /v1/managed-events/:id/people/:pid` → `ManagedPerson` (persona, `registrationId`, teléfonos, correo, familia,
   autorizaciones, marcas y `monitor`: sus datos de monitor —`MonitorProfile` sin `generatedAt`— o `null`; sin salud ni
   DNI). Se guarda como la de Grupos. `…/health` → `HealthNote`, nunca se guarda. `…/photo?v=` → la foto.

@@ -127,6 +127,9 @@ import {
   type MonitorProfileWrite,
   type CheckinBody,
   CheckinResult,
+  type DoorBody,
+  DoorResult,
+  type PayBody,
   ManagedCheckins,
   ManagedEventDetail,
   ManagedEventsResponse,
@@ -387,6 +390,10 @@ export interface ComunicaApi {
   noteManaged(eventId: string, body: NoteBody): Promise<CheckinResult>;
   /** Por la cola, como `checkinManaged`: poner la misma habitación dos veces deja lo mismo. */
   setManagedRoom(eventId: string, body: RoomBody): Promise<CheckinResult>;
+  /** El cobro en la puerta (y, con `arrive`, la llegada). Por la cola: repetirlo deja lo mismo. */
+  payManaged(eventId: string, body: PayBody): Promise<CheckinResult>;
+  /** El precio en la puerta del evento. */
+  setManagedDoor(eventId: string, body: DoorBody): Promise<DoorResult>;
   getManagedPerson(
     eventId: string,
     personId: string,
@@ -1046,6 +1053,10 @@ export function createHttpClient({
         CheckinResult,
         body,
       ),
+    payManaged: (id, body) =>
+      request('POST', `/v1/managed-events/${enc(id)}/pay`, CheckinResult, body),
+    setManagedDoor: (id, body) =>
+      request('POST', `/v1/managed-events/${enc(id)}/door`, DoorResult, body),
     getManagedPerson: (id, pid, opts) =>
       request(
         'GET',

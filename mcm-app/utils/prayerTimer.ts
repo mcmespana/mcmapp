@@ -13,6 +13,7 @@
  */
 import {
   PRAYER_AMBIENT_IDS,
+  RETIRED_AMBIENTS,
   PRAYER_SOUND_IDS,
   type PrayerAmbientId,
   type PrayerSoundId,
@@ -108,7 +109,9 @@ export function normalizeTimerConfig(raw: unknown): PrayerTimerConfig {
       typeof o.ambient === 'string' &&
       (PRAYER_AMBIENT_IDS as readonly string[]).includes(o.ambient)
         ? (o.ambient as PrayerAmbientId)
-        : d.ambient,
+        : typeof o.ambient === 'string' && o.ambient in RETIRED_AMBIENTS
+          ? RETIRED_AMBIENTS[o.ambient]
+          : d.ambient,
     keepAwake: typeof o.keepAwake === 'boolean' ? o.keepAwake : d.keepAwake,
     volume:
       typeof o.volume === 'string' &&

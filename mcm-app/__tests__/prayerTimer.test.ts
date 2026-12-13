@@ -53,6 +53,12 @@ describe('normalizeTimerConfig', () => {
     });
   });
 
+  it('quien tenía «lluvia» (retirada) pasa a «naturaleza»', () => {
+    expect(normalizeTimerConfig({ ambient: 'lluvia' }).ambient).toBe(
+      'naturaleza',
+    );
+  });
+
   it('volumen: de serie medio, y respeta suave/fuerte', () => {
     expect(DEFAULT_TIMER_CONFIG.volume).toBe('medio');
     expect(normalizeTimerConfig({ volume: 'suave' }).volume).toBe('suave');
