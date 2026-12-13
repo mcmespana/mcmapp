@@ -4,6 +4,26 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-13 12:30 — Contigo: fondo «Naturaleza», días por aviso y «pedir perdón» en el examen
+
+Tres peticiones de una usuaria:
+
+- **Temporizador de oración:** el fondo «Lluvia» (ruido rosa constante, se
+  hacía demasiado fuerte) se sustituye por **«Naturaleza»**: un arroyo suave
+  con burbujas y pajarillos lejanos, sintetizado como todo lo demás
+  (`utils/prayerSounds.ts`). Quien tenía «lluvia» guardada pasa sola a
+  «naturaleza» (`RETIRED_AMBIENTS` en `normalizeTimerConfig`).
+- **Recordatorios:** cada hora tiene **sus propios días** (p. ej. 6:15 de
+  lunes a viernes y 7:30 el fin de semana). Campo nuevo `timeDays` en
+  `HabitReminder`; `days` pasa a ser la unión. El plan solo programa las horas
+  de cada día y la primera de ese día es el «1.º» aviso. Lo guardado de antes
+  sigue sonando igual. Ver `docs/funcionalidades/RECORDATORIOS_CONTIGO.md`.
+- **Examen del día:** después de agradecer se elige **Revisar, Pedir perdón o
+  Las dos** (se recuerda para la próxima vez, `@contigo_revision_focus`). El
+  registro de la revisión (local y `users/{uid}/contigo/revisions`) gana
+  `grateful.perdon` y `grateful.focus`; lo viejo se lee como «revisar». La
+  exportación de Contigo incluye «Pido perdón».
+
 ## 2026-12-12 21:15 — Comunica: «Forma de pago» (cambiar la cuenta domiciliada)
 
 - Pantalla nueva `comunica/pagos/forma`: quien ha entrado (un familiar

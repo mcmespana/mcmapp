@@ -17,11 +17,18 @@ import {
   CUSTOM_TEXT_MAX,
   cleanDays,
   cleanTimes,
+  daysForNewTime,
   defaultReminderConfig,
+  slotDays,
+  withSlotDays,
   type HabitReminder,
   type ReminderConfig,
   type ReminderHabit,
 } from '@/utils/contigoReminders';
+
+/** Los días de cada hora tal y como están ahora (copia que se puede tocar). */
+const currentTimeDays = (r: HabitReminder): Record<string, number[]> =>
+  Object.fromEntries(r.times.map((t) => [t, [...slotDays(r, t)]]));
 
 export function useContigoReminders() {
   const [config, setConfig] = useState<ReminderConfig>(defaultReminderConfig);
@@ -86,47 +93,86 @@ export function useContigoReminders() {
     [patch],
   );
 
-  const setTime = useCallback(
-    (habit: ReminderHabit, index: number, value: string) => {
-      const times = [...ref.current[habit].times];
-      times[index] = value;
-      patch(habit, { times: cleanTimes(times) });
+  /** Guarda horas y días por hora juntos (siempre coherentes). */
+  const patchSlots = useCallback(
+    (
+      habit: ReminderHabit,
+      times: string[],
+      timeDays: Record<string, number[]>,
+    ) => {
+      const clean = cleanTimes(times);
+      if (clean.length === 0) return;
+      patch(habit, {
+        times: clean,
+        ...withSlotDays(clean, timeDays, ref.current[habit].days),
+      });
     },
     [patch],
+  );
+
+  const setTime = useCallback(
+    (habit: ReminderHabit, index: number, value: string) => {
+      const r = ref.current[habit];
+      const old = r.times[index];
+      if (old === undefined || old === value) return;
+      const timeDays = currentTimeDays(r);
+      const moving = timeDays[old];
+      delete timeDays[old];
+      // Si la hora nueva ya existía, se juntan: suena la unión de sus días.
+      timeDays[value] = cleanDays([...(timeDays[value] ?? []), ...moving]);
+      const times = [...r.times];
+      times[index] = value;
+      patchSlots(habit, times, timeDays);
+    },
+    [patchSlots],
   );
 
   const addTime = useCallback(
     (habit: ReminderHabit) => {
-      const times = ref.current[habit].times;
+      const r = ref.current[habit];
+      const times = r.times;
       if (times.length >= MAX_TIMES) return;
       // Una hora más tarde que la última, para que no salga repetida.
       const [h, m] = times[times.length - 1].split(':').map(Number);
       const next = `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      patch(habit, { times: cleanTimes([...times, next]) });
+      if (times.includes(next)) return;
+      patchSlots(habit, [...times, next], {
+        ...currentTimeDays(r),
+        [next]: daysForNewTime(r),
+      });
     },
-    [patch],
+    [patchSlots],
   );
 
   const removeTime = useCallback(
     (habit: ReminderHabit, index: number) => {
-      const times = ref.current[habit].times.filter((_, i) => i !== index);
+      const r = ref.current[habit];
+      const times = r.times.filter((_, i) => i !== index);
       if (times.length === 0) return;
-      patch(habit, { times });
+      patchSlots(habit, times, currentTimeDays(r));
     },
-    [patch],
+    [patchSlots],
   );
 
+  /** Enciende o apaga un día de UNA hora (la `index`). */
   const toggleDay = useCallback(
-    (habit: ReminderHabit, day: number) => {
-      const days = ref.current[habit].days;
+    (habit: ReminderHabit, index: number, day: number) => {
+      const r = ref.current[habit];
+      const time = r.times[index];
+      if (time === undefined) return;
+      const days = slotDays(r, time);
       const next = days.includes(day)
         ? days.filter((d) => d !== day)
         : [...days, day];
-      // Siempre al menos un día: sin ninguno, el recordatorio no serviría.
+      // Siempre al menos un día: sin ninguno, el aviso no serviría (para
+      // quitarlo está la ×).
       if (next.length === 0) return;
-      patch(habit, { days: cleanDays(next) });
+      patchSlots(habit, r.times, {
+        ...currentTimeDays(r),
+        [time]: cleanDays(next),
+      });
     },
-    [patch],
+    [patchSlots],
   );
 
   const setText = useCallback(

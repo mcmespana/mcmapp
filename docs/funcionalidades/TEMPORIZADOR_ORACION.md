@@ -20,7 +20,10 @@ arriba de «Mi rato de oración» (solo para hoy). Ruta:
    - **Volumen**: Suave, Medio (de serie) o Fuerte, sobre el volumen del móvil
      (`VOLUME_GAIN` en `utils/prayerTimer.ts`: 0,3 · 0,55 · 1). Suena al
      cambiarlo, para que la campana no dé un susto.
-   - **Fondo**: Silencio, Brisa (rumor grave que va y viene) o Lluvia fina.
+   - **Fondo**: Silencio, Brisa (rumor grave que va y viene) o Naturaleza
+     (un arroyo de fondo y algún pajarillo). Hasta el 13/12/2026 había
+     «Lluvia fina», que se hacía demasiado fuerte para orar: quien la tenía
+     elegida pasa sola a Naturaleza (`RETIRED_AMBIENTS`).
    - **Para acomodarte**: empezar ya, 10 s o 30 s antes de la primera campana.
    - **Campana a mitad**: no, o una campanada suave cada 5, 10 o 15 minutos.
    - **Pantalla encendida durante el rato** (encendido de serie). Solo se
@@ -44,8 +47,11 @@ arriba de «Mi rato de oración» (solo para hoy). Ruta:
 `utils/prayerSounds.ts` calcula cada campana muestra a muestra (síntesis
 aditiva: parciales inarmónicos que se apagan cada uno a su ritmo, con
 «batidos» que dan el vaivén del cuenco, más un golpe de mazo de ruido
-filtrado). Los fondos son ruido marrón (brisa) y rosa (lluvia) en un bucle de
-16 s cosido sin costura.
+filtrado). Los fondos van en bucle cosido sin costura: la brisa es ruido
+marrón (16 s); la naturaleza (24 s) es un arroyo —ruido rosa muy filtrado, a
+un nivel fijo (`STREAM_RMS`), con burbujas— y pajarillos lejanos cada 3–7 s
+(silbidos que bajan, trinos y «fiu-fiu»). Un test vigila que la naturaleza no
+suene más fuerte que la brisa.
 
 - Igual en iOS, Android y web; sale por **OTA**; no pesa nada.
 - Largos pero no eternos: el 3/12/2026 se acortaron un 25 % (cuenco y gong
