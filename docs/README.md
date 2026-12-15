@@ -36,6 +36,7 @@ Cómo funciona cada sistema de la app, de principio a fin.
 | [RECORDATORIOS_CONTIGO.md](funcionalidades/RECORDATORIOS_CONTIGO.md) | Recordatorios de Contigo: qué se configura, dónde se editan los textos y cómo se programan los avisos locales                                               |
 | [SESION_MONITORES.md](funcionalidades/SESION_MONITORES.md) | Sesión del sábado: coordinación la prepara (partes por grupos, documentos, horario) y les llega a los monitores con Live Activity; quién la ha leído |
 | [TEMPORIZADOR_ORACION.md](funcionalidades/TEMPORIZADOR_ORACION.md) | Temporizador de oración de Contigo: duración, campanas sintetizadas (cuenco, gong, campana, cristal), fondos, apunte automático, aviso con el móvil bloqueado |
+| [RUEDA_EMOCIONES.md](funcionalidades/RUEDA_EMOCIONES.md) | Rueda de emociones de Contigo («¿Qué te llevas de tu oración?»): vocabulario de Alma Serra en 3 niveles, buscador, hasta tres con principal, colores y compatibilidad con `prayerEmotion` |
 | [FRASE_DEL_DIA.md](funcionalidades/FRASE_DEL_DIA.md) | Frase del día de Contigo: versículo del evangelio o frase de María Rosa Molas, el nodo `/frases` y el aviso de la mañana |
 | [LECTURAS.md](funcionalidades/LECTURAS.md) | «Lecturas para seguir creciendo»: estantería del MCM y propuestas, quién puede qué, el nodo `/recursos` y cómo abrirlo a otros recursos |
 

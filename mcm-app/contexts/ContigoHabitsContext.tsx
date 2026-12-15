@@ -15,6 +15,7 @@ import { localISO, offsetISODate } from '@/utils/localDate';
 import { computeStreak } from '@/utils/contigoStreak';
 import { CONTIGO_HABITS_KEY } from '@/constants/contigoStorage';
 import { syncContigoReminders } from '@/services/contigoReminders';
+import type { EmotionFamilyId } from '@/constants/emotionWheel';
 
 export type PrayerDuration =
   | 'less_than_1'
@@ -23,7 +24,11 @@ export type PrayerDuration =
   | '10_to_15'
   | 'more_than_15';
 
-export type Emotion = 'joy' | 'sadness' | 'anger' | 'fear' | 'disgust';
+/**
+ * La familia de la rueda de emociones (antes, las cinco emociones). Las dos
+ * nuevas, `surprise` y `calm`, llegaron con la rueda (2026-12-16).
+ */
+export type Emotion = EmotionFamilyId;
 
 export interface DayRecord {
   date: string;
@@ -31,7 +36,14 @@ export interface DayRecord {
   prayerDone: boolean;
   prayerDuration?: PrayerDuration;
   prayerDurationMinutes?: number;
+  /** Familia de la palabra principal (la de siempre; ver `prayerFeelings`). */
   prayerEmotion?: Emotion;
+  /**
+   * Hasta tres palabras de la rueda de emociones, la primera la principal
+   * (ids de `utils/emotionWheel.ts`). Las versiones de antes de la rueda no
+   * lo conocen y se quedan con `prayerEmotion`.
+   */
+  prayerFeelings?: string[];
   /** Daily review completed (paso "Agradecer y revisar"). */
   revisionDone?: boolean;
   timestamp: number;
@@ -49,6 +61,8 @@ export interface ContigoHabitsContextValue {
     duration: PrayerDuration,
     emotion: Emotion | null,
     durationMinutes?: number,
+    /** Palabras de la rueda (la primera, la principal). */
+    feelings?: readonly string[] | null,
   ) => Promise<void>;
   setRevisionDone: (date: string, done: boolean) => Promise<void>;
   isRevisionDone: (date: string) => boolean;
@@ -203,6 +217,7 @@ export function ContigoHabitsProvider({
     duration: PrayerDuration,
     emotion: Emotion | null,
     durationMinutes?: number,
+    feelings?: readonly string[] | null,
   ) =>
     mutateRecords(date, (rec) => ({
       ...rec,
@@ -210,6 +225,7 @@ export function ContigoHabitsProvider({
       prayerDuration: duration,
       prayerDurationMinutes: durationMinutes,
       prayerEmotion: emotion || undefined,
+      prayerFeelings: feelings?.length ? [...feelings] : undefined,
       timestamp: Date.now(),
     }));
 

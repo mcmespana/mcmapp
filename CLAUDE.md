@@ -132,5 +132,6 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | **Comunica (área nativa): un documento por apartado** (★ antes de tocar `app/(tabs)/comunica/`) | `docs/funcionalidades/comunica/README.md` |
 | **Sesión del sábado para monitores** (coordinación → monitores, Live Activity) | `docs/funcionalidades/SESION_MONITORES.md` |
 | **Temporizador de oración** (gong sintetizado, Contigo)                 | `docs/funcionalidades/TEMPORIZADOR_ORACION.md`                               |
+| Rueda de emociones después de rezar (Contigo)                           | `docs/funcionalidades/RUEDA_EMOCIONES.md`                                    |
 | Frase del día de Contigo (evangelio / María Rosa Molas)                  | `docs/funcionalidades/FRASE_DEL_DIA.md`                                      |
 | Lecturas para seguir creciendo (estantería de libros)                    | `docs/funcionalidades/LECTURAS.md`                                           |

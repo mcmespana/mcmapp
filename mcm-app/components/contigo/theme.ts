@@ -270,44 +270,74 @@ export const PRAYER_NIGHT = {
 } as const;
 
 /**
- * Las cinco emociones de «¿Cómo ha ido tu oración?» (pantalla de oración y
- * final del temporizador). Rellenos pastel con el icono en su tono fuerte.
+ * Las siete familias de la rueda de emociones («¿Qué te llevas de tu
+ * oración?», pantalla de oración y final del temporizador), en el orden de la
+ * rueda. Paleta pastel hecha a propósito (2026-12-16): misma luminosidad en
+ * todas, los tonos repartidos por el círculo cromático para que ninguna
+ * familia «grite» más que otra.
+ *   · `color`: el relleno pastel (burbujas, celdas del calendario, leyenda).
+ *   · `tone`: el mismo tono más vivo (los gajos de la rueda).
+ *   · `iconColor`: la tinta, para texto e iconos sobre `color` o `tone`
+ *     (≥ 4,5:1 sobre `color` y ≥ 3:1 sobre `tone`; lo vigila
+ *     `__tests__/emotionWheel.test.ts`).
+ * En oscuro, la burbuja es `tone` translúcido con el texto en `color`.
  */
 export const PRAYER_EMOTIONS = [
   {
+    id: 'fear',
+    label: 'Miedo',
+    icon: 'air',
+    color: '#DDD5F6',
+    tone: '#A996E2',
+    iconColor: '#46358A',
+  },
+  {
+    id: 'surprise',
+    label: 'Sorpresa',
+    icon: 'auto-awesome',
+    color: '#FBDCC6',
+    tone: '#EEA676',
+    iconColor: '#83400F',
+  },
+  {
     id: 'joy',
     label: 'Alegría',
-    icon: 'sentiment-satisfied',
-    color: '#FDE68A',
-    iconColor: '#CA8A04',
+    icon: 'wb-sunny',
+    color: '#F8E7AA',
+    tone: '#E6BE52',
+    iconColor: '#6B5206',
+  },
+  {
+    id: 'calm',
+    label: 'Calma',
+    icon: 'waves',
+    color: '#CBECDF',
+    tone: '#76C3A5',
+    iconColor: '#1B5E4A',
   },
   {
     id: 'sadness',
     label: 'Tristeza',
-    icon: 'sentiment-dissatisfied',
-    color: '#BFDBFE',
-    iconColor: '#1D4ED8',
-  },
-  {
-    id: 'anger',
-    label: 'Enfado',
-    icon: 'sentiment-very-dissatisfied',
-    color: '#FECACA',
-    iconColor: '#B91C1C',
-  },
-  {
-    id: 'fear',
-    label: 'Miedo',
-    icon: 'mood-bad',
-    color: '#E9D5FF',
-    iconColor: '#7E22CE',
+    icon: 'water-drop',
+    color: '#D0E1F4',
+    tone: '#89B1DC',
+    iconColor: '#244A77',
   },
   {
     id: 'disgust',
-    label: 'Disgusto',
-    icon: 'sick',
-    color: '#BBF7D0',
-    iconColor: '#15803D',
+    label: 'Asco',
+    icon: 'block',
+    color: '#DEE9C6',
+    tone: '#A5BF74',
+    iconColor: '#435A1C',
+  },
+  {
+    id: 'anger',
+    label: 'Ira',
+    icon: 'local-fire-department',
+    color: '#F7D2CE',
+    tone: '#E3877E',
+    iconColor: '#882B24',
   },
 ] as const;
 
