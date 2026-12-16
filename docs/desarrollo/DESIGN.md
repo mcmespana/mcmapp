@@ -193,7 +193,9 @@ PRAYER_NIGHT  (el rato de oración en marcha: SIEMPRE de noche, también en clar
   text #F5EFE3 · textSec #B7AD9C · textFaint (decorativo) · accent #E8B44A · onAccent #1C1610
   glow / glowCore (halo que respira) · ringTrack · surface / surfaceActive · border
 
-PRAYER_EMOTIONS  las cinco emociones de «¿cómo ha ido tu oración?» (relleno + icono)
+PRAYER_EMOTIONS  las siete familias de la rueda de emociones (en su orden):
+                 color (relleno pastel) · tone (gajo) · iconColor (tinta ≥4,5:1
+                 sobre color) · icon. Ver docs/funcionalidades/RUEDA_EMOCIONES.md
 
 BOOK_COVERS   portadas de tela para libros sin imagen (granate, verde botella,
               azul tinta, ocre, ciruela) · BOOK_COVER_INK #F6EBD6 · BOOK_SPINE (lomo)

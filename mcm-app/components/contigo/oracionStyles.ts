@@ -93,34 +93,6 @@ export const styles = StyleSheet.create({
     marginBottom: 14,
   },
 
-  // Emotions
-  emotionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 2,
-    // Con la letra del sistema grande las cinco no caben en una fila y
-    // «Disgusto» se salía de la tarjeta: bajan a otra. Con letra normal caben
-    // y no envuelve nada.
-    flexWrap: 'wrap',
-    rowGap: 12,
-  },
-  emotionItem: {
-    alignItems: 'center',
-    gap: 8,
-  },
-  emotionDimmed: { opacity: 0.38 },
-  emotionCircle: {
-    width: 62,
-    height: 62,
-    borderRadius: radii.pillFull,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emotionLabel: {
-    ...typography.micro,
-    letterSpacing: 0.1,
-  },
-
   // Duration buckets
   bucketGrid: {
     flexDirection: 'row',
@@ -292,6 +264,7 @@ export const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: radii.pillFull,
+    borderWidth: 1,
   },
   legendText: {
     ...typography.footnote,

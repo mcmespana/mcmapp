@@ -4,6 +4,27 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-16 00:25 — Contigo: rueda de emociones después de rezar
+
+- **«¿Qué te llevas de tu oración?»** sustituye a las cinco emociones de
+  «¿Cómo ha ido tu oración?», en «Mi rato de oración» y al final del
+  temporizador. Rueda de siete familias que se gira con el dedo, nube de
+  burbujas con sus emociones y tarjeta para afinar el matiz, con la frase bajo
+  una «i». Buscador en las tres capas desde el primer día. Hasta **tres**
+  palabras; la primera es la principal.
+- Vocabulario: la rueda de Alma Serra en tres niveles, con **Consuelo**
+  (Cercanía de Dios, Alivio) y **Desolación** (Sequedad, Lejanía de Dios) y los
+  retoques votados (Desafío, Evitación, Descontrol…). Las familias pasan a
+  llamarse **Ira** y **Asco** y se suman **Sorpresa** y **Calma**.
+- **Datos:** campo nuevo `prayerFeelings` (ids) en el registro del día;
+  `prayerEmotion` se queda con la familia de la principal y admite `surprise`
+  y `calm`. Lo guardado antes sigue valiendo; `setPrayerDone` recibe las
+  palabras como 5.º argumento opcional.
+- Paleta pastel nueva de las familias (`PRAYER_EMOTIONS`), también en el
+  calendario de oración y en «Tu mes» de la portada.
+- Decisiones, compatibilidad y lo pendiente (la pregunta ignaciana, aparcada):
+  `docs/funcionalidades/RUEDA_EMOCIONES.md`.
+
 ## 2026-12-13 12:15 — Check-in del gestor: cobrar en la puerta y agrupar por grupo y edad
 
 - **Cobro en la puerta en el check-in**: si quien llega debe algo (lo pendiente

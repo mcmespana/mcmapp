@@ -10,6 +10,7 @@
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import AppProviders from '@/components/AppProviders';
@@ -26,6 +27,7 @@ import OracionScreen from '@/app/(tabs)/contigo/oracion';
 import RevisionScreen from '@/app/(tabs)/contigo/revision';
 import BookmarksScreen from '@/app/(tabs)/contigo/bookmarks';
 import EvangelioScreen from '@/app/(tabs)/contigo/evangelio';
+import TimerResult from '@/components/contigo/prayer-timer/TimerResult';
 
 jest.mock('@expo/vector-icons', () => {
   const Local = jest.requireActual<typeof React>('react');
@@ -127,14 +129,17 @@ async function montar(Screen: React.ComponentType) {
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = create(
-      <SafeAreaProvider initialMetrics={INITIAL_METRICS}>
-        <AppProviders>
-          {/* Lo monta el `_layout` de Contigo, no `AppProviders`. */}
-          <ContigoHabitsProvider>
-            <Screen />
-          </ContigoHabitsProvider>
-        </AppProviders>
-      </SafeAreaProvider>,
+      // Como en `app/_layout.tsx`: la rueda de emociones usa gestos.
+      <GestureHandlerRootView>
+        <SafeAreaProvider initialMetrics={INITIAL_METRICS}>
+          <AppProviders>
+            {/* Lo monta el `_layout` de Contigo, no `AppProviders`. */}
+            <ContigoHabitsProvider>
+              <Screen />
+            </ContigoHabitsProvider>
+          </AppProviders>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>,
     );
   });
   trees.push(tree);
@@ -180,20 +185,61 @@ describe('Oración', () => {
     expect(guardar.length).toBeGreaterThan(0);
   });
 
-  it('las cinco emociones y las seis duraciones son opciones de un grupo', async () => {
+  it('las seis duraciones son opciones de un grupo y la rueda de emociones es ajustable', async () => {
     const tree = await montar(OracionScreen);
     const opciones = tree.root.findAll(
       (n) => n.props.accessibilityRole === 'radio',
     );
     // TouchableOpacity pinta varios nodos por componente: se cuentan por etiqueta.
     const etiquetas = new Set(opciones.map((n) => n.props.accessibilityLabel));
-    expect(etiquetas.size).toBe(11);
-    expect(etiquetas.has('Alegría')).toBe(true);
+    expect(etiquetas.size).toBe(6);
     expect(etiquetas.has('< 2 min')).toBe(true);
     const grupos = tree.root.findAll(
       (n) => n.props.accessibilityRole === 'radiogroup',
     );
     expect(grupos.length).toBeGreaterThan(0);
+    const rueda = tree.root.findAll(
+      (n) =>
+        n.props.accessibilityRole === 'adjustable' &&
+        n.props.accessibilityLabel === 'Rueda de emociones',
+    );
+    expect(rueda.length).toBeGreaterThan(0);
+    expect(textos(tree)).toContain('¿QUÉ TE LLEVAS DE TU ORACIÓN?');
+  });
+
+  it('en la rueda se elige una familia, se afina una emoción y la primera queda como principal', async () => {
+    const tree = await montar(OracionScreen);
+    const pulsar = async (label: string) => {
+      const [n] = tree.root.findAll(
+        (x) =>
+          x.props.accessibilityLabel === label &&
+          typeof x.props.onPress === 'function',
+      );
+      expect(n).toBeDefined();
+      await act(async () => {
+        n.props.onPress();
+      });
+    };
+    // Arranca en Calma: el centro se la queda.
+    await pulsar('Me quedo con Calma');
+    expect(
+      tree.root.findAll(
+        (x) => x.props.accessibilityLabel === 'Calma, la principal',
+      ).length,
+    ).toBeGreaterThan(0);
+    // Una burbuja abre su tarjeta con los matices; «Me quedo con…» la añade.
+    await pulsar('Agradecimiento');
+    expect(textos(tree)).toContain('Me quedo con «Agradecimiento»');
+    await pulsar('Bendecido/a');
+    expect(textos(tree)).toContain('Me quedo con «Bendecido/a»');
+    await pulsar('Me quedo con «Bendecido/a»');
+    expect(textos(tree)).toContain('La primera es la principal');
+    await pulsar('Bendecido/a. Toca para que sea la principal');
+    expect(
+      tree.root.findAll(
+        (x) => x.props.accessibilityLabel === 'Bendecido/a, la principal',
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it('el paso a paso de «Personalizado» arranca en la última duración y avanza de cinco en cinco', async () => {
@@ -239,6 +285,41 @@ describe('Oración', () => {
       menos.props.onPress();
     });
     expect(textos(tree)).toContain('15');
+  });
+});
+
+describe('Final del temporizador', () => {
+  it('pregunta qué te llevas con la rueda y guarda cada cambio', async () => {
+    const onFeelings = jest.fn();
+    const Pantalla = () => (
+      <TimerResult
+        result={{
+          date: '2026-12-16',
+          minutes: 10,
+          totalToday: 10,
+          completed: true,
+        }}
+        streak={1}
+        topInset={0}
+        bottomInset={0}
+        initialFeelings={['pena']}
+        onFeelings={onFeelings}
+        onDone={jest.fn()}
+        onAgain={jest.fn()}
+      />
+    );
+    const tree = await montar(Pantalla);
+    expect(textos(tree)).toContain('¿Qué te llevas de tu oración?');
+    // Arranca en la familia de lo ya elegido ese día (Pena → Tristeza).
+    const [centro] = tree.root.findAll(
+      (x) =>
+        x.props.accessibilityLabel === 'Me quedo con Tristeza' &&
+        typeof x.props.onPress === 'function',
+    );
+    await act(async () => {
+      centro.props.onPress();
+    });
+    expect(onFeelings).toHaveBeenLastCalledWith(['pena', 'sadness']);
   });
 });
 

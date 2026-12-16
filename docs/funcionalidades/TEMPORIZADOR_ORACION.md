@@ -39,7 +39,8 @@ arriba de «Mi rato de oración» (solo para hoy). Ruta:
 3. **Final**: una campanada al empezar, y tres al terminar, cada una más suave.
    Los minutos **se apuntan solos** en la oración de hoy y **se suman** a lo que
    ya hubiera (un rato por la mañana y otro por la noche). Después,
-   «¿Cómo ha ido?» con las cinco emociones de siempre. Si se corta antes, se
+   «¿Qué te llevas de tu oración?» con la **rueda de emociones**
+   ([RUEDA_EMOCIONES.md](RUEDA_EMOCIONES.md)); cada cambio se guarda al momento. Si se corta antes, se
    apunta lo rezado; menos de medio minuto no se apunta.
 
 ## Los sonidos: sintetizados, sin grabaciones
