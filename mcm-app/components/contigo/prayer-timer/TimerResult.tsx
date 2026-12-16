@@ -64,7 +64,6 @@ export default function TimerResult({
   onAgain: () => void;
 }) {
   const [feelings, setFeelings] = useState<string[]>(initialFeelings);
-  const [wheelDragging, setWheelDragging] = useState(false);
   const recorded = result.minutes > 0;
 
   // Acabar un rato de oración es el momento de esta pantalla: el ✓ entra con
@@ -100,7 +99,6 @@ export default function TimerResult({
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.middle}
-        scrollEnabled={!wheelDragging}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
@@ -155,8 +153,6 @@ export default function TimerResult({
                 onFeelings(next);
               }}
               palette={WHEEL_PALETTE}
-              horizontalInset={spacing.lg * 2}
-              onDragActiveChange={setWheelDragging}
             />
           </View>
         ) : null}

@@ -168,3 +168,36 @@ describe('paleta de las familias', () => {
     },
   );
 });
+
+describe('geometría de la rueda', () => {
+  // Importado aquí: el módulo trae React Native y la rueda pintada.
+  const {
+    SEG,
+    familyIndexAt,
+    focusWeight,
+    rotationFor,
+  } = require('@/components/contigo/emotion-wheel/WheelDial');
+
+  it('la familia arriba sale del giro, en los dos sentidos y con vueltas', () => {
+    expect(familyIndexAt(0)).toBe(0);
+    expect(familyIndexAt(-SEG)).toBe(1);
+    expect(familyIndexAt(SEG)).toBe(6);
+    expect(familyIndexAt(-SEG * 3 - 360 * 2)).toBe(3);
+    // A menos de medio gajo, sigue la misma.
+    expect(familyIndexAt(-SEG * 0.49)).toBe(0);
+  });
+
+  it('para ir a una familia gira lo mínimo, sin dar la vuelta entera', () => {
+    const from = -360 * 3 - SEG * 0.2;
+    const to = rotationFor(1, from);
+    expect(familyIndexAt(to)).toBe(1);
+    expect(Math.abs(to - from)).toBeLessThan(180);
+  });
+
+  it('el resaltado es 1 bajo la marca y 0 a un gajo de distancia', () => {
+    expect(focusWeight(2, -2 * SEG)).toBeCloseTo(1);
+    expect(focusWeight(2, -2 * SEG + SEG / 2)).toBeCloseTo(0.5);
+    expect(focusWeight(2, -3 * SEG)).toBeCloseTo(0);
+    expect(focusWeight(0, -360)).toBeCloseTo(1);
+  });
+});

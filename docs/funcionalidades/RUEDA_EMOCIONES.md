@@ -7,28 +7,53 @@
 
 ## Qué ve la persona
 
-La pregunta es **«¿Qué te llevas de tu oración?»**. Debajo, de arriba abajo:
+La pregunta es **«¿Qué te llevas de tu oración?»**.
 
-1. **Lo elegido** (si hay algo): hasta **tres** palabras como chips. La
-   primera lleva una estrella: es la **principal**, la que colorea el
-   calendario. Tocar otra la hace principal; la × la quita.
-2. **Buscador**: busca en las tres capas a la vez, sin tildes ni mayúsculas
-   («agrade» → Agradecimiento, «cabreado» → Rabia). Tocar un resultado lleva la
-   rueda a su familia y abre su tarjeta.
-3. **La rueda**: siete gajos (las familias) que se giran con el dedo y se paran
-   solos en el que queda bajo la marca de arriba (muelle `springs.snap`;
-   directo con «reducir movimiento»). También se puede tocar un gajo. Cada
-   cambio de familia da la háptica de selección. El **centro** dice la familia
-   bajo la marca y, al tocarlo, se la queda tal cual (se puede guardar en
-   cualquier nivel). Con lector de pantalla la rueda es un control
-   *ajustable*: deslizar arriba/abajo cambia de familia.
-4. **La nube**: las emociones (2.º nivel) de esa familia como burbujas.
-5. **La tarjeta** de la burbuja tocada: la palabra, una **«i» pequeña** que
-   muestra su frase solo si se pide, los **matices** (3.er nivel) para afinar
-   «si quieres» y el botón **«Me quedo con «…»»**.
+**En la página** (oración y final del temporizador) solo hay una tarjeta:
+«Elige en la rueda» con una rueda pequeñita, o, si ya hay algo, las palabras
+elegidas como chips (la principal con el icono de su familia) y «Cambiar».
+La rueda NO va dentro de la página: apretada en una tarjeta era fea, se
+salía por detrás de «Listo» y peleaba con el scroll (2026-12-16, rehecha
+tras probarla).
 
-Mientras se gira la rueda, el scroll de la página se queda quieto
-(`onDragActiveChange`).
+**Al tocarla se abre a pantalla completa** (modal deslizante, siempre de
+noche como el temporizador), copiando el **prototipo A** del lienzo
+«Ruleta emocional»:
+
+1. **Arriba**: cerrar y el **buscador**, que busca en las tres capas a la
+   vez, sin tildes ni mayúsculas («agrade» → Agradecimiento, «cabreado» →
+   Rabia). Mientras se escribe, la nube se cambia por los resultados.
+2. **La familia** bajo la marca: nombre grande en su color, con flechas
+   para pasar a la anterior/siguiente, su frase corta y cuántas emociones
+   tiene. Detrás, un brillo de su color que se funde al girar.
+3. **La nube**: sus emociones (2.º nivel) como burbujas que flotan
+   despacio (quietas con «reducir movimiento»). Ninguna palabra se parte:
+   la letra se ajusta a la más larga.
+4. **«Me quedo con «Familia»»**: guarda la familia tal cual (se puede
+   guardar en cualquier nivel).
+5. **La rueda**, enorme y asomando desde abajo. Se gira con el dedo, con
+   inercia, y se para sola en el gajo bajo la marca (`springs.snap`). También
+   se puede tocar un gajo. Cada cambio de familia da la háptica de
+   selección.
+6. **La hoja** de una burbuja: la palabra, una **«i» pequeña** que enseña su
+   frase solo si se pide, **«Afina un poco más»** (los matices, 3.er nivel) y
+   **«Me siento así»**.
+7. **«Hoy, en tu oración, te llevas»**: la principal en grande; con más de
+   una, chips (tocar una la hace principal, la × la quita). «Añadir otra
+   emoción» hasta tres y «Listo».
+
+### Por qué la rueda gira bien (no tocar sin leer)
+
+- El gesto va en un contenedor **quieto**: si va en la vista que gira, las
+  coordenadas del dedo giran con ella y el giro se realimenta (la primera
+  versión «se liaba»).
+- Se usan coordenadas **absolutas** (`absoluteX/Y`) contra el centro medido
+  con `measureInWindow` (al colocarse y cuando el modal termina de entrar,
+  `onShow` → `measureTick`): en web las locales son las del trozo de SVG que
+  se toca.
+- `WheelDial` está memorizada y el gesto se crea una vez: `onIndex` y
+  `onTouched` tienen que llegar estables (`useCallback`). El resaltado de
+  gajos y nombres se calcula en el hilo de UI a partir del giro.
 
 ## Las decisiones (votación del 2026-12-15)
 
@@ -64,7 +89,10 @@ Pacífico/a y Seguridad; ahora lleva Bendecido/a y Reconocimiento);
 | --- | ------- |
 | Vocabulario (7 familias · 46 emociones · 94 matices, con frase y claves de búsqueda) | `mcm-app/constants/emotionWheel.ts` |
 | Ids, búsqueda, máximo de tres, principal, compatibilidad | `mcm-app/utils/emotionWheel.ts` |
-| El componente (rueda, nube, tarjeta, buscador) | `mcm-app/components/contigo/emotion-wheel/EmotionWheel.tsx` |
+| La tarjeta de la página y el modal | `mcm-app/components/contigo/emotion-wheel/EmotionWheel.tsx` |
+| La pantalla completa (familia, nube, buscador, resultados) | `mcm-app/components/contigo/emotion-wheel/EmotionWheelScreen.tsx` |
+| La hoja «Me siento así» y «Hoy te llevas…» | `mcm-app/components/contigo/emotion-wheel/EmotionWheelSheets.tsx` |
+| La rueda que gira (gesto, inercia, geometría) | `mcm-app/components/contigo/emotion-wheel/WheelDial.tsx` |
 | Colores de las familias | `PRAYER_EMOTIONS` en `mcm-app/components/contigo/theme.ts` |
 | Tests | `__tests__/emotionWheel.test.ts`, `__tests__/contigoScreens.test.tsx` |
 

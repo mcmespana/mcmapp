@@ -4,6 +4,22 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-16 19:15 — Contigo: la rueda de emociones, a pantalla completa como el prototipo A
+
+- La rueda sale de la página: en «Mi rato de oración» y al final del
+  temporizador queda una tarjeta («Elige en la rueda» o las palabras
+  elegidas + «Cambiar») que abre la rueda a pantalla completa, de noche:
+  buscador, familia en grande con su brillo, nube de burbujas que flotan,
+  rueda enorme asomando desde abajo, hoja «Me siento así» y «Hoy te
+  llevas…». Sigue el prototipo A del lienzo «Ruleta emocional».
+- Arreglado que el giro «se liara»: el gesto iba en la vista que gira
+  (coordenadas que giraban con ella), se recreaba en cada render y en web
+  medía contra el trozo de SVG tocado. Ahora va en un contenedor quieto,
+  con coordenadas absolutas, inercia y el resaltado en el hilo de UI.
+- Ficheros nuevos: `components/contigo/emotion-wheel/EmotionWheelScreen.tsx`,
+  `EmotionWheelSheets.tsx` y `WheelDial.tsx`. Detalle en
+  `docs/funcionalidades/RUEDA_EMOCIONES.md`.
+
 ## 2026-12-16 00:25 — Contigo: rueda de emociones después de rezar
 
 - **«¿Qué te llevas de tu oración?»** sustituye a las cinco emociones de

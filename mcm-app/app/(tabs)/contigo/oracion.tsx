@@ -252,8 +252,6 @@ export default function OracionScreen() {
 
   const initialForm = prayerFormFor(record);
   const [feelings, setFeelings] = useState<string[]>(initialForm.feelings);
-  // Mientras se gira la rueda de emociones, la página no se mueve.
-  const [wheelDragging, setWheelDragging] = useState(false);
   const [duration, setDuration] = useState<number | null>(initialForm.duration);
   const [isCustom, setIsCustom] = useState(initialForm.isCustom);
   const [showCheck, setShowCheck] = useState(false);
@@ -404,7 +402,6 @@ export default function OracionScreen() {
         ref={scrollRef}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        scrollEnabled={!wheelDragging}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
@@ -487,19 +484,17 @@ export default function OracionScreen() {
             <Text style={[styles.sectionLabel, { color: warm.warmGray }]}>
               ¿QUÉ TE LLEVAS DE TU ORACIÓN?
             </Text>
-            {/* La rueda se monta de nuevo al cambiar de día: arranca en lo
-                guardado ese día. */}
+            {/* Lo elegido y la puerta a la rueda (a pantalla completa). */}
             <EmotionWheel
-              key={selectedDate}
               value={feelings}
               onChange={setFeelings}
-              onDragActiveChange={setWheelDragging}
               palette={{
                 isDark,
                 text: warm.title,
                 textSec: warm.warmGray,
-                surface: isDark ? WARM_DARK.bgCard : WARM_LIGHT.bgCard,
-                border: warm.borderSubtle,
+                // Ya va dentro de una tarjeta: sin fondo propio, solo el borde.
+                surface: 'transparent',
+                border: warm.border,
                 accent: warm.accentText,
               }}
             />
