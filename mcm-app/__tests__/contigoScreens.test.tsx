@@ -185,7 +185,7 @@ describe('Oración', () => {
     expect(guardar.length).toBeGreaterThan(0);
   });
 
-  it('las seis duraciones son opciones de un grupo y la rueda de emociones es ajustable', async () => {
+  it('las seis duraciones son opciones de un grupo y la rueda de emociones se abre desde un botón', async () => {
     const tree = await montar(OracionScreen);
     const opciones = tree.root.findAll(
       (n) => n.props.accessibilityRole === 'radio',
@@ -200,14 +200,14 @@ describe('Oración', () => {
     expect(grupos.length).toBeGreaterThan(0);
     const rueda = tree.root.findAll(
       (n) =>
-        n.props.accessibilityRole === 'adjustable' &&
-        n.props.accessibilityLabel === 'Rueda de emociones',
+        n.props.accessibilityRole === 'button' &&
+        n.props.accessibilityLabel === 'Elegir en la rueda de emociones',
     );
     expect(rueda.length).toBeGreaterThan(0);
     expect(textos(tree)).toContain('¿QUÉ TE LLEVAS DE TU ORACIÓN?');
   });
 
-  it('en la rueda se elige una familia, se afina una emoción y la primera queda como principal', async () => {
+  it('la rueda se abre a pantalla completa: se busca, se afina, se añade otra y la primera es la principal', async () => {
     const tree = await montar(OracionScreen);
     const pulsar = async (label: string) => {
       const [n] = tree.root.findAll(
@@ -220,24 +220,39 @@ describe('Oración', () => {
         n.props.onPress();
       });
     };
-    // Arranca en Calma: el centro se la queda.
-    await pulsar('Me quedo con Calma');
+    await pulsar('Elegir en la rueda de emociones');
+    expect(textos(tree)).toContain('¿Qué te llevas de tu oración?');
+    // El buscador encuentra en las tres capas y abre la hoja para afinar.
+    const [buscar] = tree.root.findAll(
+      (x) =>
+        x.props.accessibilityLabel === 'Buscar una emoción' &&
+        typeof x.props.onChangeText === 'function',
+    );
+    await act(async () => {
+      buscar.props.onChangeText('agrade');
+    });
+    await pulsar('Agradecimiento, en Calma · Agradecimiento');
+    await pulsar('Bendecido/a');
+    await pulsar('Me siento así');
+    expect(textos(tree)).toContain('Hoy, en tu oración, te llevas');
+    expect(textos(tree)).toContain('Bendecido/a');
+    // Otra más: la familia entera, desde la rueda.
+    await pulsar('Añadir otra emoción');
+    await pulsar('Me quedo con «Calma»');
+    expect(textos(tree)).toContain('La primera es la principal');
+    await pulsar('Calma. Toca para que sea la principal');
     expect(
       tree.root.findAll(
         (x) => x.props.accessibilityLabel === 'Calma, la principal',
       ).length,
     ).toBeGreaterThan(0);
-    // Una burbuja abre su tarjeta con los matices; «Me quedo con…» la añade.
-    await pulsar('Agradecimiento');
-    expect(textos(tree)).toContain('Me quedo con «Agradecimiento»');
-    await pulsar('Bendecido/a');
-    expect(textos(tree)).toContain('Me quedo con «Bendecido/a»');
-    await pulsar('Me quedo con «Bendecido/a»');
-    expect(textos(tree)).toContain('La primera es la principal');
-    await pulsar('Bendecido/a. Toca para que sea la principal');
+    // Al cerrar, el resumen de la pantalla dice lo elegido.
+    await pulsar('Listo');
     expect(
       tree.root.findAll(
-        (x) => x.props.accessibilityLabel === 'Bendecido/a, la principal',
+        (x) =>
+          x.props.accessibilityLabel ===
+          'Te llevas Calma, Bendecido/a. Cambiar en la rueda',
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -310,15 +325,22 @@ describe('Final del temporizador', () => {
     );
     const tree = await montar(Pantalla);
     expect(textos(tree)).toContain('¿Qué te llevas de tu oración?');
-    // Arranca en la familia de lo ya elegido ese día (Pena → Tristeza).
-    const [centro] = tree.root.findAll(
-      (x) =>
-        x.props.accessibilityLabel === 'Me quedo con Tristeza' &&
-        typeof x.props.onPress === 'function',
-    );
-    await act(async () => {
-      centro.props.onPress();
-    });
+    const pulsar = async (label: string) => {
+      const [n] = tree.root.findAll(
+        (x) =>
+          x.props.accessibilityLabel === label &&
+          typeof x.props.onPress === 'function',
+      );
+      expect(n).toBeDefined();
+      await act(async () => {
+        n.props.onPress();
+      });
+    };
+    // Con algo ya elegido ese día, la rueda se abre en «Hoy te llevas…» y,
+    // al añadir otra, arranca en su familia (Pena → Tristeza).
+    await pulsar('Te llevas Pena. Cambiar en la rueda');
+    await pulsar('Añadir otra emoción');
+    await pulsar('Me quedo con «Tristeza»');
     expect(onFeelings).toHaveBeenLastCalledWith(['pena', 'sadness']);
   });
 });
