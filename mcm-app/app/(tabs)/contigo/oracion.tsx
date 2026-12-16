@@ -893,7 +893,11 @@ export default function OracionScreen() {
               {EMOTIONS.map((emo) => (
                 <View key={emo.id} style={styles.legendItem}>
                   <View
-                    style={[styles.legendDot, { backgroundColor: emo.color }]}
+                    style={[
+                      styles.legendDot,
+                      // El pastel solo no se ve sobre el crema: lo perfila su tono.
+                      { backgroundColor: emo.color, borderColor: emo.tone },
+                    ]}
                   />
                   <Text style={[styles.legendText, { color: warm.warmGray }]}>
                     {emo.label}

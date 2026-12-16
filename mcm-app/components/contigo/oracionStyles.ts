@@ -264,6 +264,7 @@ export const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: radii.pillFull,
+    borderWidth: 1,
   },
   legendText: {
     ...typography.footnote,

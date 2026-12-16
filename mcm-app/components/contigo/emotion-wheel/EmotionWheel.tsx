@@ -489,9 +489,19 @@ export default function EmotionWheel({
 
           {/* Centro: la familia bajo la marca; tocarlo se la queda. */}
           <PressableFeedback
-            onPress={() => keep(focus)}
+            onPress={() => {
+              // El centro va y viene: si la familia ya está, la quita.
+              if (value.includes(focus)) {
+                h.remove();
+                onChange(removeFeeling(value, focus));
+              } else keep(focus);
+            }}
             accessibilityRole="button"
-            accessibilityLabel={`Me quedo con ${fam.label}`}
+            accessibilityLabel={
+              value.includes(focus)
+                ? `Quitar ${fam.label}`
+                : `Me quedo con ${fam.label}`
+            }
             style={[
               styles.center,
               {
@@ -518,7 +528,7 @@ export default function EmotionWheel({
           </PressableFeedback>
         </View>
         <Text style={[styles.note, styles.centered, { color: P.textSec }]}>
-          Gira la rueda y toca la emoción que más se parezca
+          Gira la rueda o toca una familia
         </Text>
       </View>
 
