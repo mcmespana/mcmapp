@@ -100,7 +100,7 @@ Cantoral las lleva el repo `mcmcantoral`.
 
 ## Errores reales abiertos (20/12/2026)
 
-Triage del 20/12/2026: se resolvieron ~55 issues de MCM App que hoy ya no
+Triage del 20/12/2026: se resolvieron 59 issues de MCM App que hoy ya no
 llegarían (títulos de función de antes de `attachStacktrace: false`, plazos
 agotados que ahora van a Logs, «sin red» y FCM que filtra `sentryFilter`) o que
 ya estaban arregladas, cada una con su motivo en la actividad de la issue.
