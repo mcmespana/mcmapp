@@ -1017,20 +1017,43 @@ export type SessionResponse = z.infer<typeof SessionResponse>;
  *   · 422 `validation`, reason `no_match`: ese correo no está en Comunica («Ese correo no está en Comunica.») o ese documento no es
  *     de nadie («No encontramos a nadie con ese documento.»). La app ofrece el DNI tras un correo que no está.
  *   · 422 `validation`, reason `no_email` (solo por DNI): la ficha existe pero no tiene correo («escribe a la oficina técnica»).
+ *   · 422 `validation`, reason `bad_pick` (solo por DNI, con `pick`): esa opción ya no existe; hay que volver a empezar.
  *   · 429 `rate_limited`, reason `too_many_misses` (con `retryAfter`, 30 min): la IP ha fallado 8 veces en 30 min; ni se mira el CRM
  *     (tampoco para un correo que sí existe). Sin reason: tope de envíos por correo/DNI (5 cada 20 min) o por IP (30 por hora).
  *   · 503 `crm_unavailable`: el CRM no contesta. NO significa que no exista: la app no debe mandar al DNI por esto.
  * `sentTo` es el correo al que se ha mandado, tapado («m•••@gmail.com»), también por DNI.
+ *
+ * ELEGIR EL CORREO (20/12/2026). Por DNI de alguien SIN correo propio, el acceso va al buzón de su familia (madre, padre o tutor/a). Si esa
+ * familia tiene varios buzones distintos y el cliente dice `canChoose: true` (la app nueva; una antigua no lo manda y se queda con el
+ * primero, como antes), la respuesta NO manda nada y trae `choose`: hasta 3 opciones, cada una con el correo tapado y el nombre recortado
+ * de quien lo lleva («Paula B.»), en un orden fijo. El cliente repite la misma petición con `pick` = la posición elegida y entonces sí se
+ * manda. El servidor vuelve a calcular las opciones: del cliente solo viene una posición, nunca una dirección. Las dos peticiones gastan
+ * del tope de envíos (5 cada 20 min).
  */
 export const CodeRequest = z.union([
   z.object({ email: z.email() }),
-  z.object({ dni: z.string().min(5).max(12) }),
+  z.object({
+    dni: z.string().min(5).max(12),
+    canChoose: z.boolean().optional(),
+    pick: z.number().int().min(0).max(2).optional(),
+  }),
 ]);
 export type CodeRequest = z.infer<typeof CodeRequest>;
-export const CodeResponse = z.object({
-  /** El correo tapado: «m•••@gmail.com» (con el DNI, el de la ficha). */
-  sentTo: z.string(),
+export const CodeChoice = z.object({
+  /** El correo tapado: «p•••@gmail.com». */
+  label: z.string(),
+  /** Quién lo lleva, recortado: «Paula B.». */
+  names: z.array(z.string()),
 });
+export type CodeChoice = z.infer<typeof CodeChoice>;
+export const CodeResponse = z.union([
+  z.object({
+    /** El correo tapado: «m•••@gmail.com» (con el DNI, el de la ficha). */
+    sentTo: z.string(),
+  }),
+  /** Aún no se ha mandado nada: hay que elegir a qué correo (ver arriba). */
+  z.object({ choose: z.array(CodeChoice).min(2).max(3) }),
+]);
 export type CodeResponse = z.infer<typeof CodeResponse>;
 
 /** `POST /v1/auth/verify` */

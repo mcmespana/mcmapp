@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-20 22:30 — Acceso por DNI: elegir a qué correo de la familia se manda
+
+- Quien entra con el DNI de alguien **sin correo propio** (un hijo) y cuya familia tiene **varios correos distintos** ve «¿A qué correo te lo mando?»
+  con los correos tapados y el nombre recortado de quien lo lleva; el código solo se manda al elegido, y «Reenviar» va al mismo. Con un solo
+  correo posible, se manda directo como antes. Quien tiene correo propio lo recibe siempre en el suyo.
+- Depende del middleware (`canChoose` / `pick` en `POST /v1/auth/code`): sin él desplegado, la app no pregunta (el servidor antiguo
+  no devuelve `choose`). Solo JS.
+
 ## 2026-12-20 21:07 — Check-in del gestor: tarjeta en la puerta y nueva ordenación
 
 - **Cobro en la puerta con tarjeta** (datáfono), además de Bizum y efectivo.

@@ -18,6 +18,8 @@ export interface CodeHandoff {
   via: 'email' | 'dni';
   value: string;
   sentTo?: string;
+  /** Por DNI, si la familia tenía varios correos: la posición que se eligió (para reenviar al mismo). */
+  pick?: number;
 }
 
 export interface ChooseHandoff {
@@ -45,8 +47,8 @@ export const putChooseHandoff = (h: ChooseHandoff) =>
 export function getCodeHandoff(k: string | undefined): CodeHandoff | null {
   const v = k ? (store.get(k) as { kind?: string } | undefined) : undefined;
   if (!v || v.kind !== 'code') return null;
-  const { via, value, sentTo } = v as CodeHandoff & { kind: string };
-  return { via, value, sentTo };
+  const { via, value, sentTo, pick } = v as CodeHandoff & { kind: string };
+  return { via, value, sentTo, pick };
 }
 
 /** La entrega de `acceso-elegir`, o `null` si la llave no vale. */
