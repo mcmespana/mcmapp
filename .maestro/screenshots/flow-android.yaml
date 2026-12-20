@@ -1,0 +1,10 @@
+# Capturas para Google Play (workflow `screenshots-android.yml`).
+appId: com.mcmespana.mcmapp
+---
+- launchApp:
+    permissions:
+      all: allow
+- runFlow:
+    file: pasos.yaml
+    env:
+      APP_ID: com.mcmespana.mcmapp

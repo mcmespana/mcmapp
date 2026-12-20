@@ -218,7 +218,8 @@ export interface PanueloTradeValue {
   /** Abre la hoja: retoma el intercambio en curso si lo hay. */
   start: (
     intent:
-      { mode: 'offer'; itemId?: string } | { mode: 'join'; code?: string },
+      | { mode: 'offer'; itemId?: string }
+      | { mode: 'join'; code?: string },
   ) => void;
   offer: (itemId: string) => Promise<void>;
   join: (code: string) => Promise<void>;

@@ -4,6 +4,133 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-20 22:30 — Acceso por DNI: elegir a qué correo de la familia se manda
+
+- Quien entra con el DNI de alguien **sin correo propio** (un hijo) y cuya familia tiene **varios correos distintos** ve «¿A qué correo te lo mando?»
+  con los correos tapados y el nombre recortado de quien lo lleva; el código solo se manda al elegido, y «Reenviar» va al mismo. Con un solo
+  correo posible, se manda directo como antes. Quien tiene correo propio lo recibe siempre en el suyo.
+- Depende del middleware (`canChoose` / `pick` en `POST /v1/auth/code`): sin él desplegado, la app no pregunta (el servidor antiguo
+  no devuelve `choose`). Solo JS.
+
+## 2026-12-20 21:07 — Check-in del gestor: tarjeta en la puerta y nueva ordenación
+
+- **Cobro en la puerta con tarjeta** (datáfono), además de Bizum y efectivo.
+  La cabecera suma también lo cobrado con tarjeta.
+- **Ordenación**: de base, **por delegación y curso** (cada delegación aparte,
+  la que más gente lleva arriba; dentro, por apellido). En «Filtros», también
+  Curso, **Delegación y grupo**, Grupo, Todos juntos (alfabético), Edad,
+  Delegación, Papel y Habitación. Por delegación, la más grande arriba.
+- Menos texto en la hoja de cobro, en la del precio y al pie de la lista.
+
+## 2026-12-20 20:25 — Comunica: personas de fuera y «Eventos que gestionas» al final
+
+- **Personas de fuera**: el contrato (`ManagedRegistration`, `EventPerson`)
+  trae `external: true` para quien en el CRM solo tiene el papel «Externo»
+  (comunicaMiddleware PR 46). En el check-in de un evento que gestionas van en
+  su sección «De fuera» (menos agrupando por habitación) y en la lista del
+  autobús en su bloque «De fuera», antes de los monitores.
+- **«Eventos que gestionas»** baja al final de la portada (equipo y familia)
+  cuando ya no hay ninguno hoy ni por venir y el último acabó hace 2 días o
+  más (`managedEntryLate`).
+
+## 2026-12-20 20:00 — Acceso: el DNI de un hijo sin correo llega al correo de su familia
+
+- Con el DNI de alguien **sin correo propio** (un hijo), el middleware ya no contesta `no_email` si su madre, padre o tutor/a vigentes tienen correo: manda el acceso a ese buzón y se entra en la ficha del familiar (donde está el selector de hijos). Mismo arreglo que la web (comunicaAreaPrivada, mismo día). `sentTo` enseña el correo del familiar tapado.
+- El aviso de `no_email` pasa a «…no tenemos un correo tuyo ni de tu familia…». Solo JS (el cambio de fondo está en comunicaMiddleware).
+
+## 2026-12-20 13:40 — Sentry: hojas que iOS no puede abrir, enlaces de Fotos y menos ruido
+
+- **Hojas (`BottomSheet`)**: si iOS no tiene aún quién la presente («No
+  presenting view controller found», Sentry MCMAPP-48), se reintenta una vez
+  a los 350 ms; si tampoco, se da por cerrada con `onClose` para que la
+  pantalla no la crea abierta sin verse y se pueda volver a tocar. Helper puro
+  `utils/presentWithRetry.ts`, el mismo que usa MCM Cantoral.
+- **Fotos**: los enlaces de álbum `http(s)` se abren sin preguntar antes a
+  `Linking.canOpenURL`, que con Google Photos decía que no en algunos iPhone
+  y salía «Enlace no válido» (MCMAPP-44).
+- **`isOfflineError`**: un error con `name` `TimeoutError` o `AbortError`
+  (un `fetch` con plazo o cortado) cuenta como sin red, y `filterEvent` lo
+  descarta aunque el mensaje no lo diga. Igual que en MCM Cantoral, que copia
+  `utils/networkErrors.ts` y `utils/sentryFilter.ts`.
+- **Menos issues que no son fallos de la app**: «sesiones del sábado» y
+  «mandar la sesión» ya no repiten lo que el cliente de Comunica avisa
+  (403, 5xx, plazo) ni avisan de sin red o de sesión cambiada
+  (`utils/comunica/worthWarning.ts`); las Live Activities que iOS no deja
+  empezar con la app en segundo plano, en aparatos sin ellas o ya quitadas
+  van a `logger.info` (`utils/liveActivity/expectedErrors.ts`); Google Books
+  / Open Library sin respuesta van a los Logs de Sentry (`logger.observe`).
+- Triage de Sentry del 20/12/2026 en `docs/desarrollo/SENTRY.md`.
+
+## 2026-12-16 19:15 — Contigo: la rueda de emociones, a pantalla completa como el prototipo A
+
+- La rueda sale de la página: en «Mi rato de oración» y al final del
+  temporizador queda una tarjeta («Elige en la rueda» o las palabras
+  elegidas + «Cambiar») que abre la rueda a pantalla completa, de noche:
+  buscador, familia en grande con su brillo, nube de burbujas que flotan,
+  rueda enorme asomando desde abajo, hoja «Me siento así» y «Hoy te
+  llevas…». Sigue el prototipo A del lienzo «Ruleta emocional».
+- Arreglado que el giro «se liara»: el gesto iba en la vista que gira
+  (coordenadas que giraban con ella), se recreaba en cada render y en web
+  medía contra el trozo de SVG tocado. Ahora va en un contenedor quieto,
+  con coordenadas absolutas, inercia y el resaltado en el hilo de UI.
+- Ficheros nuevos: `components/contigo/emotion-wheel/EmotionWheelScreen.tsx`,
+  `EmotionWheelSheets.tsx` y `WheelDial.tsx`. Detalle en
+  `docs/funcionalidades/RUEDA_EMOCIONES.md`.
+
+## 2026-12-16 00:25 — Contigo: rueda de emociones después de rezar
+
+- **«¿Qué te llevas de tu oración?»** sustituye a las cinco emociones de
+  «¿Cómo ha ido tu oración?», en «Mi rato de oración» y al final del
+  temporizador. Rueda de siete familias que se gira con el dedo, nube de
+  burbujas con sus emociones y tarjeta para afinar el matiz, con la frase bajo
+  una «i». Buscador en las tres capas desde el primer día. Hasta **tres**
+  palabras; la primera es la principal.
+- Vocabulario: la rueda de Alma Serra en tres niveles, con **Consuelo**
+  (Cercanía de Dios, Alivio) y **Desolación** (Sequedad, Lejanía de Dios) y los
+  retoques votados (Desafío, Evitación, Descontrol…). Las familias pasan a
+  llamarse **Ira** y **Asco** y se suman **Sorpresa** y **Calma**.
+- **Datos:** campo nuevo `prayerFeelings` (ids) en el registro del día;
+  `prayerEmotion` se queda con la familia de la principal y admite `surprise`
+  y `calm`. Lo guardado antes sigue valiendo; `setPrayerDone` recibe las
+  palabras como 5.º argumento opcional.
+- Paleta pastel nueva de las familias (`PRAYER_EMOTIONS`), también en el
+  calendario de oración y en «Tu mes» de la portada.
+- Decisiones, compatibilidad y lo pendiente (la pregunta ignaciana, aparcada):
+  `docs/funcionalidades/RUEDA_EMOCIONES.md`.
+
+## 2026-12-13 12:15 — Check-in del gestor: cobrar en la puerta y agrupar por grupo y edad
+
+- **Cobro en la puerta en el check-in**: si quien llega debe algo (lo pendiente
+  en el CRM o el **precio en la puerta** del evento, botón «Cobro»), «Llega»
+  abre una hoja con **Bizum / Efectivo / Entra sin pagar**: un toque y queda la
+  llegada y el cobro. Quien entra sin pagar queda con «Debe» en rojo; la
+  cabecera suma lo cobrado; filtro «Pago»; fila «Pago» en la ficha. Cola nueva
+  `checkin-pay`; rutas `POST /v1/managed-events/:id/pay` y `/door` del
+  middleware. Nada va al CRM (Supabase, junto al check-in).
+- **Agrupar por Grupo** (COM-LC o MIC/COM, los más jóvenes primero) **y por
+  Edad**. Un evento local con grupos empieza agrupado por grupo.
+- Ver `docs/funcionalidades/comunica/GESTOR_DE_EVENTO.md`.
+
+## 2026-12-13 12:30 — Contigo: fondo «Naturaleza», días por aviso y «pedir perdón» en el examen
+
+Tres peticiones de una usuaria:
+
+- **Temporizador de oración:** el fondo «Lluvia» (ruido rosa constante, se
+  hacía demasiado fuerte) se sustituye por **«Naturaleza»**: un arroyo suave
+  con burbujas y pajarillos lejanos, sintetizado como todo lo demás
+  (`utils/prayerSounds.ts`). Quien tenía «lluvia» guardada pasa sola a
+  «naturaleza» (`RETIRED_AMBIENTS` en `normalizeTimerConfig`).
+- **Recordatorios:** cada hora tiene **sus propios días** (p. ej. 6:15 de
+  lunes a viernes y 7:30 el fin de semana). Campo nuevo `timeDays` en
+  `HabitReminder`; `days` pasa a ser la unión. El plan solo programa las horas
+  de cada día y la primera de ese día es el «1.º» aviso. Lo guardado de antes
+  sigue sonando igual. Ver `docs/funcionalidades/RECORDATORIOS_CONTIGO.md`.
+- **Examen del día:** después de agradecer se elige **Revisar, Pedir perdón o
+  Las dos** (se recuerda para la próxima vez, `@contigo_revision_focus`). El
+  registro de la revisión (local y `users/{uid}/contigo/revisions`) gana
+  `grateful.perdon` y `grateful.focus`; lo viejo se lee como «revisar». La
+  exportación de Contigo incluye «Pido perdón».
+
 ## 2026-12-12 21:15 — Comunica: «Forma de pago» (cambiar la cuenta domiciliada)
 
 - Pantalla nueva `comunica/pagos/forma`: quien ha entrado (un familiar
@@ -17,6 +144,231 @@
   estaba hecho desde el 5/11 sin pantalla.
 - La cuenta nueva llega sola a los recibos domiciliados que aún no se han
   cobrado. Test: `__tests__/comunica/payAccount.test.ts`.
+
+## 2026-12-12 11:40 — Estrofas que no se cantan, plegadas
+
+- Una estrofa (o varias) puede marcarse como «Otras estrofas»: sale plegada en
+  la hoja y se abre al tocarla. En el `.cho` es una `{start_of_verse:
+  label="…"}` estándar con la marca `{x_mcm_collapsed}` (las directivas `x_`
+  las ignoran los demás lectores ChordPro). Portado de MCM Cantoral
+  (`utils/songFold.ts`); sin botón nuevo en el editor.
+
+## 2026-12-10 23:05 — Carismochito: claves distintas para las chispas y la viñeta
+
+- Al atraparlo, las chispas y la viñeta de la captura nacían en el mismo
+  milisegundo con la misma `key` (`Date.now()`) y React avisaba de claves
+  repetidas entre hermanas (y podía duplicar u omitir una). Ahora llevan
+  prefijo (`sparks-…`, `card-…`). Test: `__tests__/carismochitoCatchOnce.test.tsx`.
+
+## 2026-12-10 21:17 — Partituras: en lo que suena, con la cejilla
+
+- Las partituras ABC se guardan en el **tono de los acordes** (el `{key:}`,
+  sin cejilla). La hoja las pinta ahora en **lo que suena**: tono + cejilla
+  (Do con cejilla 2 → Re), como las tocan violín, flauta o trompeta
+  (`abcTransposeFor`, `utils/songDocument.ts`, zona espejo con MCM Cantoral;
+  también el PDF de la playlist). En MCM Cantoral se puede elegir «Como los
+  acordes» para un teclado que transporta; aquí van siempre en lo que suena.
+
+## 2026-12-10 21:05 — Carismochito: la asomada ya no se ve difuminada
+
+- La mascota que se asoma se dibuja a 2,25× y se encoge con `scale`, así que al crecer (tamaño sorteado y salto de la captura) nunca se amplía por encima de su tamaño real. Se quita en iOS la sombra de capa de la asomada, que se pintaba fuera de pantalla y difuminaba el dibujo al girar y crecer (en web sigue el `drop-shadow`).
+
+## 2026-12-10 20:41 — Carismochito: captura sin duplicar, dibujos nítidos y completar colección
+
+- **La captura salía doble**: al acabar el salto, la estrella y la viñeta cambiaban de sitio en el árbol y React las montaba otra vez. Ahora el árbol tiene siempre la misma forma.
+- **Ya no se ven borrosos**: dibujos a 1024 px de alto (antes 600) y `allowDownscaling={false}` en `CarismochitoMascot`, que crece con `scale` en la asomada y la captura.
+- Laboratorio Alpha: **«Empezar de cero»** pide un segundo toque en vez de un `Alert` (que no salía desde el `Modal`) y **«Completar la colección»** con la contraseña fija «coco» (`completeCollection` en `CarismochitoHuntContext`, con test).
+
+## 2026-12-10 19:55 — Carismochito: asomadas al azar y la colección en grande
+
+- **Asomadas mucho más aleatorias** (`utils/carismochitoPeek.ts`, con tests): ya no va de un lateral al otro a media altura cada 45-90 s. Cada vez se sortean el borde (también abajo y arriba, boca abajo), el punto, la inclinación, el tamaño, cuánto se queda y cuánto tarda en volver, con alguna vuelta casi inmediata. Con la caza no repite el mismo Carismochito dos veces seguidas.
+- **La colección se ve en grande**: al tocar uno encontrado se abre su ficha de cómic con el dibujo a todo lo ancho, rareza, pista, veces atrapado y fecha del primero (`components/CarismochitoBigView.tsx`). Las tarjetas también son algo más grandes.
+
+## 2026-12-10 19:30 — Carismochito en estilo cómic y «Ver colección» al atrapar
+
+- **Rediseño completo del modo en estilo cómic** (tinta, sombras duras, estrellas con onomatopeyas, líneas de manga, tramas de puntos; sin neón ni degradados): cuenta atrás, despertar, aviso «¡Activado!», medidor de carga, captura y los tres diálogos (explicación, salir e icono). Piezas en `components/CarismochitoComic.tsx`; colores nuevos `CarismoColors.ink`, `paper` y `pow`. Sin librerías nuevas.
+- **Al atrapar uno** sale una viñeta (nuevo o repetido, rareza, cuántos llevas) con **«Ver colección»**; tocarla abre la colección en `/carismochito?nuevo=<id>`, que baja hasta ese Carismochito y lo marca con «¡NUEVO!» (`components/CarismochitoCatchCard.tsx`). Sustituye al toast de captura.
+- Docs: `docs/funcionalidades/CARISMOCHITO.md`.
+
+## 2026-12-10 19:20 — Carismochito: 19 variantes dibujadas en la colección
+
+- La colección pasa de 8 recoloreados a **19 Carismochitos dibujados** (`assets/carismochitos/`, enlazados en `constants/carismochitoArt.ts`): común (el de siempre, MIC, pañuelo verde y amarillo), poco común (campista, playero, músico, navideño), raro (esquiador, Rey Mago, petardero, peregrino, de Pascua), **muy raro** (rareza nueva: baturro, danzante de Villacañas, chulapo, huertano, magdalenero) y legendario (superhéroe).
+- Se quitan las variantes de paleta (de campo, celeste, COM, LC, nocturno, dorado). Las capturas viejas de esos ids se conservan en los datos pero ya no salen en la colección. La silueta de «sin encontrar» es el dibujo teñido de gris.
+- Docs: `docs/funcionalidades/CARISMOCHITO.md`.
+
+## 2026-12-10 19:05 — Carismochito: animaciones nuevas, icono preguntado y colección en el perfil
+
+- **Animaciones renovadas** del modo: medidor de carga (segmentos con fogonazo, la mascota se despierta con cada sacudida), cuenta atrás con rayos que giran, una onda de choque por segundo y la mascota temblando cada vez más, **despertar** al llegar a cero (el fondo estalla, Carismochito sale hacia la cámara) y explosión de partículas propia (`components/CarismochitoFx.tsx`, Reanimated en el hilo de UI; sustituye a `react-native-confetti-cannon` en el modo). La **captura** también: salto, remolino, onda y chispas con los colores de la variante (más si es rara). Con «Reducir movimiento», solo fundidos.
+- **El icono de la app ya no cambia solo**: al activar el modo se pregunta «¿Cambiar también el icono de la app?» (con los dos iconos). La respuesta se guarda (`@carismochito_icon`) y se cambia desde la explicación del modo. Sin icono alternativo (web, build vieja) no se pregunta.
+- **«Mis Carismochitos»** en Ajustes → Perfil, debajo de «Mi pañuelo», con cuántos llevas; solo con el interruptor de Carismochito abierto.
+- Docs: `docs/funcionalidades/CARISMOCHITO.md`.
+
+## 2026-12-10 17:55 — «Mis acompañados» (pantalla de acompañante)
+
+- Nueva pantalla `comunica/coordinacion/acompanados`, con su fila en Acompañamiento (solo papel `accompaniment`). Cada acompañante elige, de los monitores de su alcance, a quién acompaña; solo él ve y cambia su lista (coordinación no la asigna, decisión del usuario del 10/12/2026). Cada fila dice lo que hay que mirar (racha de faltas, % bajo, lista del último sábado sin pasar) o el resumen del trimestre, y abre la ficha.
+- Contrato: `GET` y `PUT /v1/me/accompanied` (`AccompaniedResponse`, `AccompaniedWrite`) en `contract.ts`, `client.ts`, `session.ts` y el servidor falso. Guardar necesita conexión (no va por la cola). Middleware: tabla `comunica_mw.accompanied`.
+- `accompaniedLine` en `utils/comunica/trimester.ts`, con tests.
+## 2026-12-10 17:15 — Cantoral: Navidad (fase 1) y tiempos, igual que MCM Cantoral
+
+- **Marcado de la letra**: `<i>` (2ª voz), `<u>` y `<b>` y las anotaciones `[*CLAP]` se pintan en la hoja (antes se veían como texto) y las anotaciones no se transportan. `filterSongsData` usa `contentMarkup` como `content` cuando la canción lo trae. Hoja, maquetación, partituras ABC y PDF puestos al día con los de MCM Cantoral (`songSheet`, `songSheetLayout`, `songSheetAbc`, `songDisplayBridge`, `chordProLint`, `playlistPdfHtml`).
+- **Subcategorías y «también en»** (`utils/songCategories.ts`, nuevo): una categoría con `subcategories` (Navidad) se agrupa con cabeceras (emoji, título, nº) y chips de filtro que se recuerdan por categoría; las canciones prestadas por `alsoIn` salen en su sitio con «↗ Himnos», sin número, y se abren/editan con su categoría de casa. Fuera de su categoría (búsqueda, etiquetas) la canción lleva la insignia con las siglas de su subcategoría.
+- **Duración**: la `duration` (`m:ss`) de la canción sale en la cabecera de la hoja, y «Tu selección» enseña el total («9 canciones · ~32 min») con la duración publicada o, si no la hay, una estimación por la letra (`utils/songDuration.ts`: líneas × 6 s, estribillo tras cada estrofa, `{tempo}`; manda `{duration}`).
+- El editor de texto no marca como error lo que va dentro de `{start_of_abc}`; el deslizar entre canciones del detalle no monta y desmonta la hoja (`songSheetRemountGuard`).
+- Pendiente de este lado: avisar al repo del cantoral para poner `APP_MARKUP = True` (`scripts/chordpro.py`) y regenerar `mcm-sheet.js` del admin (`npm run build:sheet-bundle`).
+
+## 2026-12-10 17:15 — Ficha del monitor: resumen del trimestre
+
+- Nueva tarjeta «Este trimestre» arriba de «Cómo va este curso» (la ven coordinación y acompañamiento): sábados (%), reuniones (fracción) y listas de su grupo, solo del trimestre actual (1.º sep-dic, 2.º ene-mar, 3.º abr-ago). Se calcula en la app con los cuadraditos de `GET /v1/monitors/:id`; sin endpoint nuevo. `utils/comunica/trimester.ts`.
+
+## 2026-12-10 11:50 — 2.7.1: paquetes de Expo al día y runtimeVersion 2.7.1
+
+- Parches de Expo SDK 58 que pedía `expo install --check`: `expo` 58.1.2, `react-native` 0.88.2, `react-native-screens` 4.31.0, `expo-router` 58.0.35, `expo-widgets` 58.0.32, `@expo/ui` 58.1.1, `expo-file-system` 58.0.17, `expo-observe` 58.1.1, `expo-secure-store` 58.0.4 y `expo-status-bar` 58.0.6.
+- Fuera `patches/react-native-screens+4.30.1.patch` (MCMAPP-X, «Collection was mutated» en la cabecera de iOS): la 4.31 ya trae el arreglo. `__tests__/screensHeaderPatch.test.ts` sigue comprobando que el código nativo itera sobre una copia y que no queda un parche para otra versión.
+- **`runtimeVersion` 2.7.1** (corrige la entrada de las 11:15): con módulos nativos nuevos, las OTA de `main` ya no pueden ir a la 2.7.0. Por decisión del usuario, no habrá más OTA para la 2.7.0: quien no actualice desde la tienda se queda con lo que tiene. Lleva `[skip-ota]`.
+
+## 2026-12-10 11:15 — Versión 2.7.1 para la App Store (sin tocar la runtimeVersion)
+
+- `version` 2.7.1 en `app.json`: App Store Connect ya tiene la 2.7.1 en preparación y una build 2.7.0 no puede ir ahí (la 2.7 está publicada). La `runtimeVersion` se queda en 2.7.0 a propósito: la 2.7 de las tiendas y la 2.7.1 siguen recibiendo las mismas OTA (el JS ya comprueba si el binario tiene los módulos nativos nuevos, como la OTA en segundo plano). Hace falta build nueva.
+
+## 2026-12-10 09:30 — «Tu pañuelo»: más sitio, cabecera limpia y el troncho se toca
+
+- **Visor**: el pañuelo sube un poco en pantalla (`VIEW_LIFT`) para que no se coma lo que cuelga (llaveros, chapas) la hoja de abajo. **El troncho ahora se toca en el pañuelo** como cualquier pieza (antes solo desde la colección): gira, se acerca y abre su ficha con «Verla de cerca». Visor regenerado.
+- **Pantalla** (`app/panuelo.tsx`): compartir pasa a la cabecera, junto al «?»; «Decorar» es solo un icono, en la misma fila que el color; el color ya no lleva su nombre (basta el punto), solo la etapa.
+- **Ficha de la pieza** más baja: origen en una línea con la fecha corta a la derecha (`9/12/2026`) y la descripción plegada a una línea, que se abre al tocarla.
+
+## 2026-12-10 03:35 — Capturas de las tiendas: hechas con la 2.7.0 (iPhone, iPad, móvil y tableta Android)
+
+- Capturas reales en `store-assets/public/screenshots/`: iPhone 6,9" y móvil Android con las 6 pantallas; iPad 13" y tableta Android con 5 (en el iPad la app no enseña Fotos y en el emulador de la tableta Fotos lo congela).
+- Flujo de Maestro afinado para iOS (botones por su etiqueta de accesibilidad, diálogo «Open» de cada enlace, aviso de localidad, Fotos por Inicio) y para la tableta (Fotos al final, tope de 20 min, más RAM).
+- `store-assets/carrusel/importar.py` copia las capturas de los artefactos; el generador se salta las pantallas sin captura, coloca las píldoras por diapositiva y rehace las tabletas apaisadas. Zip por hueco con `empaquetar.py`. Guía actualizada: `docs/desarrollo/CAPTURAS_TIENDAS.md`. Ningún cambio en el código de la app.
+
+## 2026-12-10 03:00 — Pañuelo: el troncho se acerca de verdad
+
+- Al tocar el troncho, el visor gira el pañuelo y ahora lo acerca ×2,2 (antes ×1,35, apenas se notaba). El pellizco sigue funcionando después. Visor regenerado (`npm run build:panuelo`).
+
+## 2026-12-10 00:55 — Eventos restringidos a los inscritos (puerta, acceso y entrada automática en Comunica)
+
+- **Nuevo**: un evento puede ser solo para inscritos con `activities/<id>/_meta.access = { mode: 'open' | 'notice' | 'strict', family, message }` (lo pone el panel; sin `access` o sin `mode`, todo como siempre). Los eventos del CRM se enlazan al evento de la app desde Comunica Tools («Evento de la MCM App»); la app pregunta a `GET /v1/me/event-access?events=<appEventId>` del middleware (`linked`, `self`, `child`).
+- Estados (`utils/eventAccess.ts`, puro): `open` (sin regla o admin de la app), `granted`, `checking`, `needs-comunica`, `not-enrolled`, `unavailable`. Modo con aviso: el evento se ve y la puerta explica; modo invisible: solo se ve con acceso (pestaña, botón y banners de la Home, «Evalúa», «Más» y «Eventos pasados») y, por enlace o notificación, una pantalla neutra.
+- **Puerta** `components/events/EventGate.tsx` en el `screenLayout` de las dos pilas de evento (`withEventGate`): cubre el hub y todas las subpantallas.
+- `contexts/EventAccessContext.tsx` (raíz): comprueba al arrancar, al cambiar la sesión de Comunica, al volver a primer plano (máx. cada 5 min) y con «Comprobar otra vez». **Sin eventos con regla no hace ninguna llamada nueva.** Caché `@eventAccess/v1` por ficha (concedido 21 días, no 10 min, stale-if-error 60 días), borrada al salir de Comunica. Suscribe sola al tema `event-<id>` al conceder.
+- **Entrada automática en Comunica** solo por un evento restringido (`autoEnterForRestrictedEvent`): cuenta de la app sin correo oculto de Apple, sin «salí a propósito», como mucho cada 6 h (24 h tras `no_match`). Varias fichas → «Elige quién eres». Tras entrar desde la puerta, vuelve al evento (`returnTo`, solo `/visitapapa…` y `/mas/…`).
+- **Arreglo**: `useCurrentEvent` devuelve el evento con el `_meta` del panel aplicado (antes, el registro en crudo).
+- Contrato: `EventAccess` y `getEventAccess` en `services/comunica/contract.ts`, `client.ts`, `session.ts` y el servidor falso (ids `sin-enlace…`, `no-inscrito…`, `hijo…`). `useAdminStatus(enabled)`.
+- Plan archivado: `docs/planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md`. Doc: `EVENTOS.md` § «Eventos restringidos».
+
+## 2026-12-10 00:40 — Capturas y creatividades de las tiendas (montaje, copiado de MCM Cantoral)
+
+- Workflows `Capturas App Store` (macOS, iPhone 6,9" + iPad 13") y `Capturas Google Play` (Linux con KVM, Pixel 7 + Pixel Tablet) con Maestro: barra de estado limpia y pasos compartidos en `.maestro/screenshots/pasos.yaml`. iOS compila la build de simulador en el runner si no hay URL de EAS.
+- `store-assets/` (raíz del monorepo): editor del carrusel (skill ParthJadhav/app-store-screenshots, MIT) con tema `mcm-app`, generador del carrusel con el estilo del reel (`carrusel/generar.js`), creatividades de la App Store y gráfico de funciones de Play (`creatividades/generar.js`) y empaquetador que comprueba medidas y alfa (`carrusel/empaquetar.py`). Fuera de la app: no lo ven ESLint, oxfmt, Jest, Metro ni Tailwind, y va en `.easignore`.
+- Guía paso a paso para la 2.7.0: `docs/desarrollo/CAPTURAS_TIENDAS.md`. Ningún cambio en el código de la app.
+
+## 2026-12-10 00:25 — Reglas Firebase: índice por `status` en /scheduledNotifications
+
+- `.indexOn: ["status"]` para que el panel pida solo las programadas (`orderBy="status"&equalTo="scheduled"`) sin bajar todo el nodo. Se despliega al mergear a `production`.
+
+## 2026-12-09 23:58 — Laboratorio Alpha: fuera la prueba de medallas en 3D
+
+- Borrado `MedallasLabPanel`, la lista `LAB_MEDALS` (`labMedals.ts`) y las dos miniaturas de `assets/images/medallas/`. Las medallas son ahora piezas del pañuelo.
+- Se queda el visor (`components/medallas/`, lo usa la ficha del pañuelo) y `medallas-3d/` (los `.glb` los descarga la app por jsDelivr). El tipo `LabMedal` pasa a `Medalla3DModal.tsx`.
+
+## 2026-12-10 00:10 — Pañuelo: el selector Pequeño/Gigante del llavero (y el filtro de la colección) se ven bien
+
+- `SegmentedControl` usaba `flex: 1` en la pista: en una columna sin alto fijo
+  (ficha de la pieza, filtro de la colección) colapsaba a 0 de alto y se veía
+  solo una barra azul sin etiquetas, en iOS y Android. Ahora `flexGrow/flexShrink`
+  con base automática; en fila (cabeceras) sigue rellenando el ancho.
+
+## 2026-12-09 23:51 — Comunica: la precarga pide las fichas de cada grupo de una vez
+
+- Ruta nueva del contrato, `groupPeople` (`GET /v1/groups/:id/people` →
+  `GroupPeople`): las fichas de un grupo en una sola petición. La precarga de
+  Grupos (`prefetchMyFichas`) la usa para las fichas que faltan o tienen más
+  de 12 h, y las guarda una a una como la ficha suelta. Si el servidor no
+  tiene la ruta o falla, las pide sueltas como antes. El servidor falso la
+  implementa. Contrato: `docs/contratos/COMUNICA_API.md`.
+
+## 2026-12-09 23:42 — Comunica: lecturas de 30 s y sin reintentos en ráfaga con el servidor caído
+
+- **`STALE.fresh` (30 s)** en lo que antes tenía `staleTime: 0` y se volvía a
+  pedir en cada montaje y en cada vuelta a la app: ficha de datos y salud del
+  perfil, salud y datos personales de Grupos y del gestor de eventos,
+  seguimientos y documentos. Pagos, inscripción y formulario de inscripción
+  siguen a 0 («es dinero»). Tras una escritura se invalidan como siempre.
+- **Reintentos** (`areaRetry` / `areaRetryDelay`, `hooks/comunica/useAreaQuery.ts`):
+  con el servidor caído (5xx, `crm_unavailable`) UNA vez y a los 5 s (o el
+  `retryAfter` que diga, tope 30 s); apagado a propósito (`switched_off`),
+  ninguna. La red, dos como antes. Antes eran dos inmediatos por consulta: unas
+  12 llamadas en la portada con un 503. El error con «Reintentar» sale a los
+  ~5 s.
+
+## 2026-12-09 23:55 — OTA en segundo plano con la app cerrada (preparado, sin mergear)
+
+Rama `claude/project-thread-m836a8`. Nueva tarea `expo-background-task`
+(`services/backgroundOta.ts`) que cada ~6 h (a criterio del sistema) comprueba
+y descarga la OTA sin aplicarla, para que al abrir la app ya esté lista.
+Dependencias nuevas `expo-background-task` y `expo-task-manager` (nativas): no
+va por OTA, hace falta build nativo y `[skip-ota]` al mergear. Pendiente en
+`TODO.md`.
+
+## 2026-12-09 23:27 — Comunica: menos peticiones al middleware en segundo plano
+
+Para bajar la CPU activa del middleware en Vercel (junto con la memoria
+corta por instancia de `comunicaMiddleware`, del mismo día):
+
+- **Precarga de fichas de Grupos** (`prefetchMyFichasThrottled`,
+  `hooks/comunica/useGrupos.ts`): como mucho una vez cada 6 h por persona
+  (la hora va en el cajón nuevo `prefetch` de `services/comunica/storage.ts`,
+  que se borra al salir). Y la ficha precargada vale 12 h (`STALE.structure`)
+  en vez de 5 min: antes cada vuelta a Grupos pasados 5 min volvía a pedir
+  `GET /v1/people/:id` de cada chaval. Al abrir una ficha se refresca como
+  siempre.
+- **«Mis sesiones del sábado»** (`ComunicaBackground`): al volver a la app se
+  piden como mucho cada 15 min (`utils/comunica/sessionPlansPace.ts`); al
+  arrancar y al llegar un aviso de sesión, al momento.
+
+## 2026-12-09 13:30 — Pañuelo: fuera las piezas de muestra, color que espera a Comunica y volver donde estabas tras una OTA
+
+- **Laboratorio Alpha sin pañuelo:** se quita `PanueloLabPanel` y el
+  parámetro `?demo=` de `/panuelo`. Ya nadie puede regalarse todo el catálogo.
+  `mcm-app/scripts/panuelo-limpiar-demo.js` limpia a quienes ya lo hicieron
+  (`via: "demo"`, ≥ 5 piezas): se quedan con Chapa OG + troncho y lo
+  conseguido de verdad se respeta. Simulacro por defecto, `--apply` guarda
+  copia. Hace falta credencial de administrador de Firebase.
+- **Colores del pañuelo:** hasta que Comunica contestaba (dos peticiones
+  seguidas) los colores parecían elegibles y luego se bloqueaban. Ahora
+  esperan (`usePanueloScarfStatus`, tope de 6 s) y se ven atenuados.
+- **OTA: vuelve a la pantalla donde estabas.** Antes de recargar se anota la
+  ruta (`utils/otaResume.ts`); al arrancar, si la nota tiene < 3 min, se
+  vuelve a ella. Los enlaces de un solo uso (`codigo`, `intercambio`) no se
+  repiten. Lo escrito a medias en un campo se pierde igual.
+
+## 2026-12-08 12:40 — Pañuelo: al tocar el troncho, el pañuelo gira para enseñarlo
+
+- El troncho va por delante, sobre el nudo, y el pañuelo se mira por detrás:
+  al elegirlo en la colección no pasaba nada (el visor solo sabía traer
+  delante piezas cosidas). Ahora el visor gira el pañuelo de frente y acerca
+  un poco la cámara; al cerrar la ficha vuelve. `PanueloViewerState` lleva
+  `tronchoId` para saber qué id es el troncho.
+
+## 2026-12-08 12:00 — Pañuelo: cada persona elige si su llavero es pequeño o gigante
+
+- La ficha de un llavero propio lleva un selector «Pequeño / Gigante». Lo
+  elegido se guarda en `users/{uid}/panuelo/tallas/{id}` y viaja con la
+  colocación (gana el `layoutAt` más nuevo). Sin elegir, vale el
+  `look.talla` del catálogo.
+- `llaveroTalla` y `setLlaveroTalla` en `utils/panuelo.ts`; `setTalla` en
+  `usePanuelo`. Contrato y `PANUELO.md` actualizados.
+
+## 2026-12-07 01:36 — Formato: Prettier → oxfmt
+
+- El formateador es **oxfmt** (`mcm-app/.oxfmtrc.json`, mismas opciones que
+  el `.prettierrc`). Fuera `prettier` y `eslint-plugin-prettier`: el formato
+  ya no va dentro de ESLint, lo comprueba `npm run lint` al final con
+  `oxfmt --check`. `npm run format`, `lint-staged` (raíz) y `build:abcjs`
+  usan oxfmt. Lo mismo que en MCM Cantoral (su DIV-027).
+- Reformateados ~35 ficheros, casi todo tipos de unión uno por línea, sin
+  cambios de comportamiento.
 
 ## 2026-12-07 00:57 — Sesión del sábado: la Live Activity ya no enseña el horario entero
 
@@ -56,6 +408,13 @@ Solo JS.
   - **La campanita**: a la hora de lo siguiente (`staleDate`, sin que la app esté abierta) el icono se transforma en una campana y dice «Es la hora» y lo que toca, con lo que queda detrás y sus horas (props `ringKicker`, `ringClock`, `ringLabel`, `ringAfter` de `sesionLiveUpdate`). Al acabar la tarde, «Sesión terminada».
 - La Live Activity del **horario de un evento** tenía la misma pastilla estirada: mismo reloj con ancho justo.
 - Tests: `tabBarAndroidModals.test.ts`, `sesionActivityRender.test.ts` (evalúa el layout compilado con solo los globales de la extensión, en todos sus estados) y la campanita en `comunica/sessionPlans.test.ts`.
+
+## 2026-12-05 14:02 — Reglas: la contraseña de edición de MCM Cantoral, desde el panel
+
+Sin cambios en la app. Solo reglas (sin desplegar).
+
+- Dos nodos nuevos bajo `/_config/cantoral` para que mcmpanel ponga la contraseña de edición de MCM Cantoral con fecha de caducidad: `adminCodes/<id>` (nombre y caducidad; el panel lo lee y lo escribe con la bandera `legacyPanelWrites`) y `adminCodeHashes/<id>` (solo la huella SHA-256 de 64 hex; el panel la escribe pero **nadie la lee**). El resto de `/_config` sigue cerrado. La comparación la hace la Cloud Function `claimCantoralAdmin` del repo `mcmcantoral`.
+- Tests en `__tests__/databaseRules.test.ts`; detalle en `docs/SEGURIDAD.md` §3.1.ter.
 
 ## 2026-12-04 12:50 — Coro en vivo: se entra por el coro, banner nuevo y la Live Activity abre la canción
 
@@ -1808,7 +2167,7 @@ Test nuevo: `__tests__/transposeSheet.test.tsx`.
 - **SDK 57 al último parche**: los 32 paquetes que gestiona Expo estaban por
   detrás (`expo` 57.0.11 → 57.0.27, `expo-updates`, `expo-router`,
   `expo-notifications`… y `react-native` 0.86.2 → 0.86.3). `npx expo install
---check` queda limpio. `@react-native/jest-preset` se fija a `0.86.3`: con
+  --check` queda limpio. `@react-native/jest-preset` se fija a `0.86.3`: con
   `^0.86.0` el lock lo dejaba en 0.86.2 y `react-native` 0.86.3 lo exige exacto.
 - **El resto, dentro de su rango**: Firebase 12.19, heroui-native 1.0.10,
   uniwind 1.12.2, Aptabase 0.5.1, Google Sign-In 16.1.5, react-native-web
@@ -2222,7 +2581,7 @@ copia que se vio en pantalla.
 
 - **53 radios a `radii.pillFull`** (§E5). No eran radios: en todos ellos el
   número era exactamente **la mitad del lado** del elemento (`width: 38,
-borderRadius: 19`; `height: 4, borderRadius: 2`), o sea "hazlo redondo"
+  borderRadius: 19`; `height: 4, borderRadius: 2`), o sea "hazlo redondo"
   escrito a mano. `pillFull` (999) pinta idéntico —React Native recorta el
   radio a la mitad de la dimensión— y además no se rompe si el elemento cambia
   de tamaño, que es lo que sí pasaba con el número fijo. Verificado comparando
@@ -2292,7 +2651,7 @@ que estaba roto era otra cosa.
 
 - **`useAnimatedValue` no existe en `react-native-web`.** RN lo exporta desde la
   0.71 y la app lo adoptó en agosto para quitar los `useRef(new
-Animated.Value())` que marca el compilador de React — pero
+  Animated.Value())` que marca el compilador de React — pero
   `react-native-web@0.21.2` no lo trae, así que en web el import valía
   `undefined` y **petaba todo `BottomSheet`**, y con él cualquier hoja de la app
   en web, más `TransposeBottomSheet`, `ReaderSettingsSheet`,
@@ -5281,7 +5640,7 @@ Archivos: `scripts/generate-tab-icons.js`, `assets/tab-icons/*`, `patches/`,
   `app/(tabs)/index.tsx`, `app/(tabs)/calendario.tsx`,
   `app/screens/ReflexionesScreen.tsx`, `hooks/useContigoHabits.ts`,
   `package.json`, `.github/workflows/{deploy-web,deploy-firebase-rules,
-ota-preview,ota-production}.yml`, `plans/README.md`.
+  ota-preview,ota-production}.yml`, `plans/README.md`.
 
 ---
 
@@ -5645,7 +6004,7 @@ lint-staged ya estaban hechos). Cambios de esta pasada:
   paso del workflow `ci.yml`. Antes los tests no se typecheckeaban.
 - **Docs al día**: regla anti-gigantes (≤400 líneas archivo nuevo, extraer si
   > 600. y nota del logger en `CLAUDE.md`; conteo de tests corregido (16/150);
-  > Fase 0 y 4.2 marcadas en `PLAN_CALIDAD.md`.
+  >      Fase 0 y 4.2 marcadas en `PLAN_CALIDAD.md`.
 
 Sin cambios de comportamiento de la app (solo tooling/docs). Pendiente de la
 Fase 0: activar `no-explicit-any: warn` cuando se limpien los 66 `: any`
@@ -6213,7 +6572,7 @@ Pasada de diseño para iPad (portrait y landscape). **Todo es JS puro
   por una barra propia (`TextInput`) más grande, idéntica en iOS/Android y con
   **texto blanco garantizado en oscuro**. Botón "Encuéntrame" más prominente.
 - **Grupos · "Encuéntrame" con búsqueda amplia:** busca `nombre + 2 primeras
-letras del apellido` (ej. "David So"), de modo que encuentra entradas
+  letras del apellido` (ej. "David So"), de modo que encuentra entradas
   abreviadas como "David Sol. (Castellón)".
 - **Grupos · categorías ocultas por evento**: nueva propiedad
   `hiddenGroupCategories` en `EventConfig`. La Visita del Papa oculta la

@@ -9,6 +9,7 @@ import { CalendarConfigProvider } from '@/contexts/CalendarConfigContext';
 import { CarismochitoProvider } from '@/contexts/CarismochitoContext';
 import { CarismochitoHuntProvider } from '@/contexts/CarismochitoHuntContext';
 import { ChoirSessionProvider } from '@/contexts/ChoirSessionContext';
+import { EventAccessProvider } from '@/contexts/EventAccessContext';
 import { EventSubscriptionsProvider } from '@/contexts/EventSubscriptionsContext';
 import { NotificationsProvider } from '@/contexts/NotificationsContext';
 import { OTAProvider } from '@/contexts/OTAContext';
@@ -66,9 +67,11 @@ export default function AppProviders({
                                 <CarismochitoProvider>
                                   <CarismochitoHuntProvider>
                                     <ActiveEventProvider>
-                                      <VersionGateProvider>
-                                        {children}
-                                      </VersionGateProvider>
+                                      <EventAccessProvider>
+                                        <VersionGateProvider>
+                                          {children}
+                                        </VersionGateProvider>
+                                      </EventAccessProvider>
                                     </ActiveEventProvider>
                                   </CarismochitoHuntProvider>
                                 </CarismochitoProvider>

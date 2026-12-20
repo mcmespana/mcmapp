@@ -62,7 +62,6 @@
     `design.md` y los tokens. Muchas piensan en web (CSS, Tailwind, hover):
     traduce la idea a React Native, no copies el código.
 13. **Los archivos gigantes se quedan gigantes** (decisión del usuario, 2026-08-15). No trocees por tamaño; trocea solo por testabilidad. Razonamiento en `docs/planes/PLAN_CALIDAD.md` §0.
-14. **⏰ Recordatorio con fecha (usuario, 2026-11-26):** desde el **1/12/2026**, al cerrar cualquier tarea que toque este repo, `comunicaMiddleware` o `mcmpanel`, añade al final **una sola frase**: «Tienes pendiente el cambio de los eventos.» Nada más (el plan es `docs/planes/PLAN_EVENTOS_RESTRINGIDOS.md`). Esta regla se borra —en los tres repos— en el commit que archive ese plan.
 
 ## Comandos rápidos (desde mcm-app/)
 
@@ -70,7 +69,7 @@
 npm start              # Servidor de desarrollo
 npm run web            # Versión web
 npm run lint           # ESLint
-npm run format         # Prettier
+npm run format         # oxfmt (.oxfmtrc.json; sustituye a Prettier)
 npm test               # Jest
 npx tsc --noEmit       # Typecheck
 ```
@@ -122,6 +121,7 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | Etiquetas del cantoral (`{tags:}`)                                       | `docs/funcionalidades/ETIQUETAS.md`                                          |
 | Sistema de diseño / tabs                                                 | `docs/desarrollo/DESIGN.md` + `docs/desarrollo/TABS_MAINTENANCE.md`          |
 | Build de tienda de agosto 2026 (paso a paso)                             | `docs/desarrollo/BUILD_AGOSTO_2026.md`                                       |
+| Capturas y creatividades de las tiendas (workflows iOS/Android, Maestro) | `docs/desarrollo/CAPTURAS_TIENDAS.md`                                        |
 | Cómo se pinta una canción (hoja, cortes, vista compacta, admin igual)    | `docs/funcionalidades/HOJA_CANCION.md`                                       |
 | Arreglos del cantoral (`{arr:}`)                                         | `docs/funcionalidades/ARREGLOS.md`                                           |
 | Contigo: compartir como imagen, exportar y «Tu año»                     | `docs/funcionalidades/CONTIGO_COMPARTIR.md`                                  |
@@ -129,7 +129,9 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | Afinador de guitarra del cantoral                                        | `docs/funcionalidades/AFINADOR.md`                                           |
 | «Cantos para el domingo» (misa propuesta según el día litúrgico)         | `docs/funcionalidades/CANTOS_DOMINGO.md`                                     |
 | Recordatorios de Contigo (textos editables)                              | `docs/funcionalidades/RECORDATORIOS_CONTIGO.md`                              |
+| **Comunica (área nativa): un documento por apartado** (★ antes de tocar `app/(tabs)/comunica/`) | `docs/funcionalidades/comunica/README.md` |
 | **Sesión del sábado para monitores** (coordinación → monitores, Live Activity) | `docs/funcionalidades/SESION_MONITORES.md` |
 | **Temporizador de oración** (gong sintetizado, Contigo)                 | `docs/funcionalidades/TEMPORIZADOR_ORACION.md`                               |
+| Rueda de emociones después de rezar (Contigo)                           | `docs/funcionalidades/RUEDA_EMOCIONES.md`                                    |
 | Frase del día de Contigo (evangelio / María Rosa Molas)                  | `docs/funcionalidades/FRASE_DEL_DIA.md`                                      |
 | Lecturas para seguir creciendo (estantería de libros)                    | `docs/funcionalidades/LECTURAS.md`                                           |

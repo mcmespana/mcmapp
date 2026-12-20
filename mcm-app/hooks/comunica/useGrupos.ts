@@ -24,6 +24,7 @@ import type {
   SetScarf,
 } from '@/services/comunica/contract';
 import { prefetchPhotos } from '@/services/comunica/photos';
+import { readDrawer, writeDrawer } from '@/services/comunica/storage';
 import { useArea } from '@/components/comunica/comun/ComunicaAreaProvider';
 import { madridDay } from '@/utils/comunica/madrid';
 import { uuidV4 } from '@/utils/comunica/uuid';
@@ -104,7 +105,7 @@ export function usePersonal(personId: string, enabled: boolean) {
     route: 'personal',
     fetch: () => getComunicaApi().getPersonal(personId),
     gcTime: SECRET_GC_MS,
-    staleTime: 0,
+    staleTime: STALE.fresh,
     enabled: enabled && !!personId,
     retry: false,
   });
@@ -117,7 +118,7 @@ export function useHealth(personId: string, enabled: boolean) {
     route: 'health',
     fetch: () => getComunicaApi().getHealth(personId),
     gcTime: SECRET_GC_MS,
-    staleTime: 0,
+    staleTime: STALE.fresh,
     enabled: enabled && !!personId,
     retry: false,
   });
@@ -211,6 +212,11 @@ export async function prefetchMyFichas(
   });
   const ids: string[] = [];
   const photos: string[] = [];
+  const missing: string[] = [];
+  const fresh = (pid: string) => {
+    const st = qc.getQueryState(areaKey(GRUPOS_KEYS.person(pid)));
+    return !!st?.data && Date.now() - st.dataUpdatedAt < STALE.structure;
+  };
   await inPool(groups.myGroupIds, async (gid) => {
     const detail = await qc.fetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.group(gid)),
@@ -222,12 +228,36 @@ export async function prefetchMyFichas(
       ids.push(p.id);
       if (p.photoUrl) photos.push(p.photoUrl);
     }
+    // Las fichas del grupo de una vez (una petición, no una por persona),
+    // solo si falta alguna o es de hace más de 12 h.
+    const stale = detail.participants
+      .map((p) => p.id)
+      .filter((id) => !fresh(id));
+    if (!stale.length) return;
+    try {
+      const batch = await api.getGroupPeople(gid);
+      // Por `fetchQuery` (no `setQueryData`) para que la consulta lleve su
+      // `meta.persist` y se guarde en el móvil como la ficha suelta.
+      for (const ficha of batch.people) {
+        await qc.fetchQuery({
+          queryKey: areaKey(GRUPOS_KEYS.person(ficha.person.id)),
+          queryFn: async () => ({ generatedAt: batch.generatedAt, ...ficha }),
+          staleTime: 0,
+          meta: { persist: true },
+        });
+      }
+      const got = new Set(batch.people.map((f) => f.person.id));
+      missing.push(...stale.filter((id) => !got.has(id)));
+    } catch {
+      // Un servidor sin la ruta (o un fallo): una a una, como antes.
+      missing.push(...stale);
+    }
   });
-  await inPool(ids, (pid) =>
+  await inPool(missing, (pid) =>
     qc.prefetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.person(pid)),
       queryFn: () => api.getPerson(pid),
-      staleTime: STALE.state,
+      staleTime: STALE.structure,
       meta: { persist: true },
     }),
   );
@@ -239,12 +269,36 @@ export async function prefetchMyFichas(
   return ids.length;
 }
 
-/** Monta la precarga una vez por persona y solo con conexión. */
+/** Cada cuánto, como mucho, se repite la precarga entera (fichas y fotos). */
+export const PREFETCH_EVERY_MS = 6 * 60 * 60_000;
+
+/**
+ * La precarga, como mucho una vez cada `PREFETCH_EVERY_MS` por persona (la
+ * hora va en su cajón `prefetch`, así vale también entre arranques). Solo se
+ * anota si sale bien. Devuelve si se ha lanzado.
+ */
+export async function prefetchMyFichasThrottled(
+  qc: QueryClient,
+  api: ComunicaApi,
+  personId: string,
+  now = Date.now(),
+): Promise<boolean> {
+  const last = await readDrawer<{ at?: number }>(personId, 'prefetch');
+  const at = typeof last?.at === 'number' ? last.at : 0;
+  if (at <= now && now - at < PREFETCH_EVERY_MS) return false;
+  await prefetchMyFichas(qc, api);
+  await writeDrawer(personId, 'prefetch', { at: now });
+  return true;
+}
+
+/** Monta la precarga una vez por persona, solo con conexión y como mucho cada 6 h. */
 export function usePrefetchMyFichas(enabled: boolean) {
   const qc = useQueryClient();
   const personId = useArea().session.me?.personId ?? null;
   useEffect(() => {
     if (!enabled || !personId || !onlineManager.isOnline()) return;
-    void prefetchMyFichas(qc, getComunicaApi()).catch(() => {});
+    void prefetchMyFichasThrottled(qc, getComunicaApi(), personId).catch(
+      () => {},
+    );
   }, [enabled, personId, qc]);
 }

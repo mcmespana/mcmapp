@@ -14,5 +14,7 @@ export default function ComunicaAccesoCodigo() {
   if (p.link) return <CodeScreen linkToken={p.link} />;
   const h = getCodeHandoff(p.k);
   if (!h) return <AccessExpired />;
-  return <CodeScreen via={h.via} value={h.value} sentTo={h.sentTo} />;
+  return (
+    <CodeScreen via={h.via} value={h.value} sentTo={h.sentTo} pick={h.pick} />
+  );
 }

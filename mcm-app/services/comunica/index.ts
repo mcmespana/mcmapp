@@ -34,7 +34,9 @@ export type { FakeControls, FakeServer } from './fake';
 export { FAKE_CODE } from './fake/fixtures';
 
 export type ComunicaApiTarget =
-  { kind: 'fake' } | { kind: 'http'; baseUrl: string } | { kind: 'off' };
+  | { kind: 'fake' }
+  | { kind: 'http'; baseUrl: string }
+  | { kind: 'off' };
 
 /**
  * Dónde vive el token de refresco (plan 02): con el servidor de verdad, en el

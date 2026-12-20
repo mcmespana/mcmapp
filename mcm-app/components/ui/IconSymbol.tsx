@@ -60,6 +60,8 @@ type IconMapping = {
   'person.3': 'groups';
   'chart.pie': 'pie-chart';
   creditcard: 'credit-card';
+  'eurosign.circle': 'euro';
+  banknote: 'payments';
   'doc.text': 'description';
   camera: 'photo-camera';
   house: 'home';
@@ -153,6 +155,8 @@ const MAPPING: IconMapping = {
   'person.3': 'groups',
   'chart.pie': 'pie-chart',
   creditcard: 'credit-card',
+  'eurosign.circle': 'euro',
+  banknote: 'payments',
   'doc.text': 'description',
   camera: 'photo-camera',
   house: 'home',

@@ -9,8 +9,9 @@
 //   · El nombre tiene la línea entera (no se corta: hasta dos líneas). Junto a
 //     él, el icono de nota y una nube si hay algo suyo sin subir.
 //   · Debajo, la HABITACIÓN (si el evento tiene) como etiqueta con el color de
-//     cómo está (con hueco, llena, pasada): se toca y se cambia. Luego papel,
-//     curso, delegación y las marcas.
+//     cómo está (con hueco, llena, pasada): se toca y se cambia. Luego el PAGO
+//     (si debe algo o pagó en la puerta: rojo si ha llegado sin pagar), papel,
+//     curso, grupo, delegación y las marcas.
 //
 // Es `memo` y recibe los callbacks por id: marcar una fila no repinta las
 // otras cien.
@@ -23,7 +24,13 @@ import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { h } from '@/utils/haptics';
 import { onColor } from '@/utils/colorUtils';
-import { arrivedTime, type CheckinRowModel } from '@/utils/comunica/checkin';
+import {
+  arrivedTime,
+  DOOR_PAY_LABEL,
+  euros,
+  type CheckinRowModel,
+  type PayLook,
+} from '@/utils/comunica/checkin';
 import type { RoomTone } from '@/utils/comunica/rooms';
 import PersonAvatar from '../comun/PersonAvatar';
 import PersonBadges, { badgesLabel } from '../comun/PersonBadges';
@@ -92,6 +99,7 @@ function CheckinRow({
       : null,
     row.line,
     badgesLabel(reg.badges),
+    payText(row.pay),
     eff.note ? `con nota: ${eff.note}` : null,
     state,
     eff.queued ? 'sin subir todavía' : null,
@@ -247,7 +255,10 @@ function CheckinRow({
               />
             ) : null}
           </View>
-          {row.line || badgesLabel(reg.badges) || (showRoom && !row.out) ? (
+          {row.line ||
+          badgesLabel(reg.badges) ||
+          (showRoom && !row.out) ||
+          (row.pay.kind !== 'none' && !row.out) ? (
             <View style={styles.meta}>
               {showRoom && !row.out ? (
                 <RoomTag
@@ -256,6 +267,7 @@ function CheckinRow({
                   onPress={onRoom && !selecting ? () => onRoom(id) : undefined}
                 />
               ) : null}
+              {!row.out ? <PayTag pay={row.pay} /> : null}
               {row.line ? (
                 <Text
                   style={[styles.sub, { color: t.textSecondary }]}
@@ -279,6 +291,52 @@ function CheckinRow({
         <PressableFeedback.Highlight />
       </PressableFeedback>
       {right ? <View style={styles.right}>{right}</View> : null}
+    </View>
+  );
+}
+
+/** Lo que dice el lector de pantalla del pago. */
+export function payText(pay: PayLook): string | null {
+  if (pay.kind === 'door') {
+    return `pagado en la puerta: ${DOOR_PAY_LABEL[pay.pay]}${pay.amount ? `, ${euros(pay.amount)}` : ''}`;
+  }
+  if (pay.kind === 'unpaid')
+    return `ha entrado sin pagar, debe ${euros(pay.amount)}`;
+  if (pay.kind === 'owes') return `debe ${euros(pay.amount)}`;
+  return null;
+}
+
+/** «Debe 15 €» (ámbar; rojo si ya está dentro) o «Bizum 15 €» (verde). */
+function PayTag({ pay }: { pay: PayLook }) {
+  const t = useComunicaTheme();
+  if (pay.kind === 'none') return null;
+  const chip = t.chip(
+    pay.kind === 'door'
+      ? 'positive'
+      : pay.kind === 'unpaid'
+        ? 'negative'
+        : 'warning',
+  );
+  const text =
+    pay.kind === 'door'
+      ? `${DOOR_PAY_LABEL[pay.pay]}${pay.amount ? ` ${euros(pay.amount)}` : ''}`
+      : `Debe ${euros(pay.amount)}`;
+  return (
+    <View style={[styles.payTag, { backgroundColor: chip.background }]}>
+      <IconSymbol
+        name={
+          pay.kind === 'door' && pay.pay === 'cash'
+            ? 'banknote'
+            : pay.kind === 'door' && pay.pay === 'card'
+              ? 'creditcard'
+              : 'eurosign.circle'
+        }
+        size={13}
+        color={chip.text}
+      />
+      <Text style={[styles.payText, { color: chip.text }]} numberOfLines={1}>
+        {text}
+      </Text>
     </View>
   );
 }
@@ -320,6 +378,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   sub: { ...typography.caption, flexShrink: 1 },
+  payTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 24,
+    paddingHorizontal: 8,
+    borderRadius: radii.sm,
+  },
+  payText: { ...typography.caption, fontWeight: '600' },
   right: { paddingRight: 12 },
   arrive: {
     flexDirection: 'row',

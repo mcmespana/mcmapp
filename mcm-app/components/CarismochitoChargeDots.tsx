@@ -1,55 +1,72 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
+  interpolate,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
+import CarismochitoMascot from '@/components/CarismochitoMascot';
+import {
+  ComicPanel,
+  ComicStar,
+  INK,
+  POW,
+} from '@/components/CarismochitoComic';
 import { CarismoColors } from '@/constants/colors';
+import { durations, motionEasings, springs } from '@/constants/animations';
 import { radii } from '@/constants/uiStyles';
 
-const DOT_SIZE = 10;
-const DOT_GAP = 8;
-const G_GLOW = CarismoColors.glow;
-const G_DIM = 'rgba(90, 224, 138, 0.25)';
+/*
+ * El medidor de carga del modo, en viñeta de cómic: cada sacudida rellena una
+ * casilla de amarillo de un golpe, la viñeta da un respingo y Carismochito se
+ * despierta un poco más. Al llenarse, arranca la cuenta atrás.
+ */
 
-function Dot({ filled, index }: { filled: boolean; index: number }) {
-  const scale = useSharedValue(filled ? 0.4 : 1);
-  const opacity = useSharedValue(filled ? 0 : 0.25);
+const SEG_W = 20;
+const SEG_H = 20;
+const SEG_GAP = 6;
+/** Respingo de la cápsula en cada sacudida (medio golpe). */
+const KICK_MS = 70;
+
+function Segment({ filled }: { filled: boolean }) {
+  const on = useSharedValue(filled ? 1 : 0);
+  const flash = useSharedValue(0);
 
   useEffect(() => {
     if (filled) {
-      // Al encenderse, el punto entra de golpe desde pequeño y transparente.
-      scale.set(0.4);
-      opacity.set(0.3);
-      // `tension: 200, friction: 8` de RN Animated equivale a este muelle:
-      // `stiffness` es la tensión y `damping` la fricción.
-      scale.set(withSpring(1, { stiffness: 200, damping: 8, mass: 1 }));
-      opacity.set(withTiming(1, { duration: 150 }));
+      on.set(withTiming(1, { duration: durations.quick }));
+      // Fogonazo: se hincha y se apaga, como una chispa al encenderse.
+      flash.set(1);
+      flash.set(
+        withTiming(0, { duration: durations.slow, easing: motionEasings.out }),
+      );
     } else {
-      opacity.set(withTiming(0.25, { duration: 300 }));
-      scale.set(1);
+      on.set(withTiming(0, { duration: durations.base }));
     }
-  }, [filled, scale, opacity, index]);
+  }, [filled, on, flash]);
 
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.get() }],
-    opacity: opacity.get(),
+  const fillStyle = useAnimatedStyle(() => ({
+    opacity: on.get(),
+    transform: [
+      { scale: interpolate(on.get(), [0, 1], [0.2, 1]) + 0.25 * flash.get() },
+      { rotate: `${-12 * flash.get()}deg` },
+    ],
+  }));
+  const flashStyle = useAnimatedStyle(() => ({
+    opacity: flash.get(),
+    transform: [{ scale: 1 + 0.9 * flash.get() }],
   }));
 
   return (
-    <Animated.View
-      style={[
-        styles.dot,
-        {
-          backgroundColor: filled ? G_GLOW : G_DIM,
-          shadowColor: filled ? G_GLOW : 'transparent',
-        },
-        style,
-      ]}
-    />
+    <View style={styles.seg}>
+      <Animated.View style={[styles.segFlash, flashStyle]} />
+      <Animated.View style={[styles.segFill, fillStyle]} />
+    </View>
   );
 }
 
@@ -60,28 +77,69 @@ export default function CarismochitoChargeDots({
   count: number;
   total: number;
 }) {
-  // Los puntos se dibujan sobre la barra de pestañas flotante.
+  // El medidor se dibuja sobre la barra de pestañas flotante.
   const tabBarClearance = useTabBarClearance();
-  const containerOpacity = useSharedValue(0);
+  const reducedMotion = useReducedMotion();
+  const enter = useSharedValue(0);
+  const kick = useSharedValue(0);
+  const charge = useSharedValue(0);
 
   useEffect(() => {
-    containerOpacity.set(withTiming(1, { duration: 200 }));
-  }, [containerOpacity]);
+    enter.set(withSpring(1, springs.snap));
+  }, [enter]);
 
-  const containerStyle = useAnimatedStyle(() => ({
-    opacity: containerOpacity.get(),
+  useEffect(() => {
+    charge.set(
+      withTiming(count / total, {
+        duration: durations.base,
+        easing: motionEasings.out,
+      }),
+    );
+    if (reducedMotion) return;
+    // Un respingo de lado a lado, más fuerte cuanto más cargado.
+    kick.set(
+      withSequence(
+        withTiming(1, { duration: KICK_MS }),
+        withTiming(-1, { duration: KICK_MS }),
+        withTiming(0, { duration: KICK_MS }),
+      ),
+    );
+  }, [count, total, charge, kick, reducedMotion]);
+
+  const rootStyle = useAnimatedStyle(() => ({
+    opacity: enter.get(),
+    transform: [
+      { translateY: interpolate(enter.get(), [0, 1], [24, 0]) },
+      { translateX: kick.get() * (2 + 4 * charge.get()) },
+      { scale: 1 + 0.04 * charge.get() },
+    ],
+  }));
+  const mascotStyle = useAnimatedStyle(() => ({
+    transform: [
+      { rotate: `${kick.get() * 12}deg` },
+      { scale: 0.8 + 0.35 * charge.get() },
+    ],
   }));
 
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.root, { bottom: tabBarClearance + 8 }, containerStyle]}
+      style={[styles.root, { bottom: tabBarClearance + 8 }]}
     >
-      <View style={styles.row}>
-        {Array.from({ length: total }).map((_, i) => (
-          <Dot key={i} index={i} filled={i < count} />
-        ))}
-      </View>
+      <Animated.View style={rootStyle}>
+        <ComicPanel innerStyle={styles.pill} radius={radii.full}>
+          <Animated.View style={mascotStyle}>
+            <ComicStar size={40} spikes={9} seed={5}>
+              <CarismochitoMascot size={26} />
+            </ComicStar>
+          </Animated.View>
+          <View style={styles.row}>
+            {Array.from({ length: total }).map((_, i) => (
+              <Segment key={i} filled={i < count} />
+            ))}
+          </View>
+        </ComicPanel>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -95,22 +153,43 @@ const styles = StyleSheet.create({
     zIndex: 9400,
     elevation: 55,
   },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingLeft: 4,
+    paddingRight: 14,
+    paddingVertical: 4,
+  },
   row: {
     flexDirection: 'row',
-    gap: DOT_GAP,
-    backgroundColor: 'rgba(6, 33, 15, 0.7)',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: 'rgba(90, 224, 138, 0.3)',
+    gap: SEG_GAP,
   },
-  dot: {
-    width: DOT_SIZE,
-    height: DOT_SIZE,
-    borderRadius: DOT_SIZE / 2,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 6,
+  seg: {
+    width: SEG_W,
+    height: SEG_H,
+    borderRadius: radii.xs,
+    borderWidth: 2.5,
+    borderColor: INK,
+    backgroundColor: CarismoColors.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segFill: {
+    position: 'absolute',
+    width: SEG_W - 7,
+    height: SEG_H - 7,
+    borderRadius: radii.xs / 2,
+    backgroundColor: POW,
+    borderWidth: 1.5,
+    borderColor: INK,
+  },
+  segFlash: {
+    position: 'absolute',
+    width: SEG_W,
+    height: SEG_H,
+    borderRadius: radii.xs,
+    borderWidth: 2,
+    borderColor: CarismoColors.light,
   },
 });

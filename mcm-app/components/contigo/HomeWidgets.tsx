@@ -12,6 +12,7 @@ import {
   warm,
   weekdayLetter,
   WARM_DARK,
+  PRAYER_EMOTIONS,
 } from './theme';
 import type { DayRecord } from '@/hooks/useContigoHabits';
 import { styles } from '@/components/contigo/homeWidgetsStyles';
@@ -626,13 +627,11 @@ export function StatCard({
 // ─────────────────────────────────────────────────────────────────────────────
 // MonthHeatmap — full-month calendar coloured by habit completion
 // ─────────────────────────────────────────────────────────────────────────────
-const EMOTION_HEAT: Record<string, string> = {
-  joy: '#FDE68A',
-  sadness: '#BFDBFE',
-  anger: '#FECACA',
-  fear: '#E9D5FF',
-  disgust: '#BBF7D0',
-};
+// El relleno de cada familia de la rueda de emociones (la misma paleta que el
+// calendario de «Mi rato de oración»).
+const EMOTION_HEAT: Record<string, string> = Object.fromEntries(
+  PRAYER_EMOTIONS.map((e) => [e.id, e.color]),
+);
 
 export function MonthHeatmap({
   records,

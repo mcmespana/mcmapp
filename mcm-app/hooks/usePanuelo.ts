@@ -20,6 +20,7 @@ import { DEFAULT_PANUELO_CATALOG } from '@/constants/panueloCatalog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
 import type {
+  LlaveroTalla,
   PanueloCatalog,
   PanueloColor,
   PanueloItemDef,
@@ -52,6 +53,7 @@ import {
   rotateItem,
   sanitizeCatalog,
   sanitizeUserState,
+  setLlaveroTalla,
   setPanueloColor,
   unplaceItem,
   type RedeemResult,
@@ -94,6 +96,8 @@ export interface PanueloValue {
   unplace: (id: string) => void;
   move: (id: string, u: number, v: number) => void;
   rotate: (id: string, degrees: number) => void;
+  /** Elige el tamaño de un llavero propio. */
+  setTalla: (id: string, talla: LlaveroTalla) => void;
   /** Canjea un código. Si abre una pieza nueva, la añade y la cose. */
   redeem: (code: string) => RedeemResult;
   /**
@@ -378,6 +382,13 @@ export function usePanuelo(): PanueloValue {
       applyLayout((s, now) => rotateItem(s, id, degrees, now)),
     [applyLayout],
   );
+  const setTalla = useCallback(
+    (id: string, talla: LlaveroTalla) => {
+      const item = catalog[id];
+      if (item) applyLayout((s, now) => setLlaveroTalla(s, item, talla, now));
+    },
+    [applyLayout, catalog],
+  );
 
   const redeem = useCallback(
     (code: string): RedeemResult => {
@@ -459,6 +470,7 @@ export function usePanuelo(): PanueloValue {
     unplace,
     move,
     rotate,
+    setTalla,
     redeem,
     applyTradeHalf,
     grantDemo,

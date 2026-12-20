@@ -29,8 +29,10 @@ import { PressableFeedback } from 'heroui-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight, useNavigation } from 'expo-router/react-navigation';
 
-import { Medalla3DModal } from '@/components/medallas/Medalla3DModal';
-import type { LabMedal } from '@/components/medallas/labMedals';
+import {
+  Medalla3DModal,
+  type LabMedal,
+} from '@/components/medallas/Medalla3DModal';
 import {
   Panuelo3D,
   type Panuelo3DHandle,
@@ -67,12 +69,11 @@ import { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii, shadows } from '@/constants/uiStyles';
-import { usePreviewChannel } from '@/contexts/PreviewChannelContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import useLargeText from '@/hooks/useLargeText';
 import { usePanuelo } from '@/hooks/usePanuelo';
 import { usePanueloAvailable } from '@/hooks/usePanueloAvailable';
-import { usePanueloScarf } from '@/hooks/usePanueloScarf';
+import { usePanueloScarfStatus } from '@/hooks/usePanueloScarf';
 import { usePanueloStage } from '@/hooks/usePanueloStage';
 import { usePanueloTutorial } from '@/hooks/usePanueloTutorial';
 import { usePanueloTrade } from '@/hooks/usePanueloTrade';
@@ -95,6 +96,7 @@ import {
   buildCollection,
   buildMemoryCollection,
   isTradeable,
+  llaveroTalla,
   memoryToViewerState,
   summarizePanuelo,
   toViewerState,
@@ -112,6 +114,7 @@ const SIDE_PANEL_WIDTH = 400;
 const PANEL_MAX_SHARE = 0.55;
 /** Lo que lee el lector del «?» de la cabecera. */
 const HELP_LABEL = 'Cómo funciona tu pañuelo';
+const SHARE_LABEL = 'Compartir una foto de mi pañuelo';
 
 export default function PanueloRoute() {
   const { available, settled } = usePanueloAvailable();
@@ -138,12 +141,10 @@ function PanueloScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const params = useLocalSearchParams<{
     codigo?: string;
-    demo?: string;
     intercambio?: string;
   }>();
-  const { enabled: testerMode } = usePreviewChannel();
   const panuelo = usePanuelo();
-  const { catalog, state, unseen, markSeen, history } = panuelo;
+  const { catalog, state, unseen, markSeen, history, ready } = panuelo;
   const tutorial = usePanueloTutorial();
   // El intercambio en curso (hoja, suscripción, recuperación): todo en el hook.
   const trade = usePanueloTrade({
@@ -152,7 +153,7 @@ function PanueloScreen() {
     state,
     applyTradeHalf: panuelo.applyTradeHalf,
   });
-  const scarf = usePanueloScarf();
+  const { scarf, checking: scarfChecking } = usePanueloScarfStatus();
   const [tutorialStep, setTutorialStep] = useState(0);
 
   const viewerRef = useRef<Panuelo3DHandle>(null);
@@ -231,18 +232,6 @@ function PanueloScreen() {
     hadActive.current = hasActive;
   }, [hasActive]);
 
-  // Los mandos del Laboratorio Alpha llegan por la ruta (`?demo=todas|cero`):
-  // así el estado del pañuelo tiene un solo dueño, esta pantalla.
-  const demo = typeof params.demo === 'string' ? params.demo : '';
-  const demoDone = useRef(false);
-  const { ready, grantDemo, reset } = panuelo;
-  useEffect(() => {
-    if (!ready || !testerMode || demoDone.current || !demo) return;
-    demoDone.current = true;
-    if (demo === 'todas') grantDemo(Object.keys(catalog));
-    else if (demo === 'cero') reset();
-  }, [ready, testerMode, demo, catalog, grantDemo, reset]);
-
   // `/panuelo?intercambio=K7WQ4M` (el QR de un intercambio, leído con la
   // cámara del sistema): la hoja de contestar con el código puesto. Se enseña
   // cuando se cierra el tutorial, como la de `?codigo=`.
@@ -275,6 +264,7 @@ function PanueloScreen() {
   const stage = usePanueloStage({
     panuelo,
     scarf,
+    scarfChecking,
     mode,
     busy: tutorial.busy || redeemOpen || trade.sheetOpen || viewingAt !== null,
     sendToViewer,
@@ -558,6 +548,8 @@ function PanueloScreen() {
   // pantalla completa, fuera: el tutorial lleva su propia cabecera con la X.
   const navigation = useNavigation();
   const linkTint = t.link;
+  // La foto para compartir vive en la cabecera, junto al «?».
+  const canShare = mode === 'view' && viewerReady && !memory && !tutorial.open;
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: !tutorial.open,
@@ -565,23 +557,40 @@ function PanueloScreen() {
         ? {}
         : {
             headerRight: () => (
-              <PressableFeedback
-                onPress={showTutorial}
-                hitSlop={10}
-                style={styles.headerButton}
-                accessibilityRole="button"
-                accessibilityLabel={HELP_LABEL}
-              >
-                <IconSymbol
-                  name="questionmark.circle"
-                  size={22}
-                  color={linkTint}
-                />
-              </PressableFeedback>
+              <View style={styles.headerButtons}>
+                {canShare ? (
+                  <PressableFeedback
+                    onPress={sharePhoto}
+                    hitSlop={10}
+                    style={styles.headerButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={SHARE_LABEL}
+                  >
+                    <MaterialIcons
+                      name="ios-share"
+                      size={22}
+                      color={linkTint}
+                    />
+                  </PressableFeedback>
+                ) : null}
+                <PressableFeedback
+                  onPress={showTutorial}
+                  hitSlop={10}
+                  style={styles.headerButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={HELP_LABEL}
+                >
+                  <IconSymbol
+                    name="questionmark.circle"
+                    size={22}
+                    color={linkTint}
+                  />
+                </PressableFeedback>
+              </View>
             ),
           }),
     });
-  }, [navigation, tutorial.open, showTutorial, linkTint]);
+  }, [navigation, tutorial.open, showTutorial, linkTint, canShare, sharePhoto]);
 
   // «Recolocar» deshace la colocación a mano: se pregunta antes.
   const arrange = useCallback(async () => {
@@ -650,6 +659,16 @@ function PanueloScreen() {
       onMove={
         mode === 'edit' && active?.owned && active.placed
           ? moveActive
+          : undefined
+      }
+      talla={
+        !memory && active.owned && active.item.kind === 'llavero'
+          ? llaveroTalla(active.item, panuelo.state)
+          : undefined
+      }
+      onTalla={
+        !memory && active.owned && active.item.kind === 'llavero'
+          ? (next) => panuelo.setTalla(active.item.id, next)
           : undefined
       }
       onClose={closeDetail}
@@ -768,22 +787,16 @@ function PanueloScreen() {
       onPending={stage.reopen}
     />
   ) : (
-    <PanueloColorSwatches isDark={isDark} color={color} onPick={stage.pick} />
+    <PanueloColorSwatches
+      isDark={isDark}
+      color={color}
+      onPick={stage.pick}
+      checking={stage.checking}
+    />
   );
   const topRight =
     tutorial.open || memory ? null : (
       <View style={styles.stageActions}>
-        {mode === 'view' && viewerReady ? (
-          <PressableFeedback
-            onPress={sharePhoto}
-            accessibilityRole="button"
-            accessibilityLabel="Compartir una foto de mi pañuelo"
-            style={[styles.iconButton, { backgroundColor: t.card }]}
-          >
-            <PressableFeedback.Highlight />
-            <MaterialIcons name="ios-share" size={20} color={t.link} />
-          </PressableFeedback>
-        ) : null}
         {mode === 'edit' && stage.layoutCount > 0 ? (
           <PressableFeedback
             onPress={arrange}
@@ -805,17 +818,14 @@ function PanueloScreen() {
               ? 'Listo, terminar de decorar'
               : 'Decorar el pañuelo'
           }
-          style={[styles.modeButton, { backgroundColor: t.card }]}
+          style={[styles.iconButton, { backgroundColor: t.card }]}
         >
           <PressableFeedback.Highlight />
           <MaterialIcons
             name={mode === 'edit' ? 'check' : 'edit'}
-            size={18}
+            size={20}
             color={t.link}
           />
-          <Text style={[styles.modeLabel, { color: t.link }]}>
-            {mode === 'edit' ? 'Listo' : 'Decorar'}
-          </Text>
         </PressableFeedback>
       </View>
     );
@@ -867,7 +877,7 @@ function PanueloScreen() {
             importantForAccessibility="no"
             accessibilityElementsHidden
           >
-            {COLOR_LABEL[shownColor].name} · {COLOR_LABEL[shownColor].stage}
+            {COLOR_LABEL[shownColor].stage}
           </Text>
         )}
 
@@ -939,6 +949,14 @@ function PanueloScreen() {
       <Medalla3DModal medal={medal} onClose={() => setMedal(null)} />
       {Platform.OS === 'ios' && !tutorial.open ? (
         <Stack.Toolbar placement="right">
+          {canShare ? (
+            <Stack.Toolbar.Button
+              icon="square.and.arrow.up"
+              tintColor={t.link}
+              accessibilityLabel={SHARE_LABEL}
+              onPress={sharePhoto}
+            />
+          ) : null}
           <Stack.Toolbar.Button
             icon="questionmark.circle"
             tintColor={t.link}
@@ -1003,6 +1021,10 @@ const styles = StyleSheet.create({
   },
   modeLabel: {
     ...typography.button,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerButton: {
     minWidth: TOUCH,

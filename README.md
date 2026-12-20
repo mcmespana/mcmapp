@@ -31,7 +31,7 @@ npm run web                        Abrir en navegador
 npm run android                    Abrir en Android
 npm run ios                        Abrir en iOS (Mac)
 npm run lint                       ESLint
-npm run format                     Prettier
+npm run format                     oxfmt (sustituye a Prettier)
 ```
 
 ### Builds

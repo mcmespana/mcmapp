@@ -267,6 +267,25 @@ export const MyProfiles = read({
 });
 export type MyProfiles = z.infer<typeof MyProfiles>;
 
+// ── Eventos restringidos de la app (PLAN_EVENTOS_RESTRINGIDOS) ─────────────
+
+/**
+ * `GET /v1/me/event-access?events=<appEventId>,…` (1–10 ids de eventos de la
+ * MCM App, p. ej. `congresomc27`). Qué eventos del CRM son cada uno lo dice
+ * Comunica Tools («Evento de la MCM App» en el evento de cada delegación).
+ * Por evento: `linked` (tiene eventos del CRM enlazados; si no, nadie entra),
+ * `self` (quien ha entrado está inscrito) y `child` (algún hijo suyo lo está).
+ * Concedido = `self || (family && child)`. Solo booleanos: ni qué hijo ni qué
+ * evento del CRM. Dato sensible: no viaja en la caché de consultas.
+ */
+export const EventAccess = read({
+  events: z.record(
+    z.string(),
+    z.object({ linked: z.boolean(), self: z.boolean(), child: z.boolean() }),
+  ),
+});
+export type EventAccess = z.infer<typeof EventAccess>;
+
 // ── Familias: eventos y su ficha (plan 13) ──────────────────────────────────
 //
 // Todo cuelga de `/v1/profiles/:pid/…`. Días `YYYY-MM-DD` de Madrid. Ni un nombre del CRM ni una cadena de HTML: el cuerpo viaja troceado en
@@ -998,20 +1017,43 @@ export type SessionResponse = z.infer<typeof SessionResponse>;
  *   · 422 `validation`, reason `no_match`: ese correo no está en Comunica («Ese correo no está en Comunica.») o ese documento no es
  *     de nadie («No encontramos a nadie con ese documento.»). La app ofrece el DNI tras un correo que no está.
  *   · 422 `validation`, reason `no_email` (solo por DNI): la ficha existe pero no tiene correo («escribe a la oficina técnica»).
+ *   · 422 `validation`, reason `bad_pick` (solo por DNI, con `pick`): esa opción ya no existe; hay que volver a empezar.
  *   · 429 `rate_limited`, reason `too_many_misses` (con `retryAfter`, 30 min): la IP ha fallado 8 veces en 30 min; ni se mira el CRM
  *     (tampoco para un correo que sí existe). Sin reason: tope de envíos por correo/DNI (5 cada 20 min) o por IP (30 por hora).
  *   · 503 `crm_unavailable`: el CRM no contesta. NO significa que no exista: la app no debe mandar al DNI por esto.
  * `sentTo` es el correo al que se ha mandado, tapado («m•••@gmail.com»), también por DNI.
+ *
+ * ELEGIR EL CORREO (20/12/2026). Por DNI de alguien SIN correo propio, el acceso va al buzón de su familia (madre, padre o tutor/a). Si esa
+ * familia tiene varios buzones distintos y el cliente dice `canChoose: true` (la app nueva; una antigua no lo manda y se queda con el
+ * primero, como antes), la respuesta NO manda nada y trae `choose`: hasta 3 opciones, cada una con el correo tapado y el nombre recortado
+ * de quien lo lleva («Paula B.»), en un orden fijo. El cliente repite la misma petición con `pick` = la posición elegida y entonces sí se
+ * manda. El servidor vuelve a calcular las opciones: del cliente solo viene una posición, nunca una dirección. Las dos peticiones gastan
+ * del tope de envíos (5 cada 20 min).
  */
 export const CodeRequest = z.union([
   z.object({ email: z.email() }),
-  z.object({ dni: z.string().min(5).max(12) }),
+  z.object({
+    dni: z.string().min(5).max(12),
+    canChoose: z.boolean().optional(),
+    pick: z.number().int().min(0).max(2).optional(),
+  }),
 ]);
 export type CodeRequest = z.infer<typeof CodeRequest>;
-export const CodeResponse = z.object({
-  /** El correo tapado: «m•••@gmail.com» (con el DNI, el de la ficha). */
-  sentTo: z.string(),
+export const CodeChoice = z.object({
+  /** El correo tapado: «p•••@gmail.com». */
+  label: z.string(),
+  /** Quién lo lleva, recortado: «Paula B.». */
+  names: z.array(z.string()),
 });
+export type CodeChoice = z.infer<typeof CodeChoice>;
+export const CodeResponse = z.union([
+  z.object({
+    /** El correo tapado: «m•••@gmail.com» (con el DNI, el de la ficha). */
+    sentTo: z.string(),
+  }),
+  /** Aún no se ha mandado nada: hay que elegir a qué correo (ver arriba). */
+  z.object({ choose: z.array(CodeChoice).min(2).max(3) }),
+]);
 export type CodeResponse = z.infer<typeof CodeResponse>;
 
 /** `POST /v1/auth/verify` */
@@ -1551,6 +1593,16 @@ export const ParticipantProfile = read({
     .nullable(),
 });
 export type ParticipantProfile = z.infer<typeof ParticipantProfile>;
+
+/**
+ * `GET /v1/groups/:id/people` — las fichas de los participantes de UN grupo de la delegación de trabajo, de una vez (la
+ * precarga para el sábado sin cobertura; antes, una petición por persona). Cada una es igual que `GET /v1/people/:id`;
+ * quien no se puede ver no sale. Tope de 60.
+ */
+export const GroupPeople = read({
+  people: z.array(ParticipantProfile.omit({ generatedAt: true })),
+});
+export type GroupPeople = z.infer<typeof GroupPeople>;
 
 /**
  * `GET /v1/people/:id/personal` — los datos personales. NUNCA se guardan en
@@ -2339,6 +2391,8 @@ export const EventPerson = z.object({
   activityGroupIds: z.array(Id),
   /** Solo en `notGoing`. */
   registrationStatus: NotGoingStatus.optional(),
+  /** De fuera: su único papel en el CRM es «Externo» (solo viene a eventos; comunicaTools:docs/EXTERNOS.md). */
+  external: z.literal(true).optional(),
 });
 export type EventPerson = z.infer<typeof EventPerson>;
 
@@ -2670,6 +2724,12 @@ export const ManagedEventsResponse = read({
 });
 export type ManagedEventsResponse = z.infer<typeof ManagedEventsResponse>;
 
+/** El cobro en la puerta: `unpaid` = ha entrado sin pagar (salta el aviso). */
+export const DOOR_PAYS = ['bizum', 'cash', 'card', 'unpaid'] as const;
+export const DoorPay = z.enum(DOOR_PAYS);
+export type DoorPay = z.infer<typeof DoorPay>;
+export const DOOR_AMOUNT_MAX = 99999;
+
 /** El estado de check-in de una inscripción. Sin fila = falta (no ha llegado ni se sabe que no viene). */
 export const CheckinState = z.object({
   registrationId: Id,
@@ -2683,6 +2743,15 @@ export const CheckinState = z.object({
   noteBy: z.string().optional(),
   /** La habitación (de `rooms` del detalle), si se le ha puesto en Comunica Tools. */
   roomId: Id.optional(),
+  /** Lo cobrado al llegar (no va al CRM): Bizum, efectivo o «entra sin pagar». */
+  door: z
+    .object({
+      pay: DoorPay,
+      amount: z.number().nonnegative().optional(),
+      by: z.string().optional(),
+      at: Instant.optional(),
+    })
+    .optional(),
   updatedAt: Instant,
 });
 export type CheckinState = z.infer<typeof CheckinState>;
@@ -2703,6 +2772,16 @@ export const ManagedRegistration = z.object({
   badges: PersonBadges,
   /** Solo si la inscripción está cancelada (no va). */
   registrationStatus: NotGoingStatus.optional(),
+  /** Lo que tiene que pagar según el CRM (pagos sin anular) y lo cobrado. `due - paid > 0` = debe. */
+  pay: z
+    .object({ due: z.number().nonnegative(), paid: z.number().nonnegative() })
+    .optional(),
+  /** Su grupo de los sábados (la relación vigente de grupo o de participante). */
+  group: z
+    .object({ id: Id, name: z.string(), code: z.string().nullable() })
+    .optional(),
+  /** De fuera: su único papel en el CRM es «Externo» (solo viene a eventos; comunicaTools:docs/EXTERNOS.md). */
+  external: z.literal(true).optional(),
 });
 export type ManagedRegistration = z.infer<typeof ManagedRegistration>;
 
@@ -2740,6 +2819,8 @@ export const ManagedEventDetail = read({
   rooms: z.array(ManagedRoom),
   /** Lo puesto a mano en las habitaciones (cuenta en la ocupación). */
   roomExtras: z.array(RoomExtra).default([]),
+  /** El precio en la puerta (euros) si el evento cobra al llegar; si no, `null`. */
+  doorPrice: z.number().positive().nullable().default(null),
 });
 export type ManagedEventDetail = z.infer<typeof ManagedEventDetail>;
 
@@ -2780,6 +2861,29 @@ export const RoomBody = z.object({
   roomId: Id.nullable(),
 });
 export type RoomBody = z.infer<typeof RoomBody>;
+
+/**
+ * `POST /v1/managed-events/:id/pay` — el cobro en la puerta de una inscripción (`null` = quitarlo). Con `arrive`, además la
+ * marca como llegada en el mismo paso. No va al CRM.
+ */
+export const PayBody = z.object({
+  registrationId: Id,
+  pay: DoorPay.nullable(),
+  amount: z.number().nonnegative().max(DOOR_AMOUNT_MAX).optional(),
+  arrive: z.boolean().optional(),
+  at: Instant.optional(),
+});
+export type PayBody = z.infer<typeof PayBody>;
+
+/** `POST /v1/managed-events/:id/door` — el precio en la puerta (`null` = no cobra en la puerta). */
+export const DoorBody = z.object({
+  price: z.number().positive().max(DOOR_AMOUNT_MAX).nullable(),
+});
+export type DoorBody = z.infer<typeof DoorBody>;
+export const DoorResult = z.object({
+  doorPrice: z.number().positive().nullable(),
+});
+export type DoorResult = z.infer<typeof DoorResult>;
 
 /** Respuesta de `checkin`, `note` y `room`: cómo han quedado esas inscripciones. */
 export const CheckinResult = z.object({ checkins: z.array(CheckinState) });
@@ -2823,6 +2927,27 @@ export type ManagedPerson = z.infer<typeof ManagedPerson>;
  * (cada ruta tiene datos en el servidor falso; ninguna lectura que se guarda
  * lleva texto de salud).
  */
+// ── Mis acompañados (BACKLOG §Q, 10/12/2026) ─────────────────────────────────
+
+/**
+ * `GET /v1/me/accompanied` — los monitores que este acompañante ha elegido
+ * llevar (solo los que siguen en su alcance). Solo acompañamiento. Lo configura
+ * cada acompañante para sí; coordinación no lo ve ni lo asigna.
+ */
+export const AccompaniedResponse = read({ monitorIds: z.array(Id) });
+export type AccompaniedResponse = z.infer<typeof AccompaniedResponse>;
+
+/** `PUT /v1/me/accompanied` — la lista entera. Fuera de su alcance → 403. */
+export const AccompaniedWrite = z.object({
+  clientId: ClientId,
+  monitorIds: z.array(Id).max(200),
+});
+export type AccompaniedWrite = z.infer<typeof AccompaniedWrite>;
+export const AccompaniedWriteResult = WriteResult.extend({
+  monitorIds: z.array(Id),
+});
+export type AccompaniedWriteResult = z.infer<typeof AccompaniedWriteResult>;
+
 export const ROUTES = {
   code: {
     method: 'POST',
@@ -2901,6 +3026,12 @@ export const ROUTES = {
     method: 'GET',
     path: '/v1/groups/:id',
     response: GroupDetail,
+    persist: true,
+  },
+  groupPeople: {
+    method: 'GET',
+    path: '/v1/groups/:id/people',
+    response: GroupPeople,
     persist: true,
   },
   person: {
@@ -3035,6 +3166,18 @@ export const ROUTES = {
     response: SessionPlanReadResult,
     persist: false,
   },
+  accompanied: {
+    method: 'GET',
+    path: '/v1/me/accompanied',
+    response: AccompaniedResponse,
+    persist: true,
+  },
+  putAccompanied: {
+    method: 'PUT',
+    path: '/v1/me/accompanied',
+    response: AccompaniedWriteResult,
+    persist: false,
+  },
   monitor: {
     method: 'GET',
     path: '/v1/monitors/:id',
@@ -3120,6 +3263,18 @@ export const ROUTES = {
     response: CheckinResult,
     persist: false,
   },
+  managedPay: {
+    method: 'POST',
+    path: '/v1/managed-events/:id/pay',
+    response: CheckinResult,
+    persist: false,
+  },
+  managedDoor: {
+    method: 'POST',
+    path: '/v1/managed-events/:id/door',
+    response: DoorResult,
+    persist: false,
+  },
   managedPerson: {
     method: 'GET',
     path: '/v1/managed-events/:id/people/:pid',
@@ -3158,6 +3313,14 @@ export const ROUTES = {
     path: '/v1/me/profiles',
     response: MyProfiles,
     persist: true,
+  },
+  // Eventos restringidos: inscrito o no (booleanos). La app guarda su propia
+  // caché (`services/comunica/eventAccess.ts`), borrada al salir.
+  eventAccess: {
+    method: 'GET',
+    path: '/v1/me/event-access',
+    response: EventAccess,
+    persist: false,
   },
   // Familias (plan 12): los datos de quien se ve. Son datos personales y de salud: NUNCA en el móvil.
   profileDetails: {

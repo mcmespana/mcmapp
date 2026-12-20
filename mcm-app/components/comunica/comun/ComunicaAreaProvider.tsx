@@ -79,10 +79,12 @@ import {
   CHECKIN_KIND,
   CHECKIN_NOTE_KIND,
   CHECKIN_ROOM_KIND,
+  CHECKIN_PAY_KIND,
   withCheckins,
   type CheckinPayload,
   type NotePayload,
   type RoomPayload,
+  type PayPayload,
 } from '@/utils/comunica/checkin';
 
 export function createAreaQueryClient() {
@@ -347,6 +349,8 @@ export default function ComunicaAreaProvider({
             e.meta.eventId,
             e.payload as RoomPayload,
           ),
+        [CHECKIN_PAY_KIND]: (e) =>
+          getComunicaApi().payManaged(e.meta.eventId, e.payload as PayPayload),
         // La sesión del sábado: «la he abierto» / «ya la he leído».
         'plan-read': (e) =>
           getComunicaApi().readSessionPlan(e.meta.planId, {
@@ -427,7 +431,8 @@ export default function ComunicaAreaProvider({
         if (
           e.kind === CHECKIN_KIND ||
           e.kind === CHECKIN_NOTE_KIND ||
-          e.kind === CHECKIN_ROOM_KIND
+          e.kind === CHECKIN_ROOM_KIND ||
+          e.kind === CHECKIN_PAY_KIND
         ) {
           // Cómo han quedado, al momento en el evento guardado; la lista de
           // eventos (los «llegados») se relee cuando se vuelva a ella.

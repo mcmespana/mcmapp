@@ -66,7 +66,16 @@ export const ABC_CSS = `
 export const ABC_DRAW_JS = `
 (function () {
   var doc = document;
-  var WRAP = { minSpacing: 1.8, maxSpacing: 2.7, preferredMeasuresPerLine: 4 };
+  // Compases por renglón según el hueco, como en cualquier partitura de
+  // móvil: 2 en un teléfono, 3 en tablet o apaisado, 4 a partir de ahí. Con
+  // 4 siempre, en un móvil salían las notas apelotonadas (usuario, 7/12/2026).
+  function wrapFor(width) {
+    return {
+      minSpacing: 1.8,
+      maxSpacing: 2.7,
+      preferredMeasuresPerLine: width < 480 ? 2 : width < 800 ? 3 : 4
+    };
+  }
 
   function raw(box, src) {
     box.textContent = '';
@@ -105,7 +114,7 @@ export const ABC_DRAW_JS = `
         responsive: 'resize',
         visualTranspose: tr,
         staffwidth: Math.max(200, width - 12),
-        wrap: WRAP,
+        wrap: wrapFor(width),
         add_classes: true,
         selectTypes: false,
         paddingleft: 0,
@@ -172,6 +181,15 @@ export const ABC_DRAW_JS = `
   });
 })();
 `;
+
+/**
+ * Los acordes de las partituras en la notación de la app (`ES`: «SOL», «la m»
+ * como `convertChord`, `./chordNotation.ts`). abcjs los pinta en inglés
+ * en `<text class="abcjs-chord">`; esto los cambia en el SVG ya pintado y
+ * guarda el original (`data-en`) para volver a `EN`. Define
+ * `window.__abcChords(root, notation)`.
+ */
+export const ABC_CHORDS_JS = `window.__abcChords=function(root,n){var M={A:'LA',B:'SI',C:'DO',D:'RE',E:'MI',F:'FA',G:'SOL'};function es(c){var o=c.replace(/(^|[\\/|\\-\\s(])([A-G])/g,function(_,p,r){return p+(M[r]||r);});o=o.replace(/\\u266F/g,'#').replace(/\\u266D/g,'b');return /[A-G][#b\\u266F\\u266D]?m(?![a-z])/i.test(c)?o.toLowerCase():o;}var els=(root||document).querySelectorAll('.abcjs-chord');for(var i=0;i<els.length;i++){var ts=els[i].querySelectorAll('tspan');var list=ts.length?ts:[els[i]];for(var k=0;k<list.length;k++){var t=list[k];var en=t.getAttribute('data-en');if(en==null){en=t.textContent;t.setAttribute('data-en',en);}var want=n==='ES'?es(en):en;if(t.textContent!==want)t.textContent=want;}}};`;
 
 /** CSS que se añade a la hoja si lleva partituras. */
 export function abcSheetCss(hasAbc: boolean): string {

@@ -7,9 +7,9 @@ descarga desde aquí vía jsDelivr:
 https://cdn.jsdelivr.net/gh/mcmespana/mcmapp@main/medallas-3d/<id>.glb
 ```
 
-Así que **un archivo solo está disponible cuando ya está en `main`**. La lista
-de medallas de prueba está en `mcm-app/components/medallas/labMedals.ts` y el
-visor en `mcm-app/components/medallas/`.
+Así que **un archivo solo está disponible cuando ya está en `main`**. Las
+medallas salen del catálogo del pañuelo (Firebase, `glb`); el visor está en
+`mcm-app/components/medallas/`.
 
 | Archivo                    | Medalla                                 |
 | -------------------------- | --------------------------------------- |
@@ -52,7 +52,7 @@ npx -y @gltf-transform/cli@4 optimize original.glb medallas-3d/<id>.glb \
 - Con esto quedan en ~2 MB y no se distinguen del original.
 - **No simplifiques más** (`--simplify-ratio 0.08` deja 600 KB, pero el borde
   de las circulares sale dentado).
-- `<id>` en kebab-case: es el mismo id que va en `labMedals.ts`.
+- `<id>` en kebab-case: es el que lleva el `glb` de la pieza en el catálogo del pañuelo.
 
 ## La miniatura
 

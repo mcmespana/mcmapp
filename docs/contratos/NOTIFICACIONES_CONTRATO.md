@@ -214,7 +214,7 @@ La app maneja dos campos de texto para el cuerpo:
 | `body`         | Push + tarjeta (recortada a 2 líneas) | 200 chars (como hoy) |
 | `bodyLong`     | Solo modal de detalle (scrollable)   | ~2000 chars (blando) |
 
-Comportamiento en la app (`app/notifications.tsx`):
+Comportamiento en la app (`app/notifications/index.tsx`):
 
 - El modal de detalle muestra **`bodyLong` si existe; si no, `body`** (fallback).
 - La **tarjeta** sigue mostrando siempre `body` (corto). `bodyLong` NUNCA se usa en
@@ -525,7 +525,7 @@ diferencia: `default`/`urgente` se asoman, `cancionero`/`fotos` solo suenan y
   `view` que apuntaba a `/(tabs)/notifications` (inexistente) → `/notifications`.
 - `services/pushNotificationService.ts`: el historial de Firebase normaliza
   `actionButtons[]` → `actionButton`.
-- `app/notifications.tsx`: la normalización de rutas (chips/navegación) usa el helper
+- `app/notifications/index.tsx`: la normalización de rutas (chips/navegación) usa el helper
   compartido (alias incluidos).
 - Tests: `__tests__/notificationRoutes.test.ts`.
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -11,12 +11,13 @@ import { durations, motionEasings, springs } from '@/constants/animations';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
-import { PRAYER_EMOTIONS, PRAYER_NIGHT } from '@/components/contigo/theme';
-import type { Emotion } from '@/contexts/ContigoHabitsContext';
+import { PRAYER_NIGHT } from '@/components/contigo/theme';
+import EmotionWheel, {
+  type EmotionWheelPalette,
+} from '@/components/contigo/emotion-wheel/EmotionWheel';
 import typography from '@/constants/typography';
 import spacing from '@/constants/spacing';
 import { radii } from '@/constants/uiStyles';
-import { h } from '@/utils/haptics';
 import { minutesLabel } from '@/utils/prayerTimer';
 import type { PrayerTimerResult } from '@/hooks/usePrayerTimer';
 
@@ -26,16 +27,27 @@ const BADGE_POP_FROM = 0.6;
 /** Cuánto crece la onda (sobre su tamaño) y con qué opacidad sale. */
 const RIPPLE_GROW = 0.9;
 const RIPPLE_OPACITY = 0.6;
+/** La rueda de emociones, en los colores de la noche. */
+const WHEEL_PALETTE: EmotionWheelPalette = {
+  isDark: true,
+  text: N.text,
+  textSec: N.textSec,
+  surface: N.surface,
+  border: N.border,
+  accent: N.accent,
+};
 
 /**
  * Después del rato: cuánto se ha rezado, que ya está apuntado, y la pregunta
- * de siempre de Contigo —«¿cómo ha ido?»— por si se quiere contestar.
+ * de Contigo —«¿Qué te llevas de tu oración?», con la rueda de emociones— por
+ * si se quiere contestar. Cada cambio se guarda al momento.
  */
 export default function TimerResult({
   result,
   topInset,
   bottomInset,
-  onEmotion,
+  initialFeelings,
+  onFeelings,
   onDone,
   onAgain,
   streak,
@@ -45,11 +57,13 @@ export default function TimerResult({
   streak: number;
   topInset: number;
   bottomInset: number;
-  onEmotion: (e: Emotion) => void;
+  /** Lo que ya hubiera elegido hoy (otro rato de oración del mismo día). */
+  initialFeelings: string[];
+  onFeelings: (feelings: string[]) => void;
   onDone: () => void;
   onAgain: () => void;
 }) {
-  const [emotion, setEmotion] = useState<Emotion | null>(null);
+  const [feelings, setFeelings] = useState<string[]>(initialFeelings);
   const recorded = result.minutes > 0;
 
   // Acabar un rato de oración es el momento de esta pantalla: el ✓ entra con
@@ -82,7 +96,13 @@ export default function TimerResult({
         { paddingTop: topInset + spacing.lg, paddingBottom: bottomInset },
       ]}
     >
-      <View style={styles.middle}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.middle}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.top}>
           <View style={styles.badgeWrap}>
             <Animated.View
@@ -125,51 +145,18 @@ export default function TimerResult({
 
         {recorded ? (
           <View style={styles.emotions}>
-            <Text style={styles.ask}>¿Cómo ha ido?</Text>
-            <View
-              style={styles.emotionRow}
-              accessibilityRole="radiogroup"
-              accessibilityLabel="¿Cómo ha ido tu oración?"
-            >
-              {PRAYER_EMOTIONS.map((e) => {
-                const active = emotion === e.id;
-                return (
-                  <PressableFeedback
-                    key={e.id}
-                    onPress={() => {
-                      h.select();
-                      setEmotion(e.id);
-                      onEmotion(e.id);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: active }}
-                    accessibilityLabel={e.label}
-                    style={[
-                      styles.emotion,
-                      !active && emotion && styles.dimmed,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.emotionCircle,
-                        { backgroundColor: e.color },
-                        active && { borderColor: N.accent },
-                      ]}
-                    >
-                      <MaterialIcons
-                        name={e.icon}
-                        size={26}
-                        color={e.iconColor}
-                      />
-                    </View>
-                    <Text style={styles.emotionLabel}>{e.label}</Text>
-                  </PressableFeedback>
-                );
-              })}
-            </View>
+            <Text style={styles.ask}>¿Qué te llevas de tu oración?</Text>
+            <EmotionWheel
+              value={feelings}
+              onChange={(next) => {
+                setFeelings(next);
+                onFeelings(next);
+              }}
+              palette={WHEEL_PALETTE}
+            />
           </View>
         ) : null}
-      </View>
+      </ScrollView>
 
       <View style={styles.actions}>
         <AppPrimaryButton
@@ -201,7 +188,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   // Lo de arriba y las emociones, juntos y centrados en el alto que sobra.
-  middle: { flex: 1, justifyContent: 'center', gap: spacing.xl },
+  scroll: { flex: 1 },
+  middle: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: spacing.xl,
+    paddingVertical: spacing.md,
+  },
   top: { alignItems: 'center', gap: spacing.md },
   streak: {
     flexDirection: 'row',
@@ -248,26 +241,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
   },
-  emotions: { alignItems: 'center', gap: spacing.md },
-  ask: { ...typography.sectionLabel, color: N.textSec },
-  emotionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  emotion: { alignItems: 'center', gap: spacing.xs, minWidth: 60 },
-  dimmed: { opacity: 0.45 },
-  emotionCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.pillFull,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  emotionLabel: { ...typography.footnote, color: N.textSec },
+  emotions: { gap: spacing.md },
+  ask: { ...typography.sectionLabel, color: N.textSec, textAlign: 'center' },
   actions: { gap: spacing.sm, paddingBottom: spacing.lg },
   again: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   againText: { ...typography.button, color: N.textSec },

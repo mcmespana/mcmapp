@@ -12,6 +12,18 @@
 
 ---
 
+## Preparado, a la espera de build nativo
+
+### Descargar OTA con la app cerrada
+
+- [ ] **Ya en `main`** (merge del 10/12, `services/backgroundOta.ts`) y va en
+      la build de tienda **2.7.1**. Los módulos nativos solo se cargan si el
+      binario los tiene, así que la 2.7.0 no se rompe con las OTAs. Falta
+      probarlo en un iPhone y un Android con la 2.7.1: dejar la app cerrada
+      unas horas tras publicar una OTA y ver que la abre ya actualizada.
+      Mejor esfuerzo: iOS decide cuándo despierta (pocas veces al día), Android
+      mínimo ~15 min; no corre con cierre forzado ni ahorro de batería.
+
 ## Prioridad alta
 
 > Orden propuesto (repriorízalo si no lo ves).
@@ -81,13 +93,12 @@ fork se crea desde un `main` anterior, se traen con un parche
 
 ### Navidad (plan B de Villancicos Solidarios, sábado 19/12)
 
-- [ ] **Fase 1 de `mcmapp-cantoral/docs/PROMPT_APP_NAVIDAD.md`**:
-      subcategorías, «también en» (`alsoIn`), marcado `<i>`/`<u>`/`<b>` y
-      anotaciones `[*CLAP]`, duración. El cantoral ya publica esos campos y
-      la app los ignora. Si la tienda tarda con MCM Cantoral, los villancicos
-      se verán en MCM App: conviene tenerlo antes del 19/12. Detalle:
-      `docs/planes/fork-cantoral/02-datos-offline.md` §4. Al terminar, avisar
-      para poner `APP_MARKUP = True` en el repo del cantoral.
+- [x] **Fase 1 de `mcmapp-cantoral/docs/PROMPT_APP_NAVIDAD.md`** — hecha el
+      2026-12-10 (CHANGELOG): subcategorías, «también en», marcado y duración.
+      Falta solo, fuera de este repo: poner `APP_MARKUP = True` en
+      `mcmapp-cantoral/scripts/chordpro.py` y regenerar `mcm-sheet.js` del
+      admin. Sin hacer aún aquí: la subcategoría en la cabecera de la hoja y
+      cabeceras pegajosas.
 
 ## Planes del 2026-11-16 (pañuelo y cantos para el domingo)
 
@@ -411,3 +422,7 @@ activa a propósito agitando el móvil, quien entre ahí es porque quiere).
 ## Documentación
 
 - [ ] **ADR mínimo** (Architecture Decision Records) en algún sitio: por qué RTDB vs Firestore, por qué heroui-native vs Paper, por qué no react-query, etc. Contexto (foto de mayo 2026, archivada): `docs/planes/archivo/MEJORAS.md` §14.3.
+
+## Ramas sin fusionar que merece la pena retomar (revisión del 9/12/2026)
+
+- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`). **Falta desplegarlas** siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.

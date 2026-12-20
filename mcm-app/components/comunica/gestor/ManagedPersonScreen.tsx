@@ -46,6 +46,10 @@ import { h } from '@/utils/haptics';
 import {
   arrivedTime,
   cleanNote,
+  DOOR_PAY_LABEL,
+  euros,
+  owedOf,
+  payLook,
   ROLE_LABEL,
   type Effective,
 } from '@/utils/comunica/checkin';
@@ -71,6 +75,7 @@ import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { ConsentsFold, FichaSection, PersonalFold } from '../grupos/FichaParts';
 import HealthSheet from '../grupos/HealthSheet';
 import { ContactRow, Hint, QuickButtons } from '../grupos/ParticipantScreen';
+import PaySheet, { type PayTarget } from './PaySheet';
 import RoomSheet, { roomNow } from './RoomSheet';
 import { useRoomPicker } from './useRoomPicker';
 
@@ -131,7 +136,11 @@ function Ficha({
 }) {
   const t = useComunicaTheme();
   const eventId = detail.event.id;
-  const { effective, mark, setNote, setRoom } = useCheckin(eventId, detail);
+  const { effective, mark, setNote, setRoom, setPay } = useCheckin(
+    eventId,
+    detail,
+  );
+  const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
   const picker = useRoomPicker(detail, setRoom);
   const personal = useManagedPersonal(eventId, reg.personId, true);
   const occ = useMemo(
@@ -230,6 +239,23 @@ function Ficha({
               use={eff.roomId ? occ.get(eff.roomId) : undefined}
               queued={eff.queued}
               onChange={openRoom}
+            />
+          ) : null}
+          {!out ? (
+            <PayRow
+              reg={reg}
+              eff={eff}
+              doorPrice={detail.doorPrice ?? null}
+              onChange={(owed) =>
+                setPayTarget({
+                  registrationId: reg.registrationId,
+                  title: name,
+                  owed,
+                  fromCrm: !!reg.pay && reg.pay.due > 0,
+                  arrive: false,
+                  ...(eff.door ? { current: eff.door.pay } : {}),
+                })
+              }
             />
           ) : null}
           <NoteRow
@@ -418,6 +444,13 @@ function Ficha({
         onClose={() => setHealthFor(null)}
       />
       <RoomSheet detail={detail} effective={effective} {...picker.sheet} />
+      <PaySheet
+        target={payTarget}
+        onPick={(target, pay, amount) => {
+          void setPay(target.registrationId, pay, amount, false);
+        }}
+        onClose={() => setPayTarget(null)}
+      />
     </>
   );
 }
@@ -589,6 +622,75 @@ function RoomRow({
       >
         <Text style={[styles.rowActionText, { color: t.accentText }]}>
           {room ? 'Cambiar' : 'Poner'}
+        </Text>
+        <PressableFeedback.Highlight />
+      </PressableFeedback>
+    </View>
+  );
+}
+
+/**
+ * El pago: lo del CRM (pagado de lo que tenía que pagar) y lo cobrado en la
+ * puerta. Sale si debe algo, si ya pagó en la puerta o si el evento cobra en la
+ * puerta; si no hay nada que cobrar, no estorba.
+ */
+function PayRow({
+  reg,
+  eff,
+  doorPrice,
+  onChange,
+}: {
+  reg: ManagedRegistration;
+  eff: Effective;
+  doorPrice: number | null;
+  onChange: (owed: number) => void;
+}) {
+  const t = useComunicaTheme();
+  const look = payLook(reg, eff, doorPrice);
+  const crm = reg.pay && reg.pay.due > 0 ? reg.pay : null;
+  if (look.kind === 'none' && !crm && !eff.door && !doorPrice) return null;
+  const owed = owedOf(reg, doorPrice);
+  const title =
+    look.kind === 'door'
+      ? `Pagado en la puerta · ${DOOR_PAY_LABEL[look.pay]}${look.amount ? ` ${euros(look.amount)}` : ''}`
+      : look.kind === 'unpaid'
+        ? `Sin pagar · debe ${euros(look.amount)}`
+        : look.kind === 'owes'
+          ? `Debe ${euros(look.amount)}`
+          : 'Pagado';
+  const color =
+    look.kind === 'unpaid'
+      ? t.dangerText
+      : look.kind === 'owes'
+        ? t.warningText
+        : t.text;
+  const detailLine = crm
+    ? `En el CRM: ${euros(crm.paid)} pagados de ${euros(crm.due)}`
+    : doorPrice
+      ? `Se cobra ${euros(doorPrice)} en la puerta`
+      : null;
+  return (
+    <View style={[styles.row, { borderTopColor: t.cardBorder }]}>
+      <IconSymbol name="eurosign.circle" size={20} color={t.accentText} />
+      <View style={styles.flex}>
+        <Text style={[styles.rowTitle, { color }]}>{title}</Text>
+        {detailLine ? (
+          <Text style={[styles.caption, { color: t.textSecondary }]}>
+            {detailLine}
+          </Text>
+        ) : null}
+      </View>
+      <PressableFeedback
+        onPress={() => {
+          h.tap();
+          onChange(owed);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={eff.door ? 'Cambiar el cobro' : 'Cobrar'}
+        style={[styles.rowAction, { backgroundColor: t.backgroundSunken }]}
+      >
+        <Text style={[styles.rowActionText, { color: t.accentText }]}>
+          {eff.door ? 'Cambiar' : 'Cobrar'}
         </Text>
         <PressableFeedback.Highlight />
       </PressableFeedback>

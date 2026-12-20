@@ -1158,7 +1158,16 @@ export const FAKE_EMAILS: Record<string, PersonaId[]> = {
 
 export const FAKE_DNIS: Record<string, PersonaId> = {
   '12345678Z': 'monitor',
+  // Un hijo sin correo propio cuya familia tiene DOS correos distintos: la app pregunta a cuál (20/12/2026).
+  '44444444K': 'family',
 };
+
+/** El DNI de arriba: con `canChoose` devuelve estas dos opciones y manda al elegido (`pick`). */
+export const FAKE_TWO_MAILBOX_DNI = '44444444K';
+export const FAKE_TWO_MAILBOXES: { email: string; names: string[] }[] = [
+  { email: 'madre@ejemplo.org', names: ['Paula B.'] },
+  { email: 'padre@ejemplo.org', names: ['Pere G.'] },
+];
 
 /** Este correo siempre da `rate_limited` (el tope de envíos). */
 export const FAKE_RATE_LIMITED_EMAIL = 'limite@ejemplo.org';

@@ -29,7 +29,7 @@ qué se queda.
 
 ```bash
 cd mcm-app
-npm run lint 2>&1 | tail -3                       # total
+npx expo lint 2>&1 | tail -3                      # total (npm run lint acaba con oxfmt)
 # Reparto por regla (el grep sobre la salida de texto cuenta también las pistas
 # de cada mensaje; es más fiable el JSON, limitado a lo que lintea `expo lint`):
 npx eslint app components -f json | node -e "const c={};JSON.parse(require('fs').readFileSync(0)).forEach(f=>f.messages.forEach(m=>c[m.ruleId]=(c[m.ruleId]||0)+1));console.log(c)"
@@ -130,8 +130,8 @@ Se fueron al rehacer la pantalla: el `Date.now()` del payload vive ahora en
 ## 6. `set-state-in-effect` sueltos (4) y `preserve-manual-memoization` (2)
 
 `components/AddToHomeBanner.tsx`,
-`components/playlist/ChoirSheet.tsx`, `app/notifications.tsx`,
-`app/screens/SelectedSongsScreen.tsx` (y la memoización de `notifications.tsx` y
+`components/playlist/ChoirSheet.tsx`, `app/notifications/index.tsx`,
+`app/screens/SelectedSongsScreen.tsx` (y la memoización de `notifications/index.tsx` y
 `NotificationsBottomSheet.tsx`). Son efectos que sincronizan con algo externo
 (abrir/cerrar una hoja, leer `localStorage`); funcionan. **Si tocas uno de esos
 ficheros por otro motivo, míralo de paso.**

@@ -24,6 +24,7 @@ jest.mock('@/components/comunica/pasar-lista/ComunicaHome', () => {
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn() }),
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock('@/hooks/comunica/useComunicaLinks', () => ({
   useComunicaLinks: () => {},

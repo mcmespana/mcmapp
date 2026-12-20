@@ -14,6 +14,7 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { getComunicaApi } from '@/services/comunica';
+import type { CodeChoice } from '@/services/comunica/contract';
 import { h } from '@/utils/haptics';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
@@ -62,6 +63,8 @@ export default function CodeRequestForm({
   const [missEmail, setMissEmail] = useState<string | null>(null);
   const [office, setOffice] = useState(false);
   const [dniFocus, setDniFocus] = useState(false);
+  // Por DNI de alguien sin correo propio, con varios correos en su familia: se pregunta a cuál ANTES de mandar nada.
+  const [choices, setChoices] = useState<CodeChoice[] | null>(null);
   // El aviso de la cuenta de la app se va en cuanto se hace algo.
   const [showNotice, setShowNotice] = useState(true);
 
@@ -76,21 +79,38 @@ export default function CodeRequestForm({
     setShowNotice(false);
   };
 
-  const send = async () => {
+  const submit = async (pick?: number) => {
     if (!valid || sending) return;
     setSending(true);
     clear();
     try {
-      const body = via === 'email' ? { email: value } : { dni: value };
-      const { sentTo } = await getComunicaApi().requestCode(body);
+      const body =
+        via === 'email'
+          ? { email: value }
+          : {
+              dni: value,
+              canChoose: true,
+              ...(pick !== undefined ? { pick } : {}),
+            };
+      const res = await getComunicaApi().requestCode(body);
+      if ('choose' in res) {
+        // Todavía no se ha mandado nada: la persona elige el correo (tapado).
+        setChoices(res.choose);
+        return;
+      }
+      setChoices(null);
       // El correo o el DNI van en memoria, no en la URL (`handoff.ts`).
       router.push({
         pathname: '/comunica/acceso-codigo',
-        params: { k: putCodeHandoff({ via, value, sentTo }) },
+        params: {
+          k: putCodeHandoff({ via, value, sentTo: res.sentTo, pick }),
+        },
       });
     } catch (e) {
       h.error();
       const problem = codeRequestProblem(e, via);
+      // La familia cambió entre las dos peticiones: se vuelve a empezar con el DNI.
+      if (choices) setChoices(null);
       if (problem.kind === 'email_miss') {
         setMissEmail(value);
       } else {
@@ -101,9 +121,11 @@ export default function CodeRequestForm({
       setSending(false);
     }
   };
+  const send = () => void submit();
 
   const switchVia = (next: 'email' | 'dni', focus: boolean) => {
     clear();
+    setChoices(null);
     setDniFocus(focus);
     onViaChange(next);
   };
@@ -169,66 +191,83 @@ export default function CodeRequestForm({
         </View>
       ) : null}
 
-      {via === 'email' ? (
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: t.text }]}>Tu correo</Text>
-          <AppTextField
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoComplete="email"
-            textContentType="emailAddress"
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="nombre@correo.com"
-            accessibilityLabel="Tu correo"
-            returnKeyType="send"
-            onSubmitEditing={send}
-            accentColor={t.accentText}
-            error={missEmail !== null}
-            autoFocus={notice?.kind === 'account_miss'}
-          />
-        </View>
+      {choices ? (
+        <MailChoices
+          choices={choices}
+          busy={sending}
+          onPick={(i) => void submit(i)}
+          onChange={() => {
+            clear();
+            setChoices(null);
+            setDniFocus(true);
+          }}
+        />
       ) : (
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: t.text }]}>Tu DNI o NIE</Text>
-          <AppTextField
-            value={dni}
-            onChangeText={setDni}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            placeholder="12345678Z"
-            accessibilityLabel="Tu DNI o NIE"
-            returnKeyType="send"
-            onSubmitEditing={send}
-            accentColor={t.accentText}
-            autoFocus={dniFocus}
-          />
-        </View>
-      )}
-
-      {via === 'email' && missEmail !== null ? (
         <>
-          <MissNotice email={missEmail} />
-          <DniCard onPress={() => switchVia('dni', true)} />
-        </>
-      ) : null}
-      {error ? (
-        <Text
-          style={[styles.error, { color: t.warningText }]}
-          accessibilityRole="alert"
-        >
-          {error}
-        </Text>
-      ) : null}
-      {office ? <OfficeLink /> : null}
+          {via === 'email' ? (
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: t.text }]}>Tu correo</Text>
+              <AppTextField
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoComplete="email"
+                textContentType="emailAddress"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="nombre@correo.com"
+                accessibilityLabel="Tu correo"
+                returnKeyType="send"
+                onSubmitEditing={send}
+                accentColor={t.accentText}
+                error={missEmail !== null}
+                autoFocus={notice?.kind === 'account_miss'}
+              />
+            </View>
+          ) : (
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: t.text }]}>
+                Tu DNI o NIE
+              </Text>
+              <AppTextField
+                value={dni}
+                onChangeText={setDni}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="12345678Z"
+                accessibilityLabel="Tu DNI o NIE"
+                returnKeyType="send"
+                onSubmitEditing={send}
+                accentColor={t.accentText}
+                autoFocus={dniFocus}
+              />
+            </View>
+          )}
 
-      <AreaPrimaryButton
-        label={ACCESS_TEXT.form.send}
-        onPress={send}
-        disabled={!valid}
-        loading={sending}
-      />
+          {via === 'email' && missEmail !== null ? (
+            <>
+              <MissNotice email={missEmail} />
+              <DniCard onPress={() => switchVia('dni', true)} />
+            </>
+          ) : null}
+          {error ? (
+            <Text
+              style={[styles.error, { color: t.warningText }]}
+              accessibilityRole="alert"
+            >
+              {error}
+            </Text>
+          ) : null}
+          {office ? <OfficeLink /> : null}
+
+          <AreaPrimaryButton
+            label={ACCESS_TEXT.form.send}
+            onPress={send}
+            disabled={!valid}
+            loading={sending}
+          />
+        </>
+      )}
 
       {accountEmail && notice?.kind !== 'account_miss' ? (
         <View style={styles.links}>
@@ -238,6 +277,63 @@ export default function CodeRequestForm({
           />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** «¿A qué correo te lo mando?»: un botón por correo de la familia, TAPADO, con el nombre recortado de quien lo lleva. */
+function MailChoices({
+  choices,
+  busy,
+  onPick,
+  onChange,
+}: {
+  choices: CodeChoice[];
+  busy: boolean;
+  onPick: (index: number) => void;
+  onChange: () => void;
+}) {
+  const t = useComunicaTheme();
+  const text = ACCESS_TEXT.mailChoice;
+  return (
+    <View style={styles.root}>
+      <Text
+        style={[styles.mailTitle, { color: t.text }]}
+        accessibilityRole="header"
+      >
+        {text.title}
+      </Text>
+      <Text style={[styles.body, { color: t.textSecondary }]}>{text.body}</Text>
+      <View style={styles.choices}>
+        {choices.map((c, i) => (
+          <PressableFeedback
+            key={`${c.label}-${i}`}
+            onPress={() => {
+              h.select();
+              onPick(i);
+            }}
+            isDisabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={[c.label, ...c.names].join(', ')}
+            style={[
+              styles.choice,
+              { borderColor: t.accentText, opacity: busy ? 0.6 : 1 },
+            ]}
+          >
+            <Text style={[styles.choiceMail, { color: t.accentText }]}>
+              {c.label}
+            </Text>
+            {c.names.length ? (
+              <Text style={[styles.hint, { color: t.textSecondary }]}>
+                {c.names.join(', ')}
+              </Text>
+            ) : null}
+          </PressableFeedback>
+        ))}
+      </View>
+      <View style={styles.links}>
+        <Link label={text.change} onPress={onChange} />
+      </View>
     </View>
   );
 }
@@ -286,4 +382,17 @@ const styles = StyleSheet.create({
   links: { alignItems: 'center', gap: 4 },
   link: { minHeight: 44, justifyContent: 'center', maxWidth: '100%' },
   linkText: { ...typography.button },
+  mailTitle: { ...typography.h2 },
+  choices: { gap: 12 },
+  choice: {
+    minHeight: 64,
+    borderWidth: 2,
+    borderRadius: radii.md,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  choiceMail: { ...typography.button },
 });

@@ -204,6 +204,14 @@ function Coordination({
       ) : null}
 
       <Section>
+        {access.accompaniment ? (
+          <NavRow
+            icon="person.2"
+            title="Mis acompañados"
+            subtitle="Los monitores que acompañas, de un vistazo"
+            onPress={() => router.push('/comunica/coordinacion/acompanados')}
+          />
+        ) : null}
         {access.coordination ? (
           <NavRow
             icon="person.3"

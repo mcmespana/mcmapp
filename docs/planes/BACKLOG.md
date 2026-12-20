@@ -11,7 +11,7 @@
 > este documento ENTERO antes de tocar nada. No re-derives prioridades desde
 > cero ni mires un `docs/planes/PLAN_*.md` suelto.
 >
-> Última actualización: 2026-11-30 (ideas de Ade para Contigo: temporizador con gong, frase del día y lecturas hechos por OTA; pantalla bloqueada y Live Activity del temporizador en la rama `native/2.7.0`; dos ideas aparcadas, §N). 2026-11-26 (plan de eventos restringidos a los inscritos escrito, sin empezar; **no antes del 1/12**, §M). 2026-11-21 noche (repo `mcmespana/mcmcantoral` creado con toda la historia de `main` @ `d4338986`; el plan sigue vivo allí, §L). 2026-11-21 (plan del fork MCM Cantoral escrito, sin empezar, §L). 2026-11-16 (cuatro planes nuevos escritos, ninguno empezado: intercambios y piezas por asistencia del pañuelo, cantos para el domingo y Live Activities, §2.K; Live Activities en rama aparte; tanda «batiburrillo» mergeada en `main`). 2026-10-28 noche (área privada nativa: planes 06 y 07 hechos, 08 y 09 en marcha, sale con la 2.1 en modo alpha, §2.I). 2026-10-28 (paquetes del área privada nativa adelantados a la 2.1, §C.1). 2026-10-21 (área privada nativa: análisis, decisiones tomadas y pasarela sin espejo, §2.I; paquetes nativos a la 2.2, §C-bis). 2026-10-10 (hoja de canción: decisiones confirmadas, pantalla completa y etiquetas, §2.H). 2026-10-09 (hoja de canción: Fase 1 en rama). 2026-10-08 (estado de la build 2.1: Sentry/Aptabase hechos, diseño verificado). 2026-09-26 (Carismochito hecho y archivado, escondido en el Laboratorio Alpha). 2026-09-24: UI Nativa Fase 2 en pausa. Antes, 2026-09-19 (pestaña de perfil descartada, §3; el plan
+> Última actualización: 2026-12-10 (eventos restringidos hechos en la app y plan archivado, §M). 2026-12-09 (pantalla «Acompañante» anotada para la semana del 14/12, sin empezar, §Q). 2026-11-30 (ideas de Ade para Contigo: temporizador con gong, frase del día y lecturas hechos por OTA; pantalla bloqueada y Live Activity del temporizador en la rama `native/2.7.0`; dos ideas aparcadas, §N). 2026-11-26 (plan de eventos restringidos a los inscritos escrito, sin empezar; **no antes del 1/12**, §M). 2026-11-21 noche (repo `mcmespana/mcmcantoral` creado con toda la historia de `main` @ `d4338986`; el plan sigue vivo allí, §L). 2026-11-21 (plan del fork MCM Cantoral escrito, sin empezar, §L). 2026-11-16 (cuatro planes nuevos escritos, ninguno empezado: intercambios y piezas por asistencia del pañuelo, cantos para el domingo y Live Activities, §2.K; Live Activities en rama aparte; tanda «batiburrillo» mergeada en `main`). 2026-10-28 noche (área privada nativa: planes 06 y 07 hechos, 08 y 09 en marcha, sale con la 2.1 en modo alpha, §2.I). 2026-10-28 (paquetes del área privada nativa adelantados a la 2.1, §C.1). 2026-10-21 (área privada nativa: análisis, decisiones tomadas y pasarela sin espejo, §2.I; paquetes nativos a la 2.2, §C-bis). 2026-10-10 (hoja de canción: decisiones confirmadas, pantalla completa y etiquetas, §2.H). 2026-10-09 (hoja de canción: Fase 1 en rama). 2026-10-08 (estado de la build 2.1: Sentry/Aptabase hechos, diseño verificado). 2026-09-26 (Carismochito hecho y archivado, escondido en el Laboratorio Alpha). 2026-09-24: UI Nativa Fase 2 en pausa. Antes, 2026-09-19 (pestaña de perfil descartada, §3; el plan
 > de widget pasa a ser **tres** widgets — hábitos, racha y evangelio del día).
 >
 > **Índice de qué plan está vivo y cuál archivado:**
@@ -42,11 +42,12 @@
 | **⚠️ Roto y sin dueño**      | 🚨 **Android no muestra las notificaciones con categoría** desde el 2026-08-03: el Panel manda `channelId` y la app de `production` no tiene esos canales. **Decidido (2026-09-26): no se toca `production`, se arregla con la build 2.1** (`mcm-app/TODO.md`, Notificaciones)       |
 | **Después de la build**      | Integración D (UI Nativa Fase 2 **en pausa**; Carismochito ✅, ver §1)                                                                                                                                                                                                               |
 | **Fork MCM Cantoral (21/11)** | 🆕 Plan cerrado, **todas las decisiones contestadas**, en `main`. Sale en modo Navidad para Villancicos Solidarios (**sáb 19/12, Cuatro Esquinas**), **con wifi local** (hay router). **Maqueta A/B hecha** (<https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>); **repo `mcmespana/mcmcantoral` creado (21/11)** con toda la historia de `main` @ `d4338986`; siguiente: **Fase 0 allí** (la ejecuta Izan) y elegir estilo con Izan. Bugs del cantoral de MCM App **arreglados en `main` (21/11)**; Fase 1 de Navidad sin hacer (`mcm-app/TODO.md`). Detalle §L |
-| **Eventos restringidos (26/11)** | 📝 Plan escrito, **sin empezar; no se ejecuta antes del 1/12/2026** (el Congreso M+C ocupa el hueco del evento hasta el 29/11). Toca los tres repos (middleware, panel, app por OTA). Decisiones con recomendación. Detalle §M |
+| **Eventos restringidos (26/11)** | ✅ **Hecho en la app el 2026-12-10** (plan archivado). Falta la F8: probar con móviles en `preview` tras desplegar middleware y panel. Detalle §M |
 | **Ideas de Ade (30/11)** | ✅ Temporizador con gong, frase del día y lecturas en `main` (OTA). 🔧 `main` ya es 2.7.0 (rama nativa mergeada el 3/12): pantalla bloqueada + Live Activities del rato de oración, del **horario del evento** y del **coro en vivo** (base nativa hecha; falta la build 2.7 y probar en iPhone). ⏳ Faltan las frases de María Rosa Molas (las pasa el usuario). Dos ideas aparcadas. Detalle §N |
+| **Pantalla de acompañante (9/12)** | ✅ **Hecha el 10/12**: «Mis acompañados» (cada acompañante elige los suyos, `GET/PUT /v1/me/accompanied`) y resumen del trimestre en la ficha. Pendiente: aplicar la tabla `comunica_mw.accompanied` en Supabase (la pega el usuario) e incidencias nuevas en la lista. Detalle §Q |
 | **Planes nuevos (16/11)** | En `main`: intercambios del pañuelo (hecho, falta pegar reglas y probar), cantos para el domingo (fases 1-4 hechas) y piezas por asistencia (plan). Live Activities, en su rama aparte. Detalle §K |
 | **Oportunista**              | Integraciones resto · **Diseño (§2.G)** · **Pasada Emil por sectores (§2.O, tandas 1-4 hechas; queda la 5, Laboratorio, opcional)**. **Ya NO**: Calidad Fase 1 (descartada, ver §2.A) ni Etiquetas (§2.C-ter, cerrado)                                                                                                                                                           |
-| **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio)                                                                                                                                                                                                                                   |
+| **Futuro lejano, sin prisa** | Widgets de Contigo (3: hábitos, racha, evangelio) · 👽 **Marcianada**: Live Activities movidas por el servidor (APNs)                                                                                                                                                                                                                                   |
 | **Cerrado**                  | Pulido de octubre (12 paquetes, 2026-10-17) · Etiquetas del cantoral (app + cantoral) · los 8 planes tácticos · los 15 de la auditoría `/improve` · UI Nativa Fase 1 · PR #298                                                                                                       |
 
 > **Ojo con el orden al publicar**: `production` dispara la OTA sola. No se
@@ -110,6 +111,16 @@ funcionalidad "muy futura": _ya se hará, no hay prisa_. No la propongas al
 decir "seguimos", no la metas en la bolsa oportunista y **no preguntes por
 ella** — la decisión de cuándo es del usuario y ya la ha tomado: todavía no.
 Su plan sigue en `PLAN_WIDGET_CONTIGO.md` para cuando toque.
+
+**👽 Marcianada para un futuro MUY lejano (usuario, 2026-12-07): Live
+Activities movidas por el servidor.** Que la de la sesión del sábado cambie
+de fase sola toda la tarde con la app cerrada (y el push-to-start, la fase
+(b) de `PLAN_LIVE_ACTIVITIES.md`) exige pushes de ActivityKit por APNs: clave
+`.p8`, build nativo con `enablePushNotifications` y un servidor que dispare a
+la hora exacta de cada momento. El usuario lo ha visto y dice que es un
+fumadón: **no lo propongas, no lo metas en la bolsa ni preguntes por ello**.
+Lo que hay basta: la actividad lleva la fase de ahora y la siguiente, y la
+barra avanza sola (`docs/funcionalidades/SESION_MONITORES.md`).
 
 **El Pañuelo ya no está aquí** (2026-11-13): el usuario contó la idea y pidió
 construirlo. La primera versión está hecha y escondida en el Laboratorio
@@ -491,7 +502,14 @@ maestros, pedal).
 
 ### M. Eventos restringidos a los inscritos (usuario, 26/11/2026)
 
-Plan: [`PLAN_EVENTOS_RESTRINGIDOS.md`](PLAN_EVENTOS_RESTRINGIDOS.md). El usuario quiere
+> ✅ **Hecho en la app el 2026-12-10** y archivado:
+> [`archivo/PLAN_EVENTOS_RESTRINGIDOS.md`](archivo/PLAN_EVENTOS_RESTRINGIDOS.md).
+> Cambio frente al plan: los eventos del CRM se enlazan desde **Comunica
+> Tools** («Evento de la MCM App»), no hay `crmEvents` en Firebase. Queda la
+> **F8** (prueba real con móviles en `preview`), del usuario. Doc viva:
+> `EVENTOS.md` § «Eventos restringidos».
+
+Plan: [`archivo/PLAN_EVENTOS_RESTRINGIDOS.md`](archivo/PLAN_EVENTOS_RESTRINGIDOS.md). El usuario quiere
 ejecutarlo **la semana del 1/12/2026**, no antes. Un evento marcado en el panel
 como «solo inscritos» se ve (modo **invisible**) o se puede abrir (modo **con
 aviso**) solo si la sesión de Comunica dice que la persona —o un hijo suyo— está
@@ -505,9 +523,9 @@ el mismo correo, la app entra sola en Comunica.
 | `mcmapp` | Estado de acceso, caché sin conexión, entrada automática, puerta en las pantallas de evento | OTA ✅ |
 
 🔒 Decisiones D1–D8 en el §5 del plan, todas con recomendación (se sigue la
-recomendada mientras no se conteste). **Recordatorio**: desde el 1/12, los
-`CLAUDE.md` de los tres repos piden avisar en una frase de que esto está
-pendiente; se quita al archivar el plan.
+recomendada mientras no se conteste). El recordatorio de los `CLAUDE.md` se
+quitó al archivar el plan (en `mcmapp`; en `mcmpanel` y `comunicaMiddleware`,
+en sus repos).
 
 ### N. Ideas de Ade para Contigo (usuario, 30/11/2026)
 
@@ -550,6 +568,72 @@ usuario; peor caso también en el servidor falso) y **tanda 3 el 4/12**
 `npx skills add felipebasurto/unslop-ui -g`, una pasada que limpia texto de
 relleno y adornos de «diseño de IA». **Siempre con las normas preferentes del
 usuario**, que mandan sobre la skill: ver `PLAN_PASADA_EMIL.md` §7.
+
+### P. Lint: ESLint → oxlint en MCM App y MCM Cantoral (usuario, 07/12/2026)
+
+**Para cuando sobren tokens: coméntaselo al usuario antes de empezar**, quiere
+hacerlo con calma y revisarlo con él. El formato ya es oxfmt en los dos repos
+(07/12/2026) y mcmpanel, comunicaMiddleware y los repos de Next ya usan oxlint.
+Falta quitar ESLint aquí: es casi todo lo que tarda `npm run lint` (~55 s en
+MCM App, ~15 s en el Cantoral). oxlint 1.96 ya trae las reglas del React
+Compiler (`refs`, `immutability`, `purity`, `set-state-in-effect`,
+`preserve-manual-memoization`, `static-components`). Hay que comprobar con
+cuidado: que salgan los mismos avisos (techo de `WARNINGS.md`), que no se
+pierda nada de `eslint-config-expo` ni `no-console` / `max-lines` y sus
+excepciones por carpeta, y `lint-staged`. Empezar por el Cantoral y luego aquí.
+
+### Q. Pantalla de acompañante en Comunica (usuario, 09/12/2026)
+
+**✅ Hecho el 10/12/2026**: «Mis acompañados» (asignación explícita que configura solo cada acompañante, en `comunica_mw.accompanied`) y «Este trimestre» en la ficha. Doc: `docs/funcionalidades/comunica/COORDINACION.md`. Queda pendiente: incidencias nuevas en la lista. Lo de abajo es el planteamiento original (9/12): Una pantalla para quien
+acompaña a monitores: ve a los que tiene asignados y, de cada uno, una fichita
+con el resumen del trimestre. El usuario avisa de que «muchas cosas ya existen,
+pero habría que tener más».
+
+**Lo que se quiere ver, por monitor:**
+
+- Resumen del **trimestre** (la fichita).
+- **Asistencia a las sesiones** (sábados) y **a las reuniones**.
+- **Lista de su grupo**: si la ha pasado él o la ha pasado otra persona.
+- **Incidencias** que han publicado coordinación.
+- **Seguimientos de acompañamiento**: notas que escribe y lee solo el equipo de
+  acompañantes.
+
+**Lo que ya existe** (`docs/contratos/COMUNICA_API.md`, «Coordinación»;
+`services/comunica/contract.ts`):
+
+- El papel `accompaniment` y `GET /v1/coordination` (que ya admite
+  acompañamiento) con el `team` de su alcance.
+- La ficha `GET /v1/monitors/:id`: cuadraditos de sábados y de reuniones
+  (`weekly`, `meetings`), las listas de sus grupos con quién las pasó
+  (`rollCalls`: `mine` / `other` / `skipped` / `missing`), grupos e historial.
+- `GET/POST /v1/monitors/:id/follow-ups`: incidencias y valoraciones las
+  escribe coordinación y las leen coordinación y acompañamiento; las de
+  acompañamiento solo las ven acompañantes.
+- Pantallas en `app/(tabs)/comunica/coordinacion/` (`monitores`, `monitor/`,
+  `resumen`, `reuniones`).
+
+**Lo que falta o hay que mirar el lunes** (no he abierto aún las pantallas para
+ver cuánto de esto ya se pinta):
+
+1. 🔒 **Cómo se asignan los monitores a cada acompañante.** Hoy el alcance sale
+   de las relaciones vigentes de coordinación/acompañamiento (etapa y
+   segmento), no hay «este acompañante lleva a estos monitores». Opciones: (a)
+   quedarse con el alcance por etapa, sin datos nuevos; (b) una asignación
+   explícita monitor → acompañante (relación nueva en el CRM o en el servidor,
+   que toca `comunicaMiddleware`). **Preguntar al usuario antes de construir.**
+2. El **resumen del trimestre** como agregado (porcentaje de sábados y de
+   reuniones del trimestre, listas pasadas por él frente a por otros,
+   incidencias abiertas): hoy la ficha da cuadraditos y habría que ver si el
+   servidor da el cómputo o lo calcula la app (los porcentajes se calculan
+   sobre sesiones celebradas; el de un monitor, con 4 marcas o más).
+3. La **vista de lista** de «mis acompañados» con el estado de un vistazo
+   (alertas: racha de 3 faltas, lista sin pasar, incidencia nueva).
+4. Comprobar que el **seguimiento de acompañamiento** lo ve **todo el equipo de
+   acompañantes** y nadie más (hoy el contrato dice que acompañamiento lee las
+   suyas; falta confirmar si entre acompañantes se ven unas a otras).
+
+Cuando se retome: contrato nuevo o ampliado en `COMUNICA_API.md` primero;
+tocará `comunicaMiddleware` si hay asignación explícita o agregado nuevo.
 
 ### D. Deuda futura (no ejecutar salvo que se decida más adelante)
 
@@ -625,7 +709,7 @@ ningún sitio compartido.
 | ------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **⏰ Área nativa: ¿a qué evento van los sábados de los monitores del MIC?** — anotado 2026-10-31, mirar pronto | Lista de monitores y ficha del monitor nativas (`area-nativa/06`) | `docs/planes/area-nativa/06-coordinacion.md` §«Cambios del plugin del 31/10/2026» (punto 1, «Aparte, sin tocar») + en el plugin, `docs/comunica/PASAR-LISTA-ESTADO.md` (fila 🔴 «MIC y COM en eventos separados») | Con MIC y COM en eventos separados, quien coordina toda la delegación marca a los monitores del MIC contra el evento COM. ¿Una lista por etapa (selector MIC/COM) y los del MIC siempre contra el evento MIC? Hay que decidirlo ANTES de portar la lista de monitores y la fila «Sábados» de la ficha. |
 | **D2** — modelo de auth del panel (Firebase Auth + `/admins` vs mover escrituras a `api/`) | Integración D | `docs/planes/PLAN_INTEGRACIONES.md` §"Integración D"                                                                                 | "¿Qué modelo de auth para el panel — Firebase Auth+`/admins` o mover escrituras a funciones `api/`? Y ¿añado el repo `mcmpanel` a la sesión para poder tocarlo?"                                                                                                        |
-| **Carismochito 2027 (25.º aniversario)** — ✅ decidido el 2026-11-06, falta fecha y enlace | Carismochito  | `docs/funcionalidades/CARISMOCHITO.md` («El interruptor» y «Plan para 2027») + `docs/contratos/PANEL_PERFILES.md` §1.10 | Cerrado para todo el mundo con `global.carismochito` (ausente = `"alpha"`, solo probadores); sin toques escondidos. Se abre a todos con `"all"` sin build ni OTA. **Por decidir con Izan**: la fecha de apertura en 2027 y dónde se enlaza la colección (la propuesta era el logo verde de Inicio). |
+| **Carismochito 2027 (25.º aniversario)** — ✅ decidido el 2026-11-06, falta fecha | Carismochito  | `docs/funcionalidades/CARISMOCHITO.md` («El interruptor» y «Plan para 2027») + `docs/contratos/PANEL_PERFILES.md` §1.10 | Cerrado para todo el mundo con `global.carismochito` (ausente = `"alpha"`, solo probadores); sin toques escondidos. Se abre a todos con `"all"` sin build ni OTA. La colección se enlaza en Ajustes → Perfil, debajo de «Mi pañuelo» (10/12/2026). **Por decidir con Izan**: la fecha de apertura en 2027. |
 | **Pañuelo — dónde vive y cómo se reparte** — primera versión hecha el 2026-11-13 | Sacar el pañuelo del laboratorio | `docs/funcionalidades/PANUELO.md` («Dónde debería vivir») + `docs/planes/PLAN_PANEL_PANUELO.md` §«Decisiones pendientes» | "¿Dónde ponemos el pañuelo: avatar en la cabecera de Inicio que abre «Tu pañuelo», como propone el documento? ¿Y el color lo elige cada persona o viene de su etapa en el área privada?" |
 
 ---

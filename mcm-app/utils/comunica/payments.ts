@@ -34,7 +34,8 @@ export const AMOUNT_ERRORS = {
 export const MIN_CENTS = 100;
 
 export type ParsedAmount =
-  { ok: true; cents: number } | { ok: false; message: string };
+  | { ok: true; cents: number }
+  | { ok: false; message: string };
 
 /**
  * Lo que se escribe en «Pagar otra cantidad», SIN sorpresas (✅ `tope-importe`: sin tope; el aviso del «35 mal escrito» es `needsDoubleCheck`):

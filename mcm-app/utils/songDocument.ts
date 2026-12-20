@@ -12,7 +12,9 @@ import { logger } from '@/utils/logger';
 import { UIColors } from '@/constants/colors';
 import { convertChord, Notation } from './chordNotation';
 import { transposeKey } from './transposeKey';
+import { formatDuration, parseDuration } from './songCategories';
 import { preprocessArrangements } from './arrangements';
+import { markFoldedEnvs } from './songFold';
 import {
   buildSheet,
   CHORUS_REF_SENTINEL,
@@ -110,7 +112,7 @@ export function parseChordPro(chordPro: string): ParsedResult {
   if (cached !== undefined) return cached;
   // Cada sustitución deja el mismo número de líneas: el modo admin señala
   // líneas del ChordPro original por su número (`data-line`).
-  const cleaned = preprocessArrangements(chordPro)
+  const cleaned = markFoldedEnvs(preprocessArrangements(chordPro))
     .replace(/\{sov\}/gi, '{start_of_verse}')
     .replace(/\{eov\}/gi, '{end_of_verse}')
     .replace(/\{soc\}/gi, '{start_of_chorus}')
@@ -492,6 +494,15 @@ export interface SongDocumentOptions {
   author?: string;
   key?: string;
   capo?: number;
+  /**
+   * Partituras ABC: en lo que suena (tono + cejilla, de serie) o en el tono
+   * de los acordes que se ven (`false`: un teclado que transporta solo). Se
+   * guardan en el tono de los acordes (el `{key:}`), así que con cejilla hay
+   * que subirlas lo que suba la cejilla.
+   */
+  abcFollowCapo?: boolean;
+  /** Duración `m:ss` (la publica el cantoral). */
+  duration?: string;
   isFullscreen?: boolean;
   /** Números de línea del ChordPro (`data-line`) y toque largo → `{arr:}`. */
   adminMode?: boolean;
@@ -536,6 +547,21 @@ export const FS_TOUCH_JS = `
 })();
 `;
 
+/**
+ * Semitonos con que se pinta una partitura ABC. Está escrita en el tono de los
+ * acordes (el `{key:}`, sin cejilla), así que para que suene como los demás
+ * sube también la cejilla (Do con cejilla 2 → Re). Por el camino corto
+ * (−6…+5), para que no se vaya de octava.
+ */
+export function abcTransposeFor(
+  transpose: number,
+  capo: number | undefined,
+  followCapo = true,
+): number {
+  const n = transpose + (followCapo && capo && capo > 0 ? capo : 0);
+  return ((((n + 6) % 12) + 12) % 12) - 6;
+}
+
 /** HTML completo de una canción ya parseada, y lo que hay en ella. */
 export function buildSongDocument(
   baseSong: Song,
@@ -548,6 +574,8 @@ export function buildSongDocument(
     author,
     key,
     capo,
+    abcFollowCapo = true,
+    duration,
     isFullscreen = false,
     adminMode = false,
     systemFontScale,
@@ -574,7 +602,7 @@ export function buildSongDocument(
   // y su CSS solo entran en el HTML si la canción trae alguna.
   const sheetHtml = renderSheetHtml(model, {
     lineNumbers: adminMode,
-    abcTranspose: currentTranspose,
+    abcTranspose: abcTransposeFor(currentTranspose, capo, abcFollowCapo),
   });
   const hasAbc = sheetHasAbc(model);
   // El título sale del ChordPro (ya escapado al parsear); si no trae, el
@@ -604,6 +632,10 @@ export function buildSongDocument(
   }
   if (capo !== undefined && capo > 0) {
     badges += `<span class="meta-badge">Cejilla ${capo}</span>`;
+  }
+  const durationSeconds = parseDuration(duration);
+  if (durationSeconds !== null) {
+    badges += `<span class="meta-badge meta-badge-muted">${formatDuration(durationSeconds)}</span>`;
   }
   // Las marcas de revisión («♩ REVISAR ACORDES») ya no van en la letra.
   if (model.reviewNotes.length > 0) {

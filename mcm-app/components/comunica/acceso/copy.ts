@@ -54,7 +54,7 @@ export const ACCESS_TEXT = {
   noEmailMatchHint: 'Revisa que esté bien escrito.',
   noDniMatch: 'No encontramos a nadie con ese documento.',
   noEmailOnFile:
-    'Te encontramos, pero no tenemos un correo tuyo: escribe a la oficina técnica.',
+    'Te encontramos, pero no tenemos un correo tuyo ni de tu familia: escribe a la oficina técnica.',
   tooManyMisses:
     'Hemos recibido demasiados intentos con correos que no están en Comunica desde esta red. Espera unos minutos o escríbenos.',
   /** La tarjeta del DNI que sigue a un correo que no existe. */
@@ -62,6 +62,14 @@ export const ACCESS_TEXT = {
     title: '¿Te diste de alta con otro correo?',
     body: 'Búscate con tu DNI o NIE y te mandamos el código al correo de tu ficha.',
     button: 'Buscarme por mi DNI',
+  },
+  /** Un DNI sin correo propio cuya familia tiene varios correos: ¿a cuál? */
+  mailChoice: {
+    title: '¿A qué correo te lo mando?',
+    body: 'No tienes correo propio. Elige el correo de tu familia al que mandar el código.',
+    change: 'Cambiar el DNI',
+    /** Entre una petición y otra cambió la familia: se vuelve a empezar. */
+    gone: 'Algo ha cambiado. Escribe tu DNI otra vez.',
   },
   writeUs: 'Escribir a la oficina técnica',
 } as const;
@@ -89,6 +97,7 @@ export function accessErrorText(e: unknown): string {
       if (e.reason === 'no_match')
         return 'Ese correo no está en Comunica. Prueba con otro o con el DNI.';
       if (e.reason === 'no_email') return ACCESS_TEXT.noEmailOnFile;
+      if (e.reason === 'bad_pick') return ACCESS_TEXT.mailChoice.gone;
       if (e.reason === 'bad_app_token') return ACCESS_TEXT.account.failed;
       return 'Revisa lo que has escrito.';
     case 'crm_unavailable':

@@ -17,6 +17,7 @@ Cómo funciona cada sistema de la app, de principio a fin.
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [LOGIN.md](funcionalidades/LOGIN.md)                                 | Inicio de sesión con Google y Apple en iOS, Android y web: arquitectura, variables de entorno, **huellas SHA-1 de Android** y diagnóstico de errores        |
 | [NOTIFICACIONES.md](funcionalidades/NOTIFICACIONES.md)               | Sistema de notificaciones push: cliente implementado, backend, plan de pruebas                                                                              |
+| [comunica/](funcionalidades/comunica/README.md) | **Comunica (área privada nativa)**: un documento por apartado (acceso, pasar lista, grupos, coordinación y «Mis acompañados», eventos, inscripciones, pagos, documentos, gestor de evento…) |
 | [EVENTOS.md](funcionalidades/EVENTOS.md)                             | Sistema de eventos (Jubileo, encuentros, retiros…): paths de Firebase y cómo añadir un evento nuevo                                                         |
 | [COMPARTIENDO.md](funcionalidades/COMPARTIENDO.md) | El muro de reflexiones de un evento: tarjeta del hub, escenario, compositor a pantalla completa, historias, imagen para compartir y el fallo del «+» |
 | [CALENDARIOS.md](funcionalidades/CALENDARIOS.md)                     | Calendarios ICS: por qué son lentos (medido), la Cloud Function que los precachea cada 2 h y el fallback                                                    |
@@ -35,6 +36,7 @@ Cómo funciona cada sistema de la app, de principio a fin.
 | [RECORDATORIOS_CONTIGO.md](funcionalidades/RECORDATORIOS_CONTIGO.md) | Recordatorios de Contigo: qué se configura, dónde se editan los textos y cómo se programan los avisos locales                                               |
 | [SESION_MONITORES.md](funcionalidades/SESION_MONITORES.md) | Sesión del sábado: coordinación la prepara (partes por grupos, documentos, horario) y les llega a los monitores con Live Activity; quién la ha leído |
 | [TEMPORIZADOR_ORACION.md](funcionalidades/TEMPORIZADOR_ORACION.md) | Temporizador de oración de Contigo: duración, campanas sintetizadas (cuenco, gong, campana, cristal), fondos, apunte automático, aviso con el móvil bloqueado |
+| [RUEDA_EMOCIONES.md](funcionalidades/RUEDA_EMOCIONES.md) | Rueda de emociones de Contigo («¿Qué te llevas de tu oración?»): vocabulario de Alma Serra en 3 niveles, buscador, hasta tres con principal, colores y compatibilidad con `prayerEmotion` |
 | [FRASE_DEL_DIA.md](funcionalidades/FRASE_DEL_DIA.md) | Frase del día de Contigo: versículo del evangelio o frase de María Rosa Molas, el nodo `/frases` y el aviso de la mañana |
 | [LECTURAS.md](funcionalidades/LECTURAS.md) | «Lecturas para seguir creciendo»: estantería del MCM y propuestas, quién puede qué, el nodo `/recursos` y cómo abrirlo a otros recursos |
 
@@ -72,7 +74,6 @@ Si cambias uno de estos formatos, actualiza el contrato.
 | [planes/README.md](planes/README.md)                                      | ★★ Índice de estado: qué plan está vivo, cuál archivado y cuál es futuro lejano                                                                                                      |
 | [PLAN_UI_NATIVA.md](planes/PLAN_UI_NATIVA.md)                             | Unificación de UI y componentes nativos (headers, botones, inputs, color) — 🟡 ⏸️ En pausa (2026-09-24); Fase 1 ✅, Fase 2 ~80%                                                      |
 | [fork-cantoral/](planes/fork-cantoral/README.md) | 📝 Plan del fork **MCM Cantoral** (app aparte solo con el cantoral; directo por wifi local y nube, offline, modo Navidad para Villancicos Solidarios). Decisiones contestadas; sin empezar |
-| [PLAN_EVENTOS_RESTRINGIDOS.md](planes/PLAN_EVENTOS_RESTRINGIDOS.md) | 📝 Eventos solo para inscritos (modo invisible o con aviso), comprobado con la sesión de Comunica. Sin empezar; no antes del 1/12/2026 |
 | [PLAN_HOJA_CANCION.md](planes/PLAN_HOJA_CANCION.md)                       | Hoja de canción para músicos y cantantes — hecho y en `main` (hoja, modo atril, onboarding, admin fiel, PDF); queda el repaso de etiquetas, el mapa de la canción y el pedal en iPad |
 | [PLAN_INTEGRACIONES.md](planes/PLAN_INTEGRACIONES.md)                     | Integraciones app ↔ panel ↔ cantoral — 🟡 solo queda la **Integración D** (reglas Firebase)                                                                                          |
 | [PLAN_CALIDAD.md](planes/PLAN_CALIDAD.md)                                 | Saneamiento de código — 🟡 Fase 0 hecha; **Fase 1 descartada**. Su §0 explica cómo organizar código que solo edita una IA                                                            |
@@ -94,6 +95,7 @@ Si cambias uno de estos formatos, actualiza el contrato.
 | [`planes/archivo/auditoria-2026-08/`](planes/archivo/auditoria-2026-08/README.md) | Los 15 planes de la auditoría `/improve` — **todos hechos** (#317 y #320)                                      |
 | [`planes/archivo/tacticos/`](planes/archivo/tacticos/README.md)                   | Planes tácticos 001–008 — cerrados (el 007, anulado)                                                           |
 | [archivo/PLAN_TAGS.md](planes/archivo/PLAN_TAGS.md)                               | Etiquetas del cantoral — ✅ completo (app + generador). Doc viva: [ETIQUETAS.md](funcionalidades/ETIQUETAS.md) |
+| [archivo/PLAN_EVENTOS_RESTRINGIDOS.md](planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md) | Eventos solo para inscritos — ✅ hecho (2026-12-10). Doc viva: [EVENTOS.md](funcionalidades/EVENTOS.md) § «Eventos restringidos» |
 | [archivo/MEJORAS.md](planes/archivo/MEJORAS.md)                                   | Análisis técnico de mayo 2026, ya repartido en otros documentos                                                |
 
 Las tareas accionables derivadas de estos planes están en
@@ -115,6 +117,7 @@ Referencia técnica sobre cómo está construida la app por dentro.
 | [WARNINGS.md](desarrollo/WARNINGS.md)                         | Los warnings del linter que quedan (38 hoy): clasificados uno a uno y por qué cada grupo se queda. **Léelo antes de "arreglar warnings"**                            |
 | [PRUEBAS_EN_SIMULADOR.md](desarrollo/PRUEBAS_EN_SIMULADOR.md) | Ver la app nativa en el simulador de iPhone y en el emulador de Android desde un Mac (y desde Claude): variables de marcador, builds, `adb`, trampas y limitaciones. |
 | [AREA_NATIVA_DISENO.md](desarrollo/AREA_NATIVA_DISENO.md)     | Diseño del área nativa de Comunica: qué pieza usar y las reglas aprendidas mirando capturas                                                                          |
+| [CAPTURAS_TIENDAS.md](desarrollo/CAPTURAS_TIENDAS.md)         | Capturas y creatividades de App Store y Google Play: workflows de iOS y Android, pasos de Maestro y estado (10/12/2026) |
 
 ## Seguridad
 

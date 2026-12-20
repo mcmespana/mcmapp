@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   findNodeHandle,
@@ -10,17 +10,19 @@ import { PressableFeedback } from 'heroui-native';
 
 import { PanueloItemArt } from '@/components/panuelo/PanueloItemArt';
 import AppChip from '@/components/ui/AppChip';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
 import colors, { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import useLargeText from '@/hooks/useLargeText';
-import type { PanueloRarity } from '@/types/panuelo';
+import type { LlaveroTalla, PanueloRarity } from '@/types/panuelo';
 import {
   KIND_LABEL,
   RARITY_LABEL,
   formatOwnedDate,
+  formatOwnedDateShort,
   isTradeable,
   type PanueloCollectionEntry,
 } from '@/utils/panuelo';
@@ -86,8 +88,19 @@ type Props = {
    * que la pieza se llevaba, no cuándo se consiguió.
    */
   note?: string;
+  /**
+   * Un llavero propio: su tamaño y cómo cambiarlo («Pequeño / Gigante»). Sin
+   * `onTalla` no se ofrece (otras piezas, o un pañuelo anterior).
+   */
+  talla?: LlaveroTalla;
+  onTalla?: (talla: LlaveroTalla) => void;
   onClose: () => void;
 };
+
+const TALLAS: { value: LlaveroTalla; label: string }[] = [
+  { value: 'pequena', label: 'Pequeño' },
+  { value: 'gigante', label: 'Gigante' },
+];
 
 const ART = 64;
 
@@ -103,6 +116,8 @@ export function PanueloItemDetail({
   actions,
   onMove,
   note,
+  talla,
+  onTalla,
   onClose,
 }: Props) {
   const t = themeColors(isDark);
@@ -110,6 +125,9 @@ export function PanueloItemDetail({
   const { item, owned } = entry;
   const rarity = item.rarity ?? 'comun';
   const titleRef = useRef<React.ComponentRef<typeof Text>>(null);
+  // La descripción empieza en una línea; tocarla la abre del todo.
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [item.id]);
 
   // La pieza recién conseguida se anuncia (aparece sola, sin que nadie la
   // toque, y el lector no se enteraría). Si la ficha la abre la persona, el
@@ -196,17 +214,47 @@ export function PanueloItemDetail({
 
       {owned ? (
         <>
-          {item.origin ? (
-            <Text style={[styles.line, { color: t.text }]}>{item.origin}</Text>
+          {item.origin || !note ? (
+            <View style={styles.originRow}>
+              <Text
+                style={[styles.line, styles.origin, { color: t.text }]}
+                numberOfLines={1}
+              >
+                {item.origin ?? ''}
+              </Text>
+              {note ? null : (
+                <Text
+                  style={[styles.meta, { color: t.textSecondary }]}
+                  accessibilityLabel={`Conseguida el ${formatOwnedDate(owned.at)}`}
+                >
+                  {formatOwnedDateShort(owned.at)}
+                </Text>
+              )}
+            </View>
           ) : null}
           {item.description ? (
-            <Text style={[styles.line, { color: t.textSecondary }]}>
-              {item.description}
+            <PressableFeedback
+              onPress={() => setOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              accessibilityLabel={open ? 'Descripción' : 'Descripción, abrir'}
+              accessibilityHint={
+                open ? 'Toca para plegarla' : 'Toca para leerla entera'
+              }
+            >
+              <Text
+                style={[styles.line, { color: t.textSecondary }]}
+                numberOfLines={open || large ? undefined : 1}
+              >
+                {item.description}
+              </Text>
+            </PressableFeedback>
+          ) : null}
+          {note ? (
+            <Text style={[styles.meta, { color: t.textSecondary }]}>
+              {note}
             </Text>
           ) : null}
-          <Text style={[styles.meta, { color: t.textSecondary }]}>
-            {note ?? `Conseguida el ${formatOwnedDate(owned.at)}`}
-          </Text>
         </>
       ) : (
         <Text style={[styles.line, { color: t.textSecondary }]}>
@@ -215,6 +263,15 @@ export function PanueloItemDetail({
             : 'Se reparte a quienes participan en la actividad.'}
         </Text>
       )}
+
+      {owned && talla && onTalla ? (
+        <SegmentedControl
+          options={TALLAS}
+          value={talla}
+          onChange={onTalla}
+          accessibilityLabel="Tamaño del llavero"
+        />
+      ) : null}
 
       {actions.length > 0 ? (
         <View style={styles.actions}>
@@ -270,6 +327,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  originRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+  },
+  origin: {
+    flex: 1,
   },
   line: {
     ...typography.body,

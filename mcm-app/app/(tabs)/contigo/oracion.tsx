@@ -12,13 +12,9 @@ import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { h } from '@/utils/haptics';
-import { useContigoHabits, Emotion } from '@/hooks/useContigoHabits';
+import { useContigoHabits } from '@/hooks/useContigoHabits';
 import colors, { Colors } from '@/constants/colors';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useTabScroll } from '@/components/tabs/useTabScroll';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { hexAlpha, onColor } from '@/utils/colorUtils';
@@ -26,6 +22,8 @@ import { getLiturgicalInfo } from '@/components/contigo/LiturgicalBadge';
 import { CelebrationAnimation } from '@/components/contigo/CelebrationAnimation';
 import { DateNavigator } from '@/components/contigo/DateNavigator';
 import TimerEntryCard from '@/components/contigo/prayer-timer/TimerEntryCard';
+import EmotionWheel from '@/components/contigo/emotion-wheel/EmotionWheel';
+import { feelingsFromRecord, principalFamily } from '@/utils/emotionWheel';
 import { styles } from '@/components/contigo/oracionStyles';
 import {
   HABITS,
@@ -38,7 +36,6 @@ import {
   useContigoHeaderInset,
 } from '@/components/contigo/headerChrome';
 import { radii } from '@/constants/uiStyles';
-import { springs } from '@/constants/animations';
 import { useSuppressCarismochito } from '@/hooks/useSuppressCarismochito';
 import { useRepeatPress } from '@/hooks/useRepeatPress';
 import {
@@ -85,7 +82,8 @@ const WARM = {
   },
 };
 
-// ── Emotions ── (compartidas con el temporizador: `PRAYER_EMOTIONS`)
+// ── Familias de emociones ── (colores compartidos con el temporizador y la
+// portada: `PRAYER_EMOTIONS`; la rueda, en `components/contigo/emotion-wheel`)
 const EMOTIONS = PRAYER_EMOTIONS;
 
 // ── Duration options ──
@@ -160,13 +158,14 @@ function prayerFormFor(
   rec:
     | {
         prayerEmotion?: string;
+        prayerFeelings?: string[];
         prayerDone?: boolean;
         prayerDurationMinutes?: number;
       }
     | null
     | undefined,
 ): {
-  emotion: Emotion | null;
+  feelings: string[];
   duration: number | null;
   isCustom: boolean;
 } {
@@ -175,82 +174,10 @@ function prayerFormFor(
       ? rec.prayerDurationMinutes
       : null;
   return {
-    emotion: (rec?.prayerEmotion as Emotion) || null,
+    feelings: feelingsFromRecord(rec),
     duration: minutes,
     isCustom: minutes !== null && !PRESET_MINUTES.includes(minutes),
   };
-}
-
-type WarmPalette = typeof WARM.light | typeof WARM.dark;
-
-/**
- * Una emoción de «¿Cómo ha ido tu oración?». Al elegirla el círculo crece con
- * un muelle sin rebote (el rebote es solo para celebrar) y suena la háptica de
- * selección; con «reducir movimiento» pasa a la escala final directamente.
- * Es una opción de un grupo de selección única: lo dice a los lectores de
- * pantalla.
- */
-function EmotionOption({
-  emo,
-  selected,
-  warm,
-  onSelect,
-}: {
-  emo: (typeof EMOTIONS)[number];
-  selected: boolean;
-  warm: WarmPalette;
-  onSelect: (id: Emotion) => void;
-}) {
-  const reducedMotion = useReducedMotion();
-  const target = selected ? 1.1 : 1;
-  const circleScale = useAnimatedStyle(() => ({
-    transform: [
-      { scale: reducedMotion ? target : withSpring(target, springs.settle) },
-    ],
-  }));
-  return (
-    <TouchableOpacity
-      activeOpacity={0.72}
-      accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
-      accessibilityLabel={emo.label}
-      onPress={() => {
-        if (!selected) h.select();
-        onSelect(emo.id);
-      }}
-      style={[styles.emotionItem, !selected && styles.emotionDimmed]}
-    >
-      <Animated.View
-        style={[
-          styles.emotionCircle,
-          { backgroundColor: emo.color },
-          selected && {
-            borderWidth: 2.5,
-            borderColor: warm.accent,
-            shadowColor: warm.accent,
-            shadowOffset: { width: 0, height: 3 },
-            shadowOpacity: 0.38,
-            shadowRadius: 8,
-            elevation: 6,
-          },
-          circleScale,
-        ]}
-      >
-        <MaterialIcons name={emo.icon as any} size={30} color={emo.iconColor} />
-      </Animated.View>
-      <Text
-        style={[
-          styles.emotionLabel,
-          {
-            color: selected ? warm.accentText : warm.warmGray,
-            fontWeight: selected ? '700' : '500',
-          },
-        ]}
-      >
-        {emo.label}
-      </Text>
-    </TouchableOpacity>
-  );
 }
 
 /**
@@ -324,7 +251,7 @@ export default function OracionScreen() {
   const liturgicalInfo = getLiturgicalInfo(selectedDate);
 
   const initialForm = prayerFormFor(record);
-  const [emotion, setEmotion] = useState<Emotion | null>(initialForm.emotion);
+  const [feelings, setFeelings] = useState<string[]>(initialForm.feelings);
   const [duration, setDuration] = useState<number | null>(initialForm.duration);
   const [isCustom, setIsCustom] = useState(initialForm.isCustom);
   const [showCheck, setShowCheck] = useState(false);
@@ -338,7 +265,7 @@ export default function OracionScreen() {
   if (selectedDate !== lastDate) {
     setLastDate(selectedDate);
     const next = prayerFormFor(getRecord(selectedDate));
-    setEmotion(next.emotion);
+    setFeelings(next.feelings);
     setDuration(next.duration);
     setIsCustom(next.isCustom);
   }
@@ -404,8 +331,9 @@ export default function OracionScreen() {
     await setPrayerDone(
       selectedDate,
       prayerDurationEnum(duration),
-      emotion,
+      principalFamily(feelings),
       duration,
+      feelings,
     );
 
     h.formSuccess();
@@ -474,6 +402,7 @@ export default function OracionScreen() {
         ref={scrollRef}
         onScroll={onScroll}
         scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: contentPaddingBottom },
@@ -553,23 +482,22 @@ export default function OracionScreen() {
             ]}
           >
             <Text style={[styles.sectionLabel, { color: warm.warmGray }]}>
-              ¿CÓMO HA IDO TU ORACIÓN?
+              ¿QUÉ TE LLEVAS DE TU ORACIÓN?
             </Text>
-            <View
-              style={styles.emotionRow}
-              accessibilityRole="radiogroup"
-              accessibilityLabel="¿Cómo ha ido tu oración?"
-            >
-              {EMOTIONS.map((emo) => (
-                <EmotionOption
-                  key={emo.id}
-                  emo={emo}
-                  selected={emotion === emo.id}
-                  warm={warm}
-                  onSelect={setEmotion}
-                />
-              ))}
-            </View>
+            {/* Lo elegido y la puerta a la rueda (a pantalla completa). */}
+            <EmotionWheel
+              value={feelings}
+              onChange={setFeelings}
+              palette={{
+                isDark,
+                text: warm.title,
+                textSec: warm.warmGray,
+                // Ya va dentro de una tarjeta: sin fondo propio, solo el borde.
+                surface: 'transparent',
+                border: warm.border,
+                accent: warm.accentText,
+              }}
+            />
           </View>
 
           {/* ── Duration picker ── */}
@@ -960,7 +888,11 @@ export default function OracionScreen() {
               {EMOTIONS.map((emo) => (
                 <View key={emo.id} style={styles.legendItem}>
                   <View
-                    style={[styles.legendDot, { backgroundColor: emo.color }]}
+                    style={[
+                      styles.legendDot,
+                      // El pastel solo no se ve sobre el crema: lo perfila su tono.
+                      { backgroundColor: emo.color, borderColor: emo.tone },
+                    ]}
                   />
                   <Text style={[styles.legendText, { color: warm.warmGray }]}>
                     {emo.label}

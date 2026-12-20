@@ -15,6 +15,8 @@
 //     «Llega» grande, o la hora y deshacer. Tocarla abre la ficha y
 //     mantenerla pulsada empieza a seleccionar varios (abajo: «No vienen»,
 //     «Habitación» y «Llegan» para todos los elegidos).
+//   · COBRO EN LA PUERTA: si quien llega debe algo, «Llega» pregunta cómo
+//     paga (Bizum, efectivo o entra sin pagar). Ver useDoorPay.tsx.
 //   · SIN COBERTURA: lo marcado se ve al momento y se queda en la cola con su
 //     hora; sube solo. Con la pantalla a la vista y la app delante, se
 //     pregunta cada pocos segundos lo que han marcado otros (aquí o en
@@ -49,6 +51,8 @@ import { h } from '@/utils/haptics';
 import {
   arrivedHeadline,
   arrivedTime,
+  DEFAULT_GROUP_BY,
+  euros,
   checkinRows,
   checkinSections,
   checkinStats,
@@ -86,6 +90,7 @@ import CheckinFiltersSheet from './CheckinFiltersSheet';
 import CheckinRow from './CheckinRow';
 import RoomSheet, { roomNow } from './RoomSheet';
 import { useRoomPicker } from './useRoomPicker';
+import { DoorSummary, PayToast, useDoorPay } from './useDoorPay';
 
 type Item =
   | { kind: 'head'; key: string }
@@ -156,7 +161,7 @@ function ToolButton({
   onPress,
   accessibilityLabel,
 }: {
-  icon: 'line.3.horizontal.decrease.circle' | 'bed.double';
+  icon: 'line.3.horizontal.decrease.circle' | 'bed.double' | 'eurosign.circle';
   label: string;
   badge?: number;
   onPress: () => void;
@@ -208,8 +213,15 @@ function CheckinList({
   const glyph = useHeaderGlyph();
   const online = useNetworkStatus();
   const eventId = detail.event.id;
-  const { effective, unsent, rejected, mark, setRoom, discardRejected } =
-    useCheckin(eventId, detail);
+  const {
+    effective,
+    unsent,
+    rejected,
+    mark,
+    setRoom,
+    setPay,
+    discardRejected,
+  } = useCheckin(eventId, detail);
   const picker = useRoomPicker(detail, setRoom);
   const [roomOnArrival, setRoomOnArrival] =
     useBoolPreference(ROOM_ON_ARRIVAL_KEY);
@@ -218,7 +230,8 @@ function CheckinList({
   const [barHeight, setBarHeight] = useState<number | null>(null);
   const [filter, setFilter] = useState<CheckinFilter>('all');
   const [refine, setRefine] = useState<CheckinRefine>({});
-  const [groupBy, setGroupBy] = useState<CheckinGroupBy>('name');
+  // De base, por delegación y curso; lo demás, en «Filtros».
+  const [groupBy, setGroupBy] = useState<CheckinGroupBy>(DEFAULT_GROUP_BY);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState<Set<string> | null>(null);
@@ -249,7 +262,8 @@ function CheckinList({
     () => refineOptions(rows, detail.event),
     [rows, detail.event],
   );
-  const groupBys = groupBysFor(detail.rooms);
+  const groupBys = groupBysFor(detail.rooms, detail.registrations);
+  const doorPrice = detail.doorPrice ?? null;
   const sections = useMemo(
     () =>
       checkinSections(rows, {
@@ -266,9 +280,14 @@ function CheckinList({
   const headline = arrivedHeadline(stats);
   const rest = restLine(stats);
   const refined = refineCount(refine);
-  const filtersBadge = refined + (groupBy !== 'name' ? 1 : 0);
+  const filtersBadge = refined + (groupBy !== DEFAULT_GROUP_BY ? 1 : 0);
   const refinedText = [
     refine.note ? 'Con nota' : null,
+    refine.pay === 'owes'
+      ? 'Deben'
+      : refine.pay === 'door'
+        ? 'Pagado en la puerta'
+        : null,
     refine.room === 'with'
       ? 'Con habitación'
       : refine.room === 'without'
@@ -291,10 +310,9 @@ function CheckinList({
   );
 
   // ── Marcar ──
-  const onArrive = useCallback(
+  /** «Habitación al llegar»: a quien no tiene, el selector al momento. */
+  const roomAfterArrival = useCallback(
     (id: string) => {
-      void mark([id], 'in');
-      // «Habitación al llegar»: a quien no tiene, el selector al momento.
       if (roomOnArrival && hasRooms && !effective.get(id)?.roomId) {
         const reg = regOf(id);
         if (!reg) return;
@@ -305,7 +323,23 @@ function CheckinList({
         });
       }
     },
-    [mark, roomOnArrival, hasRooms, effective, regOf, picker],
+    [roomOnArrival, hasRooms, effective, regOf, picker],
+  );
+  const pay = useDoorPay({
+    eventId,
+    doorPrice,
+    setPay,
+    afterArrival: roomAfterArrival,
+  });
+  const { askOnArrive } = pay;
+  const onArrive = useCallback(
+    (id: string) => {
+      // Debe algo: antes de marcar, cómo paga (un toque: llega y paga).
+      if (askOnArrive(rows.find((r) => r.id === id))) return;
+      void mark([id], 'in');
+      roomAfterArrival(id);
+    },
+    [askOnArrive, rows, mark, roomAfterArrival],
   );
   const onUndo = useCallback(
     (id: string) => void mark([id], 'pending'),
@@ -457,7 +491,15 @@ function CheckinList({
                   {rest}
                 </Text>
               ) : null}
+              <DoorSummary rows={rows} />
             </View>
+            <PayToast text={pay.toast} />
+            {pay.priceError ? (
+              <Notice
+                icon="exclamationmark.triangle.fill"
+                text={pay.priceError}
+              />
+            ) : null}
             {online === false ? (
               <Notice
                 icon="exclamationmark.triangle.fill"
@@ -519,10 +561,20 @@ function CheckinList({
                 badge={filtersBadge}
                 accessibilityLabel={
                   filtersBadge > 0
-                    ? `Filtros, ${filtersBadge} puestos${groupBy !== 'name' ? `, agrupado por ${GROUP_BY_LABEL[groupBy].toLowerCase()}` : ''}`
+                    ? `Filtros, ${filtersBadge} puestos${groupBy !== DEFAULT_GROUP_BY ? `, agrupado por ${GROUP_BY_LABEL[groupBy].toLowerCase()}` : ''}`
                     : 'Filtros y agrupar'
                 }
                 onPress={() => setFiltersOpen(true)}
+              />
+              <ToolButton
+                icon="eurosign.circle"
+                label={doorPrice ? `Puerta ${euros(doorPrice)}` : 'Cobro'}
+                accessibilityLabel={
+                  doorPrice
+                    ? `Se cobra ${euros(doorPrice)} en la puerta. Cambiar`
+                    : 'Cobrar en la puerta'
+                }
+                onPress={pay.openPrice}
               />
               {hasRooms ? (
                 <ToolButton
@@ -655,10 +707,7 @@ function CheckinList({
         return (
           <View style={[styles.block, styles.foot]}>
             <Text style={[styles.small, { color: t.textSecondary }]}>
-              Toca <Text style={styles.bold}>Llega</Text> al verle entrar.
-              {hasRooms ? ' Toca su habitación para cambiarla.' : ''} Mantén
-              pulsado a alguien para marcar a varios. Lo que marquen otros, aquí
-              o en Comunica Tools, aparece solo.
+              Mantén pulsado a alguien para marcar a varios.
             </Text>
             <SyncBadge generatedAt={detail.generatedAt} />
           </View>
@@ -801,6 +850,7 @@ function CheckinList({
         hasRooms={hasRooms}
       />
       <RoomSheet detail={detail} effective={effective} {...picker.sheet} />
+      {pay.sheets}
     </View>
   );
 }

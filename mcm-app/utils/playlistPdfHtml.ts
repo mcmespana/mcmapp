@@ -36,8 +36,14 @@
 
 import { convertChord, Notation } from './chordNotation';
 import { transposeKey } from './transposeKey';
-import { parseChordPro } from './songDocument';
-import { buildSheet, renderSheetHtml, type SheetModel } from './songSheet';
+import { abcTransposeFor, parseChordPro } from './songDocument';
+import {
+  buildSheet,
+  renderSheetHtml,
+  sheetHasAbc,
+  type SheetModel,
+} from './songSheet';
+import { ABC_CHORDS_JS, abcSheetCss, abcSheetScripts } from './songSheetAbc';
 import { SHEET_CSS, type ChorusStyle } from './songSheetLayout';
 
 export interface PdfSongInput {
@@ -183,7 +189,10 @@ export function estimateSongHeightPt(
   return header + (o.twoColumns ? body / 2 : body);
 }
 
-function songBlock(song: PdfSongInput, opts: PdfBuildOptions): string {
+function songBlock(
+  song: PdfSongInput,
+  opts: PdfBuildOptions,
+): { html: string; abc: boolean } {
   const transpose = song.transpose ?? 0;
   const title = escapeHtml(cleanTitle(song.title));
 
@@ -226,10 +235,15 @@ function songBlock(song: PdfSongInput, opts: PdfBuildOptions): string {
 
   let body = '';
   let long = false;
+  let abc = false;
   if (song.content && song.content.trim()) {
     try {
       const model = songModel(song.content, transpose, opts.notation);
-      body = renderSheetHtml(model);
+      // Las partituras ABC, en lo que suena (tono y cejilla), como en la app.
+      body = renderSheetHtml(model, {
+        abcTranspose: abcTransposeFor(transpose, effectiveCapo),
+      });
+      abc = sheetHasAbc(model);
       long =
         estimateSongHeightPt(model, {
           lyricsPt: clampLyricsPt(opts.lyricsFontPt),
@@ -253,7 +267,7 @@ function songBlock(song: PdfSongInput, opts: PdfBuildOptions): string {
   ]
     .filter(Boolean)
     .join(' ');
-  return `
+  const html = `
     <article class="${breakClass}">
       <header class="song-header">
         <h2 class="song-title">${title}</h2>
@@ -264,11 +278,16 @@ function songBlock(song: PdfSongInput, opts: PdfBuildOptions): string {
       </div>
     </article>
   `;
+  return { html, abc };
 }
 
 export function buildPlaylistPdfHtml(opts: PdfBuildOptions): string {
   const lyricsPt = clampLyricsPt(opts.lyricsFontPt);
-  const songs = opts.songs.map((s) => songBlock(s, opts)).join('\n');
+  const blocks = opts.songs.map((s) => songBlock(s, opts));
+  const songs = blocks.map((b) => b.html).join('\n');
+  // Partituras ABC: abcjs (en línea, sin red) y su pintor, solo si alguna
+  // canción las trae. Pintan al cargar, antes de imprimir.
+  const hasAbc = blocks.some((b) => b.abc);
   // Las mismas clases del <body> que usa la app para su hoja.
   const bodyClass = [
     `ch-${opts.chorusStyle ?? 'negrita'}`,
@@ -539,10 +558,18 @@ export function buildPlaylistPdfHtml(opts: PdfBuildOptions): string {
        el azul de los acordes de la app se queda flojo. */
     body { --sh-chord: #0055A4; }
   </style>
+  ${hasAbc ? `<style>${abcSheetCss(true)}</style>` : ''}
 </head>
 <body class="${bodyClass}">
   ${opts.cover === false ? '' : coverHtml(opts)}
   ${songs}
+  ${abcSheetScripts(hasAbc)}
+  ${
+    // Los acordes de la partitura, en la notación de la letra.
+    hasAbc && opts.notation === 'ES'
+      ? `<script>${ABC_CHORDS_JS}window.__abcChords(document,'ES');</script>`
+      : ''
+  }
 </body>
 </html>`;
 }

@@ -120,7 +120,11 @@ function FotosGallery() {
     useAlbumPagination(sortedAlbums);
 
   const handleAlbumPress = async (albumUrl: string) => {
-    const supported = await Linking.canOpenURL(albumUrl);
+    // Un enlace web se abre siempre (navegador o app de Fotos): no se le
+    // pregunta a `canOpenURL`, que con los de Google Photos decía que no en
+    // algunos iPhone (Sentry MCMAPP-44) y la persona se quedaba sin álbum.
+    const supported =
+      /^https?:\/\//i.test(albumUrl) || (await Linking.canOpenURL(albumUrl));
     if (supported) {
       try {
         await Linking.openURL(albumUrl);

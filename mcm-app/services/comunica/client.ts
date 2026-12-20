@@ -31,6 +31,9 @@ import {
   type FollowUpWrite,
   FollowUpWriteResult,
   MeetingsResponse,
+  AccompaniedResponse,
+  AccompaniedWriteResult,
+  type AccompaniedWrite,
   type MeetingWrite,
   MeetingWriteResult,
   RollReminderResult,
@@ -70,12 +73,14 @@ import {
   type NoticeWrite,
   NoticeWriteResult,
   ParticipantProfile,
+  GroupPeople,
   PeopleIndex,
   PersonalData,
   type ScarfWrite,
   WriteResult,
   MeResponse,
   MyProfiles,
+  EventAccess,
   ActivityList,
   CalendarData,
   DocumentResponse,
@@ -122,6 +127,9 @@ import {
   type MonitorProfileWrite,
   type CheckinBody,
   CheckinResult,
+  type DoorBody,
+  DoorResult,
+  type PayBody,
   ManagedCheckins,
   ManagedEventDetail,
   ManagedEventsResponse,
@@ -152,6 +160,8 @@ export interface ComunicaApi {
   getMe(): Promise<MeResponse>;
   /** Familias (plan 11): quien ha entrado y sus hijos. Con `fresh`, se mira otra vez quiénes son los míos. */
   getMyProfiles(opts?: ReadOptions): Promise<MyProfiles>;
+  /** Eventos restringidos de la app: ¿inscrito (o un hijo) en cada uno? 1–10 ids de la app. */
+  getEventAccess(events: string[]): Promise<EventAccess>;
   /** Familias (plan 16): los documentos del perfil. NUNCA se guardan en el móvil. */
   getProfileDocuments(pid: string): Promise<DocumentsResponse>;
   getProfileDocument(pid: string, id: string): Promise<DocumentResponse>;
@@ -295,6 +305,8 @@ export interface ComunicaApi {
   getPeople(opts?: ReadOptions): Promise<PeopleIndex>;
   getGroupDetail(groupId: string, opts?: ReadOptions): Promise<GroupDetail>;
   getPerson(personId: string, opts?: ReadOptions): Promise<ParticipantProfile>;
+  /** Las fichas de un grupo de una vez (la precarga): `GET /v1/groups/:id/people`. */
+  getGroupPeople(groupId: string): Promise<GroupPeople>;
   /** Nunca se guarda: solo con conexión. */
   getPersonal(personId: string): Promise<PersonalData>;
   createNotice(personId: string, body: NoticeWrite): Promise<NoticeWriteResult>;
@@ -316,6 +328,9 @@ export interface ComunicaApi {
     body: MonitorsRollWrite,
   ): Promise<MonitorsRollWriteResult>;
   getMeetings(opts?: ReadOptions): Promise<MeetingsResponse>;
+  /** Mis acompañados (solo acompañamiento). */
+  getAccompanied(opts?: ReadOptions): Promise<AccompaniedResponse>;
+  putAccompanied(body: AccompaniedWrite): Promise<AccompaniedWriteResult>;
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
@@ -375,6 +390,10 @@ export interface ComunicaApi {
   noteManaged(eventId: string, body: NoteBody): Promise<CheckinResult>;
   /** Por la cola, como `checkinManaged`: poner la misma habitación dos veces deja lo mismo. */
   setManagedRoom(eventId: string, body: RoomBody): Promise<CheckinResult>;
+  /** El cobro en la puerta (y, con `arrive`, la llegada). Por la cola: repetirlo deja lo mismo. */
+  payManaged(eventId: string, body: PayBody): Promise<CheckinResult>;
+  /** El precio en la puerta del evento. */
+  setManagedDoor(eventId: string, body: DoorBody): Promise<DoorResult>;
   getManagedPerson(
     eventId: string,
     personId: string,
@@ -791,6 +810,14 @@ export function createHttpClient({
         undefined,
         READ_RETRIES,
       ),
+    getGroupPeople: (gid) =>
+      request(
+        'GET',
+        `/v1/groups/${enc(gid)}/people`,
+        GroupPeople,
+        undefined,
+        READ_RETRIES,
+      ),
     getPersonal: (id) =>
       request('GET', `/v1/people/${enc(id)}/personal`, PersonalData),
     createNotice: (id, body) =>
@@ -847,6 +874,16 @@ export function createHttpClient({
         undefined,
         READ_RETRIES,
       ),
+    getAccompanied: (opts) =>
+      request(
+        'GET',
+        `/v1/me/accompanied${q(opts)}`,
+        AccompaniedResponse,
+        undefined,
+        READ_RETRIES,
+      ),
+    putAccompanied: (body) =>
+      request('PUT', '/v1/me/accompanied', AccompaniedWriteResult, body),
     createMeeting: (body) =>
       request('POST', '/v1/meetings', MeetingWriteResult, body),
     sendRollReminders: (body) =>
@@ -1016,6 +1053,10 @@ export function createHttpClient({
         CheckinResult,
         body,
       ),
+    payManaged: (id, body) =>
+      request('POST', `/v1/managed-events/${enc(id)}/pay`, CheckinResult, body),
+    setManagedDoor: (id, body) =>
+      request('POST', `/v1/managed-events/${enc(id)}/door`, DoorResult, body),
     getManagedPerson: (id, pid, opts) =>
       request(
         'GET',
@@ -1048,6 +1089,14 @@ export function createHttpClient({
         'GET',
         `/v1/me/profiles${q(opts)}`,
         MyProfiles,
+        undefined,
+        READ_RETRIES,
+      ),
+    getEventAccess: (events) =>
+      request(
+        'GET',
+        `/v1/me/event-access?events=${events.map(enc).join(',')}`,
+        EventAccess,
         undefined,
         READ_RETRIES,
       ),

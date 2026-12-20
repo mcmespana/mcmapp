@@ -52,9 +52,8 @@ export const documentTitle = (d: Pick<DocumentSummary, 'name' | 'fileName'>) =>
   d.name.trim() || d.fileName || 'Documento';
 
 /** «Del 3 de octubre de 2026», si hay fecha. */
-export const dateLine = (
-  d: Pick<DocumentSummary, 'activeOn'>,
-): string | null => (d.activeOn ? `Del ${fullDay(d.activeOn)}` : null);
+export const dateLine = (d: Pick<DocumentSummary, 'activeOn'>): string | null =>
+  d.activeOn ? `Del ${fullDay(d.activeOn)}` : null;
 
 export interface DocChip {
   label: string;

@@ -92,6 +92,8 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({}),
   usePathname: () => '/',
+  useGlobalSearchParams: () => ({}),
+  useRootNavigationState: () => ({ key: 'root' }),
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   Link: ({ children }: { children?: React.ReactNode }) => children ?? null,

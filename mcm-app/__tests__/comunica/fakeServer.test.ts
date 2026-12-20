@@ -127,6 +127,7 @@ describe('servidor falso', () => {
       clientId: CLIENT(70),
     });
     const myPlans = await s.getMySessionPlans();
+    const acomp = createFakeServer({ latencyMs: 0, persona: 'accompaniment' });
     const results: Record<keyof typeof ROUTES, unknown> = {
       sessionSchedules: await gestor.getSessionSchedules(),
       putSessionSchedules: await gestor.putSessionSchedules({
@@ -184,11 +185,21 @@ describe('servidor falso', () => {
         registrationIds: [managedReg.registrationId],
         roomId: managed.rooms[0].id,
       }),
+      managedPay: await gestor.payManaged('f-ge-encuentro', {
+        registrationId: managedReg.registrationId,
+        pay: 'cash',
+        amount: 12,
+        arrive: true,
+      }),
+      managedDoor: await gestor.setManagedDoor('f-ge-encuentro', {
+        price: 12,
+      }),
       managedPersonal: await gestor.getManagedPersonal(
         'f-ge-encuentro',
         managedReg.personId,
       ),
       myProfiles: await fam.getMyProfiles(),
+      eventAccess: await fam.getEventAccess(['congresomc27', 'hijo-x']),
       profileDetails: await fam.getProfileDetails(famId),
       updateProfileDetails: await fam.updateProfileDetails(famId, {
         clientId: CLIENT(61),
@@ -314,6 +325,7 @@ describe('servidor falso', () => {
       health: await s.getHealth(withHealth),
       people: await s.getPeople(),
       group: await s.getGroupDetail(gid),
+      groupPeople: await s.getGroupPeople(gid),
       person: await s.getPerson(roll.entries[0].person.id),
       personal: await s.getPersonal(roll.entries[0].person.id),
       createNotice: await s.createNotice(roll.entries[0].person.id, {
@@ -357,6 +369,11 @@ describe('servidor falso', () => {
         clientId: CLIENT(60),
         groupIds: [s.data.groups[0].id],
         message: 'Pasa lista',
+      }),
+      accompanied: await acomp.getAccompanied(),
+      putAccompanied: await acomp.putAccompanied({
+        clientId: CLIENT(80),
+        monitorIds: [],
       }),
       monitor: await s.getMonitor(s.data.groups[0].monitorIds[0]),
       followUps: await s.getFollowUps(s.data.groups[0].monitorIds[0]),

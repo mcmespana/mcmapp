@@ -81,12 +81,16 @@ o borra el bloque: el resto sigue funcionando.
 | `/surveys/<id>/respuestas/<id>`      | **Solo la suya** | Sí (una por dispositivo)               | Usuario                 |
 | `/surveyReports/<slug>`              | Por slug (raíz no enumerable) | No (solo panel)           | mcmpanel (bandera)      |
 | `/_config`                           | **Nadie** | **Nadie** (solo consola / Admin SDK)          | Tú                      |
+| `/_config/cantoral/adminCodes/<id>`  | Bandera | No (nombre y caducidad de la contraseña de edición de MCM Cantoral) | mcmpanel (bandera) |
+| `/_config/cantoral/adminCodeHashes/<id>` | **Nadie** | No (solo la huella SHA-256; el panel la escribe sin poder leerla) | mcmpanel (bandera) |
 | `/wordle/*`                          | Pública | Sí (stats/users/partida); `daily-words` no      | App / Admin SDK         |
 | `/app/feedback`                      |    —    | Sí (reportar bug)                               | Usuario                 |
 | `/app/evaluations/<id>`              | Por id  | Sí (encuesta de la app)                         | Usuario                 |
 | `/playlistShares/<code>`             | Por código | Sí (compartir playlist)                      | Usuario                 |
 | `/choirSessions/<clave>`             | Por clave  | Sí (coro en vivo; clave = id de coro o código) | Usuario               |
 | `/choirs/<choirId>`                  | Pública    | Sí (crear coro y subirle playlists)          | Usuario                 |
+| `/montajes/lista/<id>`               | Pública    | Sí (equipo técnico de MCM Cantoral)          | Usuario (MCM Cantoral)  |
+| `/montajes/datos/<id>`               | Por id     | Sí (material, equipos y tareas del montaje)  | Usuario (MCM Cantoral)  |
 | `/users/<uid>/**`                    | Solo dueño (auth) | Solo dueño (auth)                     | Usuario autenticado     |
 
 Notas:
@@ -101,6 +105,13 @@ Notas:
   escritura es por coro (`$choirId`), nunca en la raíz, así que nadie puede
   borrar el directorio entero de una sentada. Ver
   `docs/funcionalidades/COROS.md`.
+- **`montajes` (MCM Cantoral, 05/12/2026)**: el área del equipo técnico. El
+  índice (`lista`: título, fecha, sitio) se lista como `choirs`; el contenido
+  de cada montaje (`datos/<id>`) solo se lee por su id. Se escribe montaje a
+  montaje, nunca la raíz. La app pide una contraseña compartida para entrar,
+  que no es seguridad de verdad: aquí no hay nada privado (material y nombres
+  de pila). Plan en el repo `mcmcantoral`,
+  `docs/planes/fork-cantoral/10-material-y-montaje.md`.
 - **`notifications` es solo-lectura**: ningún cliente puede crear/borrar
   notificaciones; solo el panel con Admin SDK.
 
@@ -109,6 +120,15 @@ Notas:
 ## 3. Riesgos conocidos y cómo endurecerlos
 
 ### 3.1. ⚠️ El punto más débil: el panel secreto del cantoral
+
+> **Actualización (2026-12-10):** el panel secreto y su contraseña `coco` **ya
+> no existen en el código**: se eliminaron el 2026-11-16 al sustituirlos el
+> editor de canciones para administradores (`users/<uid>/isAdmin`; ver
+> [`EDITOR_CANCIONES.md`](funcionalidades/EDITOR_CANCIONES.md)). Lo que sigue
+> abierto es la regla: `songs/data` sigue escribible mientras
+> `legacyPanelWrites` esté en `true` (comprobado en `database.rules.json`).
+> El resto de esta sección se conserva como contexto histórico; el riesgo de
+> la contraseña hardcodeada ya no aplica.
 
 `/songs/data` es **escribible mientras `legacyPanelWrites` esté en `true`**,
 porque el "panel secreto" (`components/SecretPanelModal.tsx`) se desbloquea con
@@ -150,6 +170,23 @@ en RTDB `.read`/`.write` cascadean y un `false` más abajo **no revoca** el `tru
 del padre. Lo que sí corta es un `.validate`, que no cascadea y se evalúa en el
 path escrito; ahora exige que quien escribe sea ya admin. El primer admin se
 pone a mano desde la consola.
+
+### 3.1.ter. La contraseña de edición de MCM Cantoral
+
+MCM Cantoral (repo `mcmcantoral`) no tiene login: abre una sesión anónima de
+Firebase Auth y, con la contraseña de edición o con el código para dirigir el
+evento, la Cloud Function `claimCantoralAdmin` (codebase `cantoral`) le pone
+`users/<uid>/isAdmin = true`. La función compara con credencial de servidor
+contra `/_config/cantoral/adminCodeHashes/<id>` (solo la huella SHA-256 del
+código en minúsculas y sin espacios a los lados), que **nadie puede leer**. El
+panel escribe la huella y, aparte, el nombre y la caducidad en
+`/_config/cantoral/adminCodes/<id>`; cada hora, `expireCantoralAdmins` quita
+la marca a quien entró con un código caducado o borrado, y a quien entró con
+el del evento pasado el día siguiente al evento.
+
+Mientras `legacyPanelWrites` esté en `true`, quien escriba como el panel puede
+crear un código (igual que hoy puede reescribir `/songs/data`). Cuando el panel
+tenga login, las reglas de `adminCodes` y `adminCodeHashes` pasan a exigirlo.
 
 ### 3.2. Otros nodos de escritura pública
 

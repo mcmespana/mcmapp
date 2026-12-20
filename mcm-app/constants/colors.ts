@@ -225,6 +225,29 @@ export const SongSheetColors = {
     chorusBg: 'rgba(244, 193, 30, 0.08)',
     filler: 'rgba(229, 229, 234, 0.28)',
   },
+  // Temas de la hoja «Escenario» (negro real, directo en penumbra) y «Sol»
+  // (contraste máximo), de MCM Cantoral. La hoja los lleva ya en su CSS
+  // (`utils/songSheetLayout.ts`); MCM App aún no los ofrece.
+  stage: {
+    text: '#F7F3EA',
+    title: '#FFFFFF',
+    chord: '#FFC23D',
+    muted: '#A39C8E',
+    label: '#C8C0B0',
+    chorusBar: '#FFC23D',
+    chorusBg: 'rgba(255, 194, 61, 0.08)',
+    filler: 'rgba(247, 243, 234, 0.28)',
+  },
+  sun: {
+    text: '#000000',
+    title: '#000000',
+    chord: '#6E4300',
+    muted: '#3D372D',
+    label: '#2A251D',
+    chorusBar: '#B87A00',
+    chorusBg: 'rgba(184, 122, 0, 0.08)',
+    filler: 'rgba(0, 0, 0, 0.35)',
+  },
 } as const;
 
 // Colores de tabs (cabecera)
@@ -353,6 +376,8 @@ export const ChordProColors = {
     comment: '#B83F00',
     arr: '#B8323A',
     directive: '#6E6E73',
+    /** Partitura ABC dentro del `.cho`: tal cual, ni acordes ni errores. */
+    verbatim: '#2F6B3A',
     error: '#D70015',
     errorBg: 'rgba(215, 0, 21, 0.10)',
   },
@@ -362,6 +387,7 @@ export const ChordProColors = {
     comment: '#FDBA74',
     arr: '#F28B8F',
     directive: '#98989F',
+    verbatim: '#9BD8A6',
     error: '#FF8A80',
     errorBg: 'rgba(255, 138, 128, 0.16)',
   },
@@ -450,6 +476,14 @@ export const CarismoColors = {
   onDeepMuted: '#A3D86E',
   /** Verde hoja: solo para el confeti. */
   leaf: '#7AC943',
+  /**
+   * Estilo cómic del modo (rediseño del 10/12/2026): tinta de los contornos y
+   * sombras duras, y el papel crema de los bocadillos y viñetas.
+   */
+  ink: '#15120E',
+  paper: '#FFF6DC',
+  /** Amarillo de las estrellas de golpe («¡ZAS!»): el de COM, algo más cálido. */
+  pow: '#FFD23F',
 } as const;
 
 /** Las piezas de color del dibujo vectorial de Carismochito. */

@@ -4,11 +4,12 @@ import {
   getVariant,
   mergeCollections,
   pickVariant,
+  RARITY_LABEL,
   sanitizeCollection,
   summarizeCollection,
   type CarismochitoVariant,
 } from '@/utils/carismochitoCollection';
-import { CarismochitoPalettes } from '@/constants/colors';
+import { CARISMOCHITO_ART } from '@/constants/carismochitoArt';
 
 describe('catálogo de variantes', () => {
   it('no repite ids: son la clave con la que se guarda la colección', () => {
@@ -16,11 +17,15 @@ describe('catálogo de variantes', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('toda paleta que nombra una variante existe de verdad', () => {
-    for (const v of CARISMOCHITO_VARIANTS) {
-      if (v.palette !== null) {
-        expect(CarismochitoPalettes).toHaveProperty(v.palette);
-      }
+  it('toda variante tiene su dibujo, y no sobra ningún dibujo', () => {
+    const ids = CARISMOCHITO_VARIANTS.map((v) => v.id).sort();
+    expect(Object.keys(CARISMOCHITO_ART).sort()).toEqual(ids);
+  });
+
+  it('no reutiliza los ids de las variantes de paleta que se quitaron', () => {
+    const ids = new Set(CARISMOCHITO_VARIANTS.map((v) => v.id));
+    for (const old of ['celeste', 'lima', 'morado', 'nocturno', 'dorado']) {
+      expect(ids.has(old)).toBe(false);
     }
   });
 
@@ -36,14 +41,13 @@ describe('catálogo de variantes', () => {
 
 describe('pickVariant', () => {
   const three: CarismochitoVariant[] = [
-    { id: 'a', name: 'A', rarity: 'comun', weight: 7, palette: null, hint: '' },
-    { id: 'b', name: 'B', rarity: 'raro', weight: 2, palette: null, hint: '' },
+    { id: 'a', name: 'A', rarity: 'comun', weight: 7, hint: '' },
+    { id: 'b', name: 'B', rarity: 'raro', weight: 2, hint: '' },
     {
       id: 'c',
       name: 'C',
       rarity: 'legendario',
       weight: 1,
-      palette: null,
       hint: '',
     },
   ];
@@ -198,7 +202,7 @@ describe('summarizeCollection', () => {
   it('cuenta capturas totales y variantes distintas del catálogo', () => {
     const s = summarizeCollection({
       clasico: { count: 4, firstAt: 1 },
-      dorado: { count: 1, firstAt: 1 },
+      superheroe: { count: 1, firstAt: 1 },
       del_futuro: { count: 7, firstAt: 1 },
     });
     // La desconocida no cuenta: no hay casilla donde enseñarla.
@@ -218,7 +222,55 @@ describe('summarizeCollection', () => {
   });
 
   it('getVariant encuentra por id y no inventa las que no existen', () => {
-    expect(getVariant('dorado')?.rarity).toBe('legendario');
+    expect(getVariant('superheroe')?.rarity).toBe('legendario');
     expect(getVariant('no-existe')).toBeUndefined();
+  });
+});
+
+describe('catálogo dibujado (10/12/2026)', () => {
+  const ORDER = ['comun', 'poco_comun', 'raro', 'muy_raro', 'legendario'];
+
+  it('son 19, los mismos que hay dibujados', () => {
+    expect(CARISMOCHITO_VARIANTS).toHaveLength(19);
+    expect(summarizeCollection({}).of).toBe(19);
+  });
+
+  it('hay de cada rareza: 4 comunes, 4 poco comunes, 5 raros, 5 muy raros y 1 legendario', () => {
+    const count = (r: string) =>
+      CARISMOCHITO_VARIANTS.filter((v) => v.rarity === r).length;
+    expect(ORDER.map(count)).toEqual([4, 4, 5, 5, 1]);
+  });
+
+  it('cuanto más rara la rareza, menos sale: ninguno pesa más que uno más común', () => {
+    for (let i = 1; i < ORDER.length; i++) {
+      const rarer = CARISMOCHITO_VARIANTS.filter((v) => v.rarity === ORDER[i]);
+      const commoner = CARISMOCHITO_VARIANTS.filter(
+        (v) => v.rarity === ORDER[i - 1],
+      );
+      const maxRarer = Math.max(...rarer.map((v) => v.weight));
+      const minCommoner = Math.min(...commoner.map((v) => v.weight));
+      expect(maxRarer).toBeLessThan(minCommoner);
+    }
+  });
+
+  it('el clásico es el que más sale y todos pesan algo', () => {
+    const max = Math.max(...CARISMOCHITO_VARIANTS.map((v) => v.weight));
+    expect(getVariant('clasico')?.weight).toBe(max);
+    for (const v of CARISMOCHITO_VARIANTS) expect(v.weight).toBeGreaterThan(0);
+  });
+
+  it('cada ficha lleva nombre, pista y una rareza con etiqueta', () => {
+    for (const v of CARISMOCHITO_VARIANTS) {
+      expect(v.name).toMatch(/^Carismochito/);
+      expect(v.hint.trim().length).toBeGreaterThan(0);
+      expect(RARITY_LABEL[v.rarity]).toBeTruthy();
+      // El id es la clave en Firebase: nada de espacios, tildes ni mayúsculas.
+      expect(v.id).toMatch(/^[a-z_]+$/);
+    }
+  });
+
+  it('el legendario sale menos de una vez de cada 200', () => {
+    const total = CARISMOCHITO_VARIANTS.reduce((s, v) => s + v.weight, 0);
+    expect(getVariant('superheroe')!.weight / total).toBeLessThan(1 / 200);
   });
 });

@@ -32,6 +32,7 @@ import {
 } from '@/utils/authHelpers';
 import {
   addCatch,
+  CARISMOCHITO_VARIANTS,
   getVariant,
   mergeCollections,
   sanitizeCollection,
@@ -66,6 +67,11 @@ interface CarismochitoHuntValue {
   catchCarismochito: (variantId: string) => CatchResult | null;
   /** Empieza de cero: borra la colección local y la de la nube. */
   resetCollection: () => Promise<void>;
+  /**
+   * Para probar (Laboratorio Alpha, con contraseña): da por atrapados todos
+   * los que faltan. Lo que ya tenías se queda como estaba.
+   */
+  completeCollection: () => void;
   /** Cambia cada vez que se pide "que aparezca ya" desde el laboratorio. */
   summonToken: number;
   summon: () => void;
@@ -88,6 +94,7 @@ const DEFAULT_VALUE: CarismochitoHuntValue = {
   collection: {},
   catchCarismochito: () => null,
   resetCollection: async () => {},
+  completeCollection: noop,
   summonToken: 0,
   summon: noop,
   suppressed: false,
@@ -192,6 +199,20 @@ export function CarismochitoHuntProvider({
     if (uid) await clearCarismochitos(uid);
   }, [commit, uid]);
 
+  const completeCollection = useCallback(() => {
+    const now = Date.now();
+    let next = collectionRef.current;
+    const added: string[] = [];
+    for (const v of CARISMOCHITO_VARIANTS) {
+      if (next[v.id]) continue;
+      next = addCatch(next, v.id, now);
+      added.push(v.id);
+    }
+    if (added.length === 0) return;
+    commit(next);
+    if (uid) for (const id of added) syncCarismochitoEntry(uid, id, next[id]);
+  }, [commit, uid]);
+
   const summon = useCallback(() => setSummonToken((t) => t + 1), []);
 
   const suppress = useCallback(() => {
@@ -213,6 +234,7 @@ export function CarismochitoHuntProvider({
       collection,
       catchCarismochito,
       resetCollection,
+      completeCollection,
       summonToken,
       summon,
       suppressed: suppressCount > 0,
@@ -225,6 +247,7 @@ export function CarismochitoHuntProvider({
       collection,
       catchCarismochito,
       resetCollection,
+      completeCollection,
       summonToken,
       summon,
       suppressCount,

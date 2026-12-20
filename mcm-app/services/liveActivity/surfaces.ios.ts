@@ -10,6 +10,7 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import type { LiveActivity, LiveActivityFactory } from 'expo-widgets';
 import { logger } from '@/utils/logger';
+import { isExpectedLiveActivityError } from '@/utils/liveActivity/expectedErrors';
 import {
   LIVE_SURFACE_URLS,
   type LiveSurfaceKind,
@@ -67,15 +68,22 @@ export function showLiveSurface(
       current[kind] = a;
       a.update(u.props, stale).catch((e) => {
         // Ya no existe (la quitó la persona): se empieza otra.
-        logger.warn('[pantalla de bloqueo] actualizar', e);
+        if (!isExpectedLiveActivityError(e)) {
+          logger.warn('[pantalla de bloqueo] actualizar', e);
+        }
         delete current[kind];
       });
       return;
     }
     current[kind] = f.start(u.props, LIVE_SURFACE_URLS[kind], stale);
   } catch (e) {
-    // Live Activities apagadas en Ajustes, iOS viejo…: no pasa nada.
-    logger.warn('[pantalla de bloqueo] no se ha podido enseñar', e);
+    // Live Activities apagadas en Ajustes, iOS viejo, la app aún en segundo
+    // plano…: no pasa nada (y no es un fallo que mandar a Sentry).
+    if (isExpectedLiveActivityError(e)) {
+      logger.info('[pantalla de bloqueo] no se enseña:', e);
+    } else {
+      logger.warn('[pantalla de bloqueo] no se ha podido enseñar', e);
+    }
   }
 }
 

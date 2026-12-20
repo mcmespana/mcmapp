@@ -15,7 +15,10 @@ import {
 export const reminderNoticesAvailable = false;
 
 export type NoticePermission =
-  'granted' | 'denied' | 'undetermined' | 'unavailable';
+  | 'granted'
+  | 'denied'
+  | 'undetermined'
+  | 'unavailable';
 
 export async function readNoticePermission(): Promise<NoticePermission> {
   return 'unavailable';

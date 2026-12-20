@@ -306,7 +306,11 @@ describe('la portada de familia', () => {
     const s = fake.issueSession('family');
     await signIn(s, s.me);
     const { tree } = await mount(<MemberHome />);
-    await until(() => texts(tree).includes('Comunica no responde ahora mismo'));
+    // Con el CRM caído se reintenta una vez, a los 5 s (`areaRetryDelay`).
+    await until(
+      () => texts(tree).includes('Comunica no responde ahora mismo'),
+      9000,
+    );
     expect(texts(tree)).not.toContain('Hola, Marta');
     // Vuelve el servidor y «Reintentar» trae la portada.
     fake.setControls({ failRoute: null });
@@ -319,7 +323,7 @@ describe('la portada de familia', () => {
       node!.props.onPress();
     });
     await until(() => texts(tree).includes('Hola, Marta'));
-  });
+  }, 20_000);
 
   it('«Ver su ficha» abre sus datos SIN cambiar a quién se ve', async () => {
     mockRouter.push.mockClear();
