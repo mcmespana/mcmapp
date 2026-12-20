@@ -51,6 +51,7 @@ import type { FakeServer } from '@/services/comunica/fake';
 import {
   FAKE_MISS_LIMIT,
   FAKE_NO_EMAIL_DNI,
+  FAKE_TWO_MAILBOX_DNI,
 } from '@/services/comunica/fake/fixtures';
 import { __resetSessionForTests } from '@/services/comunica/session';
 import { memoryBackend, setStorageBackend } from '@/services/comunica/storage';
@@ -81,7 +82,7 @@ describe('lo que se dice según el fallo', () => {
   it('DNI con ficha sin correo: escribe a la oficina técnica (con enlace)', () => {
     expect(codeRequestProblem(err('validation', 'no_email'), 'dni')).toEqual({
       kind: 'text',
-      text: 'Te encontramos, pero no tenemos un correo tuyo: escribe a la oficina técnica.',
+      text: 'Te encontramos, pero no tenemos un correo tuyo ni de tu familia: escribe a la oficina técnica.',
       office: true,
     });
   });
@@ -287,6 +288,45 @@ describe('«Entra en tu área»', () => {
       value: '12345678Z',
       sentTo: 'm•••@ejemplo.org',
     });
+  });
+
+  it('por DNI sin correo propio y con DOS correos en la familia: pregunta a cuál, tapados, y no manda nada todavía', async () => {
+    await press(tree, 'DNI o NIE');
+    await send(tree, 'Tu DNI o NIE', FAKE_TWO_MAILBOX_DNI);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(texts(tree)).toContain(ACCESS_TEXT.mailChoice.title);
+    expect(has(tree, 'm•••@ejemplo.org, Paula B.')).toBe(true);
+    expect(has(tree, 'm•••@ejemplo.org, Pere G.')).toBe(false);
+    expect(has(tree, 'p•••@ejemplo.org, Pere G.')).toBe(true);
+    // Nunca se enseña un correo entero.
+    expect(texts(tree)).not.toContain('madre@ejemplo.org');
+    expect(texts(tree)).not.toContain('padre@ejemplo.org');
+  });
+
+  it('elegir un correo manda el código a ese y el reenvío irá al mismo (pick)', async () => {
+    await press(tree, 'DNI o NIE');
+    await send(tree, 'Tu DNI o NIE', FAKE_TWO_MAILBOX_DNI);
+    await press(tree, 'p•••@ejemplo.org, Pere G.');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    const { params } = mockRouter.push.mock.calls[0][0];
+    expect(getCodeHandoff(params.k)).toMatchObject({
+      via: 'dni',
+      value: FAKE_TWO_MAILBOX_DNI,
+      sentTo: 'p•••@ejemplo.org',
+      pick: 1,
+    });
+  });
+
+  it('«Cambiar el DNI» vuelve al campo sin mandar nada', async () => {
+    await press(tree, 'DNI o NIE');
+    await send(tree, 'Tu DNI o NIE', FAKE_TWO_MAILBOX_DNI);
+    await press(tree, ACCESS_TEXT.mailChoice.change);
+    expect(has(tree, 'Tu DNI o NIE', 'onChangeText')).toBe(true);
+    expect(texts(tree)).not.toContain(ACCESS_TEXT.mailChoice.title);
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
   it('a los 8 fallos, el aviso de esperar con enlace; ni se ofrece el DNI', async () => {
