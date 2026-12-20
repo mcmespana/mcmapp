@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-20 21:07 — Check-in del gestor: tarjeta en la puerta y nueva ordenación
+
+- **Cobro en la puerta con tarjeta** (datáfono), además de Bizum y efectivo.
+  La cabecera suma también lo cobrado con tarjeta.
+- **Ordenación**: de base, **por delegación y curso** (cada delegación aparte,
+  la que más gente lleva arriba; dentro, por apellido). En «Filtros», también
+  Curso, **Delegación y grupo**, Grupo, Todos juntos (alfabético), Edad,
+  Delegación, Papel y Habitación. Por delegación, la más grande arriba.
+- Menos texto en la hoja de cobro, en la del precio y al pie de la lista.
+
 ## 2026-12-20 20:25 — Comunica: personas de fuera y «Eventos que gestionas» al final
 
 - **Personas de fuera**: el contrato (`ManagedRegistration`, `EventPerson`)

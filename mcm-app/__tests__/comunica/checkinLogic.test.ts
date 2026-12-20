@@ -23,7 +23,7 @@ import {
   classifyManaged,
   managedEntryLate,
   cleanNote,
-  defaultGroupBy,
+  DEFAULT_GROUP_BY,
   doorTotals,
   effectiveCheckins,
   filterChips,
@@ -324,15 +324,15 @@ describe('cómo se ve', () => {
     ).toEqual(['Inscritos']);
   });
 
-  it('por delegación: la dueña primero y «Sin delegación» al final', () => {
+  it('por delegación: la más grande primero (a igualdad, la dueña) y «Sin delegación» al final', () => {
     const s = checkinSections(rows, {
       groupBy: 'delegation',
       event: detail.event,
     });
     expect(s.map((x) => x.title)).toEqual([
+      'Villaclara',
       'ECE',
       'Puerto Alto',
-      'Villaclara',
       'Sin delegación',
       'No van',
     ]);
@@ -508,14 +508,45 @@ describe('cobro en la puerta y grupos de COM-LC', () => {
     expect(groupBysFor([], [free])).not.toContain('group');
   });
 
-  it('un evento local con grupos empieza agrupado por grupo', () => {
+  it('de base, cada delegación aparte (la más grande arriba) y por curso', () => {
+    expect(DEFAULT_GROUP_BY).toBe('delegationCourse');
+    const e1 = { key: 'eso1' as const, label: '1 ESO' };
+    const e2 = { key: 'eso2' as const, label: '2 ESO' };
     const g = { id: 'g1', name: 'Betania', code: null };
-    const local = {
-      event: { ...detail.event, delegation: VC },
-      registrations: [reg(30, 'A', 'B', { group: g }), reg(31, 'C', 'D')],
+    const d = {
+      registrations: [
+        reg(40, 'Ana', 'Zurita', { schoolLevel: e2 }),
+        reg(41, 'Bea', 'Abad', { schoolLevel: e2, group: g }),
+        reg(42, 'Ciro', 'Mas', { delegation: PA, schoolLevel: e1 }),
+        reg(43, 'Dani', 'Gil', { delegation: PA, schoolLevel: e1 }),
+        reg(44, 'Eva', 'Sol', { delegation: PA, role: 'monitor' }),
+      ],
+      rooms: [],
     };
-    expect(defaultGroupBy(local)).toBe('group');
-    expect(defaultGroupBy({ ...local, event: detail.event })).toBe('name');
+    const rows = checkinRows(d, new Map());
+    const s = checkinSections(rows, { groupBy: 'delegationCourse' });
+    expect(s.map((x) => x.title)).toEqual([
+      'Puerto Alto · 1 ESO',
+      'Puerto Alto · Monitores y equipo',
+      'Villaclara · 2 ESO',
+    ]);
+    // Por apellido dentro del curso.
+    expect(s[2].rows.map((r) => r.reg.lastName)).toEqual(['Abad', 'Zurita']);
+    expect(
+      checkinSections(rows, { groupBy: 'delegationGroup' }).map((x) => x.title),
+    ).toEqual([
+      'Puerto Alto · Sin grupo',
+      'Villaclara · Betania',
+      'Villaclara · Sin grupo',
+    ]);
+    // Con una sola delegación no se repite su nombre.
+    const one = checkinRows(
+      { registrations: d.registrations.slice(0, 2), rooms: [] },
+      new Map(),
+    );
+    expect(
+      checkinSections(one, { groupBy: 'delegationCourse' }).map((x) => x.title),
+    ).toEqual(['2 ESO']);
   });
 });
 

@@ -2702,7 +2702,7 @@ export const ManagedEventsResponse = read({
 export type ManagedEventsResponse = z.infer<typeof ManagedEventsResponse>;
 
 /** El cobro en la puerta: `unpaid` = ha entrado sin pagar (salta el aviso). */
-export const DOOR_PAYS = ['bizum', 'cash', 'unpaid'] as const;
+export const DOOR_PAYS = ['bizum', 'cash', 'card', 'unpaid'] as const;
 export const DoorPay = z.enum(DOOR_PAYS);
 export type DoorPay = z.infer<typeof DoorPay>;
 export const DOOR_AMOUNT_MAX = 99999;

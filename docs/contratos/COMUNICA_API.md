@@ -535,7 +535,7 @@ Original: `comunicaMiddleware:src/contract-managed-events.ts`; la app tiene la c
   habitación de una o varias (`null` = sin). Tiene que ser de un alojamiento del evento: si no, 422
   `room_not_in_event`. Pasarse de plazas se deja (lo avisa la app). No toca la llegada ni la nota. La app lo manda por la
   cola (`checkin-room`, por tandas, con «Deshacer»).
-- `POST /v1/managed-events/:id/pay` `{ registrationId, pay: 'bizum' | 'cash' | 'unpaid' | null, amount?, arrive?, at? }`
+- `POST /v1/managed-events/:id/pay` `{ registrationId, pay: 'bizum' | 'cash' | 'card' | 'unpaid' | null, amount?, arrive?, at? }`
   → `{ checkins }` (13/12/2026). Cobro en la puerta (`null` lo quita); con `arrive: true`, además la llegada (con `at`
   de las últimas 48 h). Se guarda en Supabase junto al check-in (`door`: `{ pay, amount?, by?, at? }`); nada al CRM.
   La app lo manda por la cola (`checkin-pay`, una por inscripción).

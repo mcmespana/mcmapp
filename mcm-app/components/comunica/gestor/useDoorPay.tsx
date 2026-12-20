@@ -137,7 +137,7 @@ export function DoorSummary({ rows }: { rows: readonly CheckinRowModel[] }) {
     door.unpaidCount > 0 ? t.chip('negative').text : t.textSecondary;
   return (
     <Text style={[styles.summary, { color }]}>
-      {door.cash > 0 || door.bizum > 0 ? 'Cobrado: ' : ''}
+      {door.cash > 0 || door.bizum > 0 || door.card > 0 ? 'Cobrado: ' : ''}
       {text}
     </Text>
   );
