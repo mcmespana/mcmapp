@@ -18,6 +18,7 @@ import {
   abcTransposeFor,
 } from '@/utils/songDocument';
 import {
+  abcFoldKey,
   buildSheet,
   renderSheetHtml,
   renderSongMapHtml,
@@ -211,6 +212,42 @@ describe('renderSheetHtml — marcador', () => {
 
   it('el transporte llega como data-tr', () => {
     expect(renderSheetHtml(m, { abcTranspose: -2 })).toContain('data-tr="-2"');
+  });
+});
+
+describe('renderSheetHtml — partituras plegadas (la app)', () => {
+  const m = model(WITH_ABC_AT_END);
+
+  it('sin abcFold (PDF, admin) no hay barra', () => {
+    expect(renderSheetHtml(m)).not.toContain('abc-fold');
+  });
+
+  it('de serie, plegada tras «Partitura · Trompeta»', () => {
+    const html = renderSheetHtml(m, { abcFold: { open: [] }, abcTranspose: 1 });
+    const fold = html.match(/<div class="abc-fold[^"]*"[^>]*>/)?.[0] ?? '';
+    expect(fold).toBe('<div class="abc-fold" data-k="trompeta">');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('<span class="abc-tog-t">Partitura</span>');
+    expect(html).toContain('<span class="abc-tog-l">Trompeta</span>');
+    // La etiqueta va en la barra, no otra vez dentro de la partitura.
+    const marker = html.match(/<div class="abc"[^>]*>/)![0];
+    expect(marker).not.toContain('data-label');
+    expect(marker).toContain('data-tr="1"');
+  });
+
+  it('abierta si su instrumento se abrió la última vez', () => {
+    const open = renderSheetHtml(m, { abcFold: { open: ['trompeta'] } });
+    expect(open).toContain('<div class="abc-fold is-open" data-k="trompeta">');
+    expect(open).toContain('aria-expanded="true"');
+    const other = renderSheetHtml(m, { abcFold: { open: ['flauta'] } });
+    expect(other).not.toContain('is-open');
+  });
+
+  it('la clave del instrumento: etiqueta en minúsculas, segura en atributo', () => {
+    expect(abcFoldKey('Trompeta')).toBe('trompeta');
+    expect(abcFoldKey(' Flauta 1 ')).toBe('flauta%201');
+    expect(abcFoldKey('Voz &amp; coro')).toBe('voz%20%26amp%3B%20coro');
+    expect(abcFoldKey(null)).toBe('');
   });
 });
 

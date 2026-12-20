@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-20 23:50 — Partituras plegadas por defecto (y recuerda tu instrumento)
+
+- Las partituras ABC de la hoja salen **plegadas** tras una barra «▸ PARTITURA · Trompeta» (44 pt de alto) y se abren con un toque;
+  cerradas, abcjs no las pinta hasta que se abren.
+- **Recuerda el instrumento sin preguntar**: abrir la de flauta hace que la próxima canción traiga abiertas las de flauta (y las demás
+  plegadas); plegarla la vuelve a dejar plegada. Abrir una abre todas las de ese instrumento en la canción. Se guarda en AsyncStorage
+  (`@mcm_abc_scores_open_v1`, `utils/abcFoldPref.ts`); la hoja avisa con `{ type: 'abc-fold', key, open }` y lo recoge `SongDisplay`.
+- El PDF de playlists y la vista previa del admin (`mcm-sheet.js`) siguen con las partituras a la vista (sin `abcFold`).
+- MCM Cantoral no cambia: ya tenía su propio plegado de partituras (`abc-folded`, por canción). Solo JS.
+
 ## 2026-12-20 22:30 — Acceso por DNI: elegir a qué correo de la familia se manda
 
 - Quien entra con el DNI de alguien **sin correo propio** (un hijo) y cuya familia tiene **varios correos distintos** ve «¿A qué correo te lo mando?»
