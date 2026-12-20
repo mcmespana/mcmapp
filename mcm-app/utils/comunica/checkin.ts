@@ -402,7 +402,7 @@ export function owedOf(
  */
 export type PayLook =
   | { kind: 'none' }
-  | { kind: 'door'; pay: 'bizum' | 'cash'; amount?: number }
+  | { kind: 'door'; pay: 'bizum' | 'cash' | 'card'; amount?: number }
   | { kind: 'owes' | 'unpaid'; amount: number };
 
 export function payLook(
@@ -433,6 +433,7 @@ export const asksPayment = (look: PayLook) =>
 export const DOOR_PAY_LABEL: Record<DoorPay, string> = {
   bizum: 'Bizum',
   cash: 'Efectivo',
+  card: 'Tarjeta',
   unpaid: 'Sin pagar',
 };
 
@@ -440,6 +441,8 @@ export const DOOR_PAY_LABEL: Record<DoorPay, string> = {
 export interface DoorTotals {
   cash: number;
   bizum: number;
+  /** Con datáfono. */
+  card: number;
   /** Cuántos han pagado en la puerta. */
   paidCount: number;
   /** Han llegado (o entrado) sin pagar lo que deben. */
@@ -452,6 +455,7 @@ export function doorTotals(rows: readonly CheckinRowModel[]): DoorTotals {
   const s: DoorTotals = {
     cash: 0,
     bizum: 0,
+    card: 0,
     paidCount: 0,
     unpaidCount: 0,
     owesCount: 0,
@@ -460,8 +464,8 @@ export function doorTotals(rows: readonly CheckinRowModel[]): DoorTotals {
     if (r.out) continue;
     if (r.pay.kind === 'door') {
       s.paidCount += 1;
-      if (r.pay.pay === 'cash') s.cash = cents(s.cash + (r.pay.amount ?? 0));
-      else s.bizum = cents(s.bizum + (r.pay.amount ?? 0));
+      const k = r.pay.pay;
+      s[k] = cents(s[k] + (r.pay.amount ?? 0));
     } else if (r.pay.kind === 'unpaid') s.unpaidCount += 1;
     else if (r.pay.kind === 'owes') s.owesCount += 1;
   }
@@ -473,6 +477,7 @@ export function doorLine(s: DoorTotals): string {
   return [
     s.cash > 0 ? `${euros(s.cash)} en efectivo` : null,
     s.bizum > 0 ? `${euros(s.bizum)} por Bizum` : null,
+    s.card > 0 ? `${euros(s.card)} con tarjeta` : null,
     s.unpaidCount > 0
       ? `${s.unpaidCount} ${s.unpaidCount === 1 ? 'ha entrado' : 'han entrado'} sin pagar`
       : null,
@@ -596,10 +601,12 @@ export function refineOptions(
 }
 
 export const GROUP_BYS = [
-  'name',
-  'group',
-  'age',
+  'delegationCourse',
   'course',
+  'delegationGroup',
+  'group',
+  'name',
+  'age',
   'delegation',
   'role',
   'room',
@@ -607,7 +614,9 @@ export const GROUP_BYS = [
 export type CheckinGroupBy = (typeof GROUP_BYS)[number];
 
 export const GROUP_BY_LABEL: Record<CheckinGroupBy, string> = {
-  name: 'Nombre',
+  delegationCourse: 'Delegación y curso',
+  delegationGroup: 'Delegación y grupo',
+  name: 'Todos juntos',
   group: 'Grupo',
   age: 'Edad',
   delegation: 'Delegación',
@@ -627,25 +636,16 @@ export const groupBysFor = (
   GROUP_BYS.filter(
     (g) =>
       (g !== 'room' || rooms.length > 0) &&
-      (g !== 'group' || registrations.some((r) => r.group)) &&
+      ((g !== 'group' && g !== 'delegationGroup') ||
+        registrations.some((r) => r.group)) &&
       (g !== 'age' || registrations.some((r) => r.age !== undefined)),
   );
 
 /**
- * Cómo se agrupa al abrir: por grupo en un evento local en el que la mayoría
- * tiene grupo de los sábados (la cena de Navidad: cada grupo junto, los más
- * jóvenes arriba); si no, por nombre.
+ * Cómo se agrupa al abrir (20/12/2026, el propietario): por delegación y,
+ * dentro, por curso, por apellido. Lo demás se elige en «Filtros».
  */
-export function defaultGroupBy(
-  detail: Pick<ManagedEventDetail, 'registrations' | 'event'>,
-): CheckinGroupBy {
-  const going = detail.registrations.filter((r) => !r.registrationStatus);
-  const withGroup = going.filter((r) => r.group).length;
-  const national = /^ece$/i.test(detail.event.delegation.name.trim());
-  return !national && going.length > 0 && withGroup * 2 >= going.length
-    ? 'group'
-    : 'name';
-}
+export const DEFAULT_GROUP_BY: CheckinGroupBy = 'delegationCourse';
 
 export const ROLE_LABEL = {
   participant: 'Participante',
@@ -780,6 +780,104 @@ const bySort = (a: CheckinRowModel, b: CheckinRowModel) =>
 const byAge = (a: CheckinRowModel, b: CheckinRowModel) =>
   (a.reg.age ?? Infinity) - (b.reg.age ?? Infinity) || bySort(a, b);
 
+type Part = { key: string; title: string; list: CheckinRowModel[] };
+
+/** Por curso (por apellido dentro); monitores y equipo, al final. */
+function courseParts(going: readonly CheckinRowModel[]): Part[] {
+  const kids = going.filter((r) => r.reg.role === 'participant');
+  const by = new Map<string, CheckinRowModel[]>();
+  [...kids]
+    .sort(
+      (a, b) =>
+        levelOrder(a.reg.schoolLevel) - levelOrder(b.reg.schoolLevel) ||
+        bySort(a, b),
+    )
+    .forEach((r) => {
+      const k = levelSectionKey(r.reg.schoolLevel);
+      by.set(k, [...(by.get(k) ?? []), r]);
+    });
+  const parts: Part[] = [...by].map(([k, list]) => ({
+    key: `c:${k}`,
+    title: list[0].reg.schoolLevel?.label ?? 'Sin curso',
+    list,
+  }));
+  parts.push({
+    key: 'c:monitors',
+    title: 'Monitores y equipo',
+    list: going.filter((r) => r.reg.role !== 'participant'),
+  });
+  return parts;
+}
+
+/**
+ * Cada grupo junto; los grupos, de los más jóvenes (edad media) a los
+ * mayores, y «Sin grupo» al final. Dentro, por edad y apellido.
+ */
+function groupParts(going: readonly CheckinRowModel[]): Part[] {
+  const by = new Map<
+    string,
+    { title: string; list: CheckinRowModel[]; ages: number[] }
+  >();
+  for (const r of going) {
+    const g = r.reg.group;
+    const k = g?.id ?? '';
+    const e = by.get(k) ?? {
+      title: g ? groupLabel(g) : 'Sin grupo',
+      list: [],
+      ages: [],
+    };
+    e.list.push(r);
+    if (r.reg.age !== undefined) e.ages.push(r.reg.age);
+    by.set(k, e);
+  }
+  const avg = (a: number[]) =>
+    a.length ? a.reduce((x, y) => x + y, 0) / a.length : Infinity;
+  return [...by.entries()]
+    .sort(([ka, a], [kb, b]) =>
+      !ka
+        ? 1
+        : !kb
+          ? -1
+          : avg(a.ages) - avg(b.ages) ||
+            a.title.localeCompare(b.title, 'es', { sensitivity: 'base' }),
+    )
+    .map(([k, g]) => ({
+      key: `g:${k || 'none'}`,
+      title: g.title,
+      list: [...g.list].sort(byAge),
+    }));
+}
+
+/** Las delegaciones, la que más gente lleva arriba; «Sin delegación», al final. */
+function delegationParts(
+  going: readonly CheckinRowModel[],
+  owner?: string,
+): Part[] {
+  const by = new Map<string, Part>();
+  for (const r of going) {
+    const d = r.reg.delegation;
+    const k = d?.id ?? '';
+    const g = by.get(k) ?? {
+      key: `d:${k || 'none'}`,
+      title: d?.name ?? 'Sin delegación',
+      list: [],
+    };
+    g.list.push(r);
+    by.set(k, g);
+  }
+  return [...by.entries()]
+    .sort(([ka, a], [kb, b]) =>
+      !ka
+        ? 1
+        : !kb
+          ? -1
+          : b.list.length - a.list.length ||
+            (ka === owner ? -1 : kb === owner ? 1 : 0) ||
+            a.title.localeCompare(b.title, 'es', { sensitivity: 'base' }),
+    )
+    .map(([, g]) => g);
+}
+
 /**
  * Las secciones de la lista: lo que pasa el chip, la hoja «Filtros» y el
  * buscador, agrupado. Las inscripciones canceladas, al final y aparte («No
@@ -826,82 +924,30 @@ export function checkinSections(
   if (groupBy === 'name') {
     push('all', 'Inscritos', going);
   } else if (groupBy === 'delegation') {
-    const by = new Map<string, { name: string; list: CheckinRowModel[] }>();
-    for (const r of going) {
-      const d = r.reg.delegation;
-      const k = d?.id ?? '';
-      const g = by.get(k) ?? { name: d?.name ?? 'Sin delegación', list: [] };
-      g.list.push(r);
-      by.set(k, g);
+    for (const p of delegationParts(going, event?.delegation.id)) {
+      push(p.key, p.title, p.list);
     }
-    const owner = event?.delegation.id;
-    [...by.entries()]
-      .sort(([ka, a], [kb, b]) =>
-        ka === owner
-          ? -1
-          : kb === owner
-            ? 1
-            : !ka
-              ? 1
-              : !kb
-                ? -1
-                : a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }),
-      )
-      .forEach(([k, g]) => push(`d:${k || 'none'}`, g.name, g.list));
-  } else if (groupBy === 'course') {
-    const kids = going.filter((r) => r.reg.role === 'participant');
-    const by = new Map<string, CheckinRowModel[]>();
-    [...kids]
-      .sort(
-        (a, b) =>
-          levelOrder(a.reg.schoolLevel) - levelOrder(b.reg.schoolLevel) ||
-          bySort(a, b),
-      )
-      .forEach((r) => {
-        const k = levelSectionKey(r.reg.schoolLevel);
-        by.set(k, [...(by.get(k) ?? []), r]);
-      });
-    for (const [k, list] of by) {
-      push(`c:${k}`, list[0].reg.schoolLevel?.label ?? 'Sin curso', list);
+  } else if (groupBy === 'course' || groupBy === 'group') {
+    const parts = groupBy === 'course' ? courseParts(going) : groupParts(going);
+    for (const p of parts) push(p.key, p.title, p.list);
+  } else if (groupBy === 'delegationCourse' || groupBy === 'delegationGroup') {
+    // Cada delegación aparte (la más grande arriba) y, dentro, por curso o
+    // por grupo. Con una sola delegación no se repite su nombre.
+    const dels = delegationParts(going, event?.delegation.id);
+    const many = dels.length > 1;
+    for (const d of dels) {
+      const parts =
+        groupBy === 'delegationCourse'
+          ? courseParts(d.list)
+          : groupParts(d.list);
+      for (const p of parts) {
+        push(
+          `${d.key}|${p.key}`,
+          many ? `${d.title} · ${p.title}` : p.title,
+          p.list,
+        );
+      }
     }
-    push(
-      'c:monitors',
-      'Monitores y equipo',
-      going.filter((r) => r.reg.role !== 'participant'),
-    );
-  } else if (groupBy === 'group') {
-    // Cada grupo junto; los grupos, de los más jóvenes (edad media) a los
-    // mayores, y «Sin grupo» al final. Dentro, por edad y nombre.
-    const by = new Map<
-      string,
-      { title: string; list: CheckinRowModel[]; ages: number[] }
-    >();
-    for (const r of going) {
-      const g = r.reg.group;
-      const k = g?.id ?? '';
-      const e = by.get(k) ?? {
-        title: g ? groupLabel(g) : 'Sin grupo',
-        list: [],
-        ages: [],
-      };
-      e.list.push(r);
-      if (r.reg.age !== undefined) e.ages.push(r.reg.age);
-      by.set(k, e);
-    }
-    const avg = (a: number[]) =>
-      a.length ? a.reduce((x, y) => x + y, 0) / a.length : Infinity;
-    [...by.entries()]
-      .sort(([ka, a], [kb, b]) =>
-        !ka
-          ? 1
-          : !kb
-            ? -1
-            : avg(a.ages) - avg(b.ages) ||
-              a.title.localeCompare(b.title, 'es', { sensitivity: 'base' }),
-      )
-      .forEach(([k, g]) =>
-        push(`g:${k || 'none'}`, g.title, [...g.list].sort(byAge)),
-      );
   } else if (groupBy === 'age') {
     const by = new Map<number, CheckinRowModel[]>();
     for (const r of going) {

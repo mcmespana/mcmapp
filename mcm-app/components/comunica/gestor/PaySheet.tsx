@@ -21,7 +21,7 @@ import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { DOOR_AMOUNT_MAX, type DoorPay } from '@/services/comunica/contract';
 import { h } from '@/utils/haptics';
-import { euros } from '@/utils/comunica/checkin';
+import { DOOR_PAY_LABEL, euros } from '@/utils/comunica/checkin';
 import { MARK_FILL } from '../comun/theme';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { onColor } from '@/utils/colorUtils';
@@ -108,9 +108,7 @@ function PayChooser({
   return (
     <View style={styles.body}>
       <Text style={[styles.lead, { color: t.textSecondary }]}>
-        {target.owed > 0
-          ? `${target.arrive ? 'Llega y debe' : 'Debe'} ${euros(target.owed)}${target.fromCrm ? ' según el CRM' : ' (precio en la puerta)'}. ¿Cómo paga?`
-          : '¿Cómo ha pagado?'}
+        {target.owed > 0 ? `Debe ${euros(target.owed)}` : '¿Cómo paga?'}
       </Text>
       <View style={styles.amountRow}>
         <Text style={[styles.amountLabel, { color: t.text }]}>Importe</Text>
@@ -129,22 +127,28 @@ function PayChooser({
         <Text style={[styles.amountLabel, { color: t.text }]}>€</Text>
       </View>
       <View style={styles.big}>
-        {(['bizum', 'cash'] as const).map((pay) => (
+        {(['bizum', 'cash', 'card'] as const).map((pay) => (
           <PressableFeedback
             key={pay}
             onPress={() => pick(pay)}
             accessibilityRole="button"
-            accessibilityLabel={`${pay === 'bizum' ? 'Bizum' : 'Efectivo'}${value ? `, ${euros(value)}` : ''}${target.arrive ? '. Y ha llegado' : ''}`}
+            accessibilityLabel={`${DOOR_PAY_LABEL[pay]}${value ? `, ${euros(value)}` : ''}${target.arrive ? '. Y ha llegado' : ''}`}
             style={[styles.payBtn, { backgroundColor: paid }]}
           >
             <PressableFeedback.Scale />
             <IconSymbol
-              name={pay === 'cash' ? 'banknote' : 'eurosign.circle'}
+              name={
+                pay === 'cash'
+                  ? 'banknote'
+                  : pay === 'card'
+                    ? 'creditcard'
+                    : 'eurosign.circle'
+              }
               size={22}
               color={paidInk}
             />
             <Text style={[styles.payLabel, { color: paidInk }]}>
-              {pay === 'bizum' ? 'Bizum' : 'Efectivo'}
+              {DOOR_PAY_LABEL[pay]}
             </Text>
           </PressableFeedback>
         ))}
@@ -207,11 +211,6 @@ export function PriceSheet({
       title="Cobrar en la puerta"
     >
       <View style={styles.body}>
-        <Text style={[styles.lead, { color: t.textSecondary }]}>
-          Con un precio, al marcar «Llega» a quien no tiene pagos en el CRM te
-          pregunta si paga con Bizum, en efectivo o entra sin pagar. Lo ven
-          todos los que gestionan el evento y Comunica Tools.
-        </Text>
         <View style={styles.amountRow}>
           <Text style={[styles.amountLabel, { color: t.text }]}>Precio</Text>
           <TextInput

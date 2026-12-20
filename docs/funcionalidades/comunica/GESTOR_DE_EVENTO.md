@@ -23,16 +23,16 @@
 
 El interruptor «Habitación al llegar» es una preferencia del móvil. Mantener pulsado selecciona varios: «No vienen», «Habitación» y «Llegan (N)».
 
-Sin alojamiento en el evento no sale nada de habitaciones (ni botón, ni filtro, ni agrupar). **Agrupar** también por **Grupo** (el de COM-LC o MIC/COM vigente: secciones ordenadas por la edad media, los más jóvenes arriba, «Sin grupo» al final) y por **Edad**. Un evento local donde al menos la mitad tiene grupo empieza agrupado por grupo (`defaultGroupBy`); los nacionales (ECE), por nombre.
+Sin alojamiento en el evento no sale nada de habitaciones (ni botón, ni filtro, ni agrupar). **Agrupar** (20/12/2026, `DEFAULT_GROUP_BY`): de base **Delegación y curso** (cada delegación aparte, la que más gente lleva arriba; dentro, por apellido; con una sola delegación no se repite su nombre). También Curso, **Delegación y grupo**, **Grupo** (el de COM-LC o MIC/COM vigente, por edad media, los más jóvenes arriba, «Sin grupo» al final), Todos juntos (alfabético), Edad, Delegación, Papel y Habitación.
 
 ### Cobro en la puerta (13/12/2026)
 
 Sirve para los dos casos:
 
 - **Evento con pagos en el CRM** (fines de semana grandes, se paga antes): si al llegar aún debe algo según el CRM, «Llega» no marca directamente sino que abre la hoja «¿cómo paga?». Si entra sin pagar, la fila se queda con **«Debe X €» en rojo** y la cabecera lo cuenta.
-- **Evento sin pagos en el CRM** (la cena de Navidad: efectivo o Bizum allí): el botón **«Cobro»** pone el **precio en la puerta** del evento (lo comparten todos los gestores y Comunica Tools). A partir de ahí, quien no tiene nada pagado en el CRM debe ese precio.
+- **Evento sin pagos en el CRM** (la cena de Navidad: efectivo o Bizum allí): el botón **«Cobro»** (o «Ajustes» del evento en Comunica Tools) pone el **precio en la puerta** del evento (lo comparten todos los gestores y Comunica Tools). A partir de ahí, quien no tiene nada pagado en el CRM debe ese precio.
 
-La hoja (`gestor/PaySheet`) trae el importe relleno y tres botones grandes: **Bizum**, **Efectivo** y **Entra sin pagar**. Un toque deja hecho el check-in y el cobro (dos entradas de cola: `checkin` y `checkin-pay`). En la ficha, la fila «Pago» dice lo del CRM y lo de la puerta, con «Cobrar» / «Cambiar» (sin marcar la llegada). Filtro «Pago»: Deben / Pagado en la puerta. La cabecera suma lo cobrado en efectivo y en Bizum.
+La hoja (`gestor/PaySheet`) trae el importe relleno y tres botones grandes: **Bizum**, **Efectivo**, **Tarjeta** (datáfono) y **Entra sin pagar**. Un toque deja hecho el check-in y el cobro (dos entradas de cola: `checkin` y `checkin-pay`). En la ficha, la fila «Pago» dice lo del CRM y lo de la puerta, con «Cobrar» / «Cambiar» (sin marcar la llegada). Filtro «Pago»: Deben / Pagado en la puerta. La cabecera suma lo cobrado en efectivo y en Bizum.
 
 **Nada va al CRM**: el cobro se guarda junto al check-in en Supabase (`event_checkins.door_*`) y el precio en `event_door`. Los pagos del CRM se marcan en Comunica Tools.
 
@@ -50,7 +50,7 @@ Quien en el CRM solo tiene el papel «Externo» (`comunicaTools:docs/EXTERNOS.md
 | `POST …/checkin` `{registrationIds, to, at}` | Llegada / no viene / pendiente | **Cola** (`checkin`), por tandas, siempre con `at` |
 | `POST …/note` | Nota (300 máx., vacía la borra) | **Cola** (`checkin-note`, una entrada por inscripción) |
 | `POST …/room` | Habitación (`null` = sin) | **Cola** (`checkin-room`), con «Deshacer» |
-| `POST …/pay` `{registrationId, pay, amount?, arrive?, at?}` | Cobro en la puerta (`bizum`, `cash`, `unpaid`; `null` lo quita); con `arrive`, también la llegada | **Cola** (`checkin-pay`, una por inscripción) |
+| `POST …/pay` `{registrationId, pay, amount?, arrive?, at?}` | Cobro en la puerta (`bizum`, `cash`, `card`, `unpaid`; `null` lo quita); con `arrive`, también la llegada | **Cola** (`checkin-pay`, una por inscripción) |
 | `POST …/door` `{price}` | Precio en la puerta del evento (`null` = no se cobra) | Directo, con conexión |
 | `GET …/people/:pid` | Ficha (teléfonos, familia, marcas, datos de monitor) | Se guarda como la de Grupos |
 | `GET …/people/:pid/health` | Salud | **Nunca** |

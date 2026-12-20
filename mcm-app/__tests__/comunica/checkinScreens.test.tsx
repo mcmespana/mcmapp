@@ -436,7 +436,7 @@ describe('el check-in', () => {
     );
     const t = texts(tree);
     expect(t).toContain(someone.firstName);
-    expect(t).toMatch(/Inscritos \| 1\b|Inscritos \| [1-3]\b/);
+    expect(t).toMatch(/ \| [1-3] \| [A-ZÁÉÍÓÚÑ]{2} \|/);
     await search(tree, '');
     // «Con nota» está en la hoja «Filtros», que lleva el número de lo puesto.
     await press(tree, /^Filtros y agrupar$/);

@@ -327,7 +327,9 @@ function PayTag({ pay }: { pay: PayLook }) {
         name={
           pay.kind === 'door' && pay.pay === 'cash'
             ? 'banknote'
-            : 'eurosign.circle'
+            : pay.kind === 'door' && pay.pay === 'card'
+              ? 'creditcard'
+              : 'eurosign.circle'
         }
         size={13}
         color={chip.text}

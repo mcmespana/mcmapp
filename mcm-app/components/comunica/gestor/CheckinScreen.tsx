@@ -51,7 +51,7 @@ import { h } from '@/utils/haptics';
 import {
   arrivedHeadline,
   arrivedTime,
-  defaultGroupBy,
+  DEFAULT_GROUP_BY,
   euros,
   checkinRows,
   checkinSections,
@@ -230,11 +230,8 @@ function CheckinList({
   const [barHeight, setBarHeight] = useState<number | null>(null);
   const [filter, setFilter] = useState<CheckinFilter>('all');
   const [refine, setRefine] = useState<CheckinRefine>({});
-  // Por grupo de los sábados (los más jóvenes arriba) en un evento local
-  // donde casi todos tienen grupo; si no, por nombre.
-  const [groupBy, setGroupBy] = useState<CheckinGroupBy>(() =>
-    defaultGroupBy(detail),
-  );
+  // De base, por delegación y curso; lo demás, en «Filtros».
+  const [groupBy, setGroupBy] = useState<CheckinGroupBy>(DEFAULT_GROUP_BY);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState<Set<string> | null>(null);
@@ -283,7 +280,7 @@ function CheckinList({
   const headline = arrivedHeadline(stats);
   const rest = restLine(stats);
   const refined = refineCount(refine);
-  const filtersBadge = refined + (groupBy !== 'name' ? 1 : 0);
+  const filtersBadge = refined + (groupBy !== DEFAULT_GROUP_BY ? 1 : 0);
   const refinedText = [
     refine.note ? 'Con nota' : null,
     refine.pay === 'owes'
@@ -564,7 +561,7 @@ function CheckinList({
                 badge={filtersBadge}
                 accessibilityLabel={
                   filtersBadge > 0
-                    ? `Filtros, ${filtersBadge} puestos${groupBy !== 'name' ? `, agrupado por ${GROUP_BY_LABEL[groupBy].toLowerCase()}` : ''}`
+                    ? `Filtros, ${filtersBadge} puestos${groupBy !== DEFAULT_GROUP_BY ? `, agrupado por ${GROUP_BY_LABEL[groupBy].toLowerCase()}` : ''}`
                     : 'Filtros y agrupar'
                 }
                 onPress={() => setFiltersOpen(true)}
@@ -710,10 +707,7 @@ function CheckinList({
         return (
           <View style={[styles.block, styles.foot]}>
             <Text style={[styles.small, { color: t.textSecondary }]}>
-              Toca <Text style={styles.bold}>Llega</Text> al verle entrar.
-              {hasRooms ? ' Toca su habitación para cambiarla.' : ''} Mantén
-              pulsado a alguien para marcar a varios. Lo que marquen otros, aquí
-              o en Comunica Tools, aparece solo.
+              Mantén pulsado a alguien para marcar a varios.
             </Text>
             <SyncBadge generatedAt={detail.generatedAt} />
           </View>
