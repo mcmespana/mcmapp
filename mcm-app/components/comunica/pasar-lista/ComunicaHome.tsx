@@ -610,6 +610,9 @@ function HomeContent({
           ) : null}
         </Section>
       ) : null}
+
+      {/* Los eventos que gestionas, ya pasados: al final (ver ManagedHomeEntry). */}
+      <ManagedHomeEntry placement="bottom" />
     </>
   );
 }

@@ -4,6 +4,17 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-20 20:25 — Comunica: personas de fuera y «Eventos que gestionas» al final
+
+- **Personas de fuera**: el contrato (`ManagedRegistration`, `EventPerson`)
+  trae `external: true` para quien en el CRM solo tiene el papel «Externo»
+  (comunicaMiddleware PR 46). En el check-in de un evento que gestionas van en
+  su sección «De fuera» (menos agrupando por habitación) y en la lista del
+  autobús en su bloque «De fuera», antes de los monitores.
+- **«Eventos que gestionas»** baja al final de la portada (equipo y familia)
+  cuando ya no hay ninguno hoy ni por venir y el último acabó hace 2 días o
+  más (`managedEntryLate`).
+
 ## 2026-12-20 13:40 — Sentry: hojas que iOS no puede abrir, enlaces de Fotos y menos ruido
 
 - **Hojas (`BottomSheet`)**: si iOS no tiene aún quién la presente («No

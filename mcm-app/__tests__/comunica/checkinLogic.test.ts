@@ -21,6 +21,7 @@ import {
   checkinSections,
   checkinStats,
   classifyManaged,
+  managedEntryLate,
   cleanNote,
   defaultGroupBy,
   doorTotals,
@@ -515,5 +516,67 @@ describe('cobro en la puerta y grupos de COM-LC', () => {
     };
     expect(defaultGroupBy(local)).toBe('group');
     expect(defaultGroupBy({ ...local, event: detail.event })).toBe('name');
+  });
+});
+
+describe('personas de fuera', () => {
+  const d = {
+    rooms: [],
+    registrations: [
+      reg(20, 'Ana', 'Pons'),
+      reg(21, 'Luis', 'Mira', { external: true, schoolLevel: null }),
+    ],
+  };
+  const rows = checkinRows(d, new Map());
+
+  it('van en su sección «De fuera», antes de «No van»', () => {
+    const s = checkinSections(rows, {});
+    expect(s.map((x) => [x.title, x.count])).toEqual([
+      ['Inscritos', 1],
+      ['De fuera', 1],
+    ]);
+    expect(s[1].rows[0].reg.firstName).toBe('Luis');
+    expect(rows[1].line).toContain('De fuera');
+    expect(matchesQuery(rows[1].haystack, 'externo')).toBe(true);
+  });
+
+  it('por habitación no se separan', () => {
+    const s = checkinSections(rows, { groupBy: 'room' });
+    expect(s.some((x) => x.title === 'De fuera')).toBe(false);
+  });
+});
+
+describe('«Eventos que gestionas» al final', () => {
+  const ev = (id: string, startDate: string, endDate: string) => ({
+    id,
+    name: id,
+    startDate,
+    endDate,
+    delegation: ECE,
+    registered: 3,
+    arrived: 1,
+  });
+
+  it('baja cuando el último acabó hace 2 días o más', () => {
+    const today = '2026-12-20';
+    expect(managedEntryLate([], today)).toBe(false);
+    expect(managedEntryLate([ev('a', '2026-12-17', '2026-12-18')], today)).toBe(
+      true,
+    );
+    expect(managedEntryLate([ev('a', '2026-12-18', '2026-12-19')], today)).toBe(
+      false,
+    );
+    expect(managedEntryLate([ev('a', '2026-12-20', '2026-12-20')], today)).toBe(
+      false,
+    );
+    expect(
+      managedEntryLate(
+        [
+          ev('a', '2026-11-01', '2026-11-02'),
+          ev('b', '2026-12-21', '2026-12-21'),
+        ],
+        today,
+      ),
+    ).toBe(false);
   });
 });

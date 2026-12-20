@@ -38,7 +38,7 @@ import type {
 import { MANAGED_NOTE_MAX } from '@/services/comunica/contract';
 import type { OutboxEntry } from '@/services/comunica/outbox';
 import { NOT_GOING_LABEL } from './activityGroups';
-import { madridTime } from './madrid';
+import { addDays, madridTime } from './madrid';
 import { nameKey } from './nameKey';
 import { roomHeading, sortRooms } from './rooms';
 import { levelOrder, levelSectionKey } from './schoolLevels';
@@ -696,6 +696,7 @@ export function checkinRows(
     };
     const room = (e.roomId && rooms.get(e.roomId)) || null;
     const line = [
+      reg.external ? 'De fuera' : null,
       reg.role !== 'participant' ? ROLE_LABEL[reg.role] : null,
       reg.schoolLevel?.label ?? null,
       reg.group ? groupLabel(reg.group) : null,
@@ -719,6 +720,7 @@ export function checkinRows(
           reg.group?.name,
           reg.group?.code,
           ROLE_LABEL[reg.role],
+          reg.external ? 'de fuera externo' : null,
           room ? `hab ${room.code} habitacion ${room.code}` : null,
           e.note,
         ]
@@ -807,7 +809,12 @@ export function checkinSections(
       refines(r, refine) &&
       matchesQuery(r.haystack, query),
   );
-  const going = shown.filter((r) => !r.out).sort(bySort);
+  const allGoing = shown.filter((r) => !r.out).sort(bySort);
+  // Las personas de fuera (papel «Externo» en el CRM), en su propia sección al final, para verlas claras (20/12/2026). Por
+  // habitación no: ahí cuenta dónde duermen.
+  const apart = groupBy !== 'room';
+  const external = apart ? allGoing.filter((r) => r.reg.external) : [];
+  const going = apart ? allGoing.filter((r) => !r.reg.external) : allGoing;
   const gone = shown.filter((r) => r.out).sort(bySort);
   const sections: CheckinSection[] = [];
   const push = (key: string, title: string, list: CheckinRowModel[]) => {
@@ -934,6 +941,8 @@ export function checkinSections(
     );
   }
 
+  push('ext', 'De fuera', external);
+
   if (gone.length > 0 && filter === 'all') {
     sections.push({
       key: 'out',
@@ -989,6 +998,22 @@ export function classifyManaged(
   out.upcoming.sort(asc);
   out.past.sort((a, b) => -asc(a, b));
   return out;
+}
+
+/**
+ * La entrada de «Eventos que gestionas» baja al final de la portada cuando ya no hay nada que hacer en la puerta: ninguno hoy ni
+ * por venir, y el último acabó hace 2 días o más (decidido el 20/12/2026: el congreso ya pasó y seguía arriba del todo). Sin
+ * eventos (lista que no llega), no baja: nunca se esconde la entrada.
+ */
+export function managedEntryLate(
+  events: readonly ManagedEventSummary[],
+  today: string,
+): boolean {
+  if (events.length === 0) return false;
+  const b = classifyManaged(events, today);
+  if (b.today.length > 0 || b.upcoming.length > 0) return false;
+  const cutoff = addDays(today, -2);
+  return b.past.every((e) => e.endDate <= cutoff);
 }
 
 /** «87/120 han llegado» en la lista de eventos. */

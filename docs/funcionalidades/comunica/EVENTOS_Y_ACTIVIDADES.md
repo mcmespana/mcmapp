@@ -29,6 +29,8 @@ Dos apartados distintos del área nativa de Comunica, que no hay que confundir:
 | `actividades/[eventId]/inscribirme` | Alta corta (ver [INSCRIPCIONES.md](INSCRIPCIONES.md)) | `inscripciones/SignupScreen` |
 | `actividades/publica/[slug]` | Puente del enlace público `/actividades/?e=`: con sesión va a la ficha del perfil que se ve; sin sesión, «Entra para apuntarte» | `actividades/ActivityBridgeScreen` |
 
+**Personas de fuera** (20/12/2026): quien en el CRM solo tiene el papel «Externo» (lo apunta Comunica Tools con «Persona de fuera», `comunicaTools:docs/EXTERNOS.md`) llega con `external: true` y sale en su bloque **«De fuera»**, detrás de las otras delegaciones y antes de los monitores (`courseSections`).
+
 `ShareEventButton` pone «Compartir evento» en la cabecera del evento de pasar lista (funciona sin conexión).
 
 ## 4. Datos
