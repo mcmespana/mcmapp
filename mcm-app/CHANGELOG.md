@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-20 20:00 — Acceso: el DNI de un hijo sin correo llega al correo de su familia
+
+- Con el DNI de alguien **sin correo propio** (un hijo), el middleware ya no contesta `no_email` si su madre, padre o tutor/a vigentes tienen correo: manda el acceso a ese buzón y se entra en la ficha del familiar (donde está el selector de hijos). Mismo arreglo que la web (comunicaAreaPrivada, mismo día). `sentTo` enseña el correo del familiar tapado.
+- El aviso de `no_email` pasa a «…no tenemos un correo tuyo ni de tu familia…». Solo JS (el cambio de fondo está en comunicaMiddleware).
+
 ## 2026-12-20 13:40 — Sentry: hojas que iOS no puede abrir, enlaces de Fotos y menos ruido
 
 - **Hojas (`BottomSheet`)**: si iOS no tiene aún quién la presente («No
