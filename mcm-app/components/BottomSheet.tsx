@@ -44,6 +44,7 @@ import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { logger } from '@/utils/logger';
+import { presentWithRetry } from '@/utils/presentWithRetry';
 
 /**
  * Si el aviso de fin de cierre del sistema no llega (`onDidDismiss` ni la
@@ -164,11 +165,27 @@ export default function BottomSheet({
     }
   };
 
+  // Cancela el reintento de `present()` pendiente (si lo hay).
+  const cancelRetryRef = useRef<(() => void) | null>(null);
+
   const present = useCallback(() => {
     presentedRef.current = true;
-    sheetRef.current
-      ?.present()
-      .catch((e) => logger.warn('BottomSheet: no se pudo abrir', e));
+    cancelRetryRef.current?.();
+    // iOS a veces aún no tiene quién la presente («No presenting view
+    // controller found», MCMAPP-48): se reintenta una vez y, si tampoco, se da
+    // por cerrada para que la pantalla no la crea abierta sin verse.
+    cancelRetryRef.current = presentWithRetry({
+      present: () => sheetRef.current?.present() ?? Promise.resolve(),
+      wanted: () => visibleRef.current,
+      onDropped: () => {
+        presentedRef.current = false;
+      },
+      onGiveUp: (e) => {
+        presentedRef.current = false;
+        logger.warn('BottomSheet: no se pudo abrir', e);
+        if (visibleRef.current) onCloseRef.current();
+      },
+    });
   }, []);
 
   const handleDismissed = useCallback(() => {
@@ -187,6 +204,8 @@ export default function BottomSheet({
   useEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
+    // Cerrada antes de que llegue el reintento de abrir: ya no se abre.
+    if (!visible) cancelRetryRef.current?.();
     if (visible && !presentedRef.current) {
       present();
     } else if (!visible && presentedRef.current && !closingByPropRef.current) {
@@ -202,7 +221,13 @@ export default function BottomSheet({
   }, [visible, present, handleDismissed]);
 
   // Al desmontar, ni temporizador vivo ni callback a destiempo.
-  useEffect(() => clearFallback, []);
+  useEffect(
+    () => () => {
+      clearFallback();
+      cancelRetryRef.current?.();
+    },
+    [],
+  );
 
   const hasHeader =
     title !== undefined ||

@@ -54,6 +54,7 @@ import { useNoticePrefs } from '@/hooks/comunica/useNoticePrefs';
 import { unsentLists } from '@/utils/comunica/outboxReminder';
 import { plansDue, type PlansPace } from '@/utils/comunica/sessionPlansPace';
 import { logger } from '@/utils/logger';
+import { worthWarning } from '@/utils/comunica/worthWarning';
 
 /** La última vez que se pidieron «mis sesiones» (vive lo que vive el JS). */
 let lastPlans: PlansPace | null = null;
@@ -127,7 +128,7 @@ function Engine() {
       .catch((e) => {
         // Si falla, la próxima vuelta a la app lo intenta otra vez.
         if (lastPlans === mark) lastPlans = null;
-        logger.warn('[comunica] sesiones del sábado', e);
+        if (worthWarning(e)) logger.warn('[comunica] sesiones del sábado', e);
       });
     return () => {
       alive = false;

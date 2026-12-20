@@ -46,6 +46,7 @@ import { useGroups } from '@/hooks/comunica/usePasarLista';
 import { useMe } from '@/hooks/comunica/useMe';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
+import { worthWarning } from '@/utils/comunica/worthWarning';
 import { madridDay } from '@/utils/comunica/madrid';
 import { groupTitle } from '@/utils/comunica/marks';
 import {
@@ -243,7 +244,7 @@ function Composer({
         params: { planId: r.plan.id, aviso: planResultText(r) },
       });
     } catch (e) {
-      logger.warn('[comunica] mandar la sesión', e);
+      if (worthWarning(e)) logger.warn('[comunica] mandar la sesión', e);
       h.error();
       setError(
         isComunicaApiError(e) && e.reason === 'person_out_of_scope'

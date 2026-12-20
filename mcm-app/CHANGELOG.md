@@ -4,6 +4,29 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-20 13:40 — Sentry: hojas que iOS no puede abrir, enlaces de Fotos y menos ruido
+
+- **Hojas (`BottomSheet`)**: si iOS no tiene aún quién la presente («No
+  presenting view controller found», Sentry MCMAPP-48), se reintenta una vez
+  a los 350 ms; si tampoco, se da por cerrada con `onClose` para que la
+  pantalla no la crea abierta sin verse y se pueda volver a tocar. Helper puro
+  `utils/presentWithRetry.ts`, el mismo que usa MCM Cantoral.
+- **Fotos**: los enlaces de álbum `http(s)` se abren sin preguntar antes a
+  `Linking.canOpenURL`, que con Google Photos decía que no en algunos iPhone
+  y salía «Enlace no válido» (MCMAPP-44).
+- **`isOfflineError`**: un error con `name` `TimeoutError` o `AbortError`
+  (un `fetch` con plazo o cortado) cuenta como sin red, y `filterEvent` lo
+  descarta aunque el mensaje no lo diga. Igual que en MCM Cantoral, que copia
+  `utils/networkErrors.ts` y `utils/sentryFilter.ts`.
+- **Menos issues que no son fallos de la app**: «sesiones del sábado» y
+  «mandar la sesión» ya no repiten lo que el cliente de Comunica avisa
+  (403, 5xx, plazo) ni avisan de sin red o de sesión cambiada
+  (`utils/comunica/worthWarning.ts`); las Live Activities que iOS no deja
+  empezar con la app en segundo plano, en aparatos sin ellas o ya quitadas
+  van a `logger.info` (`utils/liveActivity/expectedErrors.ts`); Google Books
+  / Open Library sin respuesta van a los Logs de Sentry (`logger.observe`).
+- Triage de Sentry del 20/12/2026 en `docs/desarrollo/SENTRY.md`.
+
 ## 2026-12-16 19:15 — Contigo: la rueda de emociones, a pantalla completa como el prototipo A
 
 - La rueda sale de la página: en «Mi rato de oración» y al final del
