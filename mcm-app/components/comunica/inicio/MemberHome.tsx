@@ -194,6 +194,9 @@ function Content({ embedded }: { embedded: boolean }) {
           ) : null}
         </Section>
       ) : null}
+
+      {/* Ya pasados: al final (ver ManagedHomeEntry). */}
+      {!embedded ? <ManagedHomeEntry placement="bottom" /> : null}
     </View>
   );
 }

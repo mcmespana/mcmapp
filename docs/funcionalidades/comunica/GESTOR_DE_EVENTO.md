@@ -7,7 +7,7 @@
 ## 2. Quién lo ve
 
 - Quien Comunica Tools ha nombrado gestor/a de ESE evento (tabla `event_managers`), mientras el evento siga siendo de la delegación con la que se le nombró. **No pide papel de equipo**: puede ser una madre que ayuda en la puerta.
-- `Me.managesEvents: true` enciende la entrada (portada del equipo y de la familia, `ManagedHomeEntry`). Un evento en marcha sale como tarjeta que abre el check-in; siempre queda la fila «Eventos que gestionas».
+- `Me.managesEvents: true` enciende la entrada (portada del equipo y de la familia, `ManagedHomeEntry`). Un evento en marcha sale como tarjeta que abre el check-in; siempre queda la fila «Eventos que gestionas». **Pasados 2 días del último evento** (y sin ninguno hoy ni por venir) la fila baja al final de la portada (`managedEntryLate`, 20/12/2026).
 - Fuera de eso: 403 `event_out_of_scope` (exista o no); ficha de alguien sin inscripción en ese evento, `person_out_of_scope`; inscripción de otro evento, `registration_out_of_scope`. Sin Supabase, 503 `no_checkin_store`.
 - Estas rutas no llevan la cabecera de la delegación de trabajo.
 
@@ -35,6 +35,10 @@ Sirve para los dos casos:
 La hoja (`gestor/PaySheet`) trae el importe relleno y tres botones grandes: **Bizum**, **Efectivo** y **Entra sin pagar**. Un toque deja hecho el check-in y el cobro (dos entradas de cola: `checkin` y `checkin-pay`). En la ficha, la fila «Pago» dice lo del CRM y lo de la puerta, con «Cobrar» / «Cambiar» (sin marcar la llegada). Filtro «Pago»: Deben / Pagado en la puerta. La cabecera suma lo cobrado en efectivo y en Bizum.
 
 **Nada va al CRM**: el cobro se guarda junto al check-in en Supabase (`event_checkins.door_*`) y el precio en `event_door`. Los pagos del CRM se marcan en Comunica Tools.
+
+### Personas de fuera (20/12/2026)
+
+Quien en el CRM solo tiene el papel «Externo» (`comunicaTools:docs/EXTERNOS.md`) llega con `external: true`: «De fuera» en su línea y en el buscador, y su propia sección **«De fuera»** antes de «No van» en todas las formas de agrupar menos por habitación (`checkinSections`).
 
 ## 4. Datos
 

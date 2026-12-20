@@ -186,6 +186,25 @@ describe('la lista del autobús', () => {
     expect(courses.at(-1)).toMatchObject({ title: 'Sin curso' });
   });
 
+  it('las personas de fuera, en su bloque «De fuera» antes de los monitores', () => {
+    const kid = roll.people.find((p) => p.role === 'participant')!;
+    const people = roll.people.map((p) =>
+      p === kid ? { ...p, external: true as const } : p,
+    );
+    const rows = eventRows({ people }, groupLabelsByPerson(roll.activity));
+    const sections = courseSections(rows, outRows(roll), {});
+    const titles = sections.map((s) => s.title);
+    const ext = titles.indexOf('De fuera');
+    expect(ext).toBeGreaterThan(-1);
+    expect(ext).toBeLessThan(titles.indexOf('Monitores y equipo'));
+    expect(sections[ext].count).toBe(1);
+    const inOthers = sections
+      .filter((s) => s.title !== 'De fuera')
+      .flatMap((s) => s.data)
+      .some((d) => d.type === 'row' && d.row.id === kid.person.id);
+    expect(inOthers).toBe(false);
+  });
+
   it('los monitores no cuentan en los chips de curso', () => {
     const chips = courseChips(rowsOf());
     expect(chips[0]).toEqual({

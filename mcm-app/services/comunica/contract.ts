@@ -2368,6 +2368,8 @@ export const EventPerson = z.object({
   activityGroupIds: z.array(Id),
   /** Solo en `notGoing`. */
   registrationStatus: NotGoingStatus.optional(),
+  /** De fuera: su único papel en el CRM es «Externo» (solo viene a eventos; comunicaTools:docs/EXTERNOS.md). */
+  external: z.literal(true).optional(),
 });
 export type EventPerson = z.infer<typeof EventPerson>;
 
@@ -2755,6 +2757,8 @@ export const ManagedRegistration = z.object({
   group: z
     .object({ id: Id, name: z.string(), code: z.string().nullable() })
     .optional(),
+  /** De fuera: su único papel en el CRM es «Externo» (solo viene a eventos; comunicaTools:docs/EXTERNOS.md). */
+  external: z.literal(true).optional(),
 });
 export type ManagedRegistration = z.infer<typeof ManagedRegistration>;
 
