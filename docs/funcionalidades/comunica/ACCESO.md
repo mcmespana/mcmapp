@@ -39,7 +39,7 @@ Endpoints: `POST /v1/auth/code`, `POST /v1/auth/verify` (código, DNI o `linkTok
 
 ## 5. Reglas que no se rompen
 
-- **Se dice si el correo o el DNI no existe** (decisión del 31/10/2026, como la web): `no_match` → aviso con el correo tecleado y la tarjeta del DNI; `no_email` → escribir a la oficina; `too_many_misses` → sin DNI; `crm_unavailable` **nunca** se presenta como «no existe».
+- **Se dice si el correo o el DNI no existe** (decisión del 31/10/2026, como la web): `no_match` → aviso con el correo tecleado y la tarjeta del DNI; `no_email` → escribir a la oficina (desde el 20/12/2026 solo si **ni la ficha ni su madre, padre o tutor/a vigentes** tienen correo: con el DNI de un hijo sin correo, el middleware manda el acceso al buzón de la familia y se entra en la ficha del familiar); `too_many_misses` → sin DNI; `crm_unavailable` **nunca** se presenta como «no existe».
 - Sin contraseña ni token permanente: solo código, DNI o enlace `acceso_app` (distinto del `acceso_magico` de WordPress).
 - No se entra sin pulsar, salvo sesión revocada por el servidor sin salida voluntaria.
 - El refresco rota en cada uso; uno reutilizado revoca la sesión. Un 401 refresca una vez y repite.

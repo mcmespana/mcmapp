@@ -54,7 +54,7 @@ export const ACCESS_TEXT = {
   noEmailMatchHint: 'Revisa que esté bien escrito.',
   noDniMatch: 'No encontramos a nadie con ese documento.',
   noEmailOnFile:
-    'Te encontramos, pero no tenemos un correo tuyo: escribe a la oficina técnica.',
+    'Te encontramos, pero no tenemos un correo tuyo ni de tu familia: escribe a la oficina técnica.',
   tooManyMisses:
     'Hemos recibido demasiados intentos con correos que no están en Comunica desde esta red. Espera unos minutos o escríbenos.',
   /** La tarjeta del DNI que sigue a un correo que no existe. */
