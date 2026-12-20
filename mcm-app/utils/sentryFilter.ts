@@ -78,7 +78,16 @@ export interface FilterableEvent {
  */
 export function filterEvent<E extends FilterableEvent>(event: E): E | null {
   const values = event.exception?.values ?? [];
-  if (values.some((v) => isNoiseText(v.value))) return null;
+  if (
+    values.some(
+      (v) =>
+        isNoiseText(v.value) ||
+        // «TimeoutError: timeout»: el mensaje no lo dice, el tipo sí.
+        (!!v.type && isTransientError({ name: v.type, message: v.value })),
+    )
+  ) {
+    return null;
+  }
   for (const v of values) if (v.value) v.value = scrubUrls(v.value);
   if (event.message) event.message = scrubUrls(event.message);
   if (event.logentry?.message) {

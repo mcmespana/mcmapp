@@ -55,3 +55,27 @@ describe('isOfflineError — mensajes de iOS traducidos', () => {
     }
   });
 });
+
+describe('isOfflineError — plazo agotado o petición cortada', () => {
+  it('un error con name TimeoutError o AbortError cuenta como sin red', () => {
+    const timeout = Object.assign(new Error('timeout'), {
+      name: 'TimeoutError',
+    });
+    const abort = Object.assign(new Error('The operation was aborted.'), {
+      name: 'AbortError',
+    });
+    expect(isOfflineError(timeout)).toBe(true);
+    expect(isOfflineError(abort)).toBe(true);
+    expect(
+      isOfflineError(Object.assign(new Error('x'), { cause: timeout })),
+    ).toBe(true);
+  });
+
+  it('pero no cualquier otro name', () => {
+    expect(
+      isOfflineError(
+        Object.assign(new Error('timeout'), { name: 'TypeError' }),
+      ),
+    ).toBe(false);
+  });
+});

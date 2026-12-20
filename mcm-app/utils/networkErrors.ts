@@ -55,8 +55,18 @@ function describe(err: unknown): { message: string; code: string } {
   };
 }
 
+/**
+ * Un `fetch` con plazo (`AbortSignal.timeout`) o cortado a mano lanza un
+ * error con este `name` («TimeoutError: timeout»): para quien lo ve, es lo
+ * mismo que no tener red. Igual en MCM Cantoral, que copia este fichero.
+ */
+const OFFLINE_NAMES = new Set(['TimeoutError', 'AbortError']);
+
 export function isOfflineError(err: unknown, depth = 0): boolean {
   if (!err || depth > 3) return false;
+  const name =
+    typeof err === 'object' ? (err as { name?: unknown }).name : undefined;
+  if (typeof name === 'string' && OFFLINE_NAMES.has(name)) return true;
   const { message, code } = describe(err);
   if (OFFLINE_CODES.has(code)) return true;
   const lower = message.toLowerCase();

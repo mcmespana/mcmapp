@@ -143,7 +143,12 @@ export async function searchBooks(query: string): Promise<BookHit[]> {
     const hits = parseGoogleBooks(json);
     if (hits.length) return hits;
   } catch (e) {
-    logger.warn('[lecturas] Google Books no responde', e);
+    // Un servicio de fuera que no contesta (429 por cuota, 422…) no es un
+    // fallo de la app: a los «Logs» de Sentry, no a una issue (MCMAPP-3K, -3J).
+    logger.observe('[lecturas] buscador de libros no responde', {
+      servicio: 'google_books',
+      error: e instanceof Error ? e.message : String(e),
+    });
   }
   try {
     const json = await fetchJSON(
@@ -151,7 +156,12 @@ export async function searchBooks(query: string): Promise<BookHit[]> {
     );
     return parseOpenLibrary(json);
   } catch (e) {
-    logger.warn('[lecturas] Open Library no responde', e);
+    // Un servicio de fuera que no contesta (429 por cuota, 422…) no es un
+    // fallo de la app: a los «Logs» de Sentry, no a una issue (MCMAPP-3K, -3J).
+    logger.observe('[lecturas] buscador de libros no responde', {
+      servicio: 'open_library',
+      error: e instanceof Error ? e.message : String(e),
+    });
     return [];
   }
 }
