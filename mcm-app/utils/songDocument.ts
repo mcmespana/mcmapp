@@ -21,6 +21,7 @@ import {
   renderSheetHtml,
   renderSongMapHtml,
   sheetHasAbc,
+  type AbcFold,
 } from './songSheet';
 import { abcSheetCss, abcSheetScripts } from './songSheetAbc';
 import {
@@ -513,6 +514,12 @@ export interface SongDocumentOptions {
    * por defecto del WebView, e iOS no. Se acota a [0.8, 2].
    */
   systemFontScale?: number;
+  /**
+   * Partituras ABC plegables (la app), con los instrumentos que salen ya
+   * abiertos (`utils/abcFoldPref.ts`). Sin esto salen a la vista, sin barra
+   * (vista previa del admin).
+   */
+  abcFold?: AbcFold;
 }
 
 /** `html { font-size }` en % para la escala de letra del sistema. */
@@ -579,6 +586,7 @@ export function buildSongDocument(
     isFullscreen = false,
     adminMode = false,
     systemFontScale,
+    abcFold,
   } = opts;
   const s = opts.style;
   const c = themeVarsFor(s.isDark);
@@ -603,6 +611,7 @@ export function buildSongDocument(
   const sheetHtml = renderSheetHtml(model, {
     lineNumbers: adminMode,
     abcTranspose: abcTransposeFor(currentTranspose, capo, abcFollowCapo),
+    abcFold,
   });
   const hasAbc = sheetHasAbc(model);
   // El título sale del ChordPro (ya escapado al parsear); si no trae, el

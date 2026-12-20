@@ -109,3 +109,78 @@ it('al transportar sin recargar, repinta con el tono nuevo', async () => {
   expect(renderAbc).toHaveBeenCalledTimes(2);
   expect(renderAbc.mock.calls[1][2]).toMatchObject({ visualTranspose: -3 });
 });
+
+describe('partituras plegadas (la app)', () => {
+  const cho2 = [
+    '{title: Riff}',
+    '[G]Letra',
+    '',
+    '{start_of_abc: Trompeta}',
+    ABC,
+    '{end_of_abc}',
+    '',
+    '{start_of_abc: Flauta}',
+    ABC,
+    '{end_of_abc}',
+    '',
+    '{start_of_abc: Trompeta}',
+    ABC,
+    '{end_of_abc}',
+  ].join('\n');
+  const folded = (open: string[]) =>
+    renderSongDocument(cho2, {
+      style,
+      currentTranspose: 0,
+      notation: 'EN',
+      abcFold: { open },
+    }).html;
+  const posted: string[] = [];
+  beforeEach(() => {
+    posted.length = 0;
+    (window as any).ReactNativeWebView = {
+      postMessage: (m: string) => posted.push(m),
+    };
+  });
+  afterEach(() => {
+    delete (window as any).ReactNativeWebView;
+  });
+  const tog = (k: string) =>
+    document.querySelector<HTMLElement>(`.abc-fold[data-k="${k}"] .abc-tog`)!;
+  const openKeys = () =>
+    Array.from(document.querySelectorAll('.abc-fold.is-open')).map((f) =>
+      f.getAttribute('data-k'),
+    );
+
+  it('cerradas no se pintan; al abrir se pintan las de ESE instrumento', () => {
+    const renderAbc = jest.fn(fakeRender);
+    (window as W).ABCJS = { renderAbc };
+    load(folded([]));
+    run(ABC_DRAW_JS);
+    expect(renderAbc).not.toHaveBeenCalled();
+
+    tog('trompeta').click();
+    expect(openKeys()).toEqual(['trompeta', 'trompeta']);
+    expect(renderAbc).toHaveBeenCalledTimes(2);
+    expect(tog('trompeta').getAttribute('aria-expanded')).toBe('true');
+    expect(posted).toEqual([
+      JSON.stringify({ type: 'abc-fold', key: 'trompeta', open: true }),
+    ]);
+
+    tog('trompeta').click();
+    expect(openKeys()).toEqual([]);
+    expect(JSON.parse(posted[1])).toEqual({
+      type: 'abc-fold',
+      key: 'trompeta',
+      open: false,
+    });
+  });
+
+  it('salen abiertas las del instrumento recordado, y se pintan', () => {
+    const renderAbc = jest.fn(fakeRender);
+    (window as W).ABCJS = { renderAbc };
+    load(folded(['flauta']));
+    run(ABC_DRAW_JS);
+    expect(openKeys()).toEqual(['flauta']);
+    expect(renderAbc).toHaveBeenCalledTimes(1);
+  });
+});
