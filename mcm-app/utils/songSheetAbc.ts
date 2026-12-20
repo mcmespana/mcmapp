@@ -48,6 +48,35 @@ export const ABC_CSS = `
     font-weight: 700;
   }
   .abc .abcjs-annotation, .abc .abcjs-lyric { fill: var(--sh-muted); }
+  /* Plegadas (la app): una barra «▸ PARTITURA · Trompeta» que se abre con
+     un toque, como las «Otras estrofas». Cerradas, no ocupan casi nada. */
+  .abc-fold { margin: 0.15em 0 0.25em; break-inside: avoid; }
+  .abc-fold > .abc { margin-top: 0; }
+  .abc-fold:not(.is-open) > .abc { display: none; }
+  .abc-tog {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sh-label);
+    font: inherit;
+    font-size: 0.68em;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .abc-tog::before { content: '\\25B8'; opacity: 0.6; }
+  .abc-fold.is-open > .abc-tog::before { content: '\\25BE'; }
+  .abc-tog-t {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .abc-tog-l { color: var(--sh-muted); font-weight: 600; }
   .abc .abc-src {
     margin: 0;
     white-space: pre-wrap;
@@ -139,7 +168,7 @@ export const ABC_DRAW_JS = `
       if (timer) clearTimeout(timer);
       timer = setTimeout(function () {
         var drawn = parseInt(el.getAttribute('data-w') || '0', 10) || 0;
-        if (!el.isConnected || redraws >= 3) return;
+        if (!el.isConnected || redraws >= 3 || !el.clientWidth) return;
         if (Math.abs(el.clientWidth - drawn) < 40) return;
         redraws++;
         draw(el);
@@ -149,17 +178,58 @@ export const ABC_DRAW_JS = `
     el.__abcWatch.observe(el);
   }
 
+  // Plegada y cerrada: no tiene ancho, se pinta al abrirla.
+  function folded(el) {
+    return !!(el.closest && el.closest('.abc-fold:not(.is-open)'));
+  }
+
   function drawAll(force) {
     var els = doc.querySelectorAll('.abc[data-abc]');
     var any = false;
     for (var i = 0; i < els.length; i++) {
+      if (folded(els[i])) continue;
       if (force || !els[i].getAttribute('data-drawn')) { draw(els[i]); any = true; }
     }
     // El pentagrama cambia el alto de la hoja: columnas y páginas otra vez.
     if (any && window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
   }
 
-  window.__SONG_ABC__ = { draw: drawAll };
+  // Abrir o plegar una partitura abre o pliega las de SU instrumento (la
+  // misma \`data-k\`) y se lo dice a la app, que lo recuerda para la
+  // próxima canción (\`utils/abcFoldPref.ts\`).
+  function setOpen(key, open) {
+    var folds = doc.querySelectorAll('.abc-fold');
+    for (var i = 0; i < folds.length; i++) {
+      if ((folds[i].getAttribute('data-k') || '') !== key) continue;
+      folds[i].classList.toggle('is-open', open);
+      var b = folds[i].querySelector('.abc-tog');
+      if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (open) drawAll(false);
+    if (window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
+    var msg = JSON.stringify({ type: 'abc-fold', key: key, open: open });
+    try {
+      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+        window.ReactNativeWebView.postMessage(msg);
+      } else if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, '*');
+      }
+    } catch (e) {}
+  }
+  // Una sola escucha por documento, aunque el pintor corra otra vez.
+  function onClick(e) {
+    var b = e.target && e.target.closest && e.target.closest('.abc-tog');
+    if (!b) return;
+    var f = b.closest('.abc-fold');
+    if (!f) return;
+    setOpen(f.getAttribute('data-k') || '', !f.classList.contains('is-open'));
+  }
+  if (!doc.__abcFoldBound) {
+    doc.__abcFoldBound = true;
+    doc.addEventListener('click', onClick);
+  }
+
+  window.__SONG_ABC__ = { draw: drawAll, setOpen: setOpen };
   drawAll(false);
 
   // Transponer o cambiar la notación cambian el body sin recargar.

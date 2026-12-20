@@ -884,11 +884,17 @@ function atomHtml(atom: SheetAtom, extra = ''): string {
   return `<span class="${cls}">${extra}${segs}</span>`;
 }
 
+/** Cómo se pinta el cuerpo de una sección (lo que no está en el modelo). */
+interface BodyOpts {
+  lineNumbers: boolean;
+  abcTranspose: number;
+  abcFold?: AbcFold;
+}
+
 function lineHtml(
   line: SheetLine,
   number: number | null,
-  lineNumbers: boolean,
-  abcTranspose = 0,
+  { lineNumbers, abcTranspose, abcFold }: BodyOpts,
 ): string {
   const data =
     lineNumbers && line.src !== null ? ` data-line="${line.src}"` : '';
@@ -924,9 +930,26 @@ function lineHtml(
       // puede meter un `{arr:}` ni un apunte dentro del bloque ABC. El ABC
       // va con `encodeURIComponent` (sin comillas ni `<`), y la etiqueta ya
       // viene escapada.
-      const label = line.label ? ` data-label="${line.label}"` : '';
+      const abc = `data-abc="${encodeURIComponent(line.abc)}"`;
       const tr = abcTranspose ? ` data-tr="${abcTranspose}"` : '';
-      return `<div class="abc" data-abc="${encodeURIComponent(line.abc)}"${label}${tr}></div>`;
+      if (!abcFold) {
+        const label = line.label ? ` data-label="${line.label}"` : '';
+        return `<div class="abc" ${abc}${label}${tr}></div>`;
+      }
+      // Plegada: una barra «▸ Partitura · Trompeta» y, debajo, el marcador
+      // (que abcjs no pinta hasta que se abre). La etiqueta va en la barra,
+      // no dentro de la partitura, para no salir dos veces.
+      const k = abcFoldKey(line.label);
+      const isOpen = abcFold.open.includes(k);
+      const name = line.label
+        ? `<span class="abc-tog-l">${line.label}</span>`
+        : '';
+      return (
+        `<div class="abc-fold${isOpen ? ' is-open' : ''}" data-k="${k}">` +
+        `<button type="button" class="abc-tog" aria-expanded="${isOpen}">` +
+        `<span class="abc-tog-t">Partitura</span>${name}</button>` +
+        `<div class="abc" ${abc}${tr}></div></div>`
+      );
     }
   }
 }
@@ -939,20 +962,16 @@ const KIND_LABEL: Record<SectionKind, string> = {
   note: '',
 };
 
-function sectionBody(
-  s: SheetSection,
-  lineNumbers: boolean,
-  abcTranspose = 0,
-): string {
+function sectionBody(s: SheetSection, opts: BodyOpts): string {
   let numberPending = s.kind === 'verse' ? s.number : null;
   return s.lines
     .map((l) => {
       if (l.kind === 'lyrics' && numberPending !== null) {
         const n = numberPending;
         numberPending = null;
-        return lineHtml(l, n, lineNumbers, abcTranspose);
+        return lineHtml(l, n, opts);
       }
-      return lineHtml(l, null, lineNumbers, abcTranspose);
+      return lineHtml(l, null, opts);
     })
     .join('');
 }
@@ -982,12 +1001,35 @@ export interface RenderSheetOptions {
    * modelo; el ABC no, porque es texto literal.
    */
   abcTranspose?: number;
+  /**
+   * Partituras ABC plegadas tras una barra «Partitura · Trompeta» que se
+   * abre con un toque (la app). `open` lleva las claves (`abcFoldKey`) de
+   * los instrumentos que salen ya abiertos: los que se abrieron la última
+   * vez (`utils/abcFoldPref.ts`). Sin esto, a la vista y sin barra: el PDF y
+   * la vista previa del admin.
+   */
+  abcFold?: AbcFold;
+}
+
+/** Partituras plegables y qué instrumentos salen abiertos. */
+export interface AbcFold {
+  open: readonly string[];
+}
+
+/**
+ * Clave del instrumento de una partitura para recordar si se abre: su
+ * etiqueta (ya escapada) en minúsculas, codificada para ir en un atributo
+ * y volver igual desde el documento. Sin etiqueta, `''`.
+ */
+export function abcFoldKey(label: string | null): string {
+  return label ? encodeURIComponent(label.trim().toLowerCase()) : '';
 }
 
 export function renderSheetHtml(
   model: SheetModel,
-  { lineNumbers = false, abcTranspose = 0 }: RenderSheetOptions = {},
+  { lineNumbers = false, abcTranspose = 0, abcFold }: RenderSheetOptions = {},
 ): string {
+  const body: BodyOpts = { lineNumbers, abcTranspose, abcFold };
   const parts: string[] = [];
   let i = 0;
   const { sections } = model;
@@ -1001,9 +1043,7 @@ export function renderSheetHtml(
       s.label ??
       (s.kind === 'chorus' || s.kind === 'bridge' ? KIND_LABEL[s.kind] : null);
     if (s.fold) {
-      const g = foldGroupHtml(sections, i, (r) =>
-        sectionBody(r, lineNumbers, abcTranspose),
-      );
+      const g = foldGroupHtml(sections, i, (r) => sectionBody(r, body));
       parts.push(g.html);
       i += g.n;
       continue;
@@ -1024,10 +1064,7 @@ export function renderSheetHtml(
       const lbl = label ? `<div class="lbl">${label}</div>` : '';
       const full = sections
         .slice(i, i + times)
-        .map(
-          (r) =>
-            `<div class="rep-one">${lbl}${sectionBody(r, lineNumbers, abcTranspose)}</div>`,
-        )
+        .map((r) => `<div class="rep-one">${lbl}${sectionBody(r, body)}</div>`)
         .join('');
       const preview = firstLyric(s);
       const foldLabel =
@@ -1042,7 +1079,7 @@ export function renderSheetHtml(
         `<details class="rep-fold"><summary>` +
         `<span class="lbl">${foldLabel}</span>` +
         (preview ? `<span class="pv">${preview}</span>` : '') +
-        `</summary>${sectionBody(s, lineNumbers, abcTranspose)}</details>`;
+        `</summary>${sectionBody(s, body)}</details>`;
       parts.push(
         `<section class="sec ${kindCls} rep" data-i="${i}" data-n="${times}"><div class="rep-full">${full}</div>${fold}</section>`,
       );
@@ -1052,7 +1089,7 @@ export function renderSheetHtml(
     const lbl =
       label && s.kind !== 'verse' ? `<div class="lbl">${label}</div>` : '';
     parts.push(
-      `<section class="sec ${kindCls}" data-i="${i}">${lbl}${sectionBody(s, lineNumbers, abcTranspose)}</section>`,
+      `<section class="sec ${kindCls}" data-i="${i}">${lbl}${sectionBody(s, body)}</section>`,
     );
     i++;
   }
