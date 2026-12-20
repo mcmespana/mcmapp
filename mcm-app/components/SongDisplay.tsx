@@ -6,6 +6,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import type { SongStyleState } from '@/hooks/useSongProcessor';
 import { themeColors } from '@/constants/colors';
+import { setAbcScoreOpen } from '@/utils/abcFoldPref';
 import { radii } from '@/constants/uiStyles';
 import {
   makeKeydownForwarder,
@@ -111,12 +112,26 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
 
   // Parse a raw message string coming from the page and relay it.
   const handleRawMessage = (raw: string) => {
-    if (!onMessageRef.current || !raw) return;
+    if (!raw) return;
+    let data: any;
     try {
-      onMessageRef.current(JSON.parse(raw));
+      data = JSON.parse(raw);
     } catch {
-      /* ignore non-JSON messages */
+      return; /* ignore non-JSON messages */
     }
+    // Abrir o plegar una partitura: se recuerda su instrumento para la
+    // próxima canción
+    // (`utils/abcFoldPref.ts`). Es de la hoja, no de quien la monta.
+    if (
+      data &&
+      data.type === 'abc-fold' &&
+      typeof data.key === 'string' &&
+      typeof data.open === 'boolean'
+    ) {
+      setAbcScoreOpen(data.key, data.open);
+      return;
+    }
+    onMessageRef.current?.(data);
   };
 
   // Lo que la página tiene cargado (`loaded`, lo que va en `source`/`srcDoc`)

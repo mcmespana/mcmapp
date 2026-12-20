@@ -1,4 +1,9 @@
 import { logger } from '@/utils/logger';
+import {
+  getOpenAbcScores,
+  isAbcScoresPrefLoaded,
+  loadAbcScoresPref,
+} from '@/utils/abcFoldPref';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { Notation } from '../utils/chordNotation';
@@ -167,6 +172,22 @@ export const useSongProcessor = ({
   const styleRef = useRef(styleState);
   styleRef.current = styleState;
 
+  // Partituras ABC: plegadas de serie; abiertas las del instrumento que se
+  // abrió la última vez. La preferencia se lee una vez por sesión; si aún no estaba,
+  // la hoja se pinta plegada y se recompone al llegar (sin recargar: la
+  // barra va en el contenido, no en la carcasa).
+  const [abcPrefLoaded, setAbcPrefLoaded] = useState(isAbcScoresPrefLoaded);
+  useEffect(() => {
+    if (abcPrefLoaded) return;
+    let alive = true;
+    loadAbcScoresPref().then(() => {
+      if (alive) setAbcPrefLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [abcPrefLoaded]);
+
   useEffect(() => {
     if (!originalChordPro) {
       setIsLoadingSong(false);
@@ -201,6 +222,7 @@ export const useSongProcessor = ({
         // En web no: el navegador ya tiene su propio zoom, y la vista previa
         // del admin (`mcm-sheet.js`) tiene que pintar el mismo HTML.
         systemFontScale: Platform.OS === 'web' ? undefined : systemFontScale,
+        abcFold: { open: getOpenAbcScores() },
       });
       setSheetInfo(info);
       setSongHtml(html);
@@ -234,6 +256,7 @@ export const useSongProcessor = ({
     isFullscreen,
     adminMode,
     systemFontScale,
+    abcPrefLoaded,
   ]);
 
   return { songHtml, isLoadingSong, styleState, songError, sheetInfo };
