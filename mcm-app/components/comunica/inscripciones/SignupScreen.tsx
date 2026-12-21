@@ -1,10 +1,10 @@
 // El alta corta (plan 14, `single_stic_registrations&action=create&from=stic_events`): apuntarse a una actividad.
 //
-//   · Arriba el resumen («Te inscribes a» / «Inscribes a Lucía en»), neutro, con «Ver la actividad».
+//   · Arriba el resumen en una tarjeta («Te inscribes a» / «Inscribes a Lucía en», nombre, fechas) y la fila «Ver la actividad»; sin la descripción.
 //   · Bloqueos, por este orden: plaza ya cogida → audiencia o plazo → formulario avanzado. Con bloqueo, ni un campo: el resumen, el aviso y «Volver».
 //   · Preguntas (un grupo de opciones obligatorio cada una) y las abiertas (texto libre, opcional); con precio, «¿Cómo pagas?» con los medios que
 //     dé el servidor y, con domiciliación, el IBAN. Con una cuenta YA guardada, la domiciliación sale elegida con esa cuenta y sin pedir el IBAN;
-//     el resto de medios, plegados bajo «Pagar de otra forma» (01/12/2026). Al final, «Comentarios» (un cuadro, no necesidades sí/no).
+//     el resto de medios, plegados bajo «Pagar de otra forma» (01/12/2026). Al final, las abiertas y «Comentarios» juntas en una tarjeta (`AnswersSection`).
 //   · «Apuntarme» / «Apuntar a Lucía»: si falta algo no se envía (error en su campo y `h.error`). Directo, con conexión, sin cola: el IBAN solo vive aquí.
 //   · Al aplicarse, a la ficha nueva con «Listo: …»; con tarjeta, además el pago.
 //   · Evento de SÍ / NO (06/12/2026, `form.yesNo`): el botón es «Sí, vamos» (el alta de siempre, con su pago) y debajo «No podemos ir», que anota
@@ -50,11 +50,14 @@ import AreaScreen from '../comun/AreaScreen';
 import { AreaSkeleton, isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
 import { confirmAction } from '../comun/confirm';
+import DateCapsule from '../comun/DateCapsule';
+import NavRow from '../comun/NavRow';
+import Section from '../comun/Section';
 import RecordNote from '../comun/record/RecordNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { TextFormField } from '../comun/form/FormField';
 import FormSection from '../comun/form/FormSection';
-import { ChoiceGroup, CommentsField, TextQuestionField } from './parts';
+import { AnswersSection, ChoiceGroup } from './parts';
 
 type IconName = React.ComponentProps<typeof IconSymbol>['name'];
 const METHOD_ICONS: Partial<Record<string, IconName>> = {
@@ -131,6 +134,11 @@ export default function SignupScreen({ eventId }: { eventId: string }) {
   );
 }
 
+/**
+ * La cabecera: UNA tarjeta con la fecha en cápsula, «Inscribes a Carla en», el nombre y cuándo, y una fila «Ver la actividad».
+ * Sin la descripción (21/12/2026): venía del cuerpo de la web en texto plano, repetía nombre y plazo y se cortaba a media frase;
+ * el detalle completo está a un toque.
+ */
 function Summary({
   form,
   childName,
@@ -143,29 +151,35 @@ function Summary({
   const t = useComunicaTheme();
   const dates = dateRangeText(form.event.startDate, form.event.endDate);
   return (
-    <View style={styles.summary}>
-      <Text style={[styles.kicker, { color: t.textSecondary }]}>
-        {childName ? `Inscribes a ${childName} en` : 'Te inscribes a'}
-      </Text>
-      <Text accessibilityRole="header" style={[styles.name, { color: t.text }]}>
-        {form.event.name}
-      </Text>
-      {dates ? (
-        <Text style={[styles.body, { color: t.textSecondary }]}>{dates}</Text>
-      ) : null}
-      {form.event.description ? (
-        <Text style={[styles.body, { color: t.text }]} numberOfLines={4}>
-          {form.event.description}
-        </Text>
-      ) : null}
-      <Text
-        accessibilityRole="link"
+    <Section>
+      <View style={styles.summary}>
+        {form.event.startDate ? (
+          <DateCapsule day={form.event.startDate} />
+        ) : null}
+        <View style={styles.summaryText}>
+          <Text style={[styles.kicker, { color: t.textSecondary }]}>
+            {childName ? `Inscribes a ${childName} en` : 'Te inscribes a'}
+          </Text>
+          <Text
+            accessibilityRole="header"
+            style={[styles.name, { color: t.text }]}
+          >
+            {form.event.name}
+          </Text>
+          {dates ? (
+            <Text style={[styles.dates, { color: t.textSecondary }]}>
+              {dates}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <NavRow
+        icon="info.circle"
+        title="Ver la actividad"
+        subtitle="Horarios, lugar y toda la información"
         onPress={onSee}
-        style={[styles.link, { color: t.accentText }]}
-      >
-        Ver la actividad
-      </Text>
-    </View>
+      />
+    </Section>
   );
 }
 
@@ -415,15 +429,6 @@ function Form({
         />
       ))}
 
-      {form.textQuestions.map((q) => (
-        <TextQuestionField
-          key={`t${q.n}`}
-          prompt={q.prompt}
-          value={draft.texts[q.n] ?? ''}
-          onChange={(v) => set({ texts: { ...draft.texts, [q.n]: v } })}
-        />
-      ))}
-
       {pays ? (
         <View style={styles.pay}>
           <View style={styles.payHead}>
@@ -506,9 +511,12 @@ function Form({
         </View>
       ) : null}
 
-      <CommentsField
-        value={draft.comments}
-        onChange={(v) => set({ comments: v })}
+      <AnswersSection
+        textQuestions={form.textQuestions}
+        texts={draft.texts}
+        onText={(n, v) => set({ texts: { ...draft.texts, [n]: v } })}
+        comments={draft.comments}
+        onComments={(v) => set({ comments: v })}
       />
 
       {failed ? <RecordNote tone="danger" text={failed} /> : null}
@@ -594,10 +602,17 @@ function BackLink({ registrationId }: { registrationId: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  summary: { gap: 6 },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  summaryText: { flex: 1, gap: 2 },
   kicker: { ...typography.subhead },
   name: { ...typography.h2 },
-  body: { ...typography.body },
+  dates: { ...typography.subhead },
   link: { ...typography.button, minHeight: 44, textAlignVertical: 'center' },
   pay: { gap: 12 },
   payHead: {

@@ -5,11 +5,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
-import { TEXT_ANSWER_MAX } from '@/services/comunica/contract';
+import {
+  TEXT_ANSWER_MAX,
+  type TextQuestion,
+} from '@/services/comunica/contract';
 import { h } from '@/utils/haptics';
 import CardSurface from '../comun/CardSurface';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { FieldHint, TextFormField } from '../comun/form/FormField';
+import FormSection from '../comun/form/FormSection';
 
 type IconName = React.ComponentProps<typeof IconSymbol>['name'];
 
@@ -113,16 +117,18 @@ export function ChoiceGroup<V extends string | number>({
 export function CommentsField({
   value,
   onChange,
+  placeholder = 'Alergias, medicación, si llegáis tarde… (opcional)',
 }: {
   value: string;
   onChange: (v: string) => void;
+  placeholder?: string;
 }) {
   return (
     <TextFormField
       label="Comentarios, necesidades, avisos…"
       value={value}
       onChangeText={onChange}
-      placeholder="Alergias, medicación, si llegáis tarde… (opcional)"
+      placeholder={placeholder}
       multiline
       maxLength={TEXT_ANSWER_MAX}
     />
@@ -148,6 +154,47 @@ export function TextQuestionField({
       multiline
       maxLength={TEXT_ANSWER_MAX}
     />
+  );
+}
+
+/**
+ * Las preguntas abiertas y los comentarios en UNA tarjeta (21/12/2026): sueltos, los campos de formulario (hechos para ir dentro de
+ * una `FormSection`) quedaban sangrados y con huecos enormes. Si el evento ya pregunta por alergias, el ejemplo de los comentarios
+ * no lo repite.
+ */
+export function AnswersSection({
+  textQuestions,
+  texts,
+  onText,
+  comments,
+  onComments,
+}: {
+  textQuestions: TextQuestion[];
+  texts: Partial<Record<number, string>>;
+  onText: (n: TextQuestion['n'], v: string) => void;
+  comments: string;
+  onComments: (v: string) => void;
+}) {
+  const asksHealth = textQuestions.some((q) =>
+    /alerg|intoleran|medica/i.test(q.prompt),
+  );
+  return (
+    <FormSection title={textQuestions.length ? 'Tus respuestas' : 'Algo más'}>
+      {textQuestions.map((q) => (
+        <TextQuestionField
+          key={`t${q.n}`}
+          prompt={q.prompt}
+          value={texts[q.n] ?? ''}
+          onChange={(v) => onText(q.n, v)}
+        />
+      ))}
+      <CommentsField
+        key="comments"
+        value={comments}
+        onChange={onComments}
+        placeholder={asksHealth ? 'Lo que debamos saber (opcional)' : undefined}
+      />
+    </FormSection>
   );
 }
 
