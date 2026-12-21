@@ -4,9 +4,9 @@
 // La lista la configura solo el acompañante; coordinación no la ve.
 
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import EmptyState from '@/components/ui/EmptyState';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
@@ -198,7 +198,12 @@ function EditSheet({
   };
   return (
     <BottomSheet visible={visible} onClose={onClose} title="A quién acompaño">
-      <View style={styles.sheet}>
+      {/* SheetScrollView y no View: en iOS la hoja solo deja desplazar el
+          contenido que se registra como su scroll. */}
+      <SheetScrollView
+        contentContainerStyle={styles.sheet}
+        keyboardShouldPersistTaps="handled"
+      >
         <CheckListField
           label="Monitores de tu alcance"
           options={options}
@@ -219,7 +224,7 @@ function EditSheet({
           loading={saving}
           disabled={saving}
         />
-      </View>
+      </SheetScrollView>
     </BottomSheet>
   );
 }
