@@ -4,7 +4,7 @@
 // La lista la configura solo el acompañante; coordinación no la ve.
 
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import EmptyState from '@/components/ui/EmptyState';
@@ -168,6 +168,7 @@ function EditSheet({
   onSaved: () => void;
 }) {
   const t = useComunicaTheme();
+  const { height: windowHeight } = useWindowDimensions();
   const [value, setValue] = useState<string[]>(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -198,10 +199,11 @@ function EditSheet({
   };
   return (
     <BottomSheet visible={visible} onClose={onClose} title="A quién acompaño">
-      {/* SheetScrollView y no View: en iOS la hoja solo deja desplazar el
-          contenido que se registra como su scroll. */}
+      {/* La lista se desplaza con un tope de alto y «Guardar» queda fuera,
+          siempre a la vista: con la altura `auto` de la hoja, una lista sin
+          tope crece más que la pantalla y en iOS rebota sin llegar al final. */}
       <SheetScrollView
-        contentContainerStyle={styles.sheet}
+        style={{ maxHeight: windowHeight * 0.6 }}
         keyboardShouldPersistTaps="handled"
       >
         <CheckListField
@@ -210,6 +212,8 @@ function EditSheet({
           value={value}
           onChange={setValue}
         />
+      </SheetScrollView>
+      <View style={styles.sheet}>
         {error ? (
           <Text
             style={[styles.small, { color: t.chip('warning').text }]}
@@ -224,7 +228,7 @@ function EditSheet({
           loading={saving}
           disabled={saving}
         />
-      </SheetScrollView>
+      </View>
     </BottomSheet>
   );
 }
@@ -232,5 +236,5 @@ function EditSheet({
 const styles = StyleSheet.create({
   subtitle: { ...typography.subhead },
   small: { ...typography.caption },
-  sheet: { gap: 12, paddingBottom: 8 },
+  sheet: { gap: 12, paddingTop: 12, paddingBottom: 8 },
 });
