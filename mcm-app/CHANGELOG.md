@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-21 07:45 — Comunica: pantalla de inscripción / respuesta más ordenada
+
+- La cabecera del alta corta (y del «Sí, vamos / No podemos ir») es ahora **una tarjeta**: cápsula de fecha, «Inscribes a Carla en», el
+  nombre del evento y sus fechas, y una fila «Ver la actividad». **Ya no se pinta la descripción** del evento: venía del cuerpo de la web
+  en texto plano, repetía nombre y plazo y se cortaba a media frase.
+- Las preguntas abiertas y «Comentarios» van juntas en una tarjeta («Tus respuestas» / «Algo más», `AnswersSection`), también al
+  modificar una inscripción. Si el evento ya pregunta por alergias, el ejemplo de «Comentarios» no lo repite.
+
 ## 2026-12-20 23:50 — Partituras plegadas por defecto (y recuerda tu instrumento)
 
 - Las partituras ABC de la hoja salen **plegadas** tras una barra «▸ PARTITURA · Trompeta» (44 pt de alto) y se abren con un toque;
@@ -145,8 +153,7 @@ Tres peticiones de una usuaria:
 
 - Pantalla nueva `comunica/pagos/forma`: quien ha entrado (un familiar
   también, aunque esté viendo a un hijo) elige domiciliación, transferencia o
-  Bizum y cambia el IBAN y el titular. El IBAN se comprueba en la app (módulo
-  97) y en el servidor (además, país SEPA). La cuenta nunca vuelve entera y lo
+  Bizum y cambia el IBAN y el titular. El IBAN se comprueba en la app (módulo 97) y en el servidor (además, país SEPA). La cuenta nunca vuelve entera y lo
   escrito no toca el disco ni la cola.
 - Se llega desde la fila «Forma de pago» al final de Pagos y desde «Cambiar la
   cuenta» en el alta cuando ya hay una cuenta guardada. Hasta ahora la app no
@@ -218,6 +225,7 @@ Tres peticiones de una usuaria:
 - Nueva pantalla `comunica/coordinacion/acompanados`, con su fila en Acompañamiento (solo papel `accompaniment`). Cada acompañante elige, de los monitores de su alcance, a quién acompaña; solo él ve y cambia su lista (coordinación no la asigna, decisión del usuario del 10/12/2026). Cada fila dice lo que hay que mirar (racha de faltas, % bajo, lista del último sábado sin pasar) o el resumen del trimestre, y abre la ficha.
 - Contrato: `GET` y `PUT /v1/me/accompanied` (`AccompaniedResponse`, `AccompaniedWrite`) en `contract.ts`, `client.ts`, `session.ts` y el servidor falso. Guardar necesita conexión (no va por la cola). Middleware: tabla `comunica_mw.accompanied`.
 - `accompaniedLine` en `utils/comunica/trimester.ts`, con tests.
+
 ## 2026-12-10 17:15 — Cantoral: Navidad (fase 1) y tiempos, igual que MCM Cantoral
 
 - **Marcado de la letra**: `<i>` (2ª voz), `<u>` y `<b>` y las anotaciones `[*CLAP]` se pintan en la hoja (antes se veían como texto) y las anotaciones no se transportan. `filterSongsData` usa `contentMarkup` como `content` cuando la canción lo trae. Hoja, maquetación, partituras ABC y PDF puestos al día con los de MCM Cantoral (`songSheet`, `songSheetLayout`, `songSheetAbc`, `songDisplayBridge`, `chordProLint`, `playlistPdfHtml`).
