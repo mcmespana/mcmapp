@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-22 11:25 — «Mis acompañados»: anterior/siguiente solo entre los elegidos
+
+- La ficha de un monitor abierta desde «Mis acompañados» (`?desde=acompanados`) pasa con anterior/siguiente solo por
+  los monitores que has elegido, en bucle (del último al primero). Antes recorría todo «Tu equipo».
+- `neighborsOf(list, id, wrap)` en `utils/comunica/team.ts`; con dos elegidos solo sale «Siguiente».
+
 ## 2026-12-21 07:45 — Comunica: pantalla de inscripción / respuesta más ordenada
 
 - La cabecera del alta corta (y del «Sí, vamos / No podemos ir») es ahora **una tarjeta**: cápsula de fecha, «Inscribes a Carla en», el
