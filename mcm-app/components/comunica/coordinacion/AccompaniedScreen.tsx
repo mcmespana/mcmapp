@@ -133,7 +133,7 @@ function AccompaniedRow({ member }: { member: TeamMember }) {
       onPress={() =>
         router.push({
           pathname: '/comunica/coordinacion/monitor/[id]',
-          params: { id: member.id },
+          params: { id: member.id, desde: 'acompanados' },
         })
       }
       accessibilityHint="Abre su ficha"

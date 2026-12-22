@@ -24,6 +24,7 @@ import type {
   TeamMember,
 } from '@/services/comunica/contract';
 import {
+  useAccompanied,
   useCoordination,
   useMonitorDetail,
 } from '@/hooks/comunica/coordination';
@@ -72,7 +73,10 @@ export default function MonitorScreen({
   from,
 }: {
   monitorId: string;
-  /** `grupo:<id>`: anterior/siguiente sobre los de ese grupo. */
+  /**
+   * `grupo:<id>`: anterior/siguiente sobre los de ese grupo; `acompanados`:
+   * solo sobre los que la persona acompaña.
+   */
   from?: string;
 }) {
   const q = useMonitorDetail(monitorId);
@@ -308,11 +312,23 @@ function Ficha({
   );
 }
 
-/** Anterior y siguiente: los de «Tu equipo» o, desde un grupo, los suyos. */
+/**
+ * Anterior y siguiente: los de «Tu equipo», desde un grupo los suyos y desde
+ * «Mis acompañados» solo los elegidos, en bucle.
+ */
 function useNeighbors(id: string, from?: string) {
   const groupId = from?.startsWith('grupo:') ? from.slice(6) : '';
+  const accompanied = from === 'acompanados';
   const home = useCoordination(!groupId);
   const group = useGroupDetail(groupId);
+  const mine = useAccompanied(accompanied);
+  if (accompanied) {
+    const byId = new Map((home.data?.team ?? []).map((m) => [m.id, m]));
+    const list = (mine.data?.monitorIds ?? [])
+      .map((x) => byId.get(x))
+      .filter((m): m is TeamMember => !!m);
+    return neighborsOf(list, id, true);
+  }
   const list: { id: string; firstName: string }[] = groupId
     ? (group.data?.monitors ?? []).map((x) => ({
         id: x.id,

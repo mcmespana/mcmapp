@@ -35,7 +35,7 @@ pantalla se llama **«Coordinación»** o, si solo acompañas, **«Acompañamien
 | `nueva-sesion` (`?planId=`) | Preparar o corregir una sesión (partes, documentos, aviso, «Y también a») | `SessionPlanComposer`, `ExtraPeopleSheet` |
 | `sesion/[planId]` | Quién la ha leído, recordar, corregir, retirar | `SessionPlanDetailScreen` |
 | `horarios` | Horario de la tarde de siempre y hasta 6 especiales | `SessionSchedulesScreen`, `ScheduleEditor` |
-| `monitor/[id]` (`?desde=grupo:<gid>`) | Ficha del monitor: identidad, contacto, **«Este trimestre»**, «Cómo va este curso», «Sus grupos», **Seguimientos**, «Por dónde ha pasado», «Papeleo» (En regla, Datos MCM, Formación, Datos personales) y anterior/siguiente | `MonitorScreen`, `FollowUps` |
+| `monitor/[id]` (`?desde=grupo:<gid>` o `?desde=acompanados`) | Ficha del monitor: identidad, contacto, **«Este trimestre»**, «Cómo va este curso», «Sus grupos», **Seguimientos**, «Por dónde ha pasado», «Papeleo» (En regla, Datos MCM, Formación, Datos personales) y anterior/siguiente (desde «Mis acompañados», solo entre los elegidos y en bucle) | `MonitorScreen`, `FollowUps` |
 | `acompanados` | «Mis acompañados»: tus monitores con una línea de aviso o resumen; «Elegir / Cambiar a quién acompaño» | `AccompaniedScreen` |
 
 La sesión del sábado (sesiones, nueva-sesion, sesion, horarios) está explicada en
