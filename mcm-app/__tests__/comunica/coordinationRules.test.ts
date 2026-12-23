@@ -688,7 +688,7 @@ describe('ficha del monitor', () => {
     });
     expect(st(['mine', 'other', 'skipped'])).toEqual({
       score: '2 de 2',
-      foot: '1 suyas, 1 de otra persona · 1 sábado sin sesión',
+      foot: '1 suya, 1 de otra persona · 1 sábado sin sesión',
     });
     expect(st(['other']).foot).toBe('La pasó otra persona');
   });
@@ -837,6 +837,25 @@ describe('tu equipo', () => {
     expect(neighborsOf(order, 'c')).toMatchObject({ prev: null });
     expect(neighborsOf(order, 'd').next).toBeNull();
     expect(neighborsOf(order, 'a').prev?.id).toBe('e');
+  });
+
+  it('vecinos en bucle (Mis acompañados)', () => {
+    const three = [{ id: 'x' }, { id: 'y' }, { id: 'z' }];
+    expect(neighborsOf(three, 'x', true)).toEqual({
+      prev: { id: 'z' },
+      next: { id: 'y' },
+    });
+    expect(neighborsOf(three, 'z', true).next?.id).toBe('x');
+    // Con dos, solo «siguiente»; con uno, nada; fuera de la lista, nada.
+    expect(neighborsOf(three.slice(0, 2), 'y', true)).toEqual({
+      prev: null,
+      next: { id: 'x' },
+    });
+    expect(neighborsOf(three.slice(0, 1), 'x', true)).toEqual({
+      prev: null,
+      next: null,
+    });
+    expect(neighborsOf(three, 'w', true)).toEqual({ prev: null, next: null });
   });
 
   it('un «Vincular» en cola mueve al monitor a su etapa', () => {

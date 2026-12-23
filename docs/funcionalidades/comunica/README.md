@@ -14,7 +14,7 @@ construyó, los planes de [`../../planes/area-nativa/`](../../planes/area-nativa
 | Pasar lista | [PASAR_LISTA.md](PASAR_LISTA.md) | `pasar-lista/*` |
 | Grupos y fichas | [GRUPOS.md](GRUPOS.md) | `grupos/*` |
 | Calendario y sesión del sábado | [CALENDARIO_Y_SESION.md](CALENDARIO_Y_SESION.md) | `calendario/*`, `sesion/*` |
-| Coordinación y acompañamiento (Mis acompañados) | [COORDINACION.md](COORDINACION.md) | `coordinacion/*` |
+| Coordinación y acompañamiento (quién acompaña a quién, momentos, nombrar) | [COORDINACION.md](COORDINACION.md) | `coordinacion/*` |
 | Eventos y actividades | [EVENTOS_Y_ACTIVIDADES.md](EVENTOS_Y_ACTIVIDADES.md) | `eventos/*`, `actividades/*` |
 | Inscripciones | [INSCRIPCIONES.md](INSCRIPCIONES.md) | `inscripciones/*` |
 | Pagos | [PAGOS.md](PAGOS.md) | `pagos/*` |

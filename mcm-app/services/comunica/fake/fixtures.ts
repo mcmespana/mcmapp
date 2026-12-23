@@ -195,6 +195,8 @@ export interface FakeData {
   monitorProfiles: Record<string, FakeMonitorProfile>;
   /** Seguimientos por monitor, con su tipo tal cual (puede ser raro). */
   followUps: Record<string, FakeFollowUp[]>;
+  /** Quién acompaña en cada delegación y a quién lleva cada cual. */
+  accompaniment: import('./accompaniment').FakeAccompaniment;
   /** Días que tiene el recuento nocturno de cada grupo (`null` = no hay). */
   headcountAgeDays: Record<string, number | null>;
   /** Quién pasó cada lista de grupo (`sesión:grupo` → persona). */
@@ -212,6 +214,11 @@ export type PersonaId =
   | 'coordinationCom2'
   /** Coordina toda la delegación y además acompaña (y es monitor de M1). */
   | 'both'
+  /**
+   * Solo acompaña, a toda la delegación, y es monitora de un grupo que no pasa
+   * lista: sin papel de monitor pero con «Monitor/a» (`monitorData`).
+   */
+  | 'companion'
   /**
    * De Villaclara (su ficha), monitor sin grupo allí, y coordina Puerto Alto,
    * donde además lleva P1 (plan 17, «varias delegaciones»).
@@ -706,7 +713,7 @@ export function generateFakeData(seed = FIXTURE_SEED): FakeData {
     rolls,
     used: new Set(people.map((p) => `${p.firstName} ${p.lastName}`)),
     coordinatorName: name(coordinator.id),
-    companionName: name(companion.id),
+    companionId: companion.id,
     rand: seededRandom(seed + 6),
     delegationId: D1,
     lastNames: LAST,
@@ -752,6 +759,7 @@ export function generateFakeData(seed = FIXTURE_SEED): FakeData {
       other: persona(personaIds.other),
       coordinationCom2: persona(coord.personaIds.coordinationCom2),
       both: persona(coord.personaIds.both),
+      companion: persona('f-per-acompanante'),
       twoDelegations: persona(dual.id),
       family: persona('f-per-familia'),
       familyOne: persona('f-per-familia-uno'),
@@ -1146,6 +1154,7 @@ export const FAKE_EMAILS: Record<string, PersonaId[]> = {
   'dos@ejemplo.org': ['monitor', 'coordination'],
   'com2@ejemplo.org': ['coordinationCom2'],
   'ambas@ejemplo.org': ['both'],
+  'acompanante@ejemplo.org': ['companion'],
   'delegaciones@ejemplo.org': ['twoDelegations'],
   // Familias (plan 11).
   'familia@ejemplo.org': ['family'],

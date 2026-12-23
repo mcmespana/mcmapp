@@ -9,9 +9,11 @@
 //     con su `UploadStatus`, y al subir se relee del servidor.
 
 import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
 import type { MonitorsRollParams } from '@/services/comunica/client';
 import type {
+  AccompanimentOverview,
   FollowUpWrite,
   MeetingWrite,
   MonitorsRollKind,
@@ -20,7 +22,7 @@ import type {
 } from '@/services/comunica/contract';
 import { useArea } from '@/components/comunica/comun/ComunicaAreaProvider';
 import { uuidV4 } from '@/utils/comunica/uuid';
-import { STALE, useAreaQuery } from './useAreaQuery';
+import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
 
 export const COORDINATION_KEYS = {
   all: ['coordination'],
@@ -34,7 +36,10 @@ export const COORDINATION_KEYS = {
     stage ?? '',
     session ?? '',
   ],
-  accompanied: ['coordination', 'accompanied'],
+  accompaniment: ['coordination', 'accompaniment'],
+  // Con el nombre de la ruta: `persist.ts` las descarta por él.
+  moments: ['coordination', 'accompanimentMoments'],
+  candidates: ['coordination', 'companionCandidates'],
   monitor: (id: string) => ['coordination', 'monitor', id],
   // El último trozo es el nombre de la ruta: `persist.ts` lo descarta por él.
   followUps: (id: string) => ['coordination', 'monitor', id, 'followUps'],
@@ -84,20 +89,93 @@ export function useMeetings() {
   });
 }
 
-/** Mis acompañados (solo acompañamiento). */
-export function useAccompanied(enabled = true) {
+/** Quién acompaña a quién en la delegación (solo acompañamiento). */
+export function useAccompaniment(enabled = true) {
   return useAreaQuery({
-    key: COORDINATION_KEYS.accompanied,
-    route: 'accompanied',
-    fetch: () => getComunicaApi().getAccompanied(),
+    key: COORDINATION_KEYS.accompaniment,
+    route: 'accompaniment',
+    fetch: () => getComunicaApi().getAccompaniment(),
     staleTime: STALE.state,
     enabled,
   });
 }
 
-/** Guarda la lista entera. Necesita conexión (no va por la cola): es un ajuste, no un dato del sábado. */
-export async function saveAccompanied(monitorIds: string[]) {
-  return getComunicaApi().putAccompanied({ clientId: uuidV4(), monitorIds });
+/** Los días con un momento de acompañamiento: ni en el móvil ni sin conexión. */
+export function useAccompanimentMoments(enabled = true) {
+  return useAreaQuery({
+    key: COORDINATION_KEYS.moments,
+    route: 'accompanimentMoments',
+    fetch: () => getComunicaApi().getAccompanimentMoments(),
+    gcTime: SECRET_GC_MS,
+    staleTime: STALE.fresh,
+    enabled,
+  });
+}
+
+/** A quién se puede nombrar (se pide al abrir la hoja). */
+export function useCompanionCandidates(enabled: boolean) {
+  return useAreaQuery({
+    key: COORDINATION_KEYS.candidates,
+    route: 'companionCandidates',
+    fetch: () => getComunicaApi().getCompanionCandidates(),
+    gcTime: SECRET_GC_MS,
+    staleTime: STALE.fresh,
+    enabled,
+  });
+}
+
+/**
+ * Nombrar y repartir. Necesitan conexión (no van por la cola): son ajustes de
+ * la delegación, no datos del sábado, y quien los hace espera la respuesta.
+ */
+export function useAccompanimentWrites() {
+  const qc = useQueryClient();
+
+  /** `clientId` lo pone quien llama: reintentar no puede nombrar dos veces. */
+  const appoint = useCallback(
+    async (personId: string, clientId: string) => {
+      const res = await getComunicaApi().appointCompanion({
+        clientId,
+        personId,
+      });
+      await qc.invalidateQueries({
+        queryKey: areaKey(COORDINATION_KEYS.accompaniment),
+      });
+      void qc.invalidateQueries({
+        queryKey: areaKey(COORDINATION_KEYS.candidates),
+      });
+      return res.person;
+    },
+    [qc],
+  );
+
+  const assign = useCallback(
+    async (companionId: string, add: string[], remove: string[]) => {
+      if (add.length + remove.length === 0) return;
+      const key = areaKey(COORDINATION_KEYS.accompaniment);
+      const res = await getComunicaApi().assignMonitors(companionId, {
+        clientId: uuidV4(),
+        add,
+        remove,
+      });
+      qc.setQueryData<AccompanimentOverview>(key, (old) =>
+        old
+          ? {
+              ...old,
+              companions: old.companions.map((c) =>
+                c.person.id === companionId
+                  ? { ...c, monitorIds: res.monitorIds }
+                  : c,
+              ),
+            }
+          : old,
+      );
+      void qc.invalidateQueries({ queryKey: key });
+    },
+    [qc],
+  );
+
+  return { appoint, assign };
 }
 
 export function useMonitorDetail(id: string) {

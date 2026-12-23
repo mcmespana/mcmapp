@@ -131,6 +131,14 @@ export default function ComunicaLayout() {
             options={{ title: 'Ficha' }}
           />
           <Stack.Screen
+            name="coordinacion/acompanados"
+            options={{ title: 'Acompañamiento' }}
+          />
+          <Stack.Screen
+            name="coordinacion/acompanante/[id]"
+            options={{ title: 'Acompañante' }}
+          />
+          <Stack.Screen
             name="coordinacion/sesiones"
             options={{ title: 'Sesión del sábado' }}
           />

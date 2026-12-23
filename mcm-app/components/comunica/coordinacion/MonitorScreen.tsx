@@ -1,11 +1,18 @@
 // components/comunica/coordinacion/MonitorScreen.tsx
 //
-// La FICHA DEL MONITOR (plan 06, regla 12; `single_stic_pasar_lista_monitor.php`),
-// en este orden: quién es (y si le falta algo OBLIGATORIO), cómo contactarle,
-// cómo va este curso (tres pistas que NO se promedian: sábados, reuniones y
-// las listas de sus grupos), sus grupos, los seguimientos, por dónde ha pasado
-// y el papeleo al final, plegado. Sin familia y sin salud. Anterior/siguiente
-// sobre «Tu equipo» o, con `desde=grupo:<id>`, sobre los de ese grupo.
+// La FICHA DEL MONITOR (plan 06, regla 12; `single_stic_pasar_lista_monitor.php`).
+// Sin familia y sin salud. El orden depende de a qué se viene:
+//
+//   · Quien COORDINA: quién es (y si le falta algo OBLIGATORIO), cómo
+//     contactarle, este trimestre, cómo va el curso (tres pistas que NO se
+//     promedian: sábados, reuniones y las listas de sus grupos), sus grupos,
+//     los seguimientos, por dónde ha pasado y el papeleo, plegado.
+//   · Quien ACOMPAÑA (23/12/2026) viene a hablar con esa persona: el
+//     contacto, los momentos de acompañamiento y sus notas, cómo le va en su
+//     tarea y, lo último, el papeleo. Lo que le falta no se avisa arriba.
+//
+// Anterior/siguiente: sobre «Tu equipo», los de un grupo (`desde=grupo:<id>`)
+// o los de una lista de acompañamiento (`acompanados`, `acompanante:<id>`).
 
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -16,14 +23,16 @@ import BottomSheet from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
-import type {
-  Mark,
-  MonitorDetail,
-  Phone,
-  Square,
-  TeamMember,
+import {
+  ACCOMPANIMENT_GOAL,
+  type Mark,
+  type MonitorDetail,
+  type Phone,
+  type Square,
+  type TeamMember,
 } from '@/services/comunica/contract';
 import {
+  useAccompaniment,
   useCoordination,
   useMonitorDetail,
 } from '@/hooks/comunica/coordination';
@@ -50,6 +59,7 @@ import {
 import { coordinationAccess } from '@/utils/comunica/scope';
 import { shortDate } from '@/utils/comunica/sessions';
 import { neighborsOf, teamOrder } from '@/utils/comunica/team';
+import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState from '../comun/AreaState';
 import PersonAvatar from '../comun/PersonAvatar';
@@ -59,7 +69,16 @@ import { useComunicaTheme } from '../comun/useComunicaTheme';
 import AssignSheet from '../grupos/AssignSheet';
 import { FichaSection, Fold, openUrl, Pager } from '../grupos/FichaParts';
 import { useGroups } from '@/hooks/comunica/usePasarLista';
+import { AssignCompanionSheet } from './AssignSheets';
 import FollowUps from './FollowUps';
+import Moments from './Moments';
+import { comunicaNow } from '@/services/comunica';
+import {
+  companionsOf,
+  companionsText,
+  membersOf,
+} from '@/utils/comunica/accompaniment';
+import { seasonOf } from '@/utils/comunica/followUps';
 import { madridDay } from '@/utils/comunica/madrid';
 import { trimesterSummary } from '@/utils/comunica/trimester';
 
@@ -72,7 +91,10 @@ export default function MonitorScreen({
   from,
 }: {
   monitorId: string;
-  /** `grupo:<id>`: anterior/siguiente sobre los de ese grupo. */
+  /**
+   * `grupo:<id>`: anterior/siguiente sobre los de ese grupo; `acompanados`:
+   * solo sobre los que acompaña quien mira; `acompanante:<id>`, esa persona.
+   */
   from?: string;
 }) {
   const q = useMonitorDetail(monitorId);
@@ -111,172 +133,189 @@ function Ficha({
   const [assigning, setAssigning] = useState(false);
   const m = data.monitor;
   const missing = missingRequirements(data.paperwork.compliance);
-  const neighbors = useNeighbors(m.id, from);
+  const neighbors = useNeighbors(m.id, from, me?.personId ?? '');
+  const companion = access.accompaniment;
+
+  const identity = (
+    <View style={styles.identity}>
+      <PersonAvatar person={m} size={72} tone="brand" />
+      <View style={styles.identityText}>
+        <Text
+          style={[styles.name, { color: t.text }]}
+          accessibilityRole="header"
+        >
+          {m.firstName} {m.lastName}
+        </Text>
+        <Text style={[styles.small, { color: t.textSecondary }]}>
+          {identityLine(m)}
+        </Text>
+        {missing && !companion ? (
+          <StatusChip label={missing} tone="warning" />
+        ) : null}
+      </View>
+    </View>
+  );
+
+  const course = (
+    <FichaSection title="Cómo va este curso">
+      <View style={[styles.card, { backgroundColor: t.card }]}>
+        <TrackRow title="Sábados" view={weeklyTrack(data.weekly)} />
+        <TrackRow title="Reuniones" view={meetingsTrack(data.meetings)} />
+        {data.rollCalls.map((rc) => {
+          const tr = rollCallTrack(rc.squares);
+          return (
+            <ListsRow
+              key={rc.group.id}
+              title={`Listas del ${rc.group.code ?? 'grupo'}`}
+              score={tr.score}
+              foot={tr.foot}
+              squares={rc.squares}
+            />
+          );
+        })}
+      </View>
+      {data.rollCalls.length > 0 ? (
+        <Text style={[styles.small, { color: t.textSecondary }]}>
+          {ROLL_CALL_FOOTNOTE}
+        </Text>
+      ) : null}
+    </FichaSection>
+  );
+
+  const itsGroups = (
+    <FichaSection title="Sus grupos">
+      <View style={[styles.card, { backgroundColor: t.card }]}>
+        {data.groups.length === 0 ? (
+          <View style={styles.row}>
+            <Text style={[styles.body, { color: t.text }]}>
+              Sin grupo asignado
+            </Text>
+            {access.coordination && m.unassigned?.kind === 'none' ? (
+              <PressableFeedback
+                onPress={() => {
+                  h.tap();
+                  setAssigning(true);
+                }}
+                accessibilityRole="button"
+                style={styles.tapTarget}
+              >
+                <Text style={[styles.link, { color: t.accentText }]}>
+                  Vincular
+                </Text>
+              </PressableFeedback>
+            ) : null}
+          </View>
+        ) : (
+          data.groups.map((g) => {
+            const leads = g.role === 'leads' && g.group.inRollCall;
+            const body = (
+              <>
+                <Text style={[styles.body, { color: t.text }]}>
+                  <Text style={styles.bold}>
+                    {g.group.code ? `${g.group.code} ` : ''}
+                  </Text>
+                  {g.group.name}
+                  <Text style={{ color: t.textSecondary }}>
+                    {' · '}
+                    {g.role === 'leads' ? 'lo lleva' : 'su grupo'}
+                  </Text>
+                </Text>
+                <Text style={[styles.small, { color: t.textSecondary }]}>
+                  {[
+                    groupMeta(g),
+                    g.colleagues.length
+                      ? `Con ${withNames(g.colleagues.map((c) => c.name.split(' ')[0]))}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </>
+            );
+            return leads ? (
+              <PressableFeedback
+                key={g.group.id}
+                onPress={() =>
+                  router.push({
+                    pathname: '/comunica/pasar-lista/[groupId]',
+                    params: { groupId: g.group.id },
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityHint="Abre su lista"
+                style={styles.groupRow}
+              >
+                <View style={styles.flex}>{body}</View>
+                <IconSymbol
+                  name="chevron.right"
+                  size={16}
+                  color={t.textMuted}
+                />
+                <PressableFeedback.Highlight />
+              </PressableFeedback>
+            ) : (
+              <View key={g.group.id} style={styles.groupRow}>
+                <View style={styles.flex}>{body}</View>
+              </View>
+            );
+          })
+        )}
+      </View>
+    </FichaSection>
+  );
+
+  const history =
+    data.history.length > 0 ? (
+      <FichaSection title="Por dónde ha pasado">
+        <View style={[styles.card, { backgroundColor: t.card }]}>
+          {data.history.map((season) => (
+            <View key={season.season} style={styles.row}>
+              <Text style={[styles.body, styles.bold, { color: t.text }]}>
+                {season.season}
+                {season.current ? (
+                  <Text style={{ color: t.textSecondary }}> · este curso</Text>
+                ) : null}
+              </Text>
+              {season.groups.map((g, i) => (
+                <Text
+                  key={`${g.code}-${i}`}
+                  style={[styles.small, { color: t.textSecondary }]}
+                >
+                  {[
+                    [g.code, g.name].filter(Boolean).join(' '),
+                    g.schoolLevels.join(', '),
+                    g.colleagues.length
+                      ? `con ${withNames(g.colleagues)}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              ))}
+            </View>
+          ))}
+        </View>
+      </FichaSection>
+    ) : null;
 
   return (
     <AreaScreen onRefresh={refetch}>
-      <View style={styles.identity}>
-        <PersonAvatar person={m} size={72} tone="brand" />
-        <View style={styles.identityText}>
-          <Text
-            style={[styles.name, { color: t.text }]}
-            accessibilityRole="header"
-          >
-            {m.firstName} {m.lastName}
-          </Text>
-          <Text style={[styles.small, { color: t.textSecondary }]}>
-            {identityLine(m)}
-          </Text>
-          {missing ? <StatusChip label={missing} tone="warning" /> : null}
-        </View>
-      </View>
-
+      {identity}
       <Contact monitor={m} />
-
+      {companion ? <AccompanimentSection monitor={m} /> : null}
       <TrimesterCard data={data} />
-
-      <FichaSection title="Cómo va este curso">
-        <View style={[styles.card, { backgroundColor: t.card }]}>
-          <TrackRow title="Sábados" view={weeklyTrack(data.weekly)} />
-          <TrackRow title="Reuniones" view={meetingsTrack(data.meetings)} />
-          {data.rollCalls.map((rc) => {
-            const tr = rollCallTrack(rc.squares);
-            return (
-              <ListsRow
-                key={rc.group.id}
-                title={`Listas del ${rc.group.code ?? 'grupo'}`}
-                score={tr.score}
-                foot={tr.foot}
-                squares={rc.squares}
-              />
-            );
-          })}
-        </View>
-        {data.rollCalls.length > 0 ? (
-          <Text style={[styles.small, { color: t.textSecondary }]}>
-            {ROLL_CALL_FOOTNOTE}
-          </Text>
-        ) : null}
-      </FichaSection>
-
-      <FichaSection title="Sus grupos">
-        <View style={[styles.card, { backgroundColor: t.card }]}>
-          {data.groups.length === 0 ? (
-            <View style={styles.row}>
-              <Text style={[styles.body, { color: t.text }]}>
-                Sin grupo asignado
-              </Text>
-              {access.coordination && m.unassigned?.kind === 'none' ? (
-                <PressableFeedback
-                  onPress={() => {
-                    h.tap();
-                    setAssigning(true);
-                  }}
-                  accessibilityRole="button"
-                  style={styles.tapTarget}
-                >
-                  <Text style={[styles.link, { color: t.accentText }]}>
-                    Vincular
-                  </Text>
-                </PressableFeedback>
-              ) : null}
-            </View>
-          ) : (
-            data.groups.map((g) => {
-              const leads = g.role === 'leads' && g.group.inRollCall;
-              const body = (
-                <>
-                  <Text style={[styles.body, { color: t.text }]}>
-                    <Text style={styles.bold}>
-                      {g.group.code ? `${g.group.code} ` : ''}
-                    </Text>
-                    {g.group.name}
-                    <Text style={{ color: t.textSecondary }}>
-                      {' · '}
-                      {g.role === 'leads' ? 'lo lleva' : 'su grupo'}
-                    </Text>
-                  </Text>
-                  <Text style={[styles.small, { color: t.textSecondary }]}>
-                    {[
-                      groupMeta(g),
-                      g.colleagues.length
-                        ? `Con ${withNames(g.colleagues.map((c) => c.name.split(' ')[0]))}`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                </>
-              );
-              return leads ? (
-                <PressableFeedback
-                  key={g.group.id}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/comunica/pasar-lista/[groupId]',
-                      params: { groupId: g.group.id },
-                    })
-                  }
-                  accessibilityRole="button"
-                  accessibilityHint="Abre su lista"
-                  style={styles.groupRow}
-                >
-                  <View style={styles.flex}>{body}</View>
-                  <IconSymbol
-                    name="chevron.right"
-                    size={16}
-                    color={t.textMuted}
-                  />
-                  <PressableFeedback.Highlight />
-                </PressableFeedback>
-              ) : (
-                <View key={g.group.id} style={styles.groupRow}>
-                  <View style={styles.flex}>{body}</View>
-                </View>
-              );
-            })
-          )}
-        </View>
-      </FichaSection>
-
-      <FollowUps monitorId={m.id} />
-
-      {data.history.length > 0 ? (
-        <FichaSection title="Por dónde ha pasado">
-          <View style={[styles.card, { backgroundColor: t.card }]}>
-            {data.history.map((season) => (
-              <View key={season.season} style={styles.row}>
-                <Text style={[styles.body, styles.bold, { color: t.text }]}>
-                  {season.season}
-                  {season.current ? (
-                    <Text style={{ color: t.textSecondary }}>
-                      {' '}
-                      · este curso
-                    </Text>
-                  ) : null}
-                </Text>
-                {season.groups.map((g, i) => (
-                  <Text
-                    key={`${g.code}-${i}`}
-                    style={[styles.small, { color: t.textSecondary }]}
-                  >
-                    {[
-                      [g.code, g.name].filter(Boolean).join(' '),
-                      g.schoolLevels.join(', '),
-                      g.colleagues.length
-                        ? `con ${withNames(g.colleagues)}`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                ))}
-              </View>
-            ))}
-          </View>
-        </FichaSection>
-      ) : null}
-
+      {course}
+      {itsGroups}
+      {companion ? (
+        <FollowUps
+          monitorId={m.id}
+          only={COORDINATION_NOTES}
+          title="Incidencias y valoraciones"
+        />
+      ) : (
+        <FollowUps monitorId={m.id} />
+      )}
+      {history}
       <Paperwork paperwork={data.paperwork} />
 
       <Pager
@@ -308,11 +347,110 @@ function Ficha({
   );
 }
 
-/** Anterior y siguiente: los de «Tu equipo» o, desde un grupo, los suyos. */
-function useNeighbors(id: string, from?: string) {
+/** Lo que escribe coordinación (quien acompaña lo lee). */
+const COORDINATION_NOTES = ['incident', 'assessment'] as const;
+const ACCOMPANIMENT_NOTES = ['accompaniment'] as const;
+
+/**
+ * Los momentos de acompañamiento del curso: cuántos van, quién le acompaña, las
+ * notas y «Apuntar un momento». Sobre uno mismo no sale nada (`FollowUps`).
+ */
+function AccompanimentSection({
+  monitor: m,
+}: {
+  monitor: MonitorDetail['monitor'];
+}) {
+  const t = useComunicaTheme();
+  const { me } = useMe();
+  const overview = useAccompaniment();
+  const [assigning, setAssigning] = useState(false);
+  const goal = overview.data?.goal ?? ACCOMPANIMENT_GOAL;
+  const companions = companionsOf(overview.data, m.id);
+  const season = seasonOf(madridDay(comunicaNow()));
+  if (m.id === me?.personId) return null;
+  return (
+    <>
+      <FollowUps
+        monitorId={m.id}
+        only={ACCOMPANIMENT_NOTES}
+        title="Acompañamiento este curso"
+        header={(items, write) => (
+          <View
+            style={[styles.momentsHead, { borderBottomColor: t.separator }]}
+          >
+            <Moments
+              dates={
+                items
+                  ? items.flatMap((f) =>
+                      f.date && seasonOf(f.date) === season ? [f.date] : [],
+                    )
+                  : null
+              }
+              goal={goal}
+            />
+            {overview.data ? (
+              <View style={styles.companions}>
+                <Text style={[styles.body, styles.flex, { color: t.text }]}>
+                  {companionsText(companions)}
+                </Text>
+                <PressableFeedback
+                  onPress={() => {
+                    h.tap();
+                    setAssigning(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${companions.length > 0 ? 'Cambiar' : 'Asignar'} quién acompaña a ${m.firstName}`}
+                  style={styles.tapTarget}
+                >
+                  <Text style={[styles.link, { color: t.accentText }]}>
+                    {companions.length > 0 ? 'Cambiar' : 'Asignar'}
+                  </Text>
+                </PressableFeedback>
+              </View>
+            ) : null}
+            {write ? (
+              <AreaPrimaryButton
+                icon="square.and.pencil"
+                label="Apuntar un momento"
+                onPress={write}
+              />
+            ) : null}
+          </View>
+        )}
+      />
+      {overview.data ? (
+        <AssignCompanionSheet
+          monitor={assigning ? m : null}
+          overview={overview.data}
+          onClose={() => setAssigning(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Anterior y siguiente: los de «Tu equipo», desde un grupo los suyos y desde
+ * una lista de acompañamiento solo los de esa lista, en bucle.
+ */
+function useNeighbors(id: string, from: string | undefined, viewerId: string) {
   const groupId = from?.startsWith('grupo:') ? from.slice(6) : '';
+  const companionId =
+    from === 'acompanados'
+      ? viewerId
+      : from?.startsWith('acompanante:')
+        ? from.slice(12)
+        : '';
   const home = useCoordination(!groupId);
   const group = useGroupDetail(groupId);
+  const overview = useAccompaniment(!!companionId);
+  if (companionId) {
+    const own = overview.data?.companions.find(
+      (c) => c.person.id === companionId,
+    );
+    const list = membersOf(home.data?.team ?? [], own?.monitorIds ?? []);
+    return neighborsOf(list, id, true);
+  }
   const list: { id: string; firstName: string }[] = groupId
     ? (group.data?.monitors ?? []).map((x) => ({
         id: x.id,
@@ -343,6 +481,7 @@ function Contact({ monitor: m }: { monitor: MonitorDetail['monitor'] }) {
             <>
               <Round
                 icon="message.fill"
+                text="WhatsApp"
                 label={`WhatsApp a ${name}`}
                 onPress={() => void openUrl(whatsapp(m.mobile!))}
               />
@@ -355,6 +494,7 @@ function Contact({ monitor: m }: { monitor: MonitorDetail['monitor'] }) {
           ) : (
             <Round
               icon="message.fill"
+              text="WhatsApp"
               label={`WhatsApp a ${name}`}
               onPress={() => void openUrl(whatsapp(m.mobile!))}
             />
@@ -411,10 +551,13 @@ const whatsapp = (p: Phone) => `https://wa.me/${p.whatsapp}`;
 
 function Round({
   icon,
+  text,
   label,
   onPress,
 }: {
   icon: 'message.fill' | 'phone.fill';
+  /** Al lado del icono: el bocadillo solo no dice «WhatsApp». */
+  text?: string;
   label: string;
   onPress: () => void;
 }) {
@@ -427,9 +570,16 @@ function Round({
       }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[styles.round, { backgroundColor: t.backgroundSunken }]}
+      style={[
+        styles.round,
+        text ? styles.roundWide : null,
+        { backgroundColor: t.backgroundSunken },
+      ]}
     >
       <IconSymbol name={icon} size={18} color={t.accentText} />
+      {text ? (
+        <Text style={[styles.link, { color: t.accentText }]}>{text}</Text>
+      ) : null}
       <PressableFeedback.Highlight />
     </PressableFeedback>
   );
@@ -438,7 +588,7 @@ function Round({
 /** Una pista entera se toca: abre una hoja con cada sesión y su porqué. */
 function TrimesterCard({ data }: { data: MonitorDetail }) {
   const t = useComunicaTheme();
-  const s = trimesterSummary(data, madridDay(new Date()));
+  const s = trimesterSummary(data, madridDay(comunicaNow()));
   const pct = (x: { pct: number | null; counted: number } | null) =>
     x && x.counted > 0 ? `${x.pct} %` : 'sin datos';
   const rows: { title: string; value: string; foot?: string }[] = [];
@@ -459,7 +609,7 @@ function TrimesterCard({ data }: { data: MonitorDetail }) {
       value: `${s.lists.withList} de ${s.lists.expected}`,
       foot:
         s.lists.other > 0
-          ? `${s.lists.mine} suyas, ${s.lists.other} de otra persona`
+          ? `${s.lists.mine} ${s.lists.mine === 1 ? 'suya' : 'suyas'}, ${s.lists.other} de otra persona`
           : undefined,
     });
   return (
@@ -764,6 +914,12 @@ const styles = StyleSheet.create({
     padding: 16,
     minHeight: 56,
   },
+  momentsHead: {
+    padding: 16,
+    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  companions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -778,6 +934,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.pillFull,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  roundWide: {
+    width: 'auto',
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 14,
   },
   tapTarget: { minHeight: 44, justifyContent: 'center' },
   trackHead: { flexDirection: 'row', justifyContent: 'space-between' },

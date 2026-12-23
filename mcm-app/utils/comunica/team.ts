@@ -98,9 +98,19 @@ export function searchTeam(
 export function neighborsOf<T extends { id: string }>(
   list: readonly T[],
   id: string,
+  /** En bucle: del último se pasa al primero (y al revés). */
+  wrap = false,
 ): { prev: T | null; next: T | null } {
   const i = list.findIndex((x) => x.id === id);
   if (i < 0) return { prev: null, next: null };
+  if (wrap) {
+    if (list.length < 2) return { prev: null, next: null };
+    const n = list.length;
+    const prev = list[(i - 1 + n) % n];
+    const next = list[(i + 1) % n];
+    // Con dos, «anterior» y «siguiente» serían el mismo: basta uno.
+    return { prev: n === 2 ? null : prev, next };
+  }
   return {
     prev: i > 0 ? list[i - 1] : null,
     next: i < list.length - 1 ? list[i + 1] : null,
