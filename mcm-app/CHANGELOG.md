@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-24 00:40 — Listas: descartar tus cambios y ver siempre lo que marcan los demás
+
+- **Un borrador olvidado ya no tapa la lista** que otra persona ha guardado: lo que no has tocado sigue al servidor y lo tuyo se queda
+  encima, sin guardar. Vale para la lista de un grupo, la de monitores (sábados y reuniones) y la de un evento.
+- **«Descartar mis cambios»** en la barra de guardar y al salir. Si la lista ha cambiado desde que empezaste, la barra lo dice.
+- Arreglado: con la lista abierta, si otra persona la cambiaba salía «Cambios sin guardar» sin haber tocado nada, y guardar pisaba lo suyo.
+- Una subida rechazada (no solo la atascada) también se puede descartar, y en eventos ahora también.
+- Las listas se releen al abrirlas si tienen más de 30 s (antes 5 min).
+
 ## 2026-12-23 21:10 — Comunica: acompañamientos programados
 
 - **«Nuevo acompañamiento»**, arriba en la portada de quien acompaña, en «Mis acompañados» y en la ficha (sustituye a «Apuntar un

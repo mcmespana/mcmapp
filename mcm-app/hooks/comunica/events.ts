@@ -109,8 +109,8 @@ export interface EventOutcome {
 /**
  * Guardar la lista de un evento. `save` es estable y lee el borrador del
  * último render (como `useRollSave`). Sin ninguna marca no se encola. Al
- * aplicarse: «Lista guardada · 12 están, 1 falta», se relee y el borrador del
- * móvil se borra (con la sesión creada, la pantalla cambia de clave sola).
+ * aplicarse: «Lista guardada · 12 están, 1 falta», se relee (`useRollDraft`
+ * quita del móvil lo ya subido; con la sesión creada, la pantalla cambia de clave sola).
  */
 export function useSaveEventRoll({
   outbox,
@@ -118,23 +118,21 @@ export function useSaveEventRoll({
   sessionId,
   day,
   draft,
-  resetTo,
 }: {
   outbox: Outbox | null;
   roll: EventRoll;
   sessionId: string | null;
   day: string;
   draft: RollDraft;
-  resetTo: (next: RollDraft, keep?: boolean) => void;
 }) {
   const qc = useQueryClient();
   const [outcome, setOutcome] = useState<EventOutcome | null>(null);
   const handled = useRef<string | null>(null);
   const eventId = roll.event.id;
   const key = eventRollQueueKey(eventId, sessionId, day);
-  const latest = useRef({ outbox, roll, sessionId, day, draft, resetTo });
+  const latest = useRef({ outbox, roll, sessionId, day, draft });
   useEffect(() => {
-    latest.current = { outbox, roll, sessionId, day, draft, resetTo };
+    latest.current = { outbox, roll, sessionId, day, draft };
   });
 
   useEffect(() => {
@@ -158,8 +156,6 @@ export function useSaveEventRoll({
           ok: true,
           text: `Lista guardada · ${estanLabel(res.counts.came)}, ${faltanLabel(res.counts.missed)}${skipped}`,
         });
-        // El borrador ya está en el servidor: fuera del móvil.
-        latest.current.resetTo(latest.current.draft, false);
         void qc.invalidateQueries({
           queryKey: areaKey(EVENT_KEYS.roll(eventId)),
         });

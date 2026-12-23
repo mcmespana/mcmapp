@@ -74,7 +74,12 @@ puesto desde allí quede atado a esta lista.
   marcas no han quedado guardadas (nombre: motivo)» y el borrador sigue con lo que no entró.
 - **Optimista**: al encolar se parchean la lista y `/today`; si acaba en `failed` o `stuck`, se relee del servidor y
   las marcas siguen en el borrador. «Descartar» una entrada de la cola pide confirmación.
-- Salir con cambios pregunta («Guardar» / «Salir sin guardar»; el borrador queda).
+- Salir con cambios pregunta («Guardar» / «Salir sin guardar», y el borrador queda / «Descartar mis cambios»).
+- **Un borrador nunca tapa lo que marca otra persona** (24/12/2026; grupo, monitores y reuniones, eventos). El borrador
+  guarda de qué lista partió (`base`): lo que no has tocado sigue siempre al servidor y lo tuyo se queda encima, sin
+  guardar. Si la lista ha cambiado por fuera, la barra lo dice. «Descartar mis cambios» quita lo tuyo y pide la última
+  versión. Con la lista en la cola no se mueve nada; lo mandado pasa a ser la base. Al abrir se relee si tiene más de
+  30 s (eventos, 1 min). La web hace lo mismo (`comunicaAreaPrivada:js/stic-pasar-lista.js`, `restoreDraft`).
 - Los recuentos dicen «chavalines» (`participantsLabel`) y un grupo se nombra por su código; el nombre solo si añade
   algo (nunca «C1 · C1»).
 - El árbol y el historial no enseñan sesiones futuras (el historial las filtra con `isFutureSession`).
@@ -82,11 +87,12 @@ puesto desde allí quede atado a esta lista.
 ## 6. Ficheros clave y tests
 
 - Reglas puras: `utils/comunica/pasarLista.ts` (portada, sesión propuesta), `marks.ts`, `sessions.ts`,
-  `rollDraft.ts` (`draftFrom`, `isDirty`, `isEmptyWrite`, `checkSaved`), `attendance.ts`, `madrid.ts`, `dates.ts`.
+  `rollDraft.ts` (`draftFrom`, `isDirty`, `isEmptyWrite`, `checkSaved`), `rollDraftState.ts` (borrador y cambios de otros), `attendance.ts`, `madrid.ts`, `dates.ts`.
 - Hooks: `hooks/comunica/usePasarLista.ts` (`useGroups`, `useToday`, `useRoll`), `useRollDraft.ts`, `useRollSave.ts`.
+- La barra de guardar de las tres pantallas: `components/comunica/pasar-lista/RollBarStatus.tsx`.
 - Cola y contrato: `services/comunica/outbox.ts`, `services/comunica/contract.ts` (`RollDetail`, `RollWrite`,
   `RollWriteResult`), manejador `roll` en `components/comunica/comun/ComunicaAreaProvider.tsx`.
-- Tests (`mcm-app/__tests__/comunica/`): `pasarListaRules.test.ts`, `pasarListaFlow.test.ts`, `rollSave.test.tsx`,
+- Tests (`mcm-app/__tests__/comunica/`): `pasarListaRules.test.ts`, `pasarListaFlow.test.ts`, `rollSave.test.tsx`, `rollDraftState.test.tsx`,
   `outbox.test.ts`, `seccionCelda.test.tsx`, `isPastDay.test.ts`, `madrid.test.ts`, `fakeServer.test.ts`.
 
 ## 7. Documentos relacionados
