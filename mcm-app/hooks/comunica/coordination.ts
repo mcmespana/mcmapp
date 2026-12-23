@@ -76,7 +76,8 @@ export function useMonitorsRoll(params: MonitorsRollParams) {
     ),
     route: 'monitorsRoll',
     fetch: () => getComunicaApi().getMonitorsRoll(params),
-    staleTime: STALE.state,
+    // Al abrirla, lo último: puede haberla pasado otra persona.
+    staleTime: STALE.fresh,
   });
 }
 

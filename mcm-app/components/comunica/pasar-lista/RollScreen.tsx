@@ -16,7 +16,7 @@
 //     lo releído: nunca «guardada» sin comprobarlo.
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import typography from '@/constants/typography';
@@ -43,7 +43,6 @@ import { useHeaderGlyph } from '@/components/comunica/comun/useHeaderGlyph';
 import { h } from '@/utils/haptics';
 import { longDay } from '@/utils/comunica/dates';
 import { madridTime } from '@/utils/comunica/madrid';
-import { uploadText } from '@/utils/comunica/uploadText';
 import {
   absenceStreak,
   cameLabel,
@@ -79,10 +78,10 @@ import BottomActionBar from '../comun/BottomActionBar';
 import { confirmAction } from '../comun/confirm';
 import { MarkLegend } from '../comun/MarkControl';
 import Section from '../comun/Section';
-import UploadStatus from '../comun/UploadStatus';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import MarkSheet from './MarkSheet';
 import { Count, Counts, FillButton, Notice } from './RollBits';
+import RollBarStatus, { askBeforeLeaving } from './RollBarStatus';
 import RollRow from './RollRow';
 import SaveRollButton, { SAVED_LABEL } from './SaveRollButton';
 import ScreenState from './ScreenState';
@@ -274,7 +273,8 @@ function RollEditor({
   const { outbox, get } = useOutbox();
   const key = `roll:${roll.session.id}:${roll.groupId}`;
   const initial = useMemo(() => draftFrom(roll), [roll]);
-  const { draft, setDraft, resetTo, restored } = useRollDraft(key, initial);
+  const { draft, setDraft, resetTo, discard, restored, othersChanged } =
+    useRollDraft(key, initial);
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const { save, outcome } = useRollSave({
     outbox,
@@ -312,24 +312,7 @@ function RollEditor({
     Platform.OS !== 'web' &&
     !(queued && queued.status !== 'applied');
   usePreventRemove(blockLeave, ({ repeat }) => {
-    Alert.alert(
-      'Tienes cambios sin guardar',
-      'Se quedan en el móvil si sales.',
-      [
-        {
-          text: 'Guardar',
-          onPress: () =>
-            void save('save').then((ok) => {
-              if (ok) repeat();
-            }),
-        },
-        {
-          text: 'Salir sin guardar',
-          style: 'destructive',
-          onPress: repeat,
-        },
-      ],
-    );
+    askBeforeLeaving({ save: () => save('save'), discard, leave: repeat });
   });
 
   // Callbacks por id, estables: la fila (memo) no se repinta si no cambia.
@@ -365,16 +348,6 @@ function RollEditor({
     if (ok) void save('skip');
   };
 
-  const confirmDiscard = async () => {
-    const ok = await confirmAction(
-      '¿Descartar esta lista?',
-      'Lo que no se ha subido se pierde.',
-      'Descartar',
-      true,
-    );
-    if (ok) void outbox?.discard(key);
-  };
-
   const sheetEntry = roll.entries.find((e) => e.person.id === sheetFor) ?? null;
   const saved = !!roll.roll && !dirty && roll.roll.status === 'taken';
   const saveLabel = future
@@ -401,44 +374,15 @@ function RollEditor({
       onRefresh={refetch}
       footer={
         <BottomActionBar>
-          {uploading && queued ? (
-            <View style={styles.center}>
-              <UploadStatus
-                state={queued.status}
-                onRetry={() => void outbox?.retry(key)}
-              />
-              <Text
-                style={[
-                  styles.small,
-                  styles.centerText,
-                  { color: t.textSecondary },
-                ]}
-              >
-                {uploadText(queued)}
-              </Text>
-              {queued.status === 'stuck' ? (
-                <PressableFeedback
-                  onPress={() => void confirmDiscard()}
-                  accessibilityRole="button"
-                  style={styles.tapTarget}
-                >
-                  <Text style={[styles.small, { color: t.dangerText }]}>
-                    Descartar
-                  </Text>
-                </PressableFeedback>
-              ) : null}
-            </View>
-          ) : barNotice ? (
-            <Text
-              style={[
-                styles.small,
-                styles.centerText,
-                { color: dirty ? t.warningText : t.textSecondary },
-              ]}
-            >
-              {barNotice}
-            </Text>
-          ) : null}
+          <RollBarStatus
+            outbox={outbox}
+            queued={queued}
+            dirty={dirty}
+            notice={barNotice}
+            othersChanged={othersChanged}
+            discard={discard}
+            refetch={refetch}
+          />
           <Counts>
             <Count mark="yes" label={cameLabel(counts.came)} />
             <Count mark="no_unjustified" label={missedLabel(counts.missed)} />
@@ -627,8 +571,6 @@ const styles = StyleSheet.create({
   day: { ...typography.h3 },
   body: { ...typography.body },
   small: { ...typography.caption },
-  centerText: { textAlign: 'center' },
-  center: { alignItems: 'center', gap: 2 },
   outcome: { padding: 12, borderRadius: radii.md, gap: 8 },
   nextSteps: { flexDirection: 'row', gap: 24 },
   link: { ...typography.button },
