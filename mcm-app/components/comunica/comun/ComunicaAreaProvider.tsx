@@ -422,9 +422,9 @@ export default function ComunicaAreaProvider({
           // Puede ser un momento de acompañamiento más, y cerrar el que estaba
           // programado: se quita ya, sin que parpadee mientras se relee.
           const plans = areaKey(['coordination', 'accompanimentPlans']);
-          const { type, date, text } = e.payload as FollowUpWrite;
-          if (type === 'accompaniment') {
-            const written = { monitorId: e.meta.monitorId, date, text };
+          const w = e.payload as FollowUpWrite;
+          if (w.type === 'accompaniment') {
+            const written = { ...w, monitorId: e.meta.monitorId };
             qc.setQueryData<AccompanimentPlans>(plans, (old) =>
               old ? { ...old, plans: openPlans(old.plans, [written]) } : old,
             );

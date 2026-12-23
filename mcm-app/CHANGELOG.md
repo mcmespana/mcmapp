@@ -7,12 +7,14 @@
 ## 2026-12-23 21:10 — Comunica: acompañamientos programados
 
 - **«Nuevo acompañamiento»**, arriba en la portada de quien acompaña, en «Mis acompañados» y en la ficha (sustituye a «Apuntar un
-  momento»). Una hoja con «Ya hemos hablado» y **«Programar»**: día, hora, lugar, de qué quieres hablar (solo lo ves tú) e invitación.
+  momento»). Una hoja con «Ya hemos hablado» y **«Programar»**: día, hora, lugar, de qué quieres hablar e invitación.
+- **En el CRM es un seguimiento «Programado»**, y escribir lo hablado completa ese mismo («Realizado»); quitarlo lo deja en «No realizado».
 - Lista **«Programados»** y pastilla en cada acompañado: azul, programado; violeta, hoy; ámbar, por apuntar. Un programado no cuenta como
   momento hasta que se escribe lo hablado (40 letras o más).
 - **Aviso al día siguiente** (`accompaniment_due`) que abre la ficha con la hoja de ese día (`?apuntar=`). Se prueba en el Laboratorio.
 - **Invitación de calendario por correo** para quien lo programa y, si se quiere, para la otra persona, con o sin app.
-- Servidor: `/v1/accompaniment/plans` (comunicaMiddleware). **Tiene que estar desplegado, con su migración, antes que esta versión.** Solo JS.
+- Servidor: `/v1/accompaniment/plans` (comunicaMiddleware). Sin él desplegado (y su migración), la app solo ofrece
+  apuntar lo ya hablado. Solo JS.
 
 ## 2026-12-23 02:20 — Comunica: acompañamiento de monitores, de arriba abajo
 

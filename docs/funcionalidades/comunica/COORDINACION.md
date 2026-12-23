@@ -47,16 +47,20 @@ monitor (§2-bis).
   portada de quien acompaña, en «Mis acompañados» y en la ficha, abre **una sola hoja** (`MomentSheet`) con «Ya hemos
   hablado» y «Programar». El día manda: elegir uno futuro pasa sola a programar y uno pasado, a apuntar. Desde el botón
   general primero se elige persona y, al programar, se vuelve a la lista para seguir con los demás.
-  - **Un programado no es un momento**: no cuenta ni va al CRM (`comunica_mw`). Se da por hecho cuando esa persona
-    escribe un seguimiento de acompañamiento **de ese mismo día** con al menos `ACC_PLAN_WRITTEN_MIN` = 40 letras; con
-    menos, sigue «Por apuntar» y la hoja lo dice. Escrito con otra fecha, la app quita el programado (si aún no había
-    llegado, pregunta).
+  - **La cita está en el CRM**: un seguimiento de acompañamiento en estado «Programado», con su día y hora y lo que se
+    quiere hablar en «Acciones pendientes». **No es un momento** ni sale en los seguimientos hasta que se escribe lo
+    hablado, y entonces **ese mismo** pasa a «Realizado». Si se quita, queda «No realizado»; nunca se borra. Fuera del CRM
+    (`comunica_mw.accompaniment_plans`) van solo quién lo programó, el lugar y las invitaciones mandadas.
+  - Con menos de `ACC_PLAN_WRITTEN_MIN` = 40 letras sigue «Por apuntar», la hoja lo dice y al volver salen las que hay
+    para completarlas (o «Dejarlo así»). Si se escribe antes del día puesto, pregunta si era ese acompañamiento.
+  - Con un servidor que aún no lo tiene (404), la hoja solo ofrece apuntar.
   - **Colores**, siempre con su palabra: azul «Programado», violeta «Hoy», ámbar «Por apuntar».
   - **Al día siguiente**, un aviso (`accompaniment_due`, sin nombres) abre la ficha con la hoja puesta
     (`?apuntar=<planId>`). Uno por programado, y ninguno si ya está escrito.
   - **Calendario**: «En mi calendario» (encendido) e «Invitar a…» (apagado) mandan por correo una invitación `.ics`,
     con o sin app. Cambiar la hora la actualiza y quitarlo la anula. Sin correo en la ficha, el interruptor sale apagado
-    y lo dice. La nota («De qué quieres hablar») solo la ve quien la pone y nunca va en la invitación.
+    y lo dice. La nota («De qué quieres hablar») en la app solo la ve quien la pone y nunca va en la invitación; en el CRM
+    la ve quien tenga acceso.
   - Lo ven todos los que acompañan (sin la nota); **nadie ve los que son sobre sí mismo**, salvo por la invitación.
     Necesita conexión: no va por la cola ni se guarda en el móvil.
 - Personas de prueba del servidor falso: `acompanante@ejemplo.org` (solo acompaña, toda la delegación), `ambas@`,

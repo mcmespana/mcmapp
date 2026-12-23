@@ -2311,6 +2311,8 @@ export const FollowUpWrite = z.object({
   type: FollowUpType,
   date: Day,
   text: z.string().trim().min(1).max(FOLLOW_UP_TEXT_MAX),
+  /** Lo hablado en este acompañamiento programado: se completa ese, no se crea otro. */
+  planId: z.uuid().optional(),
 });
 export type FollowUpWrite = z.infer<typeof FollowUpWrite>;
 export const FollowUpWriteResult = WriteResult.extend({ item: FollowUp });
@@ -3046,9 +3048,10 @@ export const ACC_PLAN_WRITTEN_MIN = 40;
 const PlanTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 /**
- * Un acompañamiento con día puesto. NO es un momento ni va al CRM: lo es cuando
- * se escribe lo hablado (un seguimiento de acompañamiento de ese mismo día, de
- * `ACC_PLAN_WRITTEN_MIN` letras o más), y entonces deja de salir.
+ * Un acompañamiento con día puesto: en el CRM, un seguimiento «Programado». No
+ * es un momento hasta que se escribe lo hablado, que se completa en ese mismo
+ * seguimiento (`FollowUpWrite.planId`). Sigue saliendo mientras lo escrito no
+ * llegue a `ACC_PLAN_WRITTEN_MIN` letras.
  */
 export const AccompanimentPlan = z.object({
   /** UUID que pone el móvil al crearlo. */
@@ -3061,6 +3064,8 @@ export const AccompanimentPlan = z.object({
   place: z.string().optional(),
   /** Solo en los de quien pide. */
   note: z.string().optional(),
+  /** Lo poco que ya hay escrito, para completarlo. Solo en los de quien pide. */
+  text: z.string().optional(),
   /** Invitación de calendario a quien acompaña y a la persona acompañada. */
   calendar: z.boolean(),
   invite: z.boolean(),
@@ -3107,8 +3112,8 @@ export const AccompanimentPlanResult = WriteResult.extend({
 export type AccompanimentPlanResult = z.infer<typeof AccompanimentPlanResult>;
 
 /**
- * `DELETE /v1/accompaniment/plans/:id` — quitar uno propio. Si aún no ha pasado,
- * anula las invitaciones. Uno que no existe contesta igual.
+ * `DELETE /v1/accompaniment/plans/:id` — quitar uno propio (en el CRM queda
+ * «No realizado»). Si aún no ha pasado, anula las invitaciones. Uno que no existe contesta igual.
  */
 export const AccompanimentPlanRemoved = z.object({
   status: z.literal('applied'),

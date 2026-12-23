@@ -26,7 +26,7 @@ import {
 import { ComunicaApiError, type ComunicaApi } from '../client';
 import type { CoordinationCtx } from './coordination';
 import type { FakeData, FakePerson } from './fixtures';
-import { closesPlan } from '@/utils/comunica/accompanimentPlans';
+import { isEnough } from '@/utils/comunica/accompanimentPlans';
 import { addDays } from '@/utils/comunica/madrid';
 import { seasonOf } from '@/utils/comunica/followUps';
 import { isScoped } from '@/utils/comunica/scope';
@@ -120,6 +120,33 @@ export function fakePlans(data: FakeData, today: string): AccompanimentPlan[] {
     );
   }
   return a.plans;
+}
+
+/**
+ * Escribir lo hablado: si cierra uno propio, el id de ESE registro (el mismo si
+ * se completa después), y con lo suficiente deja de estar pendiente.
+ */
+export function writeFakePlan(
+  data: FakeData,
+  today: string,
+  companionId: string,
+  w: { monitorId: string; date: string; text: string; planId?: string },
+): string | null {
+  const plan = fakePlans(data, today).find(
+    (p) =>
+      p.companionId === companionId &&
+      p.monitorId === w.monitorId &&
+      (w.planId ? p.id === w.planId : p.date === w.date && !p.text),
+  );
+  if (!plan) return null;
+  data.accompaniment.plans = fakePlans(data, today).flatMap((p) =>
+    p !== plan
+      ? [p]
+      : isEnough(w.text)
+        ? []
+        : [{ ...p, date: w.date, text: w.text }],
+  );
+  return `f-seg-plan-${plan.id}`;
 }
 
 const forbidden = () =>
@@ -304,23 +331,11 @@ export function createAccompanimentRoutes(
       return AccompanimentPlans.parse({
         generatedAt: ctx.nowIso(),
         plans: plans()
-          .filter(
-            (p) =>
-              p.monitorId !== me &&
-              inScope.has(p.monitorId) &&
-              !(d().followUps[p.monitorId] ?? []).some(
-                (f) =>
-                  f.type === 'accompaniment' &&
-                  !!f.date &&
-                  closesPlan(p, {
-                    monitorId: p.monitorId,
-                    date: f.date,
-                    text: f.text,
-                  }),
-              ),
-          )
-          .map(({ note, ...p }) =>
-            note && p.companionId === me ? { ...p, note } : p,
+          .filter((p) => p.monitorId !== me && inScope.has(p.monitorId))
+          .map(({ note, text, ...p }) =>
+            p.companionId === me
+              ? { ...p, ...(note ? { note } : {}), ...(text ? { text } : {}) }
+              : p,
           ),
         email: emailOf(me) ?? null,
       });

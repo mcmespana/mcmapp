@@ -64,6 +64,18 @@ describe('qué lo da por escrito', () => {
     expect(closesPlan(plan(), { ...w, text: 'Bien' })).toBe(false);
   });
 
+  it('desde el propio programado, sea el día que sea; y sin decirlo, nunca encima de lo ya escrito', () => {
+    const early = { ...w, date: '2026-10-24', planId: UUID(1) };
+    expect(closesPlan(plan(), early)).toBe(true);
+    expect(closesPlan(plan({ id: UUID(2) }), { ...w, planId: UUID(1) })).toBe(
+      false,
+    );
+    expect(closesPlan(plan({ text: 'Bien' }), w)).toBe(false);
+    expect(closesPlan(plan({ text: 'Bien' }), { ...w, planId: UUID(1) })).toBe(
+      true,
+    );
+  });
+
   it('los espacios no cuentan', () => {
     expect(isEnough('a'.repeat(ACC_PLAN_WRITTEN_MIN))).toBe(true);
     expect(isEnough(`a${' '.repeat(ACC_PLAN_WRITTEN_MIN)}`)).toBe(false);
@@ -169,7 +181,7 @@ describe('servidor falso', () => {
     expect((await s.getAccompanimentPlans()).plans).toHaveLength(before.length);
   });
 
-  it('se cierra al escribir ese día; con cuatro palabras, no', async () => {
+  it('escribir completa ese mismo registro; con cuatro palabras sigue pendiente y se pueden retomar', async () => {
     const s = server();
     const due = (await s.getAccompanimentPlans()).plans.find(
       (p) => p.date < '2026-10-24',
@@ -182,11 +194,18 @@ describe('servidor falso', () => {
         type: 'accompaniment',
         date: due.date,
         text,
+        planId: due.id,
       });
-    await write(60, 'Todo bien');
-    expect(await ids()).toContain(due.id);
-    await write(61, LONG);
+    const short = await write(60, 'Todo bien');
+    expect(
+      (await s.getAccompanimentPlans()).plans.find((p) => p.id === due.id)
+        ?.text,
+    ).toBe('Todo bien');
+    const long = await write(61, LONG);
     expect(await ids()).not.toContain(due.id);
+    expect(long.crmIds).toEqual(short.crmIds);
+    const { items } = await s.getFollowUps(due.monitorId);
+    expect(items.filter((i) => i.id === long.item.id)).toHaveLength(1);
   });
 
   it('un día pasado no se programa', async () => {

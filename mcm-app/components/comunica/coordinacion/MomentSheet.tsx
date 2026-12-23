@@ -2,8 +2,10 @@
 //
 //   · «Ya hemos hablado»: el día y lo que hablasteis. Es un seguimiento de
 //     acompañamiento (va por la cola, como siempre).
-//   · «Programar»: he quedado este día. Hora, lugar, lo que quiero hablar (solo
-//     lo ve quien lo pone) y la invitación de calendario. Con conexión.
+//   · «Programar»: he quedado este día. Hora, lugar, lo que quiero hablar (en la
+//     app solo lo ve quien lo pone) y la invitación de calendario. Con conexión.
+//     En el CRM es un seguimiento «Programado», y escribir lo hablado completa
+//     ese mismo (`planId`).
 //
 // El día manda: elegir uno futuro pasa sola a «Programar», y uno pasado, a «Ya
 // hemos hablado». Sin persona (`monitor`), primero se elige de la lista; tras
@@ -21,6 +23,7 @@ import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useToast } from '@/contexts/AppToastContext';
 import { comunicaNow } from '@/services/comunica';
+import { isComunicaApiError } from '@/services/comunica/client';
 import {
   ACC_PLAN_NOTE_MAX,
   ACC_PLAN_PLACE_MAX,
@@ -41,7 +44,6 @@ import {
   matchesQuery,
 } from '@/utils/comunica/accompaniment';
 import {
-  closesPlan,
   dateForMode,
   isEnough,
   modeForDate,
@@ -117,7 +119,7 @@ function newDraft(plan: AccompanimentPlan | undefined, now: Date): Draft {
     time: plan.time,
     place: plan.place ?? '',
     note: plan.note ?? '',
-    text: '',
+    text: plan.text ?? '',
     calendar: plan.calendar,
     invite: plan.invite,
   };
@@ -366,7 +368,11 @@ function MomentForm({
   const now = comunicaNow();
   const today = madridDay(now);
   const due = !!plan && planStatus(plan, now) === 'due';
-  const writing = d.mode === 'write';
+  // Un servidor que todavía no sabe programar: solo se apunta.
+  const canPlan = !(
+    isComunicaApiError(query.error) && query.error.code === 'not_found'
+  );
+  const writing = d.mode === 'write' || !canPlan;
   const name = monitor.firstName;
   const set = (patch: Partial<Draft>) => {
     setFailed(null);
@@ -383,7 +389,9 @@ function MomentForm({
     : writing
       ? !d.text.trim()
         ? 'Escribe de qué habéis hablado.'
-        : null
+        : d.date > today
+          ? 'Ese día aún no ha llegado.'
+          : null
       : !/^\d{2}:\d{2}$/.test(d.time)
         ? 'Elige la hora.'
         : null;
@@ -392,32 +400,20 @@ function MomentForm({
     toast.show({ variant: n.ok ? 'success' : 'warning', label: n.text });
 
   /**
-   * Hablasteis otro día del que estaba puesto: si ya había pasado, era ese; si
-   * está por llegar, se pregunta (puede que sigáis quedando).
+   * Lo hablado se completa en el programado (es el mismo registro). Si aún no
+   * había llegado, se pregunta: puede que hoy fuera otra cosa y sigáis quedando.
    */
-  const settlePlan = async (date: string, text: string) => {
-    if (!plan || !isEnough(text)) return;
-    if (closesPlan(plan, { monitorId: monitor.id, date, text })) return;
-    const drop =
-      due ||
+  const closing = async (date: string) =>
+    !!plan &&
+    (due ||
+      date === plan.date ||
       (await confirmAction(
-        `¿Quitamos el del ${shortDayMonth(plan.date)}?`,
-        `Tenías programado otro acompañamiento con ${name}.`,
-        'Quitarlo',
+        `¿Era el del ${shortDayMonth(plan.date)}?`,
+        `Si ya habéis tenido el acompañamiento que tenías programado con ${name}, deja de estar pendiente.`,
+        'Sí, era ese',
         false,
-        'Dejarlo',
-      ));
-    if (!drop) return;
-    try {
-      const r = await remove(plan.id);
-      if (r.mail.monitor === 'failed') say(planRemovedNotice(r, name));
-    } catch {
-      say({
-        text: `El del ${shortDayMonth(plan.date)} sigue programado: quítalo cuando tengas conexión.`,
-        ok: false,
-      });
-    }
-  };
+        'No, sigue en pie',
+      )));
 
   const submit = async () => {
     setTried(true);
@@ -429,16 +425,16 @@ function MomentForm({
     setFailed(null);
     try {
       if (writing) {
-        const text = d.text.trim();
+        const closes = await closing(d.date);
         await createFollowUp(monitor.id, {
           type: 'accompaniment',
           date: d.date,
-          text,
+          text: d.text.trim(),
+          ...(plan && closes ? { planId: plan.id } : {}),
         });
         h.formSuccess();
         onDraft(null);
         onDone();
-        await settlePlan(d.date, text);
         return;
       }
       const place = d.place.trim();
@@ -469,23 +465,31 @@ function MomentForm({
 
   const drop = async () => {
     if (!plan || busy) return;
-    const ok = await confirmAction(
-      due ? '¿Quitar este acompañamiento?' : `¿Ya no quedas con ${name}?`,
-      plan.invite && !due
-        ? `Le llegará a ${name} un correo con la anulación.`
-        : 'No se te recordará que lo apuntes.',
-      'Quitar',
-      true,
-    );
+    const ok = plan.text
+      ? await confirmAction(
+          '¿Dejarlo así?',
+          'Lo que escribiste se queda guardado y deja de salir por apuntar.',
+          'Dejarlo así',
+          false,
+        )
+      : await confirmAction(
+          due ? '¿Quitar este acompañamiento?' : `¿Ya no quedas con ${name}?`,
+          plan.invite && !due
+            ? `Le llegará a ${name} un correo con la anulación.`
+            : 'No se te recordará que lo apuntes.',
+          'Quitar',
+          true,
+        );
     if (!ok) return;
     setBusy('remove');
     setFailed(null);
     try {
       const res = await remove(plan.id);
-      h.remove();
+      if (plan.text) h.success();
+      else h.remove();
       onDraft(null);
       onDone();
-      say(planRemovedNotice(res, name));
+      if (!plan.text) say(planRemovedNotice(res, name));
     } catch {
       h.error();
       setFailed(
@@ -499,18 +503,20 @@ function MomentForm({
 
   return (
     <View style={styles.form}>
-      <SegmentedControl
-        options={[
-          { value: 'write', label: 'Ya hemos hablado' },
-          { value: 'plan', label: 'Programar' },
-        ]}
-        value={d.mode}
-        accentColor={t.accentFill}
-        onChange={(mode) => {
-          setTried(false);
-          set({ mode, date: dateForMode(mode, d.date, today) });
-        }}
-      />
+      {canPlan ? (
+        <SegmentedControl
+          options={[
+            { value: 'write', label: 'Ya hemos hablado' },
+            { value: 'plan', label: 'Programar' },
+          ]}
+          value={d.mode}
+          accentColor={t.accentFill}
+          onChange={(mode) => {
+            setTried(false);
+            set({ mode, date: dateForMode(mode, d.date, today) });
+          }}
+        />
+      ) : null}
       <SheetScrollView
         style={{ maxHeight: height * 0.5 }}
         contentContainerStyle={styles.fields}
@@ -614,7 +620,8 @@ function MomentForm({
                 accentColor={t.accentText}
               />
               <Text style={[styles.small, { color: t.textSecondary }]}>
-                Solo lo ves tú. No va en la invitación.
+                En la app solo la ves tú, y no va en la invitación. Queda en el
+                CRM.
               </Text>
             </View>
           </>
@@ -648,10 +655,17 @@ function MomentForm({
           accessibilityRole="button"
           style={styles.drop}
         >
-          <Text style={[styles.link, { color: t.dangerText }]}>
-            {due
-              ? 'Al final no hablamos: quitarlo'
-              : 'Quitar este acompañamiento'}
+          <Text
+            style={[
+              styles.link,
+              { color: plan.text ? t.accentText : t.dangerText },
+            ]}
+          >
+            {plan.text
+              ? 'Dejarlo así, no hay más que apuntar'
+              : due
+                ? 'Al final no hablamos: quitarlo'
+                : 'Quitar este acompañamiento'}
           </Text>
         </PressableFeedback>
       ) : null}

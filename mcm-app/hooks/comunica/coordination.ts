@@ -141,7 +141,7 @@ export function useAccompanimentPlans(enabled = true) {
               if (e.kind !== 'follow-up') return [];
               const w = e.payload as Omit<FollowUpWrite, 'clientId'>;
               return w.type === 'accompaniment'
-                ? [{ monitorId: e.meta.monitorId, date: w.date, text: w.text }]
+                ? [{ ...w, monitorId: e.meta.monitorId }]
                 : [];
             }),
           )

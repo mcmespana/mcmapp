@@ -64,12 +64,21 @@ export interface WrittenMoment {
   monitorId: string;
   date: string;
   text: string;
+  /** Escrito desde ese programado. */
+  planId?: string;
 }
 
+/**
+ * ¿Lo cierra eso que se ha escrito? El programado desde el que se escribe; si no
+ * se dice ninguno, el de ese día sin nada escrito (la regla del servidor).
+ */
 export const closesPlan = (
-  p: Pick<AccompanimentPlan, 'monitorId' | 'date'>,
+  p: Pick<AccompanimentPlan, 'id' | 'monitorId' | 'date' | 'text'>,
   w: WrittenMoment,
-) => w.monitorId === p.monitorId && w.date === p.date && isEnough(w.text);
+) =>
+  isEnough(w.text) &&
+  w.monitorId === p.monitorId &&
+  (w.planId ? w.planId === p.id : w.date === p.date && !p.text);
 
 /**
  * Los que siguen pendientes, por día y hora: sin los que se acaban de escribir
