@@ -24,6 +24,8 @@ export const STALE = {
   structure: 12 * 60 * 60_000,
   /** Estado: listas, hoy. */
   state: 5 * 60_000,
+  /** Lo que cambia por fuera y se vuelve a pedir al entrar: 30 s. */
+  fresh: 30_000,
 } as const;
 
 interface Options<T> {

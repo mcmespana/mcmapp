@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-23 15:10 — OTA a la 2.7.0: acompañamiento de monitores (parche)
+
+- Rama aparte para el `runtimeVersion` 2.7.0 (el Android de la tienda), desde `4723fb7`, la última OTA que recibió. Lleva **solo** lo de
+  acompañamiento (del 10 al 23/12): portada de quien acompaña, «Acompañamiento», nombrar y repartir, momentos y ficha del monitor.
+- Tres retoques para que encaje sin traer lo demás: `STALE.fresh` (30 s), «Eventos que gestionas» sin `placement` y `SegmentedControl` sin
+  `flex: 1` (las pestañas «Mis acompañados / Todos» se quedaban en 0 de alto).
+
 ## 2026-12-12 21:15 — Comunica: «Forma de pago» (cambiar la cuenta domiciliada)
 
 - Pantalla nueva `comunica/pagos/forma`: quien ha entrado (un familiar
