@@ -11,11 +11,14 @@
 //   4. El atajo: tu grupo y su sesión.
 //   5. «Te faltan N listas» y, a quien es monitor y lo eligió manual, el
 //      aviso del certificado de delitos sexuales (plan 09).
-//   6. Tus otros grupos.
+//   6. Tus otros grupos y, a quien acompaña a monitores, «Acompañamiento».
 //   7. «Pasar lista de otro grupo», por etapa.
 //   8. Grupos y fichas (plan 05), pasar lista en un evento y el resumen.
 //   9. Coordinación (solo a quien coordina), con «Sesión del sábado» a mano
 //      debajo de «Tu equipo» y en qué punto está la próxima.
+//
+// Quien SOLO acompaña tiene otra portada (`AccompanimentHome`): sus
+// acompañados, sin pasar lista ni grupos.
 //
 // Con conexión, precarga las listas del atajo y de lo que falta (cinco como
 // mucho), para el sábado sin red.
@@ -91,6 +94,9 @@ import { noticeFor } from './RollScreen';
 import HomeCertificateAlert from '../yo/HomeCertificateAlert';
 import MemberHome from '../inicio/MemberHome';
 import ManagedHomeEntry from '../gestor/ManagedHomeEntry';
+import AccompanimentHome, {
+  AccompanimentEntry,
+} from '../coordinacion/AccompanimentHome';
 import SessionPlanHomeEntry from '../sesion/SessionPlanHomeEntry';
 
 /** Listas que se precargan como mucho. */
@@ -103,7 +109,32 @@ export default function ComunicaHome() {
   if (roles && !roles.some((r) => TEAM_ROLES.includes(r))) {
     return <FamilyHome />;
   }
+  if (
+    session.me &&
+    roles?.includes('accompaniment') &&
+    !roles.includes('monitor') &&
+    !roles.includes('coordination')
+  ) {
+    return <CompanionHome />;
+  }
   return <TeamHome />;
+}
+
+/** La portada de quien solo acompaña a monitores. */
+function CompanionHome() {
+  const { me } = useMe();
+  useFlushOutboxOnMount();
+  if (!me) return <AreaSkeleton />;
+  return (
+    <AccompanimentHome
+      me={me}
+      footer={
+        <View style={styles.footer}>
+          <SamplerLink />
+        </View>
+      }
+    />
+  );
 }
 
 /** La portada de quien no es del equipo: solo la parte de familia, con su «¿A quién ves?» si tiene hijos (plan 11). */
@@ -492,6 +523,8 @@ function HomeContent({
         </Section>
       ) : null}
 
+      {me && accompaniment ? <AccompanimentEntry me={me} /> : null}
+
       {groups.myGroupIds.length === 0 ? (
         <Text style={[styles.body, { color: t.textSecondary }]}>
           No tienes ningún grupo asignado como monitor/a. Puedes pasar lista de
@@ -551,15 +584,11 @@ function HomeContent({
         />
       </Section>
 
-      {coordination || accompaniment ? (
+      {coordination ? (
         <Section
-          title={
-            coordination
-              ? `Coordinación · ${scopeLabel(me?.scope ?? 'delegation')}`
-              : 'Acompañamiento'
-          }
+          title={`Coordinación · ${scopeLabel(me?.scope ?? 'delegation')}`}
         >
-          {coordination && today.pendingMeeting ? (
+          {today.pendingMeeting ? (
             <MissingRow
               day={today.pendingMeeting.date}
               group={today.pendingMeeting.name}
@@ -574,40 +603,34 @@ function HomeContent({
               }
             />
           ) : null}
-          {coordination ? (
-            <NavRow
-              icon="person.3"
-              title="Lista de monitores"
-              subtitle="Quién ha venido el sábado"
-              onPress={() => router.push('/comunica/coordinacion/monitores')}
-            />
-          ) : null}
-          {coordination ? (
-            <NavRow
-              icon="calendar"
-              title="Reuniones de programación"
-              subtitle="Crearlas y pasar lista"
-              onPress={() => router.push('/comunica/coordinacion/reuniones')}
-            />
-          ) : null}
+          <NavRow
+            icon="person.3"
+            title="Lista de monitores"
+            subtitle="Quién ha venido el sábado"
+            onPress={() => router.push('/comunica/coordinacion/monitores')}
+          />
+          <NavRow
+            icon="calendar"
+            title="Reuniones de programación"
+            subtitle="Crearlas y pasar lista"
+            onPress={() => router.push('/comunica/coordinacion/reuniones')}
+          />
           <NavRow
             icon="person.2"
             title="Tu equipo"
             subtitle="Los monitores, sus fichas y seguimientos"
             onPress={() => router.push('/comunica/coordinacion')}
           />
-          {coordination ? (
-            <NavRow
-              icon="paperplane.fill"
-              title="Sesión del sábado"
-              subtitle={
-                plans.data
-                  ? coordinationPlanLine(plans.data.plans, todayDay)
-                  : 'Mandar la actividad a los monitores'
-              }
-              onPress={() => router.push('/comunica/coordinacion/sesiones')}
-            />
-          ) : null}
+          <NavRow
+            icon="paperplane.fill"
+            title="Sesión del sábado"
+            subtitle={
+              plans.data
+                ? coordinationPlanLine(plans.data.plans, todayDay)
+                : 'Mandar la actividad a los monitores'
+            }
+            onPress={() => router.push('/comunica/coordinacion/sesiones')}
+          />
         </Section>
       ) : null}
 

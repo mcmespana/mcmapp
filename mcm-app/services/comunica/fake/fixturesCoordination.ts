@@ -17,6 +17,7 @@
 //     curso anterior, sin fecha, de un tipo desconocido y sobre una persona
 //     de coordinación).
 
+import { seedAccompaniment, soloCompanion } from './accompaniment';
 import type { SetMark } from '../contract';
 import type {
   FakeData,
@@ -56,7 +57,8 @@ interface CoordinationInput {
   rolls: FakeRoll[];
   used: Set<string>;
   coordinatorName: string;
-  companionName: string;
+  /** Quien acompaña a COM 1. */
+  companionId: string;
   /** La tercera semilla (la de este plan). */
   rand: () => number;
   /** Villaclara, la delegación de las personas de prueba. */
@@ -79,7 +81,7 @@ export function generateCoordination({
   rolls,
   used,
   coordinatorName,
-  companionName,
+  companionId,
   rand: r,
   delegationId: D1,
   lastNames: LAST,
@@ -96,6 +98,7 @@ export function generateCoordination({
     | 'monitorMemberships'
     | 'monitorProfiles'
     | 'followUps'
+    | 'accompaniment'
     | 'headcountAgeDays'
     | 'rollTakers'
     | 'eventNames'
@@ -422,7 +425,7 @@ export function generateCoordination({
   // anterior, uno sin fecha y uno de un tipo que no se conoce) y una
   // incidencia sobre quien coordina y acompaña.
   const coordFirst = coordinatorName.split(' ')[0];
-  const compFirst = companionName.split(' ')[0];
+  const compFirst = nameOf(companionId).split(' ')[0];
   const followUps: Record<string, FakeFollowUp[]> = {
     [c2]: [
       {
@@ -511,6 +514,10 @@ export function generateCoordination({
     buildProfile(pid, allMonitors.length + k),
   );
 
+  // Quien solo acompaña: con su id, sin azar.
+  const solo = soloCompanion(D1);
+  people.push(solo);
+
   return {
     personaIds: { coordinationCom2: com2.id, both: both.id },
     data: {
@@ -520,6 +527,11 @@ export function generateCoordination({
       monitorMemberships,
       monitorProfiles,
       followUps,
+      accompaniment: seedAccompaniment(
+        D1,
+        { scoped: companionId, solo: solo.id, both: both.id },
+        (code) => byCode(code).monitorIds,
+      ),
       headcountAgeDays,
       rollTakers,
       eventNames: {
