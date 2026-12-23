@@ -29,6 +29,7 @@ import {
   NoticeWriteResult,
   type ParticipantRow,
   ParticipantProfile,
+  GroupPeople,
   PeopleIndex,
   PersonalData,
   ScarfWrite,
@@ -59,6 +60,8 @@ import {
   FAKE_MISS_LIMIT,
   FAKE_MISS_WINDOW_S,
   FAKE_NO_EMAIL_DNI,
+  FAKE_TWO_MAILBOX_DNI,
+  FAKE_TWO_MAILBOXES,
   FAKE_EMAILS,
   FAKE_LINK_TOKENS,
   FAKE_PLUGIN_LINKS,
@@ -781,6 +784,27 @@ export function createFakeServer(
             : 'No encontramos a nadie con ese documento.',
         );
       }
+      // Un DNI sin correo propio y con varios correos en la familia: con `canChoose` se pregunta antes de mandar (como el servidor).
+      if (
+        'dni' in b &&
+        b.dni.trim().toUpperCase() === FAKE_TWO_MAILBOX_DNI &&
+        b.canChoose
+      ) {
+        if (b.pick === undefined) {
+          return {
+            choose: FAKE_TWO_MAILBOXES.map((m) => ({
+              label: mask(m.email),
+              names: m.names,
+            })),
+          };
+        }
+        const chosen = FAKE_TWO_MAILBOXES[b.pick];
+        if (!chosen) {
+          throw validation('bad_pick', 'Esa opción ya no existe.');
+        }
+        codes.set(identity(b), t);
+        return { sentTo: mask(chosen.email) };
+      }
       codes.set(identity(b), t);
       // Con el DNI también se enseña el correo de la ficha (tapado), como la web.
       return {
@@ -1214,6 +1238,24 @@ export function createFakeServer(
               .sort(byLastName)
               .map(rowOf),
       });
+    },
+
+    async getGroupPeople(gid) {
+      await gate('groupPeople');
+      requireTeam();
+      // Solo un grupo de la delegación de trabajo; cada ficha, como la suelta.
+      const g = myGroups().find((x) => x.id === gid);
+      if (!g) throw forbidden();
+      const people: Omit<ParticipantProfile, 'generatedAt'>[] = [];
+      for (const id of controls.seasonClosed ? [] : g.participantIds) {
+        try {
+          const { generatedAt: _, ...ficha } = await server.getPerson(id);
+          people.push(ficha);
+        } catch {
+          // Quien no se puede ver, no sale.
+        }
+      }
+      return GroupPeople.parse({ generatedAt: nowIso(), people });
     },
 
     async getPerson(pid) {

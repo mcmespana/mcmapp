@@ -11,7 +11,12 @@ import type { CardAttemptStatus } from '@/services/comunica/contract';
 export type GatewayResult = 'ok' | 'ko' | 'closed';
 
 export type ResultKind =
-  'paid' | 'confirming' | 'waiting' | 'failed' | 'cancelled' | 'create_failed';
+  | 'paid'
+  | 'confirming'
+  | 'waiting'
+  | 'failed'
+  | 'cancelled'
+  | 'create_failed';
 
 export type Phase =
   | { kind: 'summary' }

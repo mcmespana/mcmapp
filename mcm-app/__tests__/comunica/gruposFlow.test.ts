@@ -22,6 +22,8 @@ import {
   GRUPOS_KEYS,
   groupPlaceholder,
   prefetchMyFichas,
+  prefetchMyFichasThrottled,
+  PREFETCH_EVERY_MS,
 } from '@/hooks/comunica/useGrupos';
 import { withPendingGroups } from '@/utils/comunica/people';
 import { numberNotices } from '@/utils/comunica/notices';
@@ -64,6 +66,49 @@ describe('precarga y sin conexión', () => {
     expect(saved).toContain(`"${pid}"`);
     expect(qc.getQueryData(areaKey(GRUPOS_KEYS.person(pid)))).toBeTruthy();
     qc.clear();
+  });
+
+  it('la precarga se repite como mucho cada 6 h, y la ficha guardada no se vuelve a pedir', async () => {
+    const s = server();
+    const qc = newClient();
+    const batch = jest.spyOn(s, 'getGroupPeople');
+    const t0 = Date.parse(SATURDAY);
+    expect(await prefetchMyFichasThrottled(qc, s, 'yo', t0)).toBe(true);
+    const first = batch.mock.calls.length;
+    expect(first).toBeGreaterThan(0);
+    expect(await prefetchMyFichasThrottled(qc, s, 'yo', t0 + 60_000)).toBe(
+      false,
+    );
+    // Pasado el rato se lanza, pero las fichas de menos de 12 h no se piden.
+    expect(
+      await prefetchMyFichasThrottled(qc, s, 'yo', t0 + PREFETCH_EVERY_MS),
+    ).toBe(true);
+    expect(batch.mock.calls.length).toBe(first);
+    qc.clear();
+  });
+
+  it('las fichas llegan de una vez por grupo y se guardan; sin la ruta en el servidor, una a una', async () => {
+    const s = server();
+    const qc = newClient();
+    const one = jest.spyOn(s, 'getPerson');
+    const n = await prefetchMyFichas(qc, s);
+    expect(n).toBeGreaterThan(10);
+    const groups = qc.getQueryData<{ myGroupIds: string[] }>(
+      areaKey(['pasar-lista', 'groups']),
+    )!;
+    const pid = s.data.groups.find((g) => g.id === groups.myGroupIds[0])!
+      .participantIds[0];
+    expect(JSON.stringify(dehydrateArea(qc))).toContain(`"${pid}"`);
+    const viaBatch = one.mock.calls.length;
+    qc.clear();
+    // Un servidor viejo: la ruta no existe y se piden sueltas.
+    jest.spyOn(s, 'getGroupPeople').mockRejectedValue(new Error('404'));
+    one.mockClear();
+    const qc2 = newClient();
+    await prefetchMyFichas(qc2, s);
+    expect(qc2.getQueryData(areaKey(GRUPOS_KEYS.person(pid)))).toBeTruthy();
+    expect(one.mock.calls.length).toBeGreaterThanOrEqual(n - viaBatch);
+    qc2.clear();
   });
 
   it('ningún texto de salud de los fixtures llega al almacén persistido', async () => {

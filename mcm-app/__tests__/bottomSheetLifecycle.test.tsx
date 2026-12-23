@@ -30,6 +30,7 @@ import BottomSheet, {
   sheetDetentsFor,
 } from '@/components/BottomSheet';
 import { sheetMaxWidth } from '@/constants/breakpoints';
+import { PRESENT_RETRY_MS } from '@/utils/presentWithRetry';
 
 const INITIAL_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -192,6 +193,61 @@ describe('BottomSheet', () => {
     update({ visible: true });
     await flush();
     expect(sheet().present).toHaveBeenCalledTimes(2);
+  });
+
+  describe('si iOS no la puede presentar (MCMAPP-48)', () => {
+    const noVC = () =>
+      Promise.reject(new Error('No presenting view controller found'));
+
+    it('reintenta una vez y, si entonces sale, no avisa de nada', async () => {
+      const onClose = jest.fn();
+      const { update, sheet } = renderSheet({ visible: false, onClose });
+      sheet().present.mockImplementationOnce(noVC);
+      update({ visible: true });
+      await flush();
+      act(() => {
+        jest.advanceTimersByTime(PRESENT_RETRY_MS);
+      });
+      await flush();
+      expect(sheet().present).toHaveBeenCalledTimes(2);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('si falla las dos veces, la da por cerrada con `onClose`', async () => {
+      const onClose = jest.fn();
+      const { update, sheet } = renderSheet({ visible: false, onClose });
+      sheet().present.mockImplementation(noVC);
+      update({ visible: true });
+      await flush();
+      act(() => {
+        jest.advanceTimersByTime(PRESENT_RETRY_MS);
+      });
+      await flush();
+      await flush();
+      expect(sheet().present).toHaveBeenCalledTimes(2);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('si la cierran antes del reintento, ni reintenta ni la cierra', async () => {
+      const onCloseComplete = jest.fn();
+      const { update, sheet } = renderSheet({
+        visible: false,
+        onCloseComplete,
+      });
+      sheet().present.mockImplementationOnce(noVC);
+      update({ visible: true });
+      await flush();
+      update({ visible: false });
+      act(() => {
+        jest.advanceTimersByTime(PRESENT_RETRY_MS + CLOSE_FALLBACK_MS);
+      });
+      expect(sheet().present).toHaveBeenCalledTimes(1);
+      expect(sheet().dismiss).not.toHaveBeenCalled();
+      expect(onCloseComplete).not.toHaveBeenCalled();
+      // Y se puede volver a abrir.
+      update({ visible: true });
+      expect(sheet().present).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('pasa el `SheetScrollView` del contenido como `scrollableRef`', () => {

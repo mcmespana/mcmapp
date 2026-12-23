@@ -142,6 +142,25 @@ describe('setPrayerDone', () => {
     });
   });
 
+  it('guarda las palabras de la rueda con la familia de la principal', async () => {
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+    await act(async () => {
+      await boxA.value!.setPrayerDone(TODAY, '5_to_10', 'calm', 8, [
+        'consuelo',
+        'pena',
+      ]);
+    });
+    expect(boxA.value!.getRecord(TODAY)).toMatchObject({
+      prayerEmotion: 'calm',
+      prayerFeelings: ['consuelo', 'pena'],
+    });
+    // Quitarlas todas deja el registro como antes de la rueda.
+    await act(async () => {
+      await boxA.value!.setPrayerDone(TODAY, '5_to_10', null, 8, []);
+    });
+    expect(boxA.value!.getRecord(TODAY)?.prayerFeelings).toBeUndefined();
+  });
+
   it('sin emoción (null) no deja `prayerEmotion` puesto', async () => {
     const { boxA } = await renderTwoConsumersUnderSameProvider();
     await act(async () => {

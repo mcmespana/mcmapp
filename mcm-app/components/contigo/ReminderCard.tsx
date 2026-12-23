@@ -1,5 +1,6 @@
 // La tarjeta de un recordatorio (evangelio, oración o revisión): interruptor,
-// hasta tres horas, días de la semana, el texto del aviso y cómo se verá.
+// hasta tres horas —cada una con SUS días de la semana—, el texto del aviso y
+// cómo se verá.
 // La pinta `app/(tabs)/contigo/recordatorios.tsx`, una por hábito.
 
 import React, { useState } from 'react';
@@ -21,6 +22,8 @@ import {
   PHRASE_TEXT,
   daysSummary,
   reminderMessage,
+  reminderSummary,
+  slotDays,
   supportsPhrase,
   type HabitReminder,
   type ReminderHabit,
@@ -56,7 +59,8 @@ export interface ReminderCardProps {
   onTime: (index: number, value: string) => void;
   onAddTime: () => void;
   onRemoveTime: (index: number) => void;
-  onDay: (day: number) => void;
+  /** Enciende o apaga el día `day` de la hora nº `index`. */
+  onDay: (index: number, day: number) => void;
   onText: (textIndex: number, customText?: string) => void;
   /** La frase de hoy, para la vista previa del aviso con «la frase del día». */
   phrase?: ReminderPhrase | null;
@@ -81,8 +85,18 @@ export default function ReminderCard({
   const texts = CONTIGO_REMINDER_TEXTS[habit];
   const isCustom = reminder.textIndex === CUSTOM_TEXT;
   const subtitle = reminder.enabled
-    ? `${reminder.times.join(' · ')} · ${daysSummary(reminder.days)}`
+    ? reminderSummary(reminder)
     : 'Sin recordatorio';
+  const daysOf = reminder.times.map((t) => slotDays(reminder, t));
+  // Qué aviso es cada hora el día que suena: el 1.º lleva el texto elegido y
+  // los demás insisten. Con días distintos (6:15 entre semana, 7:30 el fin de
+  // semana) cada una es la primera de su día.
+  const dayIndex = daysOf.map(
+    (days, i) =>
+      daysOf.slice(0, i).filter((prev) => prev.some((d) => days.includes(d)))
+        .length,
+  );
+  const sameDays = daysOf.every((d) => d.join() === daysOf[0]?.join());
 
   return (
     <View
@@ -114,24 +128,72 @@ export default function ReminderCard({
       {reminder.enabled ? (
         <View style={styles.body}>
           <View>
-            <Text style={[styles.label, { color: W.textSec }]}>Cuándo</Text>
-            <View style={styles.times}>
+            <Text style={[styles.label, { color: W.textSec }]}>
+              Cuándo y qué días
+            </Text>
+            <View style={styles.slots}>
               {reminder.times.map((t, i) => (
-                <ReminderTimeChip
+                <View
                   key={`${i}-${t}`}
-                  value={t}
-                  ordinal={ORDINALS[i]}
-                  tint={fg}
-                  tintBg={bg}
-                  textColor={W.text}
-                  isDark={isDark}
-                  onChange={(v) => onTime(i, v)}
-                  onRemove={
-                    reminder.times.length > 1
-                      ? () => onRemoveTime(i)
-                      : undefined
-                  }
-                />
+                  style={[styles.slot, { backgroundColor: W.bg }]}
+                >
+                  <View style={styles.slotHead}>
+                    <ReminderTimeChip
+                      value={t}
+                      ordinal={ORDINALS[i]}
+                      tint={fg}
+                      tintBg={bg}
+                      textColor={W.text}
+                      isDark={isDark}
+                      onChange={(v) => onTime(i, v)}
+                      onRemove={
+                        reminder.times.length > 1
+                          ? () => onRemoveTime(i)
+                          : undefined
+                      }
+                    />
+                    <Text
+                      style={[styles.slotDays, { color: W.textSec }]}
+                      numberOfLines={2}
+                    >
+                      {daysSummary(daysOf[i])}
+                    </Text>
+                  </View>
+                  <View style={styles.days}>
+                    {DAY_LETTERS.map((letter, d) => {
+                      const day = d + 1;
+                      const on = daysOf[i].includes(day);
+                      return (
+                        <PressableFeedback
+                          key={day}
+                          onPress={() => {
+                            h.select();
+                            onDay(i, day);
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${DAY_NAMES[d]}, aviso de las ${t}`}
+                          accessibilityState={{ selected: on }}
+                          hitSlop={6}
+                          style={[
+                            styles.day,
+                            on
+                              ? { backgroundColor: fg, borderColor: fg }
+                              : { borderColor: W.border },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.dayText,
+                              { color: on ? W.bgCard : W.textSec },
+                            ]}
+                          >
+                            {letter}
+                          </Text>
+                        </PressableFeedback>
+                      );
+                    })}
+                  </View>
+                </View>
               ))}
               {reminder.times.length < MAX_TIMES ? (
                 <PressableFeedback
@@ -150,49 +212,11 @@ export default function ReminderCard({
                 </PressableFeedback>
               ) : null}
             </View>
-            {reminder.times.length > 1 ? (
-              <Text style={[styles.hint, { color: W.textSec }]}>
-                Los siguientes solo suenan si aún no lo has hecho.
-              </Text>
-            ) : null}
-          </View>
-
-          <View>
-            <Text style={[styles.label, { color: W.textSec }]}>Qué días</Text>
-            <View style={styles.days}>
-              {DAY_LETTERS.map((letter, i) => {
-                const day = i + 1;
-                const on = reminder.days.includes(day);
-                return (
-                  <PressableFeedback
-                    key={day}
-                    onPress={() => {
-                      h.select();
-                      onDay(day);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={DAY_NAMES[i]}
-                    accessibilityState={{ selected: on }}
-                    hitSlop={4}
-                    style={[
-                      styles.day,
-                      on
-                        ? { backgroundColor: fg, borderColor: fg }
-                        : { borderColor: W.border },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.dayText,
-                        { color: on ? W.bgCard : W.textSec },
-                      ]}
-                    >
-                      {letter}
-                    </Text>
-                  </PressableFeedback>
-                );
-              })}
-            </View>
+            <Text style={[styles.hint, { color: W.textSec }]}>
+              {reminder.times.length > 1
+                ? 'Cada aviso, sus días. Si un día suenan varios, los siguientes solo suenan si aún no lo has hecho.'
+                : '¿Otra hora para otros días? Añade otro aviso.'}
+            </Text>
           </View>
 
           <View>
@@ -262,7 +286,7 @@ export default function ReminderCard({
               Así te llegará
             </Text>
             {reminder.times.map((t, i) => {
-              const m = reminderMessage(habit, reminder, i, phrase);
+              const m = reminderMessage(habit, reminder, dayIndex[i], phrase);
               return (
                 <View
                   key={`${i}-${t}`}
@@ -275,7 +299,7 @@ export default function ReminderCard({
                     {m.body}
                   </Text>
                   <Text style={[styles.notifMeta, { color: W.textSec }]}>
-                    {t}
+                    {sameDays ? t : `${t} · ${daysSummary(daysOf[i])}`}
                   </Text>
                 </View>
               );
@@ -355,8 +379,12 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   label: { ...typography.overline, marginBottom: spacing.sm },
-  times: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  slots: { gap: spacing.sm },
+  slot: { borderRadius: radii.lg, padding: spacing.sm + 4, gap: spacing.sm },
+  slotHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  slotDays: { ...typography.subhead, flex: 1, minWidth: 0 },
   add: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
@@ -370,8 +398,8 @@ const styles = StyleSheet.create({
   hint: { ...typography.caption, marginTop: spacing.sm },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
   day: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: radii.pillFull,
     borderWidth: 1,
     alignItems: 'center',

@@ -12,9 +12,12 @@
 // Una entrada por variante y no una lista de capturas: el tamaño no crece con
 // el uso, y dos móviles de la misma persona se pueden fusionar sin conflictos.
 
-import type { CarismochitoPaletteId } from '@/constants/colors';
-
-export type CarismochitoRarity = 'comun' | 'poco_comun' | 'raro' | 'legendario';
+export type CarismochitoRarity =
+  | 'comun'
+  | 'poco_comun'
+  | 'raro'
+  | 'muy_raro'
+  | 'legendario';
 
 export interface CarismochitoVariant {
   id: string;
@@ -22,11 +25,6 @@ export interface CarismochitoVariant {
   rarity: CarismochitoRarity;
   /** Peso relativo en el sorteo. No tienen que sumar 100. */
   weight: number;
-  /**
-   * `null` → el Carismochito "de verdad", el PNG de `assets/`. El resto se
-   * dibuja con el vector de `CarismochitoMascot` y esta paleta.
-   */
-  palette: CarismochitoPaletteId | null;
   /** Una línea para la ficha de la colección. */
   hint: string;
 }
@@ -36,70 +34,148 @@ export interface CarismochitoVariant {
  * y en Firebase. Se pueden añadir variantes y cambiar nombres o pesos; lo que
  * no se hace es renombrar o reutilizar un `id`, o las capturas viejas pasarían
  * a contar como otra variante.
+ *
+ * Cada variante tiene su dibujo en `constants/carismochitoArt.ts` (un test
+ * falla si falta). Las de paleta (celeste, lima, morado, nocturno, dorado)
+ * se quitaron el 10/12/2026: sus ids no se reutilizan.
  */
 export const CARISMOCHITO_VARIANTS: readonly CarismochitoVariant[] = [
+  // Comunes: el de siempre y los pañuelos de color.
   {
     id: 'clasico',
     name: 'Carismochito',
     rarity: 'comun',
-    weight: 46,
-    palette: null,
-    hint: 'El de siempre. Se deja ver a menudo.',
-  },
-  {
-    id: 'verde',
-    name: 'Carismochito de campo',
-    rarity: 'comun',
-    weight: 18,
-    palette: 'verde',
-    hint: 'Anda por todas partes.',
-  },
-  {
-    id: 'celeste',
-    name: 'Carismochito celeste',
-    rarity: 'poco_comun',
-    weight: 10,
-    palette: 'celeste',
-    hint: 'Del color del cielo del logo.',
+    weight: 24,
+    hint: 'El de siempre, con su pañuelo azul.',
   },
   {
     id: 'rojo',
     name: 'Carismochito MIC',
+    rarity: 'comun',
+    weight: 13,
+    hint: 'Con el pañuelo rojo de los MIC.',
+  },
+  {
+    id: 'verde',
+    name: 'Carismochito pañuelo verde',
+    rarity: 'comun',
+    weight: 13,
+    hint: 'Con el pañuelo verde.',
+  },
+  {
+    id: 'amarillo',
+    name: 'Carismochito pañuelo amarillo',
+    rarity: 'comun',
+    weight: 13,
+    hint: 'Con el pañuelo amarillo.',
+  },
+  // Poco comunes.
+  {
+    id: 'campista',
+    name: 'Carismochito campista',
     rarity: 'poco_comun',
-    weight: 10,
-    palette: 'rojo',
-    hint: 'Rojo como el de los MIC.',
+    weight: 6,
+    hint: 'Mochila, linterna y tienda de campaña.',
   },
   {
-    id: 'lima',
-    name: 'Carismochito COM',
+    id: 'playero',
+    name: 'Carismochito playero',
     rarity: 'poco_comun',
-    weight: 8,
-    palette: 'lima',
-    hint: 'Verde como el de los COM.',
+    weight: 6,
+    hint: 'Bañador, chanclas y pelota.',
   },
   {
-    id: 'morado',
-    name: 'Carismochito LC',
+    id: 'musico',
+    name: 'Carismochito músico',
+    rarity: 'poco_comun',
+    weight: 6,
+    hint: 'No suelta la guitarra.',
+  },
+  {
+    id: 'navideno',
+    name: 'Carismochito navideño',
+    rarity: 'poco_comun',
+    weight: 6,
+    hint: 'Gorro, bufanda y bola de nieve.',
+  },
+  // Raros.
+  {
+    id: 'esquiador',
+    name: 'Carismochito esquiador',
     rarity: 'raro',
-    weight: 4,
-    palette: 'morado',
-    hint: 'Morado como el de los LC. Cuesta verlo.',
+    weight: 2.5,
+    hint: 'Baja de la nieve de vez en cuando.',
   },
   {
-    id: 'nocturno',
-    name: 'Carismochito nocturno',
+    id: 'rey_mago',
+    name: 'Carismochito Rey Mago',
     rarity: 'raro',
-    weight: 3,
-    palette: 'nocturno',
-    hint: 'Se asoma cuando menos te lo esperas.',
+    weight: 2.5,
+    hint: 'Corona, capa y un cofre de regalos.',
   },
   {
-    id: 'dorado',
-    name: 'Carismochito dorado',
+    id: 'petardero',
+    name: 'Carismochito petardero',
+    rarity: 'raro',
+    weight: 2.5,
+    hint: 'Se le oye antes de verlo.',
+  },
+  {
+    id: 'peregrino',
+    name: 'Carismochito peregrino',
+    rarity: 'raro',
+    weight: 2.5,
+    hint: 'Sigue las flechas amarillas.',
+  },
+  {
+    id: 'pascuero',
+    name: 'Carismochito de Pascua',
+    rarity: 'raro',
+    weight: 2.5,
+    hint: 'Con su vela y su palma.',
+  },
+  // Muy raros: los de cada sitio.
+  {
+    id: 'baturro',
+    name: 'Carismochito baturro',
+    rarity: 'muy_raro',
+    weight: 0.8,
+    hint: 'De Zaragoza, con su cachirulo.',
+  },
+  {
+    id: 'danzante',
+    name: 'Carismochito danzante',
+    rarity: 'muy_raro',
+    weight: 0.8,
+    hint: 'De Villacañas, baila el paloteo.',
+  },
+  {
+    id: 'chulapo',
+    name: 'Carismochito chulapo',
+    rarity: 'muy_raro',
+    weight: 0.8,
+    hint: 'De Madrid, con su clavel.',
+  },
+  {
+    id: 'huertano',
+    name: 'Carismochito huertano',
+    rarity: 'muy_raro',
+    weight: 0.8,
+    hint: 'De la huerta de Murcia.',
+  },
+  {
+    id: 'magdalenero',
+    name: 'Carismochito magdalenero',
+    rarity: 'muy_raro',
+    weight: 0.8,
+    hint: 'De Castellón, con su gayata.',
+  },
+  // Legendario.
+  {
+    id: 'superheroe',
+    name: 'Carismochito superhéroe',
     rarity: 'legendario',
-    weight: 1,
-    palette: 'dorado',
+    weight: 0.3,
     hint: 'Casi nadie lo ha visto.',
   },
 ];
@@ -108,6 +184,7 @@ export const RARITY_LABEL: Record<CarismochitoRarity, string> = {
   comun: 'Común',
   poco_comun: 'Poco común',
   raro: 'Raro',
+  muy_raro: 'Muy raro',
   legendario: 'Legendario',
 };
 

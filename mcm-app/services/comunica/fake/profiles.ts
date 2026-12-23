@@ -11,7 +11,12 @@
 //
 // El estado vive POR datos (`WeakMap`): `reset()` del falso lo deja como al principio.
 
-import { MyProfiles, type ProfileRef, type RouteName } from '../contract';
+import {
+  EventAccess,
+  MyProfiles,
+  type ProfileRef,
+  type RouteName,
+} from '../contract';
 import { ComunicaApiError, type ComunicaApi } from '../client';
 import type { FakeData, PersonaId } from './fixtures';
 
@@ -23,7 +28,7 @@ export interface ProfilesCtx {
   controls: () => { profilesDown: boolean; newChildNext: boolean };
 }
 
-export type ProfileKeys = 'getMyProfiles';
+export type ProfileKeys = 'getMyProfiles' | 'getEventAccess';
 type ProfilesApi = Pick<ComunicaApi, ProfileKeys>;
 
 const forbidden = () =>
@@ -187,6 +192,29 @@ export function profilesRoutes(ctx: ProfilesCtx): ProfilesApi {
         self: selfRef(ctx),
         children: childrenOf(ctx, opts?.fresh === true),
       });
+    },
+    // Eventos restringidos de la app. Por el id que se pide, para probar todos
+    // los casos: `sin-enlace…` (nadie entra), `no-inscrito…`, `hijo…` (solo un
+    // hijo, si los tiene) y cualquier otro: inscrito.
+    async getEventAccess(events) {
+      await ctx.gate('eventAccess');
+      if (events.length < 1 || events.length > 10)
+        throw new ComunicaApiError('validation', 'De 1 a 10 eventos', 422);
+      if (ctx.controls().profilesDown)
+        throw new ComunicaApiError(
+          'crm_unavailable',
+          'El CRM no responde',
+          503,
+        );
+      const hasKids = childrenOf(ctx).length > 0;
+      const out: EventAccess['events'] = {};
+      for (const id of events) {
+        const linked = !id.startsWith('sin-enlace');
+        const kidOnly = id.startsWith('hijo');
+        const self = linked && !kidOnly && !id.startsWith('no-inscrito');
+        out[id] = { linked, self, child: linked && kidOnly && hasKids };
+      }
+      return EventAccess.parse({ generatedAt: ctx.nowIso(), events: out });
     },
   };
 }

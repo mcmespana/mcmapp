@@ -55,7 +55,8 @@ const tilesOf = (tree: ReactTestRenderer) => {
   return tree.root.findAll((n) => {
     if (typeof n.type !== 'string') return false;
     const st = StyleSheet.flatten(n.props.style) as
-      { backgroundColor?: string; width?: number } | undefined;
+      | { backgroundColor?: string; width?: number }
+      | undefined;
     return st?.backgroundColor === fill && st?.width === 36;
   });
 };

@@ -186,11 +186,21 @@ describe('servidor falso', () => {
         registrationIds: [managedReg.registrationId],
         roomId: managed.rooms[0].id,
       }),
+      managedPay: await gestor.payManaged('f-ge-encuentro', {
+        registrationId: managedReg.registrationId,
+        pay: 'cash',
+        amount: 12,
+        arrive: true,
+      }),
+      managedDoor: await gestor.setManagedDoor('f-ge-encuentro', {
+        price: 12,
+      }),
       managedPersonal: await gestor.getManagedPersonal(
         'f-ge-encuentro',
         managedReg.personId,
       ),
       myProfiles: await fam.getMyProfiles(),
+      eventAccess: await fam.getEventAccess(['congresomc27', 'hijo-x']),
       profileDetails: await fam.getProfileDetails(famId),
       updateProfileDetails: await fam.updateProfileDetails(famId, {
         clientId: CLIENT(61),
@@ -316,6 +326,7 @@ describe('servidor falso', () => {
       health: await s.getHealth(withHealth),
       people: await s.getPeople(),
       group: await s.getGroupDetail(gid),
+      groupPeople: await s.getGroupPeople(gid),
       person: await s.getPerson(roll.entries[0].person.id),
       personal: await s.getPersonal(roll.entries[0].person.id),
       createNotice: await s.createNotice(roll.entries[0].person.id, {

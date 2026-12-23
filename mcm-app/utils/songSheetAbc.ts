@@ -48,6 +48,35 @@ export const ABC_CSS = `
     font-weight: 700;
   }
   .abc .abcjs-annotation, .abc .abcjs-lyric { fill: var(--sh-muted); }
+  /* Plegadas (la app): una barra «▸ PARTITURA · Trompeta» que se abre con
+     un toque, como las «Otras estrofas». Cerradas, no ocupan casi nada. */
+  .abc-fold { margin: 0.15em 0 0.25em; break-inside: avoid; }
+  .abc-fold > .abc { margin-top: 0; }
+  .abc-fold:not(.is-open) > .abc { display: none; }
+  .abc-tog {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sh-label);
+    font: inherit;
+    font-size: 0.68em;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .abc-tog::before { content: '\\25B8'; opacity: 0.6; }
+  .abc-fold.is-open > .abc-tog::before { content: '\\25BE'; }
+  .abc-tog-t {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .abc-tog-l { color: var(--sh-muted); font-weight: 600; }
   .abc .abc-src {
     margin: 0;
     white-space: pre-wrap;
@@ -66,7 +95,16 @@ export const ABC_CSS = `
 export const ABC_DRAW_JS = `
 (function () {
   var doc = document;
-  var WRAP = { minSpacing: 1.8, maxSpacing: 2.7, preferredMeasuresPerLine: 4 };
+  // Compases por renglón según el hueco, como en cualquier partitura de
+  // móvil: 2 en un teléfono, 3 en tablet o apaisado, 4 a partir de ahí. Con
+  // 4 siempre, en un móvil salían las notas apelotonadas (usuario, 7/12/2026).
+  function wrapFor(width) {
+    return {
+      minSpacing: 1.8,
+      maxSpacing: 2.7,
+      preferredMeasuresPerLine: width < 480 ? 2 : width < 800 ? 3 : 4
+    };
+  }
 
   function raw(box, src) {
     box.textContent = '';
@@ -105,7 +143,7 @@ export const ABC_DRAW_JS = `
         responsive: 'resize',
         visualTranspose: tr,
         staffwidth: Math.max(200, width - 12),
-        wrap: WRAP,
+        wrap: wrapFor(width),
         add_classes: true,
         selectTypes: false,
         paddingleft: 0,
@@ -130,7 +168,7 @@ export const ABC_DRAW_JS = `
       if (timer) clearTimeout(timer);
       timer = setTimeout(function () {
         var drawn = parseInt(el.getAttribute('data-w') || '0', 10) || 0;
-        if (!el.isConnected || redraws >= 3) return;
+        if (!el.isConnected || redraws >= 3 || !el.clientWidth) return;
         if (Math.abs(el.clientWidth - drawn) < 40) return;
         redraws++;
         draw(el);
@@ -140,17 +178,58 @@ export const ABC_DRAW_JS = `
     el.__abcWatch.observe(el);
   }
 
+  // Plegada y cerrada: no tiene ancho, se pinta al abrirla.
+  function folded(el) {
+    return !!(el.closest && el.closest('.abc-fold:not(.is-open)'));
+  }
+
   function drawAll(force) {
     var els = doc.querySelectorAll('.abc[data-abc]');
     var any = false;
     for (var i = 0; i < els.length; i++) {
+      if (folded(els[i])) continue;
       if (force || !els[i].getAttribute('data-drawn')) { draw(els[i]); any = true; }
     }
     // El pentagrama cambia el alto de la hoja: columnas y páginas otra vez.
     if (any && window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
   }
 
-  window.__SONG_ABC__ = { draw: drawAll };
+  // Abrir o plegar una partitura abre o pliega las de SU instrumento (la
+  // misma \`data-k\`) y se lo dice a la app, que lo recuerda para la
+  // próxima canción (\`utils/abcFoldPref.ts\`).
+  function setOpen(key, open) {
+    var folds = doc.querySelectorAll('.abc-fold');
+    for (var i = 0; i < folds.length; i++) {
+      if ((folds[i].getAttribute('data-k') || '') !== key) continue;
+      folds[i].classList.toggle('is-open', open);
+      var b = folds[i].querySelector('.abc-tog');
+      if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (open) drawAll(false);
+    if (window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
+    var msg = JSON.stringify({ type: 'abc-fold', key: key, open: open });
+    try {
+      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+        window.ReactNativeWebView.postMessage(msg);
+      } else if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, '*');
+      }
+    } catch (e) {}
+  }
+  // Una sola escucha por documento, aunque el pintor corra otra vez.
+  function onClick(e) {
+    var b = e.target && e.target.closest && e.target.closest('.abc-tog');
+    if (!b) return;
+    var f = b.closest('.abc-fold');
+    if (!f) return;
+    setOpen(f.getAttribute('data-k') || '', !f.classList.contains('is-open'));
+  }
+  if (!doc.__abcFoldBound) {
+    doc.__abcFoldBound = true;
+    doc.addEventListener('click', onClick);
+  }
+
+  window.__SONG_ABC__ = { draw: drawAll, setOpen: setOpen };
   drawAll(false);
 
   // Transponer o cambiar la notación cambian el body sin recargar.
@@ -172,6 +251,15 @@ export const ABC_DRAW_JS = `
   });
 })();
 `;
+
+/**
+ * Los acordes de las partituras en la notación de la app (`ES`: «SOL», «la m»
+ * como `convertChord`, `./chordNotation.ts`). abcjs los pinta en inglés
+ * en `<text class="abcjs-chord">`; esto los cambia en el SVG ya pintado y
+ * guarda el original (`data-en`) para volver a `EN`. Define
+ * `window.__abcChords(root, notation)`.
+ */
+export const ABC_CHORDS_JS = `window.__abcChords=function(root,n){var M={A:'LA',B:'SI',C:'DO',D:'RE',E:'MI',F:'FA',G:'SOL'};function es(c){var o=c.replace(/(^|[\\/|\\-\\s(])([A-G])/g,function(_,p,r){return p+(M[r]||r);});o=o.replace(/\\u266F/g,'#').replace(/\\u266D/g,'b');return /[A-G][#b\\u266F\\u266D]?m(?![a-z])/i.test(c)?o.toLowerCase():o;}var els=(root||document).querySelectorAll('.abcjs-chord');for(var i=0;i<els.length;i++){var ts=els[i].querySelectorAll('tspan');var list=ts.length?ts:[els[i]];for(var k=0;k<list.length;k++){var t=list[k];var en=t.getAttribute('data-en');if(en==null){en=t.textContent;t.setAttribute('data-en',en);}var want=n==='ES'?es(en):en;if(t.textContent!==want)t.textContent=want;}}};`;
 
 /** CSS que se añade a la hoja si lleva partituras. */
 export function abcSheetCss(hasAbc: boolean): string {

@@ -16,7 +16,12 @@
 export const CANTORAL_ONBOARDING_VERSION = 1;
 
 export type OnboardingStepId =
-  'role' | 'repeats' | 'chorus' | 'text' | 'tags' | 'choir';
+  | 'role'
+  | 'repeats'
+  | 'chorus'
+  | 'text'
+  | 'tags'
+  | 'choir';
 
 /**
  * Los pasos, en orden. El de etiquetas solo si hay etiquetas que elegir; el

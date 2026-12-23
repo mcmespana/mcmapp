@@ -1,0 +1,10 @@
+# Capturas para la App Store (workflow `screenshots.yml`).
+appId: com.familiaconsolacion.mcmapp
+---
+- launchApp:
+    permissions:
+      all: allow
+- runFlow:
+    file: pasos.yaml
+    env:
+      APP_ID: com.familiaconsolacion.mcmapp

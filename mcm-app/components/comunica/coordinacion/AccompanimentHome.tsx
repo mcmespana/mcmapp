@@ -193,6 +193,7 @@ export default function AccompanimentHome({
       </AreaState>
       <HomeCertificateAlert me={me} />
       <MemberHome embedded />
+      <ManagedHomeEntry placement="bottom" />
       {footer}
     </AreaScreen>
   );

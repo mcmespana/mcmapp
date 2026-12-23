@@ -469,9 +469,9 @@ export default function WordleScreen() {
           {renderCell('Z', 'absent')}
         </View>
         <Text style={styles.infoText}>
-          🟩 Verde: Letra en posición correcta, vas bien.{'\n'}
-          🟡 Amarillo: La letra está en la palabra pero en otra posición.{'\n'}
-          ⚪ Gris: Esa letra no está, no la vuelvas a usar.
+          🟩 Verde: Letra en posición correcta, vas bien.{'\n'}🟡 Amarillo: La
+          letra está en la palabra pero en otra posición.{'\n'}⚪ Gris: Esa
+          letra no está, no la vuelvas a usar.
         </Text>
       </BottomSheet>
 

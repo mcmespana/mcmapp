@@ -13,7 +13,7 @@
 
 Una OTA (EAS Update) es **el bundle JS entero del commit publicado**, no solo
 tu cambio. Lo recibe **todo binario instalado con la misma `runtimeVersion`**
-(hoy `2.7.0`, en `app.json`; la 2.6.0 recibió su última OTA el 2026-12-03) que mire ese canal. Dos consecuencias:
+(hoy `2.7.1`, en `app.json`; la 2.7.0 recibió su última OTA el 2026-12-10 y la 2.6.0 el 2026-12-03) que mire ese canal. Dos consecuencias:
 
 - Si el JS del commit necesita un módulo nativo que el binario de las tiendas
   no tiene, la app **crashea** al arrancar con esa OTA.

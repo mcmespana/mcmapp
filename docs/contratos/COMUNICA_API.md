@@ -83,6 +83,9 @@ El glosario completo está en el plan 00 §1. Lo mínimo:
   alcance (`'delegation'` o `{ stages?, segments? }`) y `canSeeHealth`.
   (El resto del acceso —código, verificación, refresco, salir— lo define el
   plan 02.)
+- `POST /v1/auth/app-account` `{ idToken, personId? }` → como `verify` (también «¿Quién eres?»): entrar con la cuenta de
+  Google o Apple de la app (pase de Firebase). `validation`: `bad_app_token` (pedir otro) o `no_match` (ofrecer código o DNI).
+- `POST /v1/auth/exchange` `{ magic }` o `{ token }` → sesión nativa a partir de un enlace del plugin (plan 10).
 - `POST /v1/auth/code` `{ email }` o `{ dni }` → `202 { sentTo }` (el correo tapado, **también por DNI**). **Se dice si
   no existe** (como la web, 31/10/2026): `422 validation` con `no_match` (correo o DNI sin ficha), `no_email` (DNI con
   ficha sin correo) o `bad_body`; `429 rate_limited` con `too_many_misses` (8 fallos en 30 min desde esa red, `retryAfter`
@@ -134,6 +137,12 @@ El glosario completo está en el plan 00 §1. Lo mínimo:
   abierto (la app lo explica con el texto del plugin).
 - `GET /v1/groups/:id` → `{ generatedAt, group, monitors, participants }`.
   Monitores **sin marcas**. De otra delegación → 403.
+- `GET /v1/groups/:id/people` → `{ generatedAt, people }` (`GroupPeople`,
+  9/12/2026): las fichas de los participantes de UN grupo de la delegación de
+  trabajo, de una vez (cada una igual que `GET /v1/people/:id`, sin su
+  `generatedAt`; quien no se puede ver no sale; tope de 60). Es para la
+  precarga de Grupos; con un servidor sin la ruta, la app las pide sueltas.
+  Grupo de otra delegación, borrado o inexistente → 403.
 - `GET /v1/people/:id` → la ficha (`ParticipantProfile`): persona, grupo
   (`null` = sin grupo), teléfonos en bruto (`own`, `emergency`), familia
   (`guardians`, **de los dos lados de la relación, sin repetidos y con el
@@ -191,7 +200,8 @@ coordinación y acompañamiento vigentes (`alcance-coord`).
   cada una sobre su evento (`stages`, `stage`). Cada fila lleva `optional`:
   en la semanal, `true` para quien no va por grupos (Apoyo, otros grupos, sin
   grupo), que van en la lista de la etapa por defecto, **de joven a mayor**
-  (sin fecha de nacimiento, al final y por apellido). En una reunión, nunca.
+  (sin fecha de nacimiento, al final y por apellido). En una reunión, `true` para
+  quien está fuera del alcance de quien pasa lista (puede que no le toque ir; plugin, 31/10/2026).
 - `PUT /v1/sessions/:id/monitors-roll` `{ clientId, kind, marks }` →
   `WriteResult` + `rollCall`. **Una marca por fila, ninguna `null`**: el verde
   es un dato y se escribe `yes`. Las filas `optional` sin marcar **no van** y
@@ -439,6 +449,8 @@ Todo cuelga de `/v1/profiles/:pid/…` (403 con un `pid` ajeno). Días `YYYY-MM-
 - `GET /v1/profiles/:pid/registrations` → `{ items: RegistrationCard[] }`: todas (también canceladas y rechazadas, con su chip `status { label, tone }`); la app las ordena (lo abierto por fecha, lo cerrado al revés, los eventos ocultos en «Otros eventos»). **Se guarda en el móvil.**
 - `GET /v1/profiles/:pid/registrations/:rid` → `RegistrationDetail`: importe, respuestas (texto), tutores (nombre, parentesco, teléfono, correo), `payment` (`pending` | `returned` | `paid` | `direct_debit` | `no_commitment` | `none`, con `paymentId`), `manage { canEdit, canCancel, reason, until }` y `edit` (las preguntas con `current` y las necesidades especiales). **No se guarda** (teléfonos, importes).
 - `GET /v1/profiles/:pid/events/:eventId/signup` → `SignupForm`: `blocked` (`already_registered` + `registrationId` | `audience` | `window` con título y mensaje | `advanced_form`), `questions` (2 como mucho, número de opción desde 1), `price`, `paymentMethods` (solo los que el servidor tiene activados) y `specialNeeds`. Sin caché: el guard de duplicados se mira al abrir.
+- `POST /v1/profiles/:pid/events/:eventId/decline` `{ clientId, … }`: «No podemos ir» a un evento de sí / no («No
+  participa», sin cobro). Con precio y plaza, `conflict` `already_registered`. Lo usa `SignupScreen`.
 - `POST /v1/profiles/:pid/registrations` `SignupWrite → SignupResult { registrationId, payment: 'none' | 'noted' | 'error', cardPaymentId }`. **El guard es el servidor**: formulario avanzado → `conflict`/`advanced_form`; duplicado sin caché → `conflict`/`already_registered`; audiencia → `forbidden`/`audience`; plazo → `conflict`/`window_closed`; respuestas o pago mal → `validation` con `reason` `answers` o `payment` (con precio y medios: medio obligatorio y de la lista; domiciliación con IBAN válido). El IBAN solo con domiciliación (el esquema lo rechaza en otro caso) y **nunca** llega a un log, una respuesta ni una caché. Mismo `clientId` = misma inscripción. Con `payment: 'error'` la inscripción se queda. `cardPaymentId` es el pago pendiente con tarjeta (`null` si el CRM no lo generó: se paga por la inscripción).
 - `PATCH /v1/profiles/:pid/registrations/:rid` (solo respuestas y necesidades especiales) y `POST …/:rid/cancel` (estado «cancelada», no se borra): solo con derechos (no cancelada ni rechazada, evento sin pasar, plazo abierto; cancelar además no siendo un curso, de más de 31 días); si no, `conflict`/`window_closed` y no se toca nada.
 - `POST /v1/profiles/:pid/events/:eventId/advanced-form` → `{ url }`: la URL del formulario del CRM con los datos de `pid` ya puestos (solo `http(s)`). Lleva datos personales: ni se guarda ni se registra.
@@ -536,12 +548,42 @@ Original: `comunicaMiddleware:src/contract-managed-events.ts`; la app tiene la c
   habitación de una o varias (`null` = sin). Tiene que ser de un alojamiento del evento: si no, 422
   `room_not_in_event`. Pasarse de plazas se deja (lo avisa la app). No toca la llegada ni la nota. La app lo manda por la
   cola (`checkin-room`, por tandas, con «Deshacer»).
+- `POST /v1/managed-events/:id/pay` `{ registrationId, pay: 'bizum' | 'cash' | 'card' | 'unpaid' | null, amount?, arrive?, at? }`
+  → `{ checkins }` (13/12/2026). Cobro en la puerta (`null` lo quita); con `arrive: true`, además la llegada (con `at`
+  de las últimas 48 h). Se guarda en Supabase junto al check-in (`door`: `{ pay, amount?, by?, at? }`); nada al CRM.
+  La app lo manda por la cola (`checkin-pay`, una por inscripción).
+- `POST /v1/managed-events/:id/door` `{ price: number | null }` → `{ doorPrice }`. Precio en la puerta del evento,
+  compartido con Comunica Tools (`null` = no se cobra). En el detalle: `doorPrice`, y en cada inscripción `pay`
+  (`{ due, paid }` del CRM, sin anulados) y `group` (`{ id, name, code }`, su grupo vigente).
 - `GET /v1/managed-events/:id/people/:pid` → `ManagedPerson` (persona, `registrationId`, teléfonos, correo, familia,
   autorizaciones, marcas y `monitor`: sus datos de monitor —`MonitorProfile` sin `generatedAt`— o `null`; sin salud ni
   DNI). Se guarda como la de Grupos. `…/health` → `HealthNote`, nunca se guarda. `…/photo?v=` → la foto.
 - `GET /v1/managed-events/:id/people/:pid/personal` → `PersonalData` (como `/v1/people/:id/personal`: nacimiento,
   documento, dirección, centro, talla…). Sensible: `persist: false`, nunca en el móvil.
 - Errores además: 503 `crm_unavailable` con `reason: 'no_checkin_store'` (sin Supabase).
+
+### Eventos restringidos de la app (PLAN_EVENTOS_RESTRINGIDOS, 2026-12)
+
+- `GET /v1/me/event-access?events=<appEventId>,<appEventId>` (1–10 ids de
+  eventos de la **MCM App**, p. ej. `congresomc27`; acceso `app` con Bearer,
+  como `/v1/me/profiles`) → `EventAccess` = `{ generatedAt, events: { [appEventId]:
+  { linked, self, child } } }`. Qué eventos del CRM son cada uno lo dice
+  **Comunica Tools** («Evento de la MCM App» en el evento de cada delegación);
+  no hay nada de eso en Firebase.
+  - `linked: false`: ningún evento del CRM enlazado → nadie entra (salvo admin
+    de la app).
+  - `self`: quien ha entrado tiene una inscripción que da acceso; `child`: uno
+    de sus hijos con relación vigente. Solo booleanos: ni qué hijo ni qué
+    evento del CRM.
+  - La app concede con `self || (family && child)` (`family` es de
+    `activities/<id>/_meta.access`). Red caída, 404 o 503 (`switched_off`) =
+    «no se puede comprobar».
+  - Sensible: `persist: false` (no va a la caché de consultas). La app guarda
+    su propia caché de booleanos (`@eventAccess/v1`, por `personId`; concedido
+    21 días, no concedido 10 min, stale-if-error 60 días) y la borra al salir.
+  - La app: `services/comunica/eventAccess.ts`, `contexts/EventAccessContext.tsx`
+    y la puerta `components/events/EventGate.tsx`. Doc viva:
+    [`EVENTOS.md`](../funcionalidades/EVENTOS.md) § «Eventos restringidos».
 
 ### Salud
 

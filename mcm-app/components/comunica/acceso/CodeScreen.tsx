@@ -32,11 +32,14 @@ export default function CodeScreen({
   via,
   value,
   sentTo,
+  pick,
   linkToken,
 }: {
   via?: 'email' | 'dni';
   value?: string;
   sentTo?: string;
+  /** Por DNI, el correo de la familia que se eligió: el reenvío va al mismo. */
+  pick?: number;
   /** El enlace del correo (`acceso_app`): se canjea sin teclear. */
   linkToken?: string;
 }) {
@@ -107,9 +110,20 @@ export default function CodeScreen({
     if (!via || !value || wait > 0) return;
     setError(null);
     try {
-      await getComunicaApi().requestCode(
-        via === 'email' ? { email: value } : { dni: value },
+      const res = await getComunicaApi().requestCode(
+        via === 'email'
+          ? { email: value }
+          : {
+              dni: value,
+              canChoose: true,
+              ...(pick !== undefined ? { pick } : {}),
+            },
       );
+      // No debería pasar (la familia cambió entre una petición y otra): no se ha mandado nada.
+      if ('choose' in res) {
+        setError(ACCESS_TEXT.mailChoice.gone);
+        return;
+      }
       h.success();
       setWait(RESEND_AFTER_S);
     } catch (e) {

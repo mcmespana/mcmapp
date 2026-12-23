@@ -107,6 +107,7 @@ jest.mock('@/components/ui/IconSymbol', () => {
 const mockScarf: { value: string | null } = { value: null };
 jest.mock('@/hooks/usePanueloScarf', () => ({
   usePanueloScarf: () => mockScarf.value,
+  usePanueloScarfStatus: () => ({ scarf: mockScarf.value, checking: false }),
 }));
 
 jest.mock('@/components/medallas/Medalla3DModal', () => ({
@@ -1521,7 +1522,7 @@ describe('el color viene de Comunica', () => {
     mockScarf.value = 'blue';
     const { root } = await mount();
     expect(labelsOf(root)).not.toContain('Color del pañuelo');
-    expect(textOf(root)).toContain('Azul · Incorporación y crecimiento');
+    expect(textOf(root)).toContain('Incorporación y crecimiento');
     expect(root.findAllByType('BottomSheet' as never)).toHaveLength(0);
     expect(mockPanuelo.changeStage).not.toHaveBeenCalled();
   });

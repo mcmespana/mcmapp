@@ -17,6 +17,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useContigoHabits } from '@/hooks/useContigoHabits';
 import { useDailyPhrase } from '@/hooks/useDailyPhrase';
 import { usePrayerTimer } from '@/hooks/usePrayerTimer';
+import { feelingsFromRecord } from '@/utils/emotionWheel';
 import { useTabBarPaddingBottom } from '@/hooks/useTabBarClearance';
 import { useSuppressCarismochito } from '@/hooks/useSuppressCarismochito';
 import { durations } from '@/constants/animations';
@@ -42,7 +43,7 @@ export default function PrayerTimerScreen() {
   const insets = useSafeAreaInsets();
   const headerInset = useContigoHeaderInset();
   const tabBarPadding = useTabBarPaddingBottom(spacing.lg);
-  const { todayStr, getStreak } = useContigoHabits();
+  const { todayStr, getStreak, getRecord } = useContigoHabits();
   const phrase = useDailyPhrase(todayStr);
   const timer = usePrayerTimer();
 
@@ -105,7 +106,8 @@ export default function PrayerTimerScreen() {
               result={timer.result}
               topInset={insets.top}
               bottomInset={tabBarPadding}
-              onEmotion={(e) => void timer.setEmotion(e)}
+              initialFeelings={feelingsFromRecord(getRecord(timer.result.date))}
+              onFeelings={(f) => void timer.setFeelings(f)}
               onDone={close}
               onAgain={timer.resetResult}
               streak={getStreak('prayer')}

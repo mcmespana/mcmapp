@@ -27,7 +27,9 @@ const STORAGE_KEY = '@mcm_preview_channel_enabled';
 jest.mock('@/services/previewChannel', () => ({
   PREVIEW_CHANNEL: 'preview',
   applyChannel: jest.fn(() => ({ ok: true })),
-  fetchFromCurrentChannel: jest.fn(() => Promise.resolve({ kind: 'up-to-date' })),
+  fetchFromCurrentChannel: jest.fn(() =>
+    Promise.resolve({ kind: 'up-to-date' }),
+  ),
   readChannelDiagnostics: jest.fn(() => ({
     activeChannel: 'production',
     runtimeVersion: '1.0.0',
@@ -133,7 +135,10 @@ describe('setEnabled', () => {
     await act(async () => result.current.setEnabled(true));
     expect(result.current.enabled).toBe(false);
     expect(result.current.unsupported).toBe('dev');
-    expect(result.current.status).toEqual({ kind: 'unsupported', reason: 'dev' });
+    expect(result.current.status).toEqual({
+      kind: 'unsupported',
+      reason: 'dev',
+    });
     expect(await AsyncStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
@@ -146,7 +151,10 @@ describe('setEnabled', () => {
     const { result } = await mount();
     await act(async () => result.current.setEnabled(true));
     expect(result.current.enabled).toBe(false);
-    expect(result.current.status).toEqual({ kind: 'error', message: 'algo raro' });
+    expect(result.current.status).toEqual({
+      kind: 'error',
+      message: 'algo raro',
+    });
   });
 
   it('una excepción inesperada durante el cambio también se convierte en status "error"', async () => {
@@ -180,7 +188,10 @@ describe('restart', () => {
     (restartApp as jest.Mock).mockRejectedValueOnce(new Error('no boot'));
     const { result } = await mount();
     await act(async () => result.current.restart());
-    expect(result.current.status).toEqual({ kind: 'error', message: 'no boot' });
+    expect(result.current.status).toEqual({
+      kind: 'error',
+      message: 'no boot',
+    });
   });
 });
 

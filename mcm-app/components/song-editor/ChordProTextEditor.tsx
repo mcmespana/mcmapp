@@ -22,7 +22,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
 import {
   lintChordPro,
-  tokenizeLine,
+  tokenizeBody,
   type Token,
   type TokenKind,
 } from '@/utils/chordProLint';
@@ -50,7 +50,7 @@ export default function ChordProTextEditor({ value, onChange }: Props) {
   const colorOf = (kind: TokenKind) =>
     kind === 'text' ? theme.text : palette[kind];
 
-  const lines = useMemo(() => value.split('\n').map(tokenizeLine), [value]);
+  const lines = useMemo(() => tokenizeBody(value), [value]);
   const painted = lines.map((tokens, i) => (
     <React.Fragment key={i}>
       {tokens.map((t: Token, j) => (

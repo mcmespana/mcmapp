@@ -29,7 +29,7 @@ import { AreaSkeleton, isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
 import RecordNote from '../comun/record/RecordNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
-import { ChoiceGroup, CommentsField, TextQuestionField } from './parts';
+import { AnswersSection, ChoiceGroup } from './parts';
 
 export default function RegistrationEditScreen({
   registrationId,
@@ -218,18 +218,16 @@ function Form({
           }}
         />
       ))}
-      {edit.textQuestions.map((q) => (
-        <TextQuestionField
-          key={`t${q.n}`}
-          prompt={q.prompt}
-          value={texts[q.n] ?? ''}
-          onChange={(v) => {
-            setTexts((x) => ({ ...x, [q.n]: v }));
-            setError(null);
-          }}
-        />
-      ))}
-      <CommentsField value={comments} onChange={setComments} />
+      <AnswersSection
+        textQuestions={edit.textQuestions}
+        texts={texts}
+        onText={(n, v) => {
+          setTexts((x) => ({ ...x, [n]: v }));
+          setError(null);
+        }}
+        comments={comments}
+        onComments={setComments}
+      />
       {error ? <RecordNote tone="danger" text={error} /> : null}
     </AreaScreen>
   );

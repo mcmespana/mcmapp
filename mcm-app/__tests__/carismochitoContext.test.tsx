@@ -19,7 +19,11 @@ import {
 jest.mock('@/utils/heroUIRuntimeTheme', () => ({
   setCarismochitoTheme: jest.fn(),
 }));
-jest.mock('@/utils/appIcon', () => ({ syncAppIcon: jest.fn() }));
+const mockIcon = { can: true };
+jest.mock('@/utils/appIcon', () => ({
+  syncAppIcon: jest.fn(),
+  canChangeAppIcon: () => mockIcon.can,
+}));
 jest.mock('@/utils/analytics', () => ({ trackEvent: jest.fn() }));
 // El interruptor general (global.carismochito + modo tester) se controla desde
 // aquí; su lógica pura está en carismochitoGate.test.ts.
@@ -45,9 +49,11 @@ const { trackEvent } = require('@/utils/analytics');
 
 const STORAGE_KEY = '@carismochito_active';
 const ONBOARDING_KEY = '@carismochito_onboarding_seen';
+const ICON_PREF_KEY = '@carismochito_icon';
 const SHAKES = 5;
 
 beforeEach(() => {
+  mockIcon.can = true;
   mockGate.available = true;
   mockGate.settled = true;
 });
@@ -78,6 +84,10 @@ async function activar(hook: Hook) {
   await act(async () => {
     jest.advanceTimersByTime(3000);
   });
+  // La explicación de la primera vez espera a que acabe el despertar.
+  await act(async () => {
+    jest.advanceTimersByTime(1400);
+  });
 }
 
 /**
@@ -88,6 +98,11 @@ async function activar(hook: Hook) {
 async function activarSinDialogos(hook: Hook) {
   await activar(hook);
   await act(async () => hook.result.current.dismissOnboarding());
+  // Tras la explicación llega la pregunta del icono: se contesta «no».
+  await act(async () => {
+    jest.advanceTimersByTime(400);
+  });
+  await act(async () => hook.result.current.chooseAppIcon(false));
 }
 
 beforeEach(async () => {
@@ -152,11 +167,12 @@ describe('cuenta atrás', () => {
     expect(hook.result.current.freshlyActivated).toBe(true);
   });
 
-  it('al activar: tema verde, icono, persistencia y analítica', async () => {
+  it('al activar: tema verde, persistencia y analítica, pero el icono NO', async () => {
     const hook = await mount();
+    (syncAppIcon as jest.Mock).mockClear();
     await activar(hook);
     expect(setCarismochitoTheme).toHaveBeenLastCalledWith(true);
-    expect(syncAppIcon).toHaveBeenLastCalledWith(true);
+    expect(syncAppIcon).not.toHaveBeenCalled();
     expect(trackEvent).toHaveBeenCalledWith('carismochito_activado');
     expect(await AsyncStorage.getItem(STORAGE_KEY)).toBe('1');
   });
@@ -317,7 +333,103 @@ describe('onboarding del modo', () => {
   });
 });
 
+describe('pregunta del icono de la app', () => {
+  it('la primera vez se pregunta al cerrar la explicación', async () => {
+    const hook = await mount();
+    await activar(hook);
+    expect(hook.result.current.iconAskVisible).toBe(false);
+    await act(async () => hook.result.current.dismissOnboarding());
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+    expect(hook.result.current.iconAskVisible).toBe(true);
+  });
+
+  it('sin explicación, se pregunta cuando acaba la explosión', async () => {
+    await AsyncStorage.setItem(ONBOARDING_KEY, '1');
+    const hook = await mount();
+    await activar(hook);
+    expect(hook.result.current.iconAskVisible).toBe(false);
+    await act(async () => {
+      jest.advanceTimersByTime(1600);
+    });
+    expect(hook.result.current.iconAskVisible).toBe(true);
+  });
+
+  it('«sí» pone el icono y lo recuerda', async () => {
+    await AsyncStorage.setItem(ONBOARDING_KEY, '1');
+    const hook = await mount();
+    await activar(hook);
+    await act(async () => {
+      jest.advanceTimersByTime(1600);
+    });
+    await act(async () => hook.result.current.chooseAppIcon(true));
+    expect(hook.result.current.iconAskVisible).toBe(false);
+    expect(hook.result.current.appIconOn).toBe(true);
+    expect(syncAppIcon).toHaveBeenLastCalledWith(true);
+    expect(await AsyncStorage.getItem(ICON_PREF_KEY)).toBe('1');
+  });
+
+  it('«no» deja el icono normal', async () => {
+    await AsyncStorage.setItem(ONBOARDING_KEY, '1');
+    const hook = await mount();
+    await activar(hook);
+    await act(async () => {
+      jest.advanceTimersByTime(1600);
+    });
+    await act(async () => hook.result.current.chooseAppIcon(false));
+    expect(hook.result.current.appIconOn).toBe(false);
+    expect(syncAppIcon).toHaveBeenLastCalledWith(false);
+    expect(await AsyncStorage.getItem(ICON_PREF_KEY)).toBe('0');
+  });
+
+  it('si el móvil no puede cambiar el icono, no se pregunta', async () => {
+    mockIcon.can = false;
+    await AsyncStorage.setItem(ONBOARDING_KEY, '1');
+    const hook = await mount();
+    await activar(hook);
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(hook.result.current.iconAskVisible).toBe(false);
+  });
+
+  it('salir antes de la pregunta la anula', async () => {
+    await AsyncStorage.setItem(ONBOARDING_KEY, '1');
+    const hook = await mount();
+    await activar(hook);
+    await act(async () => hook.result.current.deactivate());
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(hook.result.current.iconAskVisible).toBe(false);
+  });
+
+  it('openIconAsk vuelve a preguntar con el modo puesto', async () => {
+    const hook = await mount();
+    await activarSinDialogos(hook);
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+    await act(async () => hook.result.current.chooseAppIcon(false));
+    await act(async () => hook.result.current.openIconAsk());
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+    expect(hook.result.current.iconAskVisible).toBe(true);
+  });
+});
+
 describe('restauración al reabrir la app', () => {
+  it('con «no» guardado, el icono se queda normal', async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, '1');
+    await AsyncStorage.setItem(ICON_PREF_KEY, '0');
+    const { result } = await mount();
+    expect(result.current.state).toBe('active');
+    expect(syncAppIcon).toHaveBeenCalledWith(false);
+    expect(syncAppIcon).not.toHaveBeenCalledWith(true);
+  });
+
   it('recupera el modo activo sin celebrar ni contar', async () => {
     await AsyncStorage.setItem(STORAGE_KEY, '1');
     const { result } = await mount();

@@ -29,6 +29,8 @@ export type ViewMode = 'category' | 'manual';
 
 export interface PlaylistHeaderBarProps {
   visibleCount: number;
+  /** Duración total estimada (s) de lo que se ve; `null` si no se sabe. */
+  totalSeconds?: number | null;
   /** Enlace con la copia en la nube, si la playlist viene de/ha ido a un coro. */
   link: PlaylistLink | null;
   /** ¿Coincide lo que ves con lo subido? */
@@ -44,6 +46,7 @@ export interface PlaylistHeaderBarProps {
 
 export const PlaylistHeaderBar = React.memo(function PlaylistHeaderBar({
   visibleCount,
+  totalSeconds = null,
   link,
   isSynced,
   onPressStatus,
@@ -71,6 +74,9 @@ export const PlaylistHeaderBar = React.memo(function PlaylistHeaderBar({
       <View style={styles.summaryRow}>
         <Text style={styles.selectionCount} numberOfLines={1}>
           {visibleCount} {visibleCount === 1 ? 'canción' : 'canciones'}
+          {totalSeconds
+            ? ` · ~${Math.max(1, Math.round(totalSeconds / 60))} min`
+            : ''}
         </Text>
         {visibleCount > 0 ? (
           <TouchableOpacity

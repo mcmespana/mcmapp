@@ -53,6 +53,13 @@ import { h } from '@/utils/haptics';
 import { shareText } from '@/utils/shareText';
 import { useToast } from '@/contexts/AppToastContext';
 import { extractTrailingEmoji, stripCategoryPrefix } from '@/utils/songUtils';
+import {
+  groupBySubcategory,
+  readSubcategories,
+  songsForCategory,
+  subcategoryChipLabels,
+  type Subcategory,
+} from '@/utils/songCategories';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { SystemGray, themeColors } from '@/constants/colors';
@@ -82,6 +89,16 @@ interface Song {
   tags?: string[];
   /** Solo en modo etiqueta: título de la categoría a la que pertenece. */
   groupTitle?: string;
+  subcategory?: string;
+  duration?: string;
+  /** Categoría de casa (la de los datos): manda para editar y favoritos. */
+  homeCategory?: string;
+  /** Subcategoría EN ESTA lista (la propia o la del préstamo). */
+  subcategorySlug?: string | null;
+  /** Prestada por `alsoIn`: «↗ Himnos». */
+  borrowedFrom?: string;
+  /** Siglas (o emoji) de la subcategoría, fuera de su categoría. */
+  subBadge?: string;
 }
 
 interface SongCategory {
@@ -140,6 +157,22 @@ function makeSearchableText(song: Song, tagIndex?: SongTagIndex): string {
 }
 
 /**
+ * Siglas (o emoji) de la subcategoría de una canción, para enseñarla fuera de
+ * su categoría (búsqueda general, etiquetas). Nada si no tiene.
+ */
+function subBadgeFor(
+  category: SongCategory | undefined,
+  song: Song,
+): { subBadge?: string } {
+  if (!song.subcategory) return {};
+  const sub = readSubcategories(category).find(
+    (x) => x.slug === song.subcategory,
+  );
+  const badge = sub?.short ?? sub?.emoji;
+  return badge ? { subBadge: badge } : {};
+}
+
+/**
  * Lista de una ETIQUETA (o del cruce de varias, en AND): las canciones que la
  * llevan, agrupadas por categoría y en el orden normal del cantoral.
  *
@@ -150,7 +183,11 @@ function buildTagSongList(
   songsData: Record<string, SongCategory>,
   slugs: string[],
   tagIndex: SongTagIndex,
-): { songs: Song[]; error: SongListError | null } {
+): {
+  songs: Song[];
+  error: SongListError | null;
+  subcategories?: Subcategory[];
+} {
   const categoryKeys = Object.keys(songsData).sort((a, b) =>
     (songsData[a]?.categoryTitle ?? a).localeCompare(
       songsData[b]?.categoryTitle ?? b,
@@ -182,6 +219,8 @@ function buildTagSongList(
           groupTitle: category.categoryTitle ?? categoryKey,
           numericFilenamePart: numericPart,
           searchableText: makeSearchableText(song, tagIndex),
+          homeCategory: categoryKey,
+          ...subBadgeFor(category, song),
         };
       });
 
@@ -246,6 +285,42 @@ function toGroupedRows(songs: Song[]): ListRow[] {
   return rows;
 }
 
+/** Subcategoría elegida por categoría mientras dura la sesión. */
+const SUB_FILTER_MEMORY = new Map<string, string | null>();
+
+/**
+ * Filas de una categoría con subcategorías: una cabecera por grupo (emoji +
+ * título + nº) y sus canciones, en el orden de la categoría. Lo que no tiene
+ * subcategoría (o apunta a una no declarada) cierra la lista en «Sin
+ * clasificar».
+ */
+function toSubcategoryRows(songs: Song[], subs: Subcategory[]): ListRow[] {
+  const rows: ListRow[] = [];
+  const groups = groupBySubcategory(
+    songs.map((x) => ({ ...x, subcategorySlug: x.subcategorySlug ?? null })),
+    subs,
+  );
+  for (const g of groups) {
+    rows.push({
+      kind: 'section',
+      key: `sub-${g.subcategory?.slug ?? 'none'}`,
+      title: g.subcategory?.title ?? 'Sin clasificar',
+      emoji: g.subcategory?.emoji ?? '',
+      count: g.songs.length,
+    });
+    g.songs.forEach((song, i) =>
+      rows.push({
+        kind: 'song',
+        key: song.filename,
+        song,
+        first: i === 0,
+        last: i === g.songs.length - 1,
+      }),
+    );
+  }
+  return rows;
+}
+
 /**
  * Por qué no hay lista. Antes era un texto crudo («Categoría 'X' no
  * encontrada») que se pintaba en rojo junto a la lista de claves de Firebase:
@@ -282,7 +357,11 @@ function buildSongList(
   songsData: Record<string, SongCategory>,
   categoryId: string,
   tagIndex?: SongTagIndex,
-): { songs: Song[]; error: SongListError | null } {
+): {
+  songs: Song[];
+  error: SongListError | null;
+  subcategories?: Subcategory[];
+} {
   try {
     if (categoryId === '__ALL__') {
       const allSongs: Song[] = [];
@@ -323,6 +402,8 @@ function buildSongList(
             numericFilenamePart: numericPart,
             sortTitle,
             searchableText,
+            homeCategory: originalCategoryKey,
+            ...subBadgeFor(songsData[originalCategoryKey], song),
           };
         });
         allSongs.push(...songsWithMetadata);
@@ -347,7 +428,13 @@ function buildSongList(
       return { songs: [], error: 'failed' };
     }
 
-    const songsWithNumericPart = categorySongs.map((song) => {
+    // Propias + prestadas por `alsoIn` (sin duplicarse: su casa es la de origen).
+    const visible = songsForCategory<Song>(songsData, categoryKey);
+    const subcategories = readSubcategories(songsData[categoryKey]);
+
+    const songsWithNumericPart = visible.map((entry) => {
+      const { homeCategory, subcategorySlug, borrowed, ...song } = entry;
+      const home = songsData[homeCategory];
       const titleMatch = song.title.match(/^(\d{1,3})\.\s*/);
       let numericPart = '';
       if (titleMatch && titleMatch[1]) {
@@ -361,15 +448,43 @@ function buildSongList(
         }
       }
       const searchableText = makeSearchableText(song, tagIndex);
-      return { ...song, numericFilenamePart: numericPart, searchableText };
+      return {
+        ...song,
+        // Su número es de otra categoría: aquí no significa nada.
+        numericFilenamePart: borrowed ? '' : numericPart,
+        searchableText,
+        homeCategory,
+        subcategorySlug,
+        ...(borrowed
+          ? {
+              borrowedFrom: stripCategoryPrefix(
+                extractTrailingEmoji(home?.categoryTitle ?? homeCategory)
+                  .cleanText,
+              ),
+            }
+          : {}),
+      };
     });
+    // Las propias por número; las prestadas detrás, por título.
     songsWithNumericPart.sort((a, b) => {
+      if (!!a.borrowedFrom !== !!b.borrowedFrom) return a.borrowedFrom ? 1 : -1;
       const numA = parseInt(a.numericFilenamePart, 10) || Infinity;
       const numB = parseInt(b.numericFilenamePart, 10) || Infinity;
       if (numA !== numB) return numA - numB;
       return a.title.localeCompare(b.title);
     });
-    return { songs: songsWithNumericPart, error: null };
+    // Con subcategorías, el orden de la lista es el de los grupos.
+    const ordered =
+      subcategories.length > 0
+        ? groupBySubcategory(
+            songsWithNumericPart.map((x) => ({
+              ...x,
+              subcategorySlug: x.subcategorySlug ?? null,
+            })),
+            subcategories,
+          ).flatMap((g) => g.songs)
+        : songsWithNumericPart;
+    return { songs: ordered, error: null, subcategories };
   } catch (err) {
     logger.error('Error loading songs:', err);
     return { songs: [], error: 'failed' };
@@ -442,7 +557,7 @@ export default function SongsListScreen() {
   const [showTagSheet, setShowTagSheet] = useState(false);
   const pendingTagRef = useRef<ResolvedTag | null>(null);
 
-  const { songs, error } = useMemo(
+  const { songs, error, subcategories } = useMemo(
     () =>
       isTagMode
         ? buildTagSongList(songsData, activeSlugs, tagIndex)
@@ -593,15 +708,39 @@ export default function SongsListScreen() {
     tagIndex,
   ]);
 
+  // Subcategorías (Navidad): chip de filtro recordado por categoría mientras
+  // dura la sesión. `null` = «Todas».
+  const subs = useMemo(
+    () => (isTagMode || categoryId === '__ALL__' ? [] : (subcategories ?? [])),
+    [isTagMode, categoryId, subcategories],
+  );
+  const chipLabels = useMemo(() => subcategoryChipLabels(subs), [subs]);
+  const [subFilterState, setSubFilterState] = useState<string | null>(
+    () => SUB_FILTER_MEMORY.get(categoryId) ?? null,
+  );
+  const subFilter = subs.some((x) => x.slug === subFilterState)
+    ? subFilterState
+    : null;
+  const pickSubFilter = useCallback(
+    (slug: string | null) => {
+      SUB_FILTER_MEMORY.set(categoryId, slug);
+      setSubFilterState(slug);
+    },
+    [categoryId],
+  );
+
   const filteredSongs = useMemo(() => {
     const searchTerm = foldForSearch(search.trim());
-    if (!searchTerm) return visibleSongs;
+    const bySub = subFilter
+      ? visibleSongs.filter((x) => x.subcategorySlug === subFilter)
+      : visibleSongs;
+    if (!searchTerm) return bySub;
 
-    return visibleSongs.filter((song) => {
+    return bySub.filter((song) => {
       if (!song) return false;
       return song.searchableText?.includes(searchTerm);
     });
-  }, [visibleSongs, search]);
+  }, [visibleSongs, search, subFilter]);
 
   // En modo etiqueta la lista lleva cabeceras de categoría intercaladas; en el
   // resto es UN solo grupo. Las dos se pintan igual —tarjeta con las esquinas
@@ -611,14 +750,16 @@ export default function SongsListScreen() {
     () =>
       isTagMode
         ? toGroupedRows(filteredSongs)
-        : filteredSongs.map((song, i) => ({
-            kind: 'song' as const,
-            key: song.filename,
-            song,
-            first: i === 0,
-            last: i === filteredSongs.length - 1,
-          })),
-    [isTagMode, filteredSongs],
+        : subs.length > 0
+          ? toSubcategoryRows(filteredSongs, subs)
+          : filteredSongs.map((song, i) => ({
+              kind: 'song' as const,
+              key: song.filename,
+              song,
+              first: i === 0,
+              last: i === filteredSongs.length - 1,
+            })),
+    [isTagMode, filteredSongs, subs],
   );
 
   // ── Pista de gesto: «desliza para añadir» ────────────────────────────────
@@ -728,6 +869,7 @@ export default function SongsListScreen() {
                   author: s.author,
                   key: s.key,
                   capo: s.capo,
+                  duration: s.duration,
                   content: s.content,
                   media: extractSongMedia(s) ?? undefined,
                 })),
@@ -735,8 +877,8 @@ export default function SongsListScreen() {
           source: categoryId === '__ALL__' ? undefined : 'category',
           firebaseCategory:
             categoryId === '__ALL__' || isTagMode
-              ? song.originalCategoryKey
-              : categoryId,
+              ? (song.homeCategory ?? song.originalCategoryKey)
+              : (song.homeCategory ?? categoryId),
         }),
       );
     },
@@ -794,6 +936,35 @@ export default function SongsListScreen() {
             edgeInset={layout.isWide ? 0 : TAG_LIST_INSET}
           />
         )}
+        {subs.length > 0 && (
+          <View style={styles.subChips} accessibilityRole="tablist">
+            {[{ slug: null as string | null, label: 'Todas' }]
+              .concat(
+                subs.map((x) => ({
+                  slug: x.slug as string | null,
+                  label: `${x.emoji ? `${x.emoji} ` : ''}${chipLabels[x.slug]}`,
+                })),
+              )
+              .map((chip) => {
+                const on = subFilter === chip.slug;
+                return (
+                  <TouchableOpacity
+                    key={chip.slug ?? 'all'}
+                    onPress={() => pickSubFilter(chip.slug)}
+                    style={[styles.subChip, on && styles.subChipOn]}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Text
+                      style={[styles.subChipText, on && styles.subChipTextOn]}
+                    >
+                      {chip.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+          </View>
+        )}
         {/* Conteo de canciones — siempre visible, muy sutil */}
         <View style={[styles.countRow, styles.countRowTag]}>
           <Text style={styles.songCount}>
@@ -839,6 +1010,10 @@ export default function SongsListScreen() {
       handleAddTag,
       handleRemoveTag,
       layout.isWide,
+      subs,
+      subFilter,
+      chipLabels,
+      pickSubFilter,
     ],
   );
 
@@ -882,6 +1057,8 @@ export default function SongsListScreen() {
           onRemoveSong={removeSong}
           hideSeparator={row.last}
           featuredTags={featuredFor(item)}
+          subBadge={item.subBadge}
+          borrowedFrom={item.borrowedFrom}
           hintSwipe={item.filename === hintFilename}
           onHintShown={onHintShown}
           onSwipeAdd={onSwipeAdd}
@@ -1149,6 +1326,31 @@ const createStyles = (
       paddingHorizontal: spacing.xs,
       paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
+    },
+    subChips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      paddingBottom: spacing.sm,
+      paddingTop: spacing.xs,
+    },
+    subChip: {
+      paddingHorizontal: spacing.md,
+      minHeight: 36,
+      justifyContent: 'center',
+      borderRadius: radii.pillFull,
+      backgroundColor: themeColors(isDark).backgroundSunken,
+    },
+    subChipOn: {
+      backgroundColor: themeColors(isDark).link,
+    },
+    subChipText: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: themeColors(isDark).textSecondary,
+    },
+    subChipTextOn: {
+      color: '#FFFFFF',
     },
     sectionHeaderEmoji: {
       ...typography.subhead,

@@ -28,6 +28,7 @@
 ---
 
 > **Qué revisar, lo que hizo David en paralelo y las dudas abiertas: [`PENDIENTE-REVISAR.md`](PENDIENTE-REVISAR.md)** (1/11/2026).
+> **Lo que la web hace y la app tendrá que hacer también** (lista viva): [`PENDIENTE-WEB-A-LA-APP.md`](PENDIENTE-WEB-A-LA-APP.md).
 
 ## Por qué se puede hacer el front sin tenerlo todo decidido
 

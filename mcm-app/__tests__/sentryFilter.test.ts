@@ -19,6 +19,12 @@ describe('isNoise', () => {
       'Error encountered while fetching Expo token: Error: fetch failed: S’ha esgotat el temps de la sol·licitud..',
       'fetch failed: java.net.SocketException: Software caused connection abort',
       'Firebase: Error (auth/network-request-failed).',
+      // Más mensajes reales de issues resueltas el 20/12/2026 (MCMAPP-T, -28,
+      // -2A, -3B).
+      'Error encountered while fetching Expo token: Error: fetch failed: java.io.IOException: Required SETTINGS preface not received.',
+      'Error encountered while fetching Expo token, expected an OK response, received: 503 (body: "upstream connect error or disconnect/reset before headers. reset reason: connection termination").',
+      'Error encountered while fetching Expo token: Error: fetch failed: La conexión a internet parece estar desactivada..',
+      'Error encountered while fetching Expo token: Error: fetch failed: java.net.SocketException: Software caused connection abort.',
     ]) {
       expect(isNoise(['[push] registerAndSaveToken:', new Error(msg)])).toBe(
         true,
@@ -75,6 +81,19 @@ describe('filterEvent (beforeSend)', () => {
         },
       }),
     ).toBeNull();
+  });
+
+  it('descarta un plazo agotado aunque el mensaje no lo diga (TimeoutError)', () => {
+    expect(
+      filterEvent({
+        exception: { values: [{ type: 'TimeoutError', value: 'timeout' }] },
+      }),
+    ).toBeNull();
+    expect(
+      filterEvent({
+        exception: { values: [{ type: 'TypeError', value: 'timeout' }] },
+      }),
+    ).not.toBeNull();
   });
 
   it('limpia las URLs de una que sí pasa', () => {

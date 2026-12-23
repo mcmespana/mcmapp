@@ -19,8 +19,11 @@ import {
   WINDOW_DAYS,
   cleanDays,
   cleanTimes,
+  daysForNewTime,
   daysSummary,
   defaultReminderConfig,
+  reminderSummary,
+  timesOn,
   isContigoReminderData,
   PRAYER_TIMER_ROUTE,
   PHRASE_TEXT,
@@ -329,6 +332,85 @@ describe('daysSummary', () => {
     expect(daysSummary([1, 2, 3, 4, 5, 6, 7])).toBe('todos los días');
     expect(daysSummary([1, 2, 3, 4, 5])).toBe('de lunes a viernes');
     expect(daysSummary([1, 3, 5])).toBe('lun, mié, vie');
+    expect(daysSummary([6, 7])).toBe('el fin de semana');
+  });
+});
+
+describe('días por aviso', () => {
+  // Lo que pidió una persona: entre semana a las 6:15 y el fin de semana a
+  // las 7:30, sin que entre semana le salten las dos.
+  const ade = {
+    ...on(['06:15', '07:30']),
+    days: [...ALL_DAYS],
+    timeDays: { '06:15': [1, 2, 3, 4, 5], '07:30': [6, 7] },
+  };
+
+  it('cada hora suena solo sus días', () => {
+    expect(timesOn(ade, 4)).toEqual(['06:15']);
+    expect(timesOn(ade, 6)).toEqual(['07:30']);
+  });
+
+  it('el plan: un aviso al día, y cada uno es el «1.º» de su día', () => {
+    // NOW es jueves 5/11 a las 10:00: el siguiente es el viernes a las 6:15.
+    const plan = planReminders(config({ oracion: ade }), {}, NOW);
+    const byDate = new Map<number, string[]>();
+    for (const p of plan) {
+      const k = p.at.getDate();
+      byDate.set(k, [...(byDate.get(k) ?? []), p.id]);
+    }
+    for (const ids of byDate.values()) expect(ids).toHaveLength(1);
+    const fri = plan.find((p) => p.at.getDate() === 6)!;
+    expect(fri.at.getHours()).toBe(6);
+    expect(fri.at.getMinutes()).toBe(15);
+    const sat = plan.find((p) => p.at.getDate() === 7)!;
+    expect(sat.at.getHours()).toBe(7);
+    expect(sat.at.getMinutes()).toBe(30);
+    // Primer aviso de su día: el texto elegido, no el de insistencia.
+    expect(sat.body).toBe(CONTIGO_REMINDER_TEXTS.oracion.first[0]);
+  });
+
+  it('lo guardado de antes (sin días por hora) sigue igual', () => {
+    const c = normalizeReminderConfig({
+      revision: {
+        enabled: true,
+        times: ['21:00', '22:00'],
+        days: [1, 3],
+        textIndex: 0,
+      },
+    });
+    expect(c.revision.timeDays).toEqual({ '21:00': [1, 3], '22:00': [1, 3] });
+    expect(c.revision.days).toEqual([1, 3]);
+  });
+
+  it('normaliza los días por hora y recalcula la unión', () => {
+    const c = normalizeReminderConfig({
+      evangelio: {
+        enabled: true,
+        times: ['6:15', '07:30'],
+        days: [1],
+        timeDays: { '6:15': [5, 1, 9], '07:30': [] },
+      },
+    });
+    expect(c.evangelio.timeDays).toEqual({ '06:15': [1, 5], '07:30': [1] });
+    expect(c.evangelio.days).toEqual([1, 5]);
+  });
+
+  it('un aviso nuevo nace con los días que faltan, o con todos', () => {
+    const weekdays = {
+      ...on(['06:15']),
+      timeDays: { '06:15': [1, 2, 3, 4, 5] },
+    };
+    expect(daysForNewTime(weekdays)).toEqual([6, 7]);
+    expect(daysForNewTime(on(['08:00']))).toEqual([...ALL_DAYS]);
+  });
+
+  it('el resumen de la tarjeta', () => {
+    expect(reminderSummary(ade)).toBe(
+      '06:15 de lunes a viernes · 07:30 el fin de semana',
+    );
+    expect(reminderSummary(on(['08:00', '21:00']))).toBe(
+      '08:00 · 21:00 · todos los días',
+    );
   });
 });
 

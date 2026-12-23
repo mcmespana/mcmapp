@@ -122,7 +122,12 @@ export const BRAND_SHADE = [
 export const GRADIENT_OVERLAY = hexAlpha('#000', '2E');
 
 export type ChipTone =
-  'neutral' | 'positive' | 'warning' | 'negative' | 'accent' | 'info';
+  | 'neutral'
+  | 'positive'
+  | 'warning'
+  | 'negative'
+  | 'accent'
+  | 'info';
 
 /**
  * Una habitación según su ocupación (plan 18), como en Comunica Tools: con

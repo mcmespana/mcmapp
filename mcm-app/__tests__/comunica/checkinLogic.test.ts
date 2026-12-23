@@ -13,6 +13,7 @@ import { ManagedEventDetail as DetailSchema } from '@/services/comunica/contract
 import type { OutboxEntry } from '@/services/comunica/outbox';
 import {
   arrivedHeadline,
+  asksPayment,
   arrivedOf,
   CHECKIN_KIND,
   CHECKIN_NOTE_KIND,
@@ -20,12 +21,17 @@ import {
   checkinSections,
   checkinStats,
   classifyManaged,
+  managedEntryLate,
   cleanNote,
+  DEFAULT_GROUP_BY,
+  doorTotals,
   effectiveCheckins,
   filterChips,
   groupBysFor,
   matchesQuery,
   mergeCheckins,
+  owedOf,
+  payLook,
   pendingByRegistration,
   pendingIn,
   planCheckin,
@@ -318,15 +324,15 @@ describe('cómo se ve', () => {
     ).toEqual(['Inscritos']);
   });
 
-  it('por delegación: la dueña primero y «Sin delegación» al final', () => {
+  it('por delegación: la más grande primero (a igualdad, la dueña) y «Sin delegación» al final', () => {
     const s = checkinSections(rows, {
       groupBy: 'delegation',
       event: detail.event,
     });
     expect(s.map((x) => x.title)).toEqual([
+      'Villaclara',
       'ECE',
       'Puerto Alto',
-      'Villaclara',
       'Sin delegación',
       'No van',
     ]);
@@ -404,5 +410,204 @@ describe('notas y lista de eventos', () => {
     expect(b.past.map((e) => e.id)).toEqual(['ayer', 'antes']);
     expect(arrivedOf({ arrived: 1, registered: 3 })).toBe('1/3 han llegado');
     expect(arrivedOf({ arrived: 0, registered: 0 })).toBe('Sin inscritos');
+  });
+});
+
+describe('cobro en la puerta y grupos de COM-LC', () => {
+  const owing = reg(10, 'Pablo', 'Ruiz', { pay: { due: 35, paid: 15 } });
+  const paid = reg(11, 'Sara', 'Gil', { pay: { due: 35, paid: 35 } });
+  const free = reg(12, 'Leo', 'Sanz');
+
+  it('lo que debe: primero lo del CRM, si no el precio en la puerta', () => {
+    expect(owedOf(owing, 12)).toBe(20);
+    expect(owedOf(paid, 12)).toBe(0);
+    expect(owedOf(free, 12)).toBe(12);
+    expect(owedOf(free, null)).toBe(0);
+  });
+
+  it('debe antes de llegar, rojo si ha entrado sin pagar, verde en la puerta', () => {
+    expect(payLook(owing, undefined, null)).toEqual({
+      kind: 'owes',
+      amount: 20,
+    });
+    expect(
+      payLook(owing, { status: 'in', door: undefined } as never, null),
+    ).toEqual({ kind: 'unpaid', amount: 20 });
+    expect(
+      payLook(
+        free,
+        { status: 'pending', door: { pay: 'unpaid' } } as never,
+        12,
+      ),
+    ).toEqual({ kind: 'unpaid', amount: 12 });
+    expect(
+      payLook(
+        owing,
+        { status: 'in', door: { pay: 'bizum', amount: 20 } } as never,
+        null,
+      ),
+    ).toEqual({ kind: 'door', pay: 'bizum', amount: 20 });
+    expect(payLook(paid, undefined, null)).toEqual({ kind: 'none' });
+    expect(asksPayment(payLook(free, undefined, 12))).toBe(true);
+    expect(asksPayment(payLook(free, undefined, null))).toBe(false);
+  });
+
+  it('suma la caja de la puerta y cuenta a quien entra sin pagar', () => {
+    const d = {
+      registrations: [owing, paid, free, reg(13, 'Ana', 'Mir')],
+      rooms: [],
+      doorPrice: 12,
+    };
+    const eff = new Map([
+      ['r10', { status: 'in', queued: false } as never],
+      [
+        'r12',
+        {
+          status: 'in',
+          queued: false,
+          door: { pay: 'cash', amount: 12 },
+        } as never,
+      ],
+      [
+        'r13',
+        {
+          status: 'in',
+          queued: false,
+          door: { pay: 'bizum', amount: 10 },
+        } as never,
+      ],
+    ]);
+    const t = doorTotals(checkinRows(d, eff));
+    expect(t).toMatchObject({
+      cash: 12,
+      bizum: 10,
+      paidCount: 2,
+      unpaidCount: 1,
+    });
+  });
+
+  it('agrupa por grupo, los más jóvenes primero y «Sin grupo» al final', () => {
+    const g = (id: string, name: string) => ({ id, name, code: null });
+    const d = {
+      registrations: [
+        reg(20, 'A', 'Mayor', { age: 17, group: g('g2', 'Nefeli') }),
+        reg(21, 'B', 'Peque', { age: 12, group: g('g1', 'Betania') }),
+        reg(22, 'C', 'Peque', { age: 13, group: g('g1', 'Betania') }),
+        reg(23, 'D', 'Suelto', { age: 15 }),
+      ],
+      rooms: [],
+    };
+    const rows = checkinRows(d, new Map());
+    expect(
+      checkinSections(rows, { groupBy: 'group' }).map((s) => s.title),
+    ).toEqual(['Betania', 'Nefeli', 'Sin grupo']);
+    expect(
+      checkinSections(rows, { groupBy: 'age' }).map((s) => s.title),
+    ).toEqual(['12 años', '13 años', '15 años', '17 años']);
+    expect(groupBysFor([], d.registrations)).toContain('group');
+    expect(groupBysFor([], [free])).not.toContain('group');
+  });
+
+  it('de base, cada delegación aparte (la más grande arriba) y por curso', () => {
+    expect(DEFAULT_GROUP_BY).toBe('delegationCourse');
+    const e1 = { key: 'eso1' as const, label: '1 ESO' };
+    const e2 = { key: 'eso2' as const, label: '2 ESO' };
+    const g = { id: 'g1', name: 'Betania', code: null };
+    const d = {
+      registrations: [
+        reg(40, 'Ana', 'Zurita', { schoolLevel: e2 }),
+        reg(41, 'Bea', 'Abad', { schoolLevel: e2, group: g }),
+        reg(42, 'Ciro', 'Mas', { delegation: PA, schoolLevel: e1 }),
+        reg(43, 'Dani', 'Gil', { delegation: PA, schoolLevel: e1 }),
+        reg(44, 'Eva', 'Sol', { delegation: PA, role: 'monitor' }),
+      ],
+      rooms: [],
+    };
+    const rows = checkinRows(d, new Map());
+    const s = checkinSections(rows, { groupBy: 'delegationCourse' });
+    expect(s.map((x) => x.title)).toEqual([
+      'Puerto Alto · 1 ESO',
+      'Puerto Alto · Monitores y equipo',
+      'Villaclara · 2 ESO',
+    ]);
+    // Por apellido dentro del curso.
+    expect(s[2].rows.map((r) => r.reg.lastName)).toEqual(['Abad', 'Zurita']);
+    expect(
+      checkinSections(rows, { groupBy: 'delegationGroup' }).map((x) => x.title),
+    ).toEqual([
+      'Puerto Alto · Sin grupo',
+      'Villaclara · Betania',
+      'Villaclara · Sin grupo',
+    ]);
+    // Con una sola delegación no se repite su nombre.
+    const one = checkinRows(
+      { registrations: d.registrations.slice(0, 2), rooms: [] },
+      new Map(),
+    );
+    expect(
+      checkinSections(one, { groupBy: 'delegationCourse' }).map((x) => x.title),
+    ).toEqual(['2 ESO']);
+  });
+});
+
+describe('personas de fuera', () => {
+  const d = {
+    rooms: [],
+    registrations: [
+      reg(20, 'Ana', 'Pons'),
+      reg(21, 'Luis', 'Mira', { external: true, schoolLevel: null }),
+    ],
+  };
+  const rows = checkinRows(d, new Map());
+
+  it('van en su sección «De fuera», antes de «No van»', () => {
+    const s = checkinSections(rows, {});
+    expect(s.map((x) => [x.title, x.count])).toEqual([
+      ['Inscritos', 1],
+      ['De fuera', 1],
+    ]);
+    expect(s[1].rows[0].reg.firstName).toBe('Luis');
+    expect(rows[1].line).toContain('De fuera');
+    expect(matchesQuery(rows[1].haystack, 'externo')).toBe(true);
+  });
+
+  it('por habitación no se separan', () => {
+    const s = checkinSections(rows, { groupBy: 'room' });
+    expect(s.some((x) => x.title === 'De fuera')).toBe(false);
+  });
+});
+
+describe('«Eventos que gestionas» al final', () => {
+  const ev = (id: string, startDate: string, endDate: string) => ({
+    id,
+    name: id,
+    startDate,
+    endDate,
+    delegation: ECE,
+    registered: 3,
+    arrived: 1,
+  });
+
+  it('baja cuando el último acabó hace 2 días o más', () => {
+    const today = '2026-12-20';
+    expect(managedEntryLate([], today)).toBe(false);
+    expect(managedEntryLate([ev('a', '2026-12-17', '2026-12-18')], today)).toBe(
+      true,
+    );
+    expect(managedEntryLate([ev('a', '2026-12-18', '2026-12-19')], today)).toBe(
+      false,
+    );
+    expect(managedEntryLate([ev('a', '2026-12-20', '2026-12-20')], today)).toBe(
+      false,
+    );
+    expect(
+      managedEntryLate(
+        [
+          ev('a', '2026-11-01', '2026-11-02'),
+          ev('b', '2026-12-21', '2026-12-21'),
+        ],
+        today,
+      ),
+    ).toBe(false);
   });
 });

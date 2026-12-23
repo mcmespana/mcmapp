@@ -316,7 +316,8 @@ const LINK_FIELDS = [
 ] as const;
 
 export type EditableField =
-  (typeof SCALAR_FIELDS)[number] | (typeof LINK_FIELDS)[number];
+  | (typeof SCALAR_FIELDS)[number]
+  | (typeof LINK_FIELDS)[number];
 
 /**
  * Qué ha cambiado: `{ titleOld, titleNew, … }` solo con los campos tocados, y

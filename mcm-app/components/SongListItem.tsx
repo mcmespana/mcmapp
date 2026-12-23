@@ -79,6 +79,10 @@ interface SongListItemProps {
   hideSeparator?: boolean;
   /** Etiquetas destacadas que lleva la canción: se ven discretas. */
   featuredTags?: ResolvedTag[];
+  /** Siglas (o emoji) de su subcategoría, fuera de su categoría. */
+  subBadge?: string;
+  /** Prestada por `alsoIn`: nombre de su categoría de casa. */
+  borrowedFrom?: string;
   /**
    * Pista de gesto (`useGestureHint`): al montarse, la fila se entreabre sola
    * un momento y enseña «Añadir», y vuelve. Solo en UNA fila de la lista.
@@ -112,6 +116,8 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
     onRemoveSong,
     hideSeparator = false,
     featuredTags,
+    subBadge,
+    borrowedFrom,
     hintSwipe = false,
     onHintShown,
     onSwipeAdd,
@@ -380,6 +386,24 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                           {song.author}
                         </Text>
                       )}
+                    </View>
+                  )}
+                  {!!subBadge && (
+                    <View
+                      style={styles.tagPill}
+                      accessibilityLabel={`Subcategoría ${subBadge}`}
+                    >
+                      <Text style={styles.tagPillText}>{subBadge}</Text>
+                    </View>
+                  )}
+                  {!!borrowedFrom && (
+                    <View
+                      style={styles.tagPill}
+                      accessibilityLabel={`De ${borrowedFrom}`}
+                    >
+                      <Text style={styles.tagPillText} numberOfLines={1}>
+                        {`↗ ${borrowedFrom}`}
+                      </Text>
                     </View>
                   )}
                   {featuredTags && featuredTags.length > 0 && (

@@ -411,6 +411,7 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     getPeople: authed((o) => api.getPeople(o)),
     getGroupDetail: authed((g, o) => api.getGroupDetail(g, o)),
     getPerson: authed((id, o) => api.getPerson(id, o)),
+    getGroupPeople: authed((g) => api.getGroupPeople(g)),
     getPersonal: authed((id) => api.getPersonal(id)),
     createNotice: authed((id, b) => api.createNotice(id, b)),
     setScarf: authed((id, b) => api.setScarf(id, b)),
@@ -453,6 +454,8 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     checkinManaged: authed((id, b) => api.checkinManaged(id, b)),
     noteManaged: authed((id, b) => api.noteManaged(id, b)),
     setManagedRoom: authed((id, b) => api.setManagedRoom(id, b)),
+    payManaged: authed((id, b) => api.payManaged(id, b)),
+    setManagedDoor: authed((id, b) => api.setManagedDoor(id, b)),
     getManagedPerson: authed((id, pid, o) => api.getManagedPerson(id, pid, o)),
     getManagedHealth: authed((id, pid) => api.getManagedHealth(id, pid)),
     getManagedPersonal: authed((id, pid) => api.getManagedPersonal(id, pid)),
@@ -460,6 +463,7 @@ export function withSession(api: ComunicaApi): ComunicaApi {
     unregisterDevice: authed((id) => api.unregisterDevice(id)),
     // Mis datos de monitor (plan 09).
     getMyProfiles: authed((o) => api.getMyProfiles(o)),
+    getEventAccess: authed((e) => api.getEventAccess(e)),
     getProfileDocuments: authed((pid) => api.getProfileDocuments(pid)),
     getProfileDocument: authed((pid, id) => api.getProfileDocument(pid, id)),
     createProfileDocument: authed((pid, f, file) =>

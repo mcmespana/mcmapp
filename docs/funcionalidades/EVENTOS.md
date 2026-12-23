@@ -196,11 +196,9 @@ items.push({
 
 Listo. No hay que tocar ninguna sub-pantalla ni el stack de navegación.
 
-> **Próximamente — eventos restringidos a los inscritos.** Hoy cualquier perfil
-> con el hueco `visitapapa` ve el evento activo. El plan para que solo lo vean (o
-> solo lo abran) los inscritos, con `_meta.access`, está en
-> [`../planes/PLAN_EVENTOS_RESTRINGIDOS.md`](../planes/PLAN_EVENTOS_RESTRINGIDOS.md),
-> sin empezar.
+> **Solo para inscritos**: un evento puede restringirse con `_meta.access` (desde
+> el panel) y enlazando sus eventos del CRM en Comunica Tools. Ver
+> [«Eventos restringidos»](#eventos-restringidos-solo-inscritos).
 
 ## Evento en curso: el tab y la Home
 
@@ -215,6 +213,93 @@ poner su id en `activeEventId` desde el panel. El perfil tiene que llevar
 accesible desde «Más».
 
 Ejemplo: `CONGRESO_MC` (Congreso M+C, 27–29 nov 2026).
+
+## Eventos restringidos (solo inscritos)
+
+Desde el 2026-12 un evento puede quedarse **solo para quienes están inscritos**
+(o tienen un hijo inscrito). Se comprueba con la sesión de Comunica. Plan
+original, ya archivado: `docs/planes/archivo/PLAN_EVENTOS_RESTRINGIDOS.md`.
+
+### Cómo se activa
+
+1. **Comunica Tools** → en el evento del CRM de **cada delegación**, el campo
+   «Evento de la MCM App» con el id del evento de la app (p. ej.
+   `congresomc27`). El mismo encuentro en dos delegaciones son dos eventos del
+   CRM: hay que enlazar los dos. Sin ningún evento enlazado, nadie entra.
+2. **Panel MCM** → Actividades → metadatos del evento → «Acceso al evento»:
+   el modo, si cuentan los hijos inscritos y un mensaje opcional. Se guarda en
+   `activities/<id>/_meta.access`:
+
+   ```jsonc
+   "access": { "mode": "open" | "notice" | "strict", "family": true, "message": "≤280, opcional" }
+   ```
+
+   - Sin `access`, sin `mode` o `mode: "open"` = abierto, como siempre.
+   - Un modo mal escrito = `notice` (más seguro cerrar que abrir).
+   - `family` ausente = `true`. `message`, recortado y a 280 como mucho.
+   - **Interruptor de emergencia**: poner «Abierto» en el panel abre el evento
+     a todo el mundo en cuanto la app relee el `_meta` (cada arranque).
+
+La app lee y valida la regla en `utils/eventAccess.ts` (`parseEventAccess`,
+espejo de `mcmpanel:src/lib/eventAccess.ts`) y `mergeEventMeta` la deja en
+`EventConfig.access`.
+
+### Qué ve cada persona
+
+| Estado | Cuándo | Modo con aviso (`notice`) | Modo invisible (`strict`) |
+| --- | --- | --- | --- |
+| `open` | Sin regla, abierto, o **admin de la app** (`users/<uid>/isAdmin`) | Entra | Lo ve y entra (admin: aviso «Restringido: lo ves por ser admin») |
+| `granted` | `self`, o `child` con `family` | Entra | Lo ve y entra |
+| `checking` | Comprobando, sin caché | Esqueleto | No lo ve |
+| `needs-comunica` | Sin sesión de Comunica | «Inicia sesión en Comunica…» (+ texto si el correo de Apple está oculto; «Elige quién eres» si el correo tiene varias fichas) | No lo ve |
+| `not-enrolled` | Con sesión y sin inscripción (o evento sin enlazar) | «No te encontramos entre los inscritos» + mensaje del panel; «Comprobar otra vez» / «Entrar con otra ficha» | No lo ve |
+| `unavailable` | Red, 503 o el middleware apagado, sin caché | «No podemos comprobarlo ahora» + Reintentar | No lo ve |
+
+«No lo ve» = fuera la pestaña del evento (`useVisibleTabs`), el botón y los
+banners de la Home (también «Evalúa»), la tarjeta de «Más» y la fila de
+«Eventos pasados». Si alguien llega por un enlace o una notificación, ve una
+pantalla neutra («Este contenido no está disponible») que no dice que el
+evento existe.
+
+**La puerta** (`components/events/EventGate.tsx`) va en el `screenLayout` de
+las dos pilas de evento (`withEventGate(EVENT_GATED_ROUTES.mas|visitapapa)`,
+en `app/screens/eventStackScreens.tsx`): cubre el hub y todas las
+subpantallas, entre por donde entre la persona. Mientras no hay acceso, la
+pantalla real no se monta (no pide nada a Firebase). Lo vigila
+`__tests__/eventGate.test.tsx` (una ruta de evento nueva sin puerta lo pone en
+rojo).
+
+### Cómo se comprueba
+
+- `contexts/EventAccessContext.tsx` (en la raíz, dentro de `ActiveEventProvider`).
+  **Si ningún evento tiene regla no hace nada**: ni sesión de Comunica, ni
+  llamadas, ni escucha de `isAdmin`.
+- Llama a `GET /v1/me/event-access?events=<id>,…` del middleware
+  (`services/comunica/eventAccess.ts`, contrato en
+  [`COMUNICA_API.md`](../contratos/COMUNICA_API.md)) al arrancar, al cambiar la
+  sesión de Comunica, al volver a primer plano (máx. cada 5 min) y con
+  «Comprobar otra vez».
+- **Caché** `@eventAccess/v1` por ficha: concedido 21 días (funciona sin
+  cobertura en el local), no concedido 10 min, y un concedido de hasta 60 días
+  vale si la red falla. Se borra al salir de Comunica.
+- **Entrada automática** (`autoEnterForRestrictedEvent`, en
+  `services/comunica/appAccount.ts`): sin sesión de Comunica y con cuenta de
+  la app cuyo correo no es el oculto de Apple, si la persona no salió de
+  Comunica a propósito y no se ha intentado en 6 h (24 h tras un `no_match`).
+  Una ficha → entra sola (aviso «Hemos entrado en Comunica con tu cuenta»);
+  varias → «Elige quién eres» en modo aviso.
+- Al pasar a `granted`, la app **suscribe sola** al tema `event-<id>` (una
+  vez); en modo invisible, al perder el acceso, quita esa suscripción.
+- Tras entrar en Comunica desde la puerta, vuelve al evento
+  (`utils/eventReturnTo.ts`; solo rutas `/visitapapa…` o `/mas/…`).
+
+> **Ojo**: esto **oculta**, no protege. `activities/<id>/<sección>` sigue
+> pudiéndose leer en Firebase sin sesión. No pongas teléfonos ni datos
+> personales en un evento restringido.
+>
+> **Binarios viejos** sin esta OTA ignoran `access`: para restringir un evento
+> que ya existe, sube `global.minAppVersion`. Un evento nuevo registrado solo
+> en el bundle nuevo no existe para un bundle viejo.
 
 ## Varios horarios en un evento
 
@@ -349,7 +434,10 @@ Las sub-pantallas (HorarioScreen, MaterialesScreen, etc.) son las mismas para to
 | Archivo                                   | Qué hace                                                 |
 | ----------------------------------------- | -------------------------------------------------------- |
 | `mcm-app/constants/events.ts`             | Registry de eventos + `getEventFirebasePath`/`…CacheKey` |
-| `mcm-app/hooks/useCurrentEvent.ts`        | Lee `eventId` del route, resuelve config                 |
+| `mcm-app/hooks/useCurrentEvent.ts`        | Lee `eventId` del route, resuelve config (con `_meta`)   |
+| `mcm-app/utils/eventAccess.ts`            | Regla `_meta.access` y estado de acceso (puros)          |
+| `mcm-app/contexts/EventAccessContext.tsx` | Acceso a los eventos restringidos (`useEventAccess`)     |
+| `mcm-app/components/events/EventGate.tsx` | La puerta de las pantallas de un evento restringido      |
 | `mcm-app/hooks/useFirebaseData.ts`        | Fetch + caché + lectura de `hidden`                      |
 | `mcm-app/app/screens/EventHomeScreen.tsx` | Hub genérico (grid de secciones)                         |
 | `mcm-app/app/screens/MasHomeScreen.tsx`   | Menú de "Más" — añadir entrada por evento                |

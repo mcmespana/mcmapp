@@ -61,8 +61,19 @@ export interface HabitReminder {
   enabled: boolean;
   /** `HH:MM`, ordenadas, entre 1 y `MAX_TIMES`. */
   times: string[];
-  /** 1 = lunes … 7 = domingo, ordenados y sin repetir; nunca vacío. */
+  /**
+   * Todos los días en que suena alguno de los avisos (la unión de
+   * `timeDays`): 1 = lunes … 7 = domingo, ordenados y sin repetir; nunca
+   * vacío. Antes de que cada hora tuviera sus días era «los días» del hábito,
+   * y sigue sirviendo de respaldo para una hora sin entrada en `timeDays`.
+   */
   days: number[];
+  /**
+   * Los días de cada hora (`HH:MM` → días), para poder decir «de lunes a
+   * viernes a las 6:15 y el fin de semana a las 7:30». Se pidió el 13/12/2026.
+   * Una hora sin entrada suena los `days` del hábito (lo guardado de antes).
+   */
+  timeDays?: Record<string, number[]>;
   /** Índice en `first` del texto elegido, o `CUSTOM_TEXT`. */
   textIndex: number;
   customText: string;
@@ -81,6 +92,7 @@ export const defaultHabitReminder = (habit: ReminderHabit): HabitReminder => ({
   enabled: false,
   times: [DEFAULT_TIMES[habit]],
   days: [...ALL_DAYS],
+  timeDays: { [DEFAULT_TIMES[habit]]: [...ALL_DAYS] },
   textIndex: supportsPhrase(habit) ? PHRASE_TEXT : 0,
   customText: '',
 });
@@ -123,6 +135,43 @@ export function cleanDays(days: readonly unknown[]): number[] {
   return [...out].sort((a, b) => a - b);
 }
 
+/** Los días en que suena el aviso de las `time`. */
+export function slotDays(
+  reminder: Pick<HabitReminder, 'days' | 'timeDays'>,
+  time: string,
+): number[] {
+  return reminder.timeDays?.[time] ?? reminder.days;
+}
+
+/** Las horas que suenan un día de la semana (1 = lunes … 7 = domingo). */
+export function timesOn(
+  reminder: Pick<HabitReminder, 'times' | 'days' | 'timeDays'>,
+  weekday: number,
+): string[] {
+  return reminder.times.filter((t) => slotDays(reminder, t).includes(weekday));
+}
+
+/**
+ * Deja `timeDays` con una entrada (limpia y no vacía) por cada hora, y `days`
+ * como la unión. Es lo que guardan la normalización y los cambios de la
+ * pantalla, así lo guardado nunca queda a medias.
+ */
+export function withSlotDays(
+  times: readonly string[],
+  timeDays: Record<string, readonly unknown[]> | undefined,
+  fallback: readonly number[],
+): Pick<HabitReminder, 'days' | 'timeDays'> {
+  const out: Record<string, number[]> = {};
+  const all = new Set<number>();
+  for (const t of times) {
+    const own = cleanDays(timeDays?.[t] ?? []);
+    const days = own.length ? own : [...fallback];
+    out[t] = days;
+    days.forEach((d) => all.add(d));
+  }
+  return { days: [...all].sort((a, b) => a - b), timeDays: out };
+}
+
 function normalizeHabit(raw: unknown, habit: ReminderHabit): HabitReminder {
   const base = defaultHabitReminder(habit);
   if (!raw || typeof raw !== 'object') return base;
@@ -142,10 +191,20 @@ function normalizeHabit(raw: unknown, habit: ReminderHabit): HabitReminder {
             idx < first.length
           ? idx
           : base.textIndex;
+  const finalTimes = times.length ? times : base.times;
+  // Las claves guardadas pueden venir como «7:30»: se normalizan igual que las
+  // horas.
+  const rawTimeDays: Record<string, unknown[]> = {};
+  if (r.timeDays && typeof r.timeDays === 'object') {
+    for (const [k, v] of Object.entries(r.timeDays as object)) {
+      const t = normalizeTime(k);
+      if (t && Array.isArray(v)) rawTimeDays[t] = v;
+    }
+  }
   return {
     enabled: r.enabled === true,
-    times: times.length ? times : base.times,
-    days: days.length ? days : base.days,
+    times: finalTimes,
+    ...withSlotDays(finalTimes, rawTimeDays, days.length ? days : base.days),
     textIndex,
     customText:
       typeof r.customText === 'string'
@@ -300,9 +359,11 @@ export function planReminders(
     const weekday = isoWeekday(date);
     for (const habit of REMINDER_HABITS) {
       const reminder = config[habit];
-      if (!reminder.enabled || !reminder.days.includes(weekday)) continue;
+      if (!reminder.enabled) continue;
       if (offset === 0 && isHabitDone(records[today], habit)) continue;
-      reminder.times.forEach((time, index) => {
+      // Solo las horas de ESE día: el primero que suena ese día es el «1.º»
+      // (lleva la frase del día y el texto elegido); los demás insisten.
+      timesOn(reminder, weekday).forEach((time, index) => {
         const at = atTime(date, time);
         if (at.getTime() <= now.getTime()) return;
         planned.push({
@@ -349,11 +410,46 @@ export function isContigoReminderData(
 
 const DAY_SHORT = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 
-/** «todos los días», «de lunes a viernes» o «lun, mié, vie». */
+/** «todos los días», «de lunes a viernes», «el fin de semana» o «lun, mié, vie». */
 export function daysSummary(days: readonly number[]): string {
   if (days.length === 7) return 'todos los días';
   if (days.length === 5 && days.every((d) => d <= 5)) {
     return 'de lunes a viernes';
   }
+  if (days.length === 2 && days[0] === 6 && days[1] === 7) {
+    return 'el fin de semana';
+  }
   return days.map((d) => DAY_SHORT[d - 1]).join(', ');
+}
+
+/**
+ * La línea de la tarjeta: «08:00 · 21:00 · todos los días» si todas las horas
+ * van los mismos días, y si no «06:15 de lunes a viernes · 07:30 el fin de
+ * semana».
+ */
+export function reminderSummary(
+  reminder: Pick<HabitReminder, 'times' | 'days' | 'timeDays'>,
+): string {
+  const per = reminder.times.map((t) => slotDays(reminder, t));
+  const same = per.every((d) => d.join() === per[0]?.join());
+  if (same) {
+    return `${reminder.times.join(' · ')} · ${daysSummary(per[0] ?? reminder.days)}`;
+  }
+  return reminder.times
+    .map((t, i) => `${t} ${daysSummary(per[i])}`)
+    .join(' · ');
+}
+
+/**
+ * Los días con los que nace un aviso nuevo: los que aún no tiene ninguna hora
+ * (quien pone las 6:15 de lunes a viernes y añade otro, lo quiere para el
+ * fin de semana); si ya están todos cubiertos, todos (es un aviso de
+ * insistencia).
+ */
+export function daysForNewTime(
+  reminder: Pick<HabitReminder, 'times' | 'days' | 'timeDays'>,
+): number[] {
+  const covered = new Set(reminder.times.flatMap((t) => slotDays(reminder, t)));
+  const free = ALL_DAYS.filter((d) => !covered.has(d));
+  return free.length ? free : [...ALL_DAYS];
 }

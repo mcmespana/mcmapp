@@ -24,6 +24,8 @@ import SurveyBanner from '@/components/SurveyBanner';
 import { useProfileConfigContext } from '@/contexts/ProfileConfigContext';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { usePanueloAvailable } from '@/hooks/usePanueloAvailable';
+import { useCarismochitoHunt } from '@/contexts/CarismochitoHuntContext';
+import { CARISMOCHITO_VARIANTS } from '@/utils/carismochitoCollection';
 import type { ProfileType } from '@/types/profileConfig';
 import BottomSheet, { SheetScrollView } from './BottomSheet';
 import SocialLoginSection from '@/components/SocialLoginSection';
@@ -57,6 +59,11 @@ export default function SettingsBottomSheet({ visible, onClose }: Props) {
   const { profile, setProfile } = useUserProfile();
   const settingsSurveys = useActiveSurveys('app-settings');
   const { available: panueloAvailable } = usePanueloAvailable();
+  const { huntEnabled: carismochitoAvailable, collection } =
+    useCarismochitoHunt();
+  const carismochitosFound = CARISMOCHITO_VARIANTS.filter(
+    (v) => collection[v.id],
+  ).length;
   type PanelView = 'settings' | 'profile' | 'delegation';
   const [panelView, setPanelView] = useState<PanelView>('settings');
 
@@ -345,6 +352,52 @@ export default function SettingsBottomSheet({ visible, onClose }: Props) {
                       </Text>
                       <Text style={[styles.surfaceHint, { color: hintColor }]}>
                         Tus chapas, pines y medallas
+                      </Text>
+                    </View>
+                  </View>
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={20}
+                    color={theme.icon}
+                    style={{ opacity: 0.4 }}
+                  />
+                </PressableFeedback>
+              )}
+
+              {/* La colección de Carismochitos, debajo del pañuelo: también es
+                  «tuya» (PANUELO.md, «Dónde debería vivir»). Solo con el
+                  interruptor de Carismochito abierto. */}
+              {carismochitoAvailable && (
+                <PressableFeedback
+                  style={[
+                    styles.surface,
+                    styles.surfaceClickable,
+                    { backgroundColor: surfaceBg },
+                  ]}
+                  onPress={() => {
+                    handleClose();
+                    router.push('/carismochito');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Abrir mis Carismochitos"
+                >
+                  <PressableFeedback.Highlight />
+                  <View style={[styles.surfaceRow, { flex: 1 }]}>
+                    <MaterialIcons
+                      name="auto-awesome"
+                      size={20}
+                      color={theme.icon}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[styles.surfaceLabel, { color: theme.text }]}
+                      >
+                        Mis Carismochitos
+                      </Text>
+                      <Text style={[styles.surfaceHint, { color: hintColor }]}>
+                        {carismochitosFound === 0
+                          ? 'Tu colección, aún vacía'
+                          : `${carismochitosFound} de ${CARISMOCHITO_VARIANTS.length} encontrados`}
                       </Text>
                     </View>
                   </View>

@@ -1,4 +1,9 @@
-import { isKnownChord, lintChordPro, tokenizeLine } from '@/utils/chordProLint';
+import {
+  isKnownChord,
+  lintChordPro,
+  tokenizeBody,
+  tokenizeLine,
+} from '@/utils/chordProLint';
 
 describe('chordProLint · colores', () => {
   it('trocea letra, acordes y directivas', () => {
@@ -66,4 +71,47 @@ describe('chordProLint · avisos', () => {
       '«]» sin su apertura',
     ]);
   });
+});
+
+describe('partituras ABC dentro del cuerpo', () => {
+  // Feliz Navidad (7/12/2026): «|]» de fin de pieza salía como «]» sin abrir.
+  const body = [
+    '{start_of_abc: Trompeta · Intro}',
+    'X:1',
+    'L:1/8',
+    'K:G',
+    'FE DB [GB]c cd B |]',
+    '{end_of_abc}',
+    '[G]Feliz Navi[C]dad',
+  ].join('\n');
+
+  it('no revisa lo de dentro del bloque', () => {
+    expect(lintChordPro(body)).toEqual([]);
+  });
+
+  it('lo pinta tal cual y vuelve a ChordPro al cerrar', () => {
+    const lines = tokenizeBody(body);
+    expect(lines[4]).toEqual([
+      { text: 'FE DB [GB]c cd B |]', kind: 'verbatim' },
+    ]);
+    expect(lines[5][0].kind).toBe('directive');
+    expect(lines[6].map((t) => t.kind)).toEqual([
+      'chord',
+      'text',
+      'chord',
+      'text',
+    ]);
+  });
+
+  it('fuera del bloque sigue avisando', () => {
+    expect(lintChordPro(`${body}\nfin]`)[0]).toEqual({
+      line: 8,
+      message: '«]» sin su apertura',
+    });
+  });
+});
+
+it('también con las formas cortas {soa}/{eoa}', () => {
+  expect(lintChordPro('{soa}\nA2 |]\n{eoa}\n[G]la')).toEqual([]);
+  expect(lintChordPro('{start_of_tab}\ne|--0--|]\n{eot}')).toEqual([]);
 });

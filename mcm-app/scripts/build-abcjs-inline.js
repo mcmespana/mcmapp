@@ -27,7 +27,6 @@
 const path = require('path');
 const fs = require('fs');
 const esbuild = require('esbuild');
-const prettier = require('prettier');
 
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'utils/songSheetAbcjs.ts');
@@ -80,11 +79,15 @@ async function main() {
     `export const ABCJS_VERSION = ${JSON.stringify(pkg.version)};\n\n` +
     `export const ABCJS_JS = ${JSON.stringify(js)};\n`;
 
-  const config = (await prettier.resolveConfig(out)) ?? {};
-  const formatted = await prettier.format(source, {
-    ...config,
-    filepath: out,
-  });
+  // Mismo formato que el resto del repo (.oxfmtrc.json), para que el
+  // `--check` compare igual con lo commiteado.
+  const { format } = await import('oxfmt');
+  const { $schema, ignorePatterns, ...options } = JSON.parse(
+    fs.readFileSync(path.join(root, '.oxfmtrc.json'), 'utf8'),
+  );
+  const fmt = await format(out, source, options);
+  if (fmt.errors.length) throw new Error(fmt.errors[0].message);
+  const formatted = fmt.code;
 
   const kb = (n) => `${Math.round(n / 1024)} KB`;
   if (check) {

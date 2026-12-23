@@ -15,6 +15,7 @@ import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { h } from '@/utils/haptics';
 import {
+  DEFAULT_GROUP_BY,
   GROUP_BY_LABEL,
   refineCount,
   type CheckinGroupBy,
@@ -114,7 +115,7 @@ export default function CheckinFiltersSheet({
 }: Props) {
   const t = useComunicaTheme();
   const set = (patch: CheckinRefine) => onRefine({ ...refine, ...patch });
-  const dirty = refineCount(refine) > 0 || groupBy !== 'name';
+  const dirty = refineCount(refine) > 0 || groupBy !== DEFAULT_GROUP_BY;
   return (
     <BottomSheet
       visible={visible}
@@ -126,7 +127,7 @@ export default function CheckinFiltersSheet({
             onPress={() => {
               h.remove();
               onRefine({});
-              onGroupBy('name');
+              onGroupBy(DEFAULT_GROUP_BY);
             }}
             accessibilityRole="button"
             style={styles.clear}
@@ -163,6 +164,28 @@ export default function CheckinFiltersSheet({
             onPress={() => set({ note: true })}
           />
         </Group>
+
+        {options.owes > 0 || options.paidAtDoor > 0 ? (
+          <Group title="Pago">
+            <Pill
+              label="Todos"
+              selected={!refine.pay}
+              onPress={() => set({ pay: undefined })}
+            />
+            <Pill
+              label="Deben"
+              count={options.owes}
+              selected={refine.pay === 'owes'}
+              onPress={() => set({ pay: 'owes' })}
+            />
+            <Pill
+              label="Pagado en la puerta"
+              count={options.paidAtDoor}
+              selected={refine.pay === 'door'}
+              onPress={() => set({ pay: 'door' })}
+            />
+          </Group>
+        ) : null}
 
         {hasRooms ? (
           <Group title="Habitación">

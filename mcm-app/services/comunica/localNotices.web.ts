@@ -13,7 +13,10 @@ export const OUTBOX_NOTICE_ID = 'comunica-outbox';
 export const localNoticesAvailable = false;
 
 export type NoticePermission =
-  'granted' | 'denied' | 'undetermined' | 'unavailable';
+  | 'granted'
+  | 'denied'
+  | 'undetermined'
+  | 'unavailable';
 
 export async function readNoticePermission(): Promise<NoticePermission> {
   return 'unavailable';

@@ -110,7 +110,12 @@ export function sharePhrases(
 
 export interface StoredRevision {
   date: string;
-  grateful?: { mode?: string; items?: string[]; revision?: string };
+  grateful?: {
+    mode?: string;
+    items?: string[];
+    revision?: string;
+    perdon?: string;
+  };
 }
 
 export interface ExportDay {
@@ -119,6 +124,7 @@ export interface ExportDay {
   highlights: { source: HighlightSource; text: string; color?: string }[];
   grateful: string[];
   revision: string;
+  perdon: string;
 }
 
 export interface ExportOptions {
@@ -136,7 +142,14 @@ export function collectExportDays(
   const day = (date: string) => {
     let d = days.get(date);
     if (!d) {
-      d = { date, cita: '', highlights: [], grateful: [], revision: '' };
+      d = {
+        date,
+        cita: '',
+        highlights: [],
+        grateful: [],
+        revision: '',
+        perdon: '',
+      };
       days.set(date, d);
     }
     return d;
@@ -170,10 +183,12 @@ export function collectExportDays(
         .map((t) => String(t).trim())
         .filter(Boolean);
       const revision = (r.grateful?.revision ?? '').trim();
-      if (!grateful.length && !revision) continue;
+      const perdon = (r.grateful?.perdon ?? '').trim();
+      if (!grateful.length && !revision && !perdon) continue;
       const d = day(r.date);
       d.grateful = grateful;
       d.revision = revision;
+      d.perdon = perdon;
     }
   }
   return [...days.values()].sort((a, b) => b.date.localeCompare(a.date));
@@ -191,6 +206,7 @@ export function exportAsText(days: ExportDay[]): string {
       d.grateful.forEach((g) => out.push(`   · ${g}`));
     }
     if (d.revision) out.push(`  Revisión: ${d.revision}`);
+    if (d.perdon) out.push(`  Pido perdón: ${d.perdon}`);
     out.push('');
   }
   return out.join('\n').trimEnd() + '\n';
@@ -218,7 +234,8 @@ export function exportAsHtml(days: ExportDay[]): string {
       const rev = d.revision
         ? `<h3>Revisión del día</h3><p>${esc(d.revision)}</p>`
         : '';
-      return `<section><h2>${esc(longDateLabel(d.date, true))}${d.cita ? `<span class="cita">${esc(d.cita)}</span>` : ''}</h2>${hl}${gr}${rev}</section>`;
+      const per = d.perdon ? `<h3>Pido perdón</h3><p>${esc(d.perdon)}</p>` : '';
+      return `<section><h2>${esc(longDateLabel(d.date, true))}${d.cita ? `<span class="cita">${esc(d.cita)}</span>` : ''}</h2>${hl}${gr}${rev}${per}</section>`;
     })
     .join('');
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Contigo</title><style>

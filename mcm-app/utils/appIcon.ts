@@ -46,6 +46,18 @@ export function resetAppIconCache(): void {
 }
 
 /**
+ * ¿Este móvil puede cambiar el icono del launcher? (No en web ni en un build
+ * sin el módulo.) Sirve para no preguntar algo que luego no se puede hacer.
+ */
+export function canChangeAppIcon(): boolean {
+  try {
+    return Boolean(supportsAlternateIcons);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Pone el icono del launcher acorde al modo Carismochito. `true` → mascota,
  * `false` → icono normal de la app. No hace nada si ya está como toca.
  */

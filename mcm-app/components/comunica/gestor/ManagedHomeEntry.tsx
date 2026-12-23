@@ -8,29 +8,40 @@
 //
 // Si la lista no llega (sin red y sin nada guardado), queda la fila: nunca se
 // esconde la entrada.
+//
+// Pasados 2 días del último evento (y sin ninguno hoy ni por venir) la fila
+// baja al final de la portada (`placement="bottom"`): ya no es lo primero que
+// se busca (decidido el 20/12/2026, `managedEntryLate`).
 
 import React from 'react';
 import { useRouter } from 'expo-router';
 import { comunicaNow } from '@/services/comunica';
 import { useManagedEvents } from '@/hooks/comunica/managedEvents';
 import { useMe } from '@/hooks/comunica/useMe';
-import { classifyManaged } from '@/utils/comunica/checkin';
+import { classifyManaged, managedEntryLate } from '@/utils/comunica/checkin';
 import { madridDay } from '@/utils/comunica/madrid';
 import NavRow from '../comun/NavRow';
 import Section from '../comun/Section';
 import { ManagedTodayCard } from './ManagedEventsScreen';
 
-export default function ManagedHomeEntry() {
+export default function ManagedHomeEntry({
+  placement = 'top',
+}: {
+  placement?: 'top' | 'bottom';
+}) {
   const { me } = useMe();
   if (!me?.managesEvents) return null;
-  return <Entry />;
+  return <Entry placement={placement} />;
 }
 
-function Entry() {
+function Entry({ placement }: { placement: 'top' | 'bottom' }) {
   const router = useRouter();
   const q = useManagedEvents();
   const events = q.data?.events ?? [];
-  const today = classifyManaged(events, madridDay(comunicaNow())).today;
+  const day = madridDay(comunicaNow());
+  const late = managedEntryLate(events, day);
+  if (late !== (placement === 'bottom')) return null;
+  const today = classifyManaged(events, day).today;
   return (
     <>
       {today.length > 0 ? (
@@ -48,7 +59,11 @@ function Entry() {
               ? 'Todos los que gestionas'
               : 'Check-in de tus eventos'
           }
-          subtitle="Quién ha llegado, sus fichas y notas"
+          subtitle={
+            late
+              ? 'Ya han pasado: lo que se marcó en la puerta'
+              : 'Quién ha llegado, sus fichas y notas'
+          }
           trailing={
             events.length === 0
               ? undefined

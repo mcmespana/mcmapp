@@ -10,7 +10,12 @@ import typography from '@/constants/typography';
 import { useComunicaTheme } from './useComunicaTheme';
 
 export type UploadState =
-  'pending' | 'sending' | 'queued' | 'applied' | 'failed' | 'stuck';
+  | 'pending'
+  | 'sending'
+  | 'queued'
+  | 'applied'
+  | 'failed'
+  | 'stuck';
 
 const COPY: Record<UploadState, string> = {
   pending: 'Guardada en el móvil',

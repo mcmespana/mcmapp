@@ -26,7 +26,7 @@
 > **Uso A HECHO el 2026-12-04** (fase a: sin push-to-start; aviso local en
 > iOS y notificación fija programada en Android) — ver
 > `docs/funcionalidades/SESION_MONITORES.md`. Falta desplegar el middleware
-> (rama `claude/sesion-monitores`). **Queda la fase (b): push-to-start real.**
+> (rama `claude/sesion-monitores`). **Queda la fase (b): push-to-start real** — 👽 aparcada como «marcianada» para un futuro muy lejano (usuario, 2026-12-07): no se propone, ver `BACKLOG.md`.
 >
 > Escrito el 2026-11-16; **rehecho el mismo día** con las respuestas del
 > usuario (el Uso A pasa de «cada monitor pega su enlace» a «coordinación

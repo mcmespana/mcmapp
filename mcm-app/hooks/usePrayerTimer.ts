@@ -19,7 +19,7 @@ import {
   PRAYER_TIMER_SESSION_KEY,
 } from '@/constants/contigoStorage';
 import { useContigoHabits } from '@/hooks/useContigoHabits';
-import type { Emotion } from '@/contexts/ContigoHabitsContext';
+import { principalFamily } from '@/utils/emotionWheel';
 import {
   createPrayerAudio,
   type PrayerAudio,
@@ -229,6 +229,7 @@ export function usePrayerTimer() {
           prayerDurationEnum(totalToday),
           prev?.prayerEmotion ?? null,
           totalToday,
+          prev?.prayerFeelings,
         );
       }
       setResult({ date: s.date, minutes, totalToday, completed });
@@ -437,15 +438,16 @@ export function usePrayerTimer() {
     [getAudio, config.volume],
   );
 
-  /** La emoción de «¿cómo ha ido?», después del rato. */
-  const setEmotion = useCallback(
-    async (emotion: Emotion) => {
+  /** Lo que se lleva del rato (la rueda de emociones), después de rezar. */
+  const setFeelings = useCallback(
+    async (feelings: readonly string[]) => {
       if (!result || result.totalToday <= 0) return;
       await setPrayerDone(
         result.date,
         prayerDurationEnum(result.totalToday),
-        emotion,
+        principalFamily(feelings),
         result.totalToday,
+        feelings,
       );
     },
     [result, setPrayerDone],
@@ -468,7 +470,7 @@ export function usePrayerTimer() {
     addMinute,
     resetResult,
     preview,
-    setEmotion,
+    setFeelings,
   };
 }
 

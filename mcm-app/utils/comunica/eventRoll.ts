@@ -206,7 +206,9 @@ export function courseSections(
 ): ListSection[] {
   const q = fold(query);
   const shown = rows.filter((r) => matches(r, chip, q));
-  const kids = shown.filter((r) => !r.monitor);
+  // Las personas de fuera (papel «Externo» en el CRM) van aparte, detrás de los demás (20/12/2026).
+  const kids = shown.filter((r) => !r.monitor && !r.person.external);
+  const external = shown.filter((r) => !r.monitor && r.person.external);
   const sections: ListSection[] = [];
 
   const block = (
@@ -267,6 +269,8 @@ export function courseSections(
         );
       }
     });
+
+  block('external', 'De fuera', 'other', external);
 
   const monitors = shown.filter((r) => r.monitor).sort(bySort);
   if (monitors.length > 0) {
