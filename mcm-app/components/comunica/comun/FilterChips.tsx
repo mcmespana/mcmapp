@@ -28,16 +28,24 @@ export default function FilterChips<K extends string>({
   value,
   onChange,
   label,
+  bare,
 }: {
   chips: readonly FilterChip<K>[];
   value: K;
   onChange: (key: K) => void;
   /** Lo que dice el lector del grupo («Filtrar por curso»). */
   label: string;
+  /** Sin fondo: dentro de una hoja, la banda hundida se ve como un parche. */
+  bare?: boolean;
 }) {
   const t = useComunicaTheme();
   return (
-    <View style={[styles.bar, { backgroundColor: t.backgroundSunken }]}>
+    <View
+      style={[
+        styles.bar,
+        bare ? null : { backgroundColor: t.backgroundSunken },
+      ]}
+    >
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

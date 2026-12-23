@@ -4,6 +4,17 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-23 02:20 — Comunica: acompañamiento de monitores, de arriba abajo
+
+- **Portada propia para quien solo acompaña**: entra y ve a sus acompañados y cómo van, sin «Pasar lista» ni grupos. Quien además es
+  monitor o coordina tiene el bloque «Acompañamiento» en su portada.
+- **Pantalla «Acompañamiento»** (`coordinacion/acompanados`) con «Mis acompañados» y «Todos»: quién acompaña a quién, cuántos lleva y si se
+  llega a los **3 momentos por curso** (días con un seguimiento de acompañamiento). Ruta nueva `coordinacion/acompanante/[id]`.
+- **Nombrar acompañantes** (crea la relación en el CRM) y **asignar a quién acompaña cada uno**, desde la app. Coordinación sin
+  acompañamiento no lo ve.
+- **Ficha del monitor para quien acompaña**: contacto, momentos y notas, cómo le va en su tarea y, al final, el papeleo; «Apuntar un momento».
+- Servidor: `/v1/accompaniment…` (comunicaMiddleware, ya en producción). Solo JS.
+
 ## 2026-12-22 11:25 — «Mis acompañados»: anterior/siguiente solo entre los elegidos
 
 - La ficha de un monitor abierta desde «Mis acompañados» (`?desde=acompanados`) pasa con anterior/siguiente solo por

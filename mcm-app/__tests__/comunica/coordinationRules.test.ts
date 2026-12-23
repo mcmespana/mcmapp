@@ -688,7 +688,7 @@ describe('ficha del monitor', () => {
     });
     expect(st(['mine', 'other', 'skipped'])).toEqual({
       score: '2 de 2',
-      foot: '1 suyas, 1 de otra persona · 1 sábado sin sesión',
+      foot: '1 suya, 1 de otra persona · 1 sábado sin sesión',
     });
     expect(st(['other']).foot).toBe('La pasó otra persona');
   });

@@ -4,15 +4,16 @@
 
 Lo que hace quien **coordina** o **acompaña** a los monitores: saber si se pasó lista el sábado, pasar la lista de los
 monitores (de un sábado o de una reunión de programación), crear reuniones, encontrar a un monitor y leer su ficha con
-sus seguimientos, preparar la sesión del sábado y, quien acompaña, llevar su propia lista de «Mis acompañados». La
-pantalla se llama **«Coordinación»** o, si solo acompañas, **«Acompañamiento»**.
+sus seguimientos y preparar la sesión del sábado. Quien **acompaña** tiene además su propia pantalla,
+**«Acompañamiento»**: a quién lleva, a quién llevan los demás, y si se llega a los **3 momentos por curso** con cada
+monitor (§2-bis).
 
 ## 2. Quién lo ve
 
 | Papel | Qué ve |
 |---|---|
 | `coordination` | Todo, dentro de su **alcance** (`Me.scope`: toda la delegación, una etapa o un segmento; con varias relaciones, la suma) |
-| `accompaniment` | Portada, «Tu equipo» (los monitores de su alcance: etapa o grupo de su relación; sin ninguno, toda la delegación), resumen, fichas y «Mis acompañados». **No** la lista de monitores, las reuniones ni la sesión del sábado |
+| `accompaniment` | «Acompañamiento» (el suyo y el de todos), los monitores de su alcance (etapa o grupo de su relación; sin ninguno, toda la delegación), resumen y fichas. **No** la lista de monitores, las reuniones ni la sesión del sábado. Si es su único papel, el área se abre en la portada de acompañamiento, sin pasar lista ni grupos |
 | `monitor` | Solo el **Resumen de grupos**; nunca una ficha de monitor |
 
 - Quien tiene los dos papeles ve la unión. Un 403 de portada dice «Esta pantalla es de coordinación y acompañamiento…»;
@@ -23,11 +24,33 @@ pantalla se llama **«Coordinación»** o, si solo acompañas, **«Acompañamien
   lo decide el middleware al calcular los papeles. En «Tu equipo» esos salen plegados al final («Monitores de grupos que
   no pasan lista»).
 
+## 2-bis. El acompañamiento (propietario, 23/12/2026)
+
+- **Coordinación sin acompañamiento no entra** en nada de esto (403): quienes coordinan también son acompañados.
+- **Todos los que acompañan ven y reparten todo**: a quién lleva cada cual y cómo va. Cambia la decisión del 10/12 (cada
+  uno solo los suyos). A futuro se podría limitar; sería en el servidor.
+- **Un momento = un día con un seguimiento de tipo «acompañamiento»**. Objetivo `ACCOMPANIMENT_GOAL` = 3 por curso, uno
+  por trimestre. En ámbar («va con retraso») solo quien ha **cerrado** un trimestre sin el suyo; durante el trimestre,
+  «falta el de este trimestre», sin alarma. Reglas en `utils/comunica/accompaniment.ts`.
+- **Nadie ve sus propios momentos**, ni cuántos: el servidor no los manda y la app no los pinta como cero.
+- **Nombrar** crea en el CRM la relación de acompañamiento de la delegación desde hoy. Solo quien acompaña a **toda** la
+  delegación (`canAppoint`), con confirmación (abre las notas de acompañamiento). Se ofrecen monitores, coordinación y
+  gente de los grupos con 18 años o más; sin fecha de nacimiento en el CRM no salen. **Quitar** a alguien no se hace en la
+  app: se pone fecha de fin a su relación en el CRM, y a quien llevaba vuelve a salir «Sin acompañante».
+- **A quién lleva cada uno** se manda por diferencias (`add`/`remove`): dos personas repartiendo a la vez no se pisan. Un
+  monitor puede tener más de un acompañante; nadie se acompaña a sí mismo. No va al CRM (`comunica_mw.accompanied`).
+- **La ficha cambia de orden para quien acompaña**: contacto (WhatsApp), «Acompañamiento este curso» (momentos, quién le
+  acompaña, «Apuntar un momento» y las notas), este trimestre, el curso, sus grupos, incidencias y valoraciones, por
+  dónde ha pasado y, **lo último, el papeleo** (sin el aviso de lo que falta arriba). Quien solo coordina conserva el
+  orden de siempre.
+- Personas de prueba del servidor falso: `acompanante@ejemplo.org` (solo acompaña, toda la delegación), `ambas@`,
+  `acompanamiento@` (solo COM 1).
+
 ## 3. Pantallas y rutas (`app/(tabs)/comunica/coordinacion/`, componentes en `components/comunica/coordinacion/`)
 
 | Ruta | Qué enseña | Componente |
 |---|---|---|
-| `index` | Portada: «Falta 1 lista» (reunión sin pasar), filas «Mis acompañados» (acomp.), «Lista de monitores», «Reuniones de programación», «Sesión del sábado» (coord.) y «Resumen de grupos»; «Tu equipo»: Sin grupo (con «Vincular», solo coord.), Apoyo, por etapa y los de otros grupos plegados; buscador «Buscar monitor o grupo…» | `CoordinationScreen` |
+| `index` | Portada: «Falta 1 lista» (reunión sin pasar), filas «Acompañamiento» (quien tiene los dos papeles), «Lista de monitores», «Reuniones de programación», «Sesión del sábado» (coord.) y «Resumen de grupos»; «Tu equipo»: Sin grupo (con «Vincular», solo coord.), Apoyo, por etapa y los de otros grupos plegados; buscador «Buscar monitor o grupo…» | `CoordinationScreen` |
 | `monitores` (`?tipo=semanal\|reunion&sesion=&etapa=`) | Lista de monitores. Con alcance de varias etapas, un selector de etapa (cada una sobre su evento) | `MonitorsRollScreen` (reutiliza `RollRow`, `MarkSheet`, `SessionPicker` de pasar lista) |
 | `reuniones` | Reuniones del curso (la más reciente arriba), estado y «Nueva reunión»; tocar una abre su lista | `MeetingsScreen`, `NewMeetingSheet` |
 | `resumen` | Por etapa: recuento, última sesión, qué listas faltan, tira por grupo; «Datos por revisar»; campana de recordatorio (coord.) | `SummaryScreen`, `RollStrip`, `RollReminderSheet` |
@@ -35,8 +58,10 @@ pantalla se llama **«Coordinación»** o, si solo acompañas, **«Acompañamien
 | `nueva-sesion` (`?planId=`) | Preparar o corregir una sesión (partes, documentos, aviso, «Y también a») | `SessionPlanComposer`, `ExtraPeopleSheet` |
 | `sesion/[planId]` | Quién la ha leído, recordar, corregir, retirar | `SessionPlanDetailScreen` |
 | `horarios` | Horario de la tarde de siempre y hasta 6 especiales | `SessionSchedulesScreen`, `ScheduleEditor` |
-| `monitor/[id]` (`?desde=grupo:<gid>` o `?desde=acompanados`) | Ficha del monitor: identidad, contacto, **«Este trimestre»**, «Cómo va este curso», «Sus grupos», **Seguimientos**, «Por dónde ha pasado», «Papeleo» (En regla, Datos MCM, Formación, Datos personales) y anterior/siguiente (desde «Mis acompañados», solo entre los elegidos y en bucle) | `MonitorScreen`, `FollowUps` |
-| `acompanados` | «Mis acompañados»: tus monitores con una línea de aviso o resumen; «Elegir / Cambiar a quién acompaño» | `AccompaniedScreen` |
+| `monitor/[id]` (`?desde=grupo:<gid>`, `acompanados` o `acompanante:<id>`) | Ficha del monitor (orden de quien coordina; el de quien acompaña, en §2-bis): identidad, contacto, **«Este trimestre»**, «Cómo va este curso», «Sus grupos», **Seguimientos**, «Por dónde ha pasado», «Papeleo» (En regla, Datos MCM, Formación, Datos personales) y anterior/siguiente (desde una lista de acompañamiento, solo entre los de esa lista y en bucle) | `MonitorScreen`, `FollowUps` |
+| `acompanados` (`?ver=todos`) | «Acompañamiento», dos pestañas. «Mis acompañados»: momentos y aviso de cada uno, «Cambiar a quién acompañas». «Todos»: quién acompaña y cómo va, «Nombrar acompañante» y «Sin acompañante» | `AccompaniedScreen`, `AccompaniedRow`, `Moments`, `AssignSheets` |
+| `acompanante/[id]` | A quién acompaña una persona, cómo van y «Cambiar a quién acompaña» | `CompanionScreen` |
+| (portada del área) | La de quien solo acompaña, y el bloque «Acompañamiento» de los demás | `AccompanimentHome` |
 
 La sesión del sábado (sesiones, nueva-sesion, sesion, horarios) está explicada en
 [`../SESION_MONITORES.md`](../SESION_MONITORES.md); lo que recibe el monitor, en
@@ -55,12 +80,16 @@ La sesión del sábado (sesiones, nueva-sesion, sesion, horarios) está explicad
 | `GET /v1/monitors/:id` | Ficha (sin familia, sin salud, sin seguimientos) | Se guarda |
 | `GET /v1/monitors/:id/follow-ups` | Seguimientos | **Nunca** (`persist: false`, 1 min en memoria, solo con conexión) |
 | `POST /v1/monitors/:id/follow-ups` | Escribir un seguimiento | Cola `follow-up`; el texto solo vive en el móvil hasta que sube |
-| `GET` / `PUT /v1/me/accompanied` | «Mis acompañados»: la lista entera de ids (`monitorIds`, máx. 200) | El GET se guarda; el PUT **no va por la cola**, necesita conexión |
+| `GET /v1/accompaniment` | Quién acompaña y a quién (quien mira, el primero) | Se guarda |
+| `GET /v1/accompaniment/moments` | Los días con un momento, por monitor y sin el texto | **Nunca** |
+| `GET /v1/accompaniment/candidates` | A quién se puede nombrar | **Nunca** |
+| `POST /v1/accompaniment/companions` | Nombrar (crea la relación en el CRM; repetir no duplica) | Sin cola: necesita conexión |
+| `PUT /v1/accompaniment/companions/:id/monitors` | A quién acompaña esa persona (`add`, `remove`) | Sin cola: necesita conexión |
+| `GET` / `PUT /v1/me/accompanied` | La lista propia: solo para apps anteriores al 23/12/2026 | — |
 | `PUT /v1/memberships/:id/group` | «Vincular» a un monitor sin grupo | Cola `membership-group` |
 | `/v1/coordination/session-plans…`, `/v1/coordination/session-schedules` | Sesión del sábado y horarios | Ver SESION_MONITORES.md |
 
-«Mis acompañados» se guarda en el servidor (`comunica_mw.accompanied`, no va al CRM): **lo configura solo cada
-acompañante para sí y coordinación no lo ve ni lo asigna** (decisión del 10/12/2026). Cuando una escritura de la cola
+Cuando una escritura de la cola
 sube, se relee del servidor: lo que diga el servidor es la verdad.
 
 ## 5. Reglas que no se rompen
@@ -93,7 +122,7 @@ sube, se relee del servidor: lo que diga el servidor es la verdad.
   los cuadraditos de `GET /v1/monitors/:id` (sin endpoint nuevo): sábados %, reuniones «N de M» (nunca %), listas de su
   grupo «N de M» con «suyas / de otra persona». La línea de «Mis acompañados» da prioridad al aviso, luego «Lista del
   último sábado sin pasar» y, si no, el resumen del trimestre.
-- **Mis acompañados**: solo monitores de tu alcance; en la hoja de elegir no salen los «sin grupo» ni los de otros
+- **A quién se puede acompañar**: monitores del alcance; en la hoja de elegir no salen los «sin grupo» ni los de otros
   grupos, sí Apoyo.
 - **Vincular** solo toca una relación que existe y solo lo hace coordinación.
 - Un monitor de dos etapas sale una sola vez, en la de su curso más bajo, y la otra sección lo nombra.
@@ -101,12 +130,12 @@ sube, se relee del servidor: lo que diga el servidor es la verdad.
 ## 6. Ficheros clave y tests
 
 - Reglas: `utils/comunica/scope.ts`, `monitorsRoll.ts`, `monitorAlert.ts`, `summary.ts`, `meetings.ts`,
-  `monitorDetail.ts`, `followUps.ts`, `team.ts`, `trimester.ts`, `rollReminders.ts`, `sessionPlans.ts`.
-- Hooks: `hooks/comunica/coordination.ts` (`COORDINATION_KEYS`, `useCoordination`, `useMonitorsRoll`, `useAccompanied`,
-  `saveAccompanied`, `useFollowUps`), `sessionPlans.ts`. Contrato: `services/comunica/contract.ts`.
+  `monitorDetail.ts`, `followUps.ts`, `team.ts`, `trimester.ts`, `accompaniment.ts`, `rollReminders.ts`, `sessionPlans.ts`.
+- Hooks: `hooks/comunica/coordination.ts` (`COORDINATION_KEYS`, `useCoordination`, `useMonitorsRoll`,
+  `useAccompaniment`, `useAccompanimentMoments`, `useAccompanimentWrites`, `useFollowUps`), `sessionPlans.ts`. Contrato: `services/comunica/contract.ts`.
 - Tests (`mcm-app/__tests__/comunica/`): `coordinationRules.test.ts`, `coordinationScreens.test.ts`,
   `coordinationFake.test.ts`, `trimester.test.ts`, `rollReminders.test.ts`, `sessionPlans.test.ts`,
-  `sessionPlansPace.test.ts`, `fakeServer.test.ts` (incluye `accompanied`).
+  `sessionPlansPace.test.ts`, `accompaniment.test.ts`, `accompanied.test.ts`, `fakeServer.test.ts`.
 
 ## 7. Documentos relacionados
 

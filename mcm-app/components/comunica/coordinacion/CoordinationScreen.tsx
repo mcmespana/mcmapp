@@ -73,7 +73,7 @@ export default function CoordinationScreen() {
         options={{
           title:
             access.accompaniment && !access.coordination
-              ? 'Acompañamiento'
+              ? 'Monitores'
               : 'Coordinación',
         }}
       />
@@ -204,11 +204,11 @@ function Coordination({
       ) : null}
 
       <Section>
-        {access.accompaniment ? (
+        {access.accompaniment && access.coordination ? (
           <NavRow
             icon="person.2"
-            title="Mis acompañados"
-            subtitle="Los monitores que acompañas, de un vistazo"
+            title="Acompañamiento"
+            subtitle="Tus acompañados y los de toda la delegación"
             onPress={() => router.push('/comunica/coordinacion/acompanados')}
           />
         ) : null}
@@ -267,7 +267,8 @@ function Coordination({
         style={[styles.teamTitle, { color: t.text }]}
         accessibilityRole="header"
       >
-        Tu equipo · {monitorsCountText(team.length)}
+        {access.coordination ? 'Tu equipo' : 'Todos'} ·{' '}
+        {monitorsCountText(team.length)}
       </Text>
 
       {data.team.length === 0 ? (

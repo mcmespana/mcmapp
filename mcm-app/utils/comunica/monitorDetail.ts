@@ -159,7 +159,8 @@ export function rollCallTrack(squares: readonly { state: ListSquareState }[]): {
   const withList = mine + other;
   const expected = squares.length - skipped;
   let foot = '';
-  if (mine > 0 && other > 0) foot = `${mine} suyas, ${other} de otra persona`;
+  if (mine > 0 && other > 0)
+    foot = `${mine} ${mine === 1 ? 'suya' : 'suyas'}, ${other} de otra persona`;
   else if (other > 0)
     foot = other === 1 ? 'La pasó otra persona' : 'Las pasó otra persona';
   else if (mine > 0) {
