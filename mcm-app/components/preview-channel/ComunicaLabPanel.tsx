@@ -166,6 +166,7 @@ export function ComunicaLabPanel() {
           ['rollcall_due', '¿Has pasado lista?'],
           ['group_changed', 'Novedades en tu grupo'],
           ['outbox_pending', 'Listas sin subir'],
+          ['accompaniment_due', 'Apuntar un acompañamiento'],
         ]}
         onChange={(type) => {
           h.formSuccess();

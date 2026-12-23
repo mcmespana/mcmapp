@@ -245,6 +245,22 @@ coordinación y acompañamiento vigentes (`alcance-coord`).
   - `PUT /v1/accompaniment/companions/:id/monitors` `{ clientId, add, remove }` →
     `WriteResult` + `monitorIds`. Por diferencias. 403 `not_companion` y
     `monitor_out_of_scope`; 422 `self`. Va a `comunica_mw.accompanied`, no al CRM.
+  - `GET /v1/accompaniment/plans` → `{ plans: [{ id, companionId, monitorId,
+    date, time, place?, note?, calendar, invite }], email }`: los acompañamientos
+    programados que siguen sin escribir. `note`, solo en los propios; nunca los
+    que son sobre quien pide. `email`, el de su ficha (`null`, no tiene). No se
+    guarda en el móvil.
+  - `PUT /v1/accompaniment/plans/:id` `{ clientId, monitorId, date, time, place?,
+    note?, calendar, invite }` → `WriteResult` + `plan` + `mail: { me, monitor }`
+    (`none` | `sent` | `no_email` | `failed`). `:id` es un UUID que pone el
+    móvil: repetir no duplica. El plan se guarda **aunque el correo falle**. 403
+    `monitor_out_of_scope` y `not_my_plan` (también si se cambia de persona);
+    422 `past_day` y `too_far` (más de un año).
+  - `DELETE /v1/accompaniment/plans/:id` → `{ status, mail }`: lo quita y anula la
+    invitación. Si ya no está, `applied`.
+  - «Escrito» = un seguimiento de acompañamiento de quien lo programó, sobre esa
+    persona, del mismo día y con 40 letras o más. Al día siguiente, si no lo está,
+    aviso `accompaniment_due` (uno por plan).
 - `GET` y `PUT /v1/me/accompanied` `{ monitorIds }`: la lista propia. **Solo
   para las apps anteriores al 23/12/2026**; escribe en el mismo sitio.
 - `GET /v1/monitors/:id/follow-ups` → `{ readable, writable, items }`. **El
@@ -336,7 +352,8 @@ Registro del móvil y preferencias. Lo que manda el servidor va como
   móvil (`persist: false`).
 - **El `data` de cada aviso** (`ComunicaPushData`, zod en `contract.ts`):
   `{ source: 'comunica', v: 1, id: 'comunica:<uuid>', type:
-  'rollcall_due' | 'group_changed' | 'outbox_pending', groupId?, sessionId? }`.
+  'rollcall_due' | 'group_changed' | 'outbox_pending' | 'session_plan' |
+  'accompaniment_due', groupId?, sessionId?, planId?, monitorId? }`.
   **Sin texto libre** (lo vigila un test) y **sin rutas**: la app decide a
   dónde va (`utils/comunica/noticeRoutes.ts`). `groupId`/`sessionId` con
   forma `[A-Za-z0-9_-]{1,64}`; otra versión, otro tipo o ids raros → la app

@@ -11,6 +11,11 @@ import {
   ACCOMPANIMENT_GOAL,
   AccompanimentMoments,
   AccompanimentOverview,
+  type AccompanimentPlan,
+  AccompanimentPlanRemoved,
+  AccompanimentPlanResult,
+  AccompanimentPlans,
+  AccompanimentPlanWrite,
   AssignMonitorsResult,
   AssignMonitorsWrite,
   CompanionCandidates,
@@ -20,7 +25,9 @@ import {
 } from '../contract';
 import { ComunicaApiError, type ComunicaApi } from '../client';
 import type { CoordinationCtx } from './coordination';
-import type { FakePerson } from './fixtures';
+import type { FakeData, FakePerson } from './fixtures';
+import { closesPlan } from '@/utils/comunica/accompanimentPlans';
+import { addDays } from '@/utils/comunica/madrid';
 import { seasonOf } from '@/utils/comunica/followUps';
 import { isScoped } from '@/utils/comunica/scope';
 
@@ -28,6 +35,8 @@ import { isScoped } from '@/utils/comunica/scope';
 export interface FakeAccompaniment {
   companions: Record<string, string[]>;
   assigned: Record<string, string[]>;
+  /** Los programados. `null` hasta que se piden: van contados desde «hoy». */
+  plans: AccompanimentPlan[] | null;
 }
 
 export type AccompanimentKeys =
@@ -35,7 +44,10 @@ export type AccompanimentKeys =
   | 'getAccompanimentMoments'
   | 'getCompanionCandidates'
   | 'appointCompanion'
-  | 'assignMonitors';
+  | 'assignMonitors'
+  | 'getAccompanimentPlans'
+  | 'saveAccompanimentPlan'
+  | 'removeAccompanimentPlan';
 
 /** Quien solo acompaña, a toda la delegación (persona de prueba `companion`). */
 export const soloCompanion = (delegationId: string): FakePerson => ({
@@ -64,7 +76,50 @@ export function seedAccompaniment(
       ],
       [ids.both]: [monitorsOf('M1')[0]],
     },
+    plans: null,
   };
+}
+
+const PLAN_ID = (n: number) =>
+  `7c1d5e90-3a2b-4c4d-8e6f-${String(n).padStart(12, '0')}`;
+const SOLO_ID = 'f-per-acompanante';
+
+/** Lo de partida: uno de ayer sin apuntar y dos que están por venir. */
+export function fakePlans(data: FakeData, today: string): AccompanimentPlan[] {
+  const a = data.accompaniment;
+  if (!a.plans) {
+    const mine = a.assigned[SOLO_ID] ?? [];
+    const seed = [
+      {
+        days: -1,
+        time: '18:00',
+        note: 'Cómo lleva los exámenes',
+        invite: true,
+      },
+      {
+        days: 3,
+        time: '19:30',
+        place: 'Cafetería de la esquina',
+        invite: true,
+      },
+      { days: 9, time: '17:00', invite: false },
+    ];
+    a.plans = seed.flatMap(({ days, ...s }, i) =>
+      mine[i]
+        ? [
+            {
+              id: PLAN_ID(i + 1),
+              companionId: SOLO_ID,
+              monitorId: mine[i],
+              date: addDays(today, days),
+              calendar: true,
+              ...s,
+            },
+          ]
+        : [],
+    );
+  }
+  return a.plans;
 }
 
 const forbidden = () =>
@@ -89,6 +144,11 @@ export function createAccompanimentRoutes(
   const isAcomp = () => ctx.roles().includes('accompaniment');
   const accompaniment = () => d().accompaniment;
   const viewerId = () => d().personas[ctx.persona()].personId;
+  const plans = () => fakePlans(d(), ctx.today());
+  /** El correo de la ficha; quien solo acompaña no tiene ficha de monitor. */
+  const emailOf = (id: string) =>
+    d().monitorProfiles[id]?.email ??
+    (id === SOLO_ID ? 'acompanante@ejemplo.org' : undefined);
   const companionIds = () => accompaniment().companions[ctx.delegationId()];
   const assignedTo = (companionId: string) =>
     (accompaniment().assigned[companionId] ??= []);
@@ -233,6 +293,112 @@ export function createAccompanimentRoutes(
         clientId,
         status: 'applied',
         monitorIds: next.filter((id) => inScope.has(id)),
+      });
+    },
+
+    async getAccompanimentPlans() {
+      await ctx.gate('accompanimentPlans');
+      if (!isAcomp()) throw forbidden();
+      const me = viewerId();
+      const inScope = new Set(teamIds());
+      return AccompanimentPlans.parse({
+        generatedAt: ctx.nowIso(),
+        plans: plans()
+          .filter(
+            (p) =>
+              p.monitorId !== me &&
+              inScope.has(p.monitorId) &&
+              !(d().followUps[p.monitorId] ?? []).some(
+                (f) =>
+                  f.type === 'accompaniment' &&
+                  !!f.date &&
+                  closesPlan(p, {
+                    monitorId: p.monitorId,
+                    date: f.date,
+                    text: f.text,
+                  }),
+              ),
+          )
+          .map(({ note, ...p }) =>
+            note && p.companionId === me ? { ...p, note } : p,
+          ),
+        email: emailOf(me) ?? null,
+      });
+    },
+
+    async saveAccompanimentPlan(id, body) {
+      await ctx.gate('saveAccompanimentPlan', true);
+      if (!isAcomp()) throw forbidden();
+      const parsed = AccompanimentPlanWrite.safeParse(body);
+      if (!parsed.success) throw validation('bad_body', 'Falta con quién');
+      const { clientId, place, note, ...w } = parsed.data;
+      const me = viewerId();
+      if (w.monitorId === me || !teamIds().includes(w.monitorId)) {
+        throw forbidden();
+      }
+      const before = plans().find((p) => p.id === id);
+      if (
+        before &&
+        (before.companionId !== me || before.monitorId !== w.monitorId)
+      ) {
+        throw forbidden();
+      }
+      if (w.date < ctx.today()) {
+        throw validation('past_day', 'Ese día ya ha pasado');
+      }
+      const plan: AccompanimentPlan = {
+        id,
+        companionId: me,
+        ...w,
+        ...(place ? { place } : {}),
+        ...(note ? { note } : {}),
+      };
+      const moved =
+        !before ||
+        before.date !== plan.date ||
+        before.time !== plan.time ||
+        before.place !== plan.place;
+      /** Como el servidor: solo sale un correo si cambia algo. */
+      const mail = (want: boolean, had: boolean, to?: string) =>
+        !want
+          ? had
+            ? 'sent'
+            : 'none'
+          : !to
+            ? 'no_email'
+            : had && !moved
+              ? 'none'
+              : 'sent';
+      accompaniment().plans = [...plans().filter((p) => p.id !== id), plan];
+      ctx.bumpWrites();
+      return AccompanimentPlanResult.parse({
+        clientId,
+        status: 'applied',
+        plan,
+        mail: {
+          me: mail(w.calendar, !!before?.calendar, emailOf(me)),
+          monitor: mail(w.invite, !!before?.invite, emailOf(w.monitorId)),
+        },
+      });
+    },
+
+    async removeAccompanimentPlan(id) {
+      await ctx.gate('removeAccompanimentPlan', true);
+      if (!isAcomp()) throw forbidden();
+      const plan = plans().find(
+        (p) => p.id === id && p.companionId === viewerId(),
+      );
+      const ahead = !!plan && plan.date >= ctx.today();
+      if (plan) {
+        accompaniment().plans = plans().filter((p) => p !== plan);
+        ctx.bumpWrites();
+      }
+      return AccompanimentPlanRemoved.parse({
+        status: 'applied',
+        mail: {
+          me: ahead && plan.calendar ? 'sent' : 'none',
+          monitor: ahead && plan.invite ? 'sent' : 'none',
+        },
       });
     },
   };
