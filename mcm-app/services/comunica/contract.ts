@@ -2816,19 +2816,12 @@ export type ManagedPerson = z.infer<typeof ManagedPerson>;
  * talla…), como `PersonalData` de `/v1/people/:id/personal`. Sensible: nunca se guarda en el móvil.
  */
 
-// ── Rutas ───────────────────────────────────────────────────────────────────
+// ── Acompañamiento (10/12/2026; para toda la delegación desde el 23/12/2026) ─
 
 /**
- * Catálogo de lo que hay hoy en el contrato, para los tests que lo recorren
- * (cada ruta tiene datos en el servidor falso; ninguna lectura que se guarda
- * lleva texto de salud).
- */
-// ── Mis acompañados (BACKLOG §Q, 10/12/2026) ─────────────────────────────────
-
-/**
- * `GET /v1/me/accompanied` — los monitores que este acompañante ha elegido
- * llevar (solo los que siguen en su alcance). Solo acompañamiento. Lo configura
- * cada acompañante para sí; coordinación no lo ve ni lo asigna.
+ * `GET /v1/me/accompanied` — los monitores que lleva este acompañante (solo los
+ * que siguen en su alcance). Es lo que pedía la app antes del 23/12/2026; la de
+ * ahora usa `/v1/accompaniment`. Se mantiene para los móviles sin actualizar.
  */
 export const AccompaniedResponse = read({ monitorIds: z.array(Id) });
 export type AccompaniedResponse = z.infer<typeof AccompaniedResponse>;
@@ -2844,6 +2837,104 @@ export const AccompaniedWriteResult = WriteResult.extend({
 });
 export type AccompaniedWriteResult = z.infer<typeof AccompaniedWriteResult>;
 
+/** Cuántos momentos de acompañamiento se quieren con cada monitor en un curso. */
+export const ACCOMPANIMENT_GOAL = 3;
+
+/** Una persona que acompaña o a la que se puede nombrar. */
+export const CompanionPerson = z.object({
+  id: Id,
+  firstName: z.string(),
+  lastName: z.string(),
+  photoUrl: PhotoUrl.optional(),
+});
+export type CompanionPerson = z.infer<typeof CompanionPerson>;
+
+export const Companion = z.object({
+  person: CompanionPerson,
+  /** A quién lleva: monitores del alcance de quien pide, nunca la propia persona. */
+  monitorIds: z.array(Id),
+});
+export type Companion = z.infer<typeof Companion>;
+
+/**
+ * `GET /v1/accompaniment` — quién acompaña en la delegación y a quién lleva cada
+ * cual. Solo acompañamiento: coordinación recibe 403 (también es acompañada).
+ * Quien pide sale siempre, y el primero. Lo asignado a quien ya no acompaña no
+ * sale: esas personas quedan sin acompañante.
+ */
+export const AccompanimentOverview = read({
+  season: z.string(),
+  goal: z.number().int().positive(),
+  /** Puede nombrar a otra persona: acompaña a toda la delegación, no a una etapa. */
+  canAppoint: z.boolean(),
+  companions: z.array(Companion),
+});
+export type AccompanimentOverview = z.infer<typeof AccompanimentOverview>;
+
+/**
+ * `GET /v1/accompaniment/moments` — los días de este curso con un seguimiento de
+ * acompañamiento, por monitor y sin el texto. NUNCA los de quien pide (no salen
+ * ni como cero). Quien no sale no tiene ninguno. No se guarda en el móvil.
+ */
+export const AccompanimentMoments = read({
+  season: z.string(),
+  moments: z.array(z.object({ monitorId: Id, dates: z.array(Day) })),
+});
+export type AccompanimentMoments = z.infer<typeof AccompanimentMoments>;
+
+export const CandidateKind = z.enum(['monitor', 'coordination', 'group']);
+export type CandidateKind = z.infer<typeof CandidateKind>;
+
+/**
+ * `GET /v1/accompaniment/candidates` — a quién se puede nombrar: monitores,
+ * coordinación y gente de los grupos de la delegación, con 18 años o más y que no
+ * acompañe ya. `detail`: su grupo.
+ */
+export const CompanionCandidates = read({
+  candidates: z.array(
+    z.object({
+      person: CompanionPerson,
+      kind: CandidateKind,
+      detail: z.string().optional(),
+    }),
+  ),
+});
+export type CompanionCandidates = z.infer<typeof CompanionCandidates>;
+
+/**
+ * `POST /v1/accompaniment/companions` — nombra a alguien: crea su relación de
+ * acompañamiento en el CRM, desde hoy y de toda la delegación. Si ya la tiene,
+ * `applied` sin tocar nada; si no es una candidatura, 403.
+ */
+export const CompanionWrite = z.object({ clientId: ClientId, personId: Id });
+export type CompanionWrite = z.infer<typeof CompanionWrite>;
+export const CompanionWriteResult = WriteResult.extend({
+  person: CompanionPerson,
+});
+export type CompanionWriteResult = z.infer<typeof CompanionWriteResult>;
+
+/**
+ * `PUT /v1/accompaniment/companions/:id/monitors` — a quién acompaña esa
+ * persona, por diferencias: dos personas repartiendo a la vez no se pisan.
+ */
+export const AssignMonitorsWrite = z.object({
+  clientId: ClientId,
+  add: z.array(Id).max(200),
+  remove: z.array(Id).max(200),
+});
+export type AssignMonitorsWrite = z.infer<typeof AssignMonitorsWrite>;
+export const AssignMonitorsResult = WriteResult.extend({
+  monitorIds: z.array(Id),
+});
+export type AssignMonitorsResult = z.infer<typeof AssignMonitorsResult>;
+
+// ── Rutas ───────────────────────────────────────────────────────────────────
+
+/**
+ * Catálogo de lo que hay hoy en el contrato, para los tests que lo recorren
+ * (cada ruta tiene datos en el servidor falso; ninguna lectura que se guarda
+ * lleva texto de salud).
+ */
 export const ROUTES = {
   code: {
     method: 'POST',
@@ -3396,6 +3487,37 @@ export const ROUTES = {
     method: 'POST',
     path: '/v1/me/documents',
     response: WriteResult,
+    persist: false,
+  },
+  accompaniment: {
+    method: 'GET',
+    path: '/v1/accompaniment',
+    response: AccompanimentOverview,
+    persist: true,
+  },
+  accompanimentMoments: {
+    method: 'GET',
+    path: '/v1/accompaniment/moments',
+    response: AccompanimentMoments,
+    // Con quién se ha hablado y cuándo: no se guarda en el móvil.
+    persist: false,
+  },
+  companionCandidates: {
+    method: 'GET',
+    path: '/v1/accompaniment/candidates',
+    response: CompanionCandidates,
+    persist: false,
+  },
+  appointCompanion: {
+    method: 'POST',
+    path: '/v1/accompaniment/companions',
+    response: CompanionWriteResult,
+    persist: false,
+  },
+  assignMonitors: {
+    method: 'PUT',
+    path: '/v1/accompaniment/companions/:id/monitors',
+    response: AssignMonitorsResult,
     persist: false,
   },
 } as const;

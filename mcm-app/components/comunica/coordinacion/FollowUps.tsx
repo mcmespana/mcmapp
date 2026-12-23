@@ -9,6 +9,10 @@
 //     con lo legible (`visibleFollowUps`).
 //   · Por defecto, solo este curso; el botón suma el anterior sin pedir nada.
 //   · El alta va por la cola: arriba con su `UploadStatus` hasta que sube.
+//
+// Quien acompaña lo ve en DOS secciones (`only`): los momentos de
+// acompañamiento, arriba en la ficha (`AccompanimentSection`), y las incidencias y valoraciones más
+// abajo. Quien solo coordina, en una.
 
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -46,8 +50,32 @@ import UploadStatus from '../comun/UploadStatus';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { FichaSection } from '../grupos/FichaParts';
 
-export default function FollowUps({ monitorId }: { monitorId: string }) {
+interface Props {
+  monitorId: string;
+  /** Solo estos tipos (para leer y para escribir). */
+  only?: readonly FollowUpType[];
+  title?: string;
+  /**
+   * Lo que va arriba de la tarjeta, con lo que se ha leído (`null`, nada) y
+   * cómo abrir la hoja de escribir (si puede).
+   */
+  header?: (
+    items: readonly FollowUp[] | null,
+    write?: () => void,
+  ) => React.ReactNode;
+}
+
+const NO_CONNECTION = 'Los seguimientos necesitan conexión.';
+
+export default function FollowUps({
+  monitorId,
+  only,
+  title = 'Seguimientos',
+  header,
+}: Props) {
   const t = useComunicaTheme();
+  // Una nota de acompañamiento es un momento: se apunta con su botón.
+  const moments = only?.length === 1 && only[0] === 'accompaniment';
   const q = useFollowUps(monitorId);
   const { pending, outbox } = useOutbox();
   const [showPrevious, setShowPrevious] = useState(false);
@@ -55,31 +83,50 @@ export default function FollowUps({ monitorId }: { monitorId: string }) {
 
   if (q.error) {
     return (
-      <FichaSection title="Seguimientos">
+      <FichaSection title={title}>
+        {header ? (
+          <View style={[styles.card, { backgroundColor: t.card }]}>
+            {header(null)}
+          </View>
+        ) : null}
         <Text style={[styles.body, { color: t.textSecondary }]}>
           {isNetwork(q.error)
-            ? 'Los seguimientos necesitan conexión.'
+            ? NO_CONNECTION
             : 'No se han podido cargar los seguimientos.'}
         </Text>
       </FichaSection>
     );
   }
-  if (!q.data) return null;
-  const { readable, writable } = q.data;
+  // Mientras llegan, la cabecera ya ocupa su sitio (si la hay).
+  if (!q.data) {
+    return header ? (
+      <FichaSection title={title}>
+        <View style={[styles.card, { backgroundColor: t.card }]}>
+          {header(null)}
+        </View>
+      </FichaSection>
+    ) : null;
+  }
+  const allowed = (type: FollowUpType) => !only || only.includes(type);
+  const readable = q.data.readable.filter(allowed);
+  const writable = q.data.writable.filter(allowed);
   // Sobre uno mismo (o sin papel para verlos): la sección no existe.
   if (readable.length === 0 && writable.length === 0) return null;
 
   const items = visibleFollowUps(q.data.items, readable);
   const view = followUpsView(items, madridDay(comunicaNow()), showPrevious);
   const queued = pending.filter(
-    (e) => e.kind === 'follow-up' && e.meta.monitorId === monitorId,
+    (e) =>
+      e.kind === 'follow-up' &&
+      e.meta.monitorId === monitorId &&
+      allowed((e.payload as Omit<FollowUpWrite, 'clientId'>).type),
   );
 
   return (
     <FichaSection
-      title="Seguimientos"
+      title={title}
       right={
-        writable.length > 0 ? (
+        writable.length > 0 && !moments ? (
           <PressableFeedback
             onPress={() => {
               h.tap();
@@ -96,12 +143,16 @@ export default function FollowUps({ monitorId }: { monitorId: string }) {
       }
     >
       <View style={[styles.card, { backgroundColor: t.card }]}>
+        {header?.(
+          items,
+          writable.length > 0 ? () => setWriting(true) : undefined,
+        )}
         {queued.map((e) => {
           const body = e.payload as Omit<FollowUpWrite, 'clientId'>;
           return (
             <Item
               key={e.key}
-              type={body.type}
+              type={moments ? null : body.type}
               date={body.date}
               text={body.text}
               footer={
@@ -116,7 +167,7 @@ export default function FollowUps({ monitorId }: { monitorId: string }) {
         {view.items.map((f: FollowUp) => (
           <Item
             key={f.id}
-            type={f.type}
+            type={moments ? null : f.type}
             date={f.date}
             text={f.text}
             author={f.author}
@@ -159,18 +210,19 @@ function Item({
   author,
   footer,
 }: {
-  type: FollowUpType;
+  /** `null`: sin pastilla, si toda la sección es del mismo tipo. */
+  type: FollowUpType | null;
   date: string | null;
   text: string;
   author?: string;
   footer?: React.ReactNode;
 }) {
   const t = useComunicaTheme();
-  const meta = FOLLOW_UP_META[type];
+  const meta = type ? FOLLOW_UP_META[type] : null;
   return (
     <View style={[styles.item, { borderBottomColor: t.separator }]}>
       <View style={styles.itemHead}>
-        <StatusChip label={meta.label} tone={meta.tone} />
+        {meta ? <StatusChip label={meta.label} tone={meta.tone} /> : null}
         <Text style={[styles.small, { color: t.textSecondary }]}>
           {[date ? shortDayMonth(date) : 'Sin fecha', author]
             .filter(Boolean)
@@ -197,6 +249,7 @@ function WriteSheet({
   const t = useComunicaTheme();
   const { createFollowUp } = useCoordinationWrites();
   const today = madridDay(comunicaNow());
+  const moment = writable.length === 1 && writable[0] === 'accompaniment';
   const [type, setType] = useState<FollowUpType | null>(
     writable.length === 1 ? writable[0] : null,
   );
@@ -206,7 +259,9 @@ function WriteSheet({
   const error = !type
     ? 'Elige el tipo.'
     : !text.trim()
-      ? 'Escribe qué pasó.'
+      ? moment
+        ? 'Escribe de qué habéis hablado.'
+        : 'Escribe qué pasó.'
       : !/^\d{4}-\d{2}-\d{2}$/.test(date)
         ? 'Elige el día.'
         : null;
@@ -229,51 +284,57 @@ function WriteSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Escribir un seguimiento"
+      title={moment ? 'Apuntar un momento' : 'Escribir un seguimiento'}
     >
       <View style={styles.form}>
-        <View accessibilityRole="radiogroup" style={styles.types}>
-          {writable.map((w) => {
-            const selected = type === w;
-            return (
-              <PressableFeedback
-                key={w}
-                onPress={() => {
-                  h.select();
-                  setType(w);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${FOLLOW_UP_META[w].label}. ${FOLLOW_UP_META[w].help}`}
-                style={[
-                  styles.type,
-                  {
-                    borderColor: selected ? t.accentText : t.separator,
-                    backgroundColor: selected ? t.backgroundSunken : t.card,
-                  },
-                ]}
-              >
-                <Text style={[styles.typeLabel, { color: t.text }]}>
-                  {FOLLOW_UP_META[w].label}
-                </Text>
-                <Text style={[styles.small, { color: t.textSecondary }]}>
-                  {FOLLOW_UP_META[w].help}
-                </Text>
-              </PressableFeedback>
-            );
-          })}
-        </View>
+        {writable.length > 1 ? (
+          <View accessibilityRole="radiogroup" style={styles.types}>
+            {writable.map((w) => {
+              const selected = type === w;
+              return (
+                <PressableFeedback
+                  key={w}
+                  onPress={() => {
+                    h.select();
+                    setType(w);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${FOLLOW_UP_META[w].label}. ${FOLLOW_UP_META[w].help}`}
+                  style={[
+                    styles.type,
+                    {
+                      borderColor: selected ? t.accentText : t.separator,
+                      backgroundColor: selected ? t.backgroundSunken : t.card,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.typeLabel, { color: t.text }]}>
+                    {FOLLOW_UP_META[w].label}
+                  </Text>
+                  <Text style={[styles.small, { color: t.textSecondary }]}>
+                    {FOLLOW_UP_META[w].help}
+                  </Text>
+                </PressableFeedback>
+              );
+            })}
+          </View>
+        ) : null}
         <DateTimeField
           mode="date"
-          label="Día"
+          label={moment ? 'Día en que hablasteis' : 'Día'}
           value={date}
           onChange={setDate}
         />
         <AppTextField
           value={text}
           onChangeText={setText}
-          placeholder="En dos líneas, para acordarse."
-          accessibilityLabel="Qué pasó"
+          placeholder={
+            moment
+              ? 'Cómo está, cómo va su compromiso, cómo le va en su tarea y qué queréis mirar la próxima vez.'
+              : 'En dos líneas, para acordarse.'
+          }
+          accessibilityLabel={moment ? 'De qué habéis hablado' : 'Qué pasó'}
           multiline
           maxLength={FOLLOW_UP_TEXT_MAX}
           accentColor={t.accentText}
@@ -293,7 +354,7 @@ function WriteSheet({
           </Text>
         ) : null}
         <AreaPrimaryButton
-          label="Guardar el seguimiento"
+          label={moment ? 'Guardar el momento' : 'Guardar el seguimiento'}
           onPress={() => void submit()}
           haptic={false}
         />

@@ -124,6 +124,12 @@ const NO_FILES: MonitorFiles = {
 
 /** De partida, según la persona de prueba. */
 function seedFor(persona: PersonaId): Stored {
+  if (persona === 'companion') {
+    return {
+      editable: { ...EMPTY, monitorSince: 2023, monitorOf: 'com' },
+      files: { ...NO_FILES, sexOffenceCertificate: true },
+    };
+  }
   if (persona === 'monitor') {
     return {
       editable: {
@@ -187,8 +193,11 @@ export function monitorRoutes(
   };
   /** La ficha de quien llama, o `forbidden` sin papel de monitor. */
   const mine = (): { personId: string; stored: Stored } => {
-    if (!ctx.roles().includes('monitor')) throw forbidden();
     const persona = ctx.persona();
+    // `companion` ya no es monitora, pero conserva sus datos (`monitorData`).
+    if (!ctx.roles().includes('monitor') && persona !== 'companion') {
+      throw forbidden();
+    }
     const personId = ctx.data().personas[persona].personId;
     const s = state();
     let stored = s.profiles.get(personId);

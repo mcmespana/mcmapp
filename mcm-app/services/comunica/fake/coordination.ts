@@ -66,6 +66,10 @@ import { compareGroups, proposeSession } from '@/utils/comunica/pasarLista';
 import { courseRank, schoolLevelFromText } from '@/utils/comunica/schoolLevels';
 import { isScoped, scopeMatches, type Scope } from '@/utils/comunica/scope';
 import { cleanPhone } from '@/utils/comunica/phone';
+import {
+  createAccompanimentRoutes,
+  type AccompanimentKeys,
+} from './accompaniment';
 import { createSessionPlanRoutes, type SessionPlanKeys } from './sessionPlans';
 
 /** Lo que el servidor comparte con estas rutas. */
@@ -103,6 +107,7 @@ type CoordinationApi = Pick<
   | 'createFollowUp'
   | 'createSessionToday'
   | SessionPlanKeys
+  | AccompanimentKeys
 >;
 
 const forbidden = () =>
@@ -129,8 +134,9 @@ export function createCoordinationRoutes(
     d().groups.filter((g) => g.delegationId === ctx.delegationId());
   const isCoord = () => ctx.roles().includes('coordination');
   const isAcomp = () => ctx.roles().includes('accompaniment');
-  // Mis acompañados del servidor falso: uno por delegación (solo hay una persona).
-  const accompanied = new Map<string, string[]>();
+  const viewerId = () => d().personas[ctx.persona()].personId;
+  const assignedTo = (companionId: string) =>
+    (d().accompaniment.assigned[companionId] ??= []);
   const requireCoord = () => {
     if (!isCoord()) throw forbidden();
   };
@@ -404,6 +410,13 @@ export function createCoordinationRoutes(
     return result;
   };
 
+  // El acompañamiento de la delegación: en su propio fichero.
+  const accompaniment = createAccompanimentRoutes(ctx, {
+    teamIds: () => teamIds(),
+    photoOf,
+    groupNameOf: (id) => groupsOfMonitor(id)[0]?.name ?? null,
+  });
+
   // La sesión del sábado para monitores: en su propio fichero.
   const sessionPlans = createSessionPlanRoutes(ctx, {
     myGroups,
@@ -418,6 +431,7 @@ export function createCoordinationRoutes(
 
   return {
     ...sessionPlans,
+    ...accompaniment,
     async getCoordination() {
       await ctx.gate('coordination');
       requireCoordOrAcomp();
@@ -448,9 +462,7 @@ export function createCoordinationRoutes(
       const inScope = new Set(team().map((m) => m.id));
       return AccompaniedResponse.parse({
         generatedAt: ctx.nowIso(),
-        monitorIds: (accompanied.get(ctx.delegationId()) ?? []).filter((id) =>
-          inScope.has(id),
-        ),
+        monitorIds: assignedTo(viewerId()).filter((id) => inScope.has(id)),
       });
     },
 
@@ -462,7 +474,7 @@ export function createCoordinationRoutes(
       const inScope = new Set(team().map((m) => m.id));
       const ids = [...new Set(parsed.data.monitorIds)];
       if (ids.some((id) => !inScope.has(id))) throw forbidden();
-      accompanied.set(ctx.delegationId(), ids);
+      d().accompaniment.assigned[viewerId()] = ids;
       ctx.bumpWrites();
       return AccompaniedWriteResult.parse({
         clientId: parsed.data.clientId,

@@ -217,13 +217,26 @@ coordinación y acompañamiento vigentes (`alcance-coord`).
 - `GET /v1/monitors/:id` → la ficha del monitor (sin seguimientos, sin
   familia, sin salud). Coordinación (monitor de su alcance) o acompañamiento;
   si no, 403.
-- `GET /v1/me/accompanied` → `{ generatedAt, monitorIds }`: los monitores que
-  este acompañante ha elegido llevar (solo los que siguen en su alcance).
-  **Solo acompañamiento** (coordinación tampoco; 403). `PUT /v1/me/accompanied`
-  `{ clientId, monitorIds }` → `WriteResult` + `monitorIds`: la lista entera; un
-  monitor fuera de su alcance → 403. Se guarda en `comunica_mw.accompanied`
-  (no va al CRM). Decisión del usuario, 10/12/2026: lo configura solo cada
-  acompañante para sí.
+- **Acompañamiento** (propietario, 23/12/2026). Todo pide el papel de
+  acompañamiento; **coordinación sin él, 403** (también es acompañada).
+  - `GET /v1/accompaniment` → `{ season, goal, canAppoint, companions:
+    [{ person, monitorIds }] }`: quién acompaña y a quién, quien pide el
+    primero. `goal` = 3 momentos por curso.
+  - `GET /v1/accompaniment/moments` → `{ season, moments: [{ monitorId,
+    dates }] }`: los días del curso con un seguimiento de acompañamiento, sin el
+    texto. **Nunca los de quien pide**; quien no sale, no tiene ninguno. No se
+    guarda en el móvil.
+  - `GET /v1/accompaniment/candidates` → a quién se puede nombrar (monitores,
+    coordinación y gente de los grupos, 18 años o más, que no acompañe ya). Solo
+    con `canAppoint` (acompaña a toda la delegación); si no, 403.
+  - `POST /v1/accompaniment/companions` `{ clientId, personId }` →
+    `WriteResult` + `person`: crea en el CRM la relación
+    `acompanamiento_mic_com` desde hoy. Si ya la tiene, `applied` sin tocar nada.
+  - `PUT /v1/accompaniment/companions/:id/monitors` `{ clientId, add, remove }` →
+    `WriteResult` + `monitorIds`. Por diferencias. 403 `not_companion` y
+    `monitor_out_of_scope`; 422 `self`. Va a `comunica_mw.accompanied`, no al CRM.
+- `GET` y `PUT /v1/me/accompanied` `{ monitorIds }`: la lista propia. **Solo
+  para las apps anteriores al 23/12/2026**; escribe en el mismo sitio.
 - `GET /v1/monitors/:id/follow-ups` → `{ readable, writable, items }`. **El
   móvil no lo guarda nunca.** Sobre uno mismo, `readable` y `writable`
   vacíos. Incidencias y valoraciones: las escribe coordinación y las leen

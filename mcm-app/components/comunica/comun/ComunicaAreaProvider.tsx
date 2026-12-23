@@ -413,6 +413,10 @@ export default function ComunicaAreaProvider({
               : old,
           );
           void qc.invalidateQueries({ queryKey: [...key, 'followUps'] });
+          // Puede ser un momento de acompañamiento más.
+          void qc.invalidateQueries({
+            queryKey: areaKey(['coordination', 'accompanimentMoments']),
+          });
         }
         if (e.kind === 'plan-read') {
           void qc.invalidateQueries({
