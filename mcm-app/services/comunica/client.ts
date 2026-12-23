@@ -34,6 +34,13 @@ import {
   AccompaniedResponse,
   AccompaniedWriteResult,
   type AccompaniedWrite,
+  AccompanimentMoments,
+  AccompanimentOverview,
+  AssignMonitorsResult,
+  type AssignMonitorsWrite,
+  CompanionCandidates,
+  type CompanionWrite,
+  CompanionWriteResult,
   type MeetingWrite,
   MeetingWriteResult,
   RollReminderResult,
@@ -331,6 +338,16 @@ export interface ComunicaApi {
   /** Mis acompañados (solo acompañamiento). */
   getAccompanied(opts?: ReadOptions): Promise<AccompaniedResponse>;
   putAccompanied(body: AccompaniedWrite): Promise<AccompaniedWriteResult>;
+  /** Quién acompaña a quién en la delegación (solo acompañamiento). */
+  getAccompaniment(opts?: ReadOptions): Promise<AccompanimentOverview>;
+  /** Los días con un momento de acompañamiento, por monitor y sin el texto. */
+  getAccompanimentMoments(opts?: ReadOptions): Promise<AccompanimentMoments>;
+  getCompanionCandidates(opts?: ReadOptions): Promise<CompanionCandidates>;
+  appointCompanion(body: CompanionWrite): Promise<CompanionWriteResult>;
+  assignMonitors(
+    companionId: string,
+    body: AssignMonitorsWrite,
+  ): Promise<AssignMonitorsResult>;
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
@@ -884,6 +901,44 @@ export function createHttpClient({
       ),
     putAccompanied: (body) =>
       request('PUT', '/v1/me/accompanied', AccompaniedWriteResult, body),
+    getAccompaniment: (opts) =>
+      request(
+        'GET',
+        `/v1/accompaniment${q(opts)}`,
+        AccompanimentOverview,
+        undefined,
+        READ_RETRIES,
+      ),
+    getAccompanimentMoments: (opts) =>
+      request(
+        'GET',
+        `/v1/accompaniment/moments${q(opts)}`,
+        AccompanimentMoments,
+        undefined,
+        READ_RETRIES,
+      ),
+    getCompanionCandidates: (opts) =>
+      request(
+        'GET',
+        `/v1/accompaniment/candidates${q(opts)}`,
+        CompanionCandidates,
+        undefined,
+        READ_RETRIES,
+      ),
+    appointCompanion: (body) =>
+      request(
+        'POST',
+        '/v1/accompaniment/companions',
+        CompanionWriteResult,
+        body,
+      ),
+    assignMonitors: (id, body) =>
+      request(
+        'PUT',
+        `/v1/accompaniment/companions/${enc(id)}/monitors`,
+        AssignMonitorsResult,
+        body,
+      ),
     createMeeting: (body) =>
       request('POST', '/v1/meetings', MeetingWriteResult, body),
     sendRollReminders: (body) =>

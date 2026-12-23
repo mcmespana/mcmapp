@@ -186,6 +186,7 @@ const PERSONA_ROLES: Record<PersonaId, { roles: Role[]; scope: Me['scope'] }> =
       roles: ['monitor', 'coordination', 'accompaniment'],
       scope: 'delegation',
     },
+    companion: { roles: ['accompaniment'], scope: 'delegation' },
     // En su delegación (la de la ficha), monitor sin grupo; en Puerto Alto,
     // abajo (`ROLES_IN`).
     twoDelegations: { roles: ['monitor'], scope: 'delegation' },
@@ -237,6 +238,7 @@ const TEAM_RELATIONS: Record<PersonaId, CoordRelation[]> = {
   other: [],
   coordinationCom2: [{ stage: 'com', segment: 'com_2' }],
   both: [{}, {}],
+  companion: [{}],
   twoDelegations: [],
   family: [],
   familyOne: [],
@@ -395,6 +397,7 @@ export function createFakeServer(
       roles,
       scope,
       canSeeHealth: true,
+      ...(persona === 'companion' ? { monitorData: true } : {}),
       // Gestor de un evento (plan 18): lo nombra Comunica Tools, sin papel.
       ...(MANAGERS[persona]?.length ? { managesEvents: true } : {}),
     };

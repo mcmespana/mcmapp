@@ -20,7 +20,7 @@ export default function CheckListField({
 }: {
   label: string;
   help?: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly { value: string; label: string; hint?: string }[];
   value: readonly string[];
   onChange: (v: string[]) => void;
 }) {
@@ -42,7 +42,7 @@ export default function CheckListField({
             onPress={() => toggle(o.value)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={o.label}
+            accessibilityLabel={[o.label, o.hint].filter(Boolean).join(', ')}
             style={styles.option}
           >
             <IconSymbol
@@ -50,9 +50,16 @@ export default function CheckListField({
               size={22}
               color={on ? t.accentText : t.textMuted}
             />
-            <Text style={[styles.optionLabel, { color: t.text }]}>
-              {o.label}
-            </Text>
+            <View style={styles.optionText}>
+              <Text style={[styles.optionLabel, { color: t.text }]}>
+                {o.label}
+              </Text>
+              {o.hint ? (
+                <Text style={[styles.optionHint, { color: t.textSecondary }]}>
+                  {o.hint}
+                </Text>
+              ) : null}
+            </View>
             {/* Al final: en web, delante, el hueco (`gap`) movía el contenido. */}
             <PressableFeedback.Highlight />
           </PressableFeedback>
@@ -72,5 +79,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 16,
   },
-  optionLabel: { ...typography.body, flex: 1 },
+  optionText: { flex: 1, paddingVertical: 4 },
+  optionLabel: { ...typography.body },
+  optionHint: { ...typography.caption },
 });
