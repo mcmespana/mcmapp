@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-24 17:50 — Cantoral web: las listas vuelven a hacer scroll con el dedo
+
+- En el móvil, por web, «Tu selección» (las dos pestañas) y las listas de canciones no se desplazaban: cada fila deslizable
+  (`ReanimatedSwipeable`) quedaba con `touch-action: none` y se comía el dedo. react-native-gesture-handler 3.3.0 pierde el
+  `touchAction="pan-y"` de su propio detector al aplicar la config del gesto. Parche `patches/react-native-gesture-handler+3.3.0.patch`
+  (`touchAction: 'pan-y'` en la config del pan) y guardarraíl `__tests__/swipeableWebTouchAction.test.ts`.
+- Deslizar para quitar sigue funcionando. En nativo no cambia nada.
+
 ## 2026-12-24 11:10 — Comunica: abrir la app ya no lo pide todo dos veces
 
 - Al abrir la app, las consultas del área **esperan a saber quién ha entrado y a recuperar lo guardado** (unos milisegundos;
