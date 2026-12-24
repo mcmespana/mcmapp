@@ -1,0 +1,30 @@
+diff --git a/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js b/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js
+index 5f2f759..a7ede86 100644
+--- a/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js
++++ b/node_modules/react-native-gesture-handler/lib/module/components/ReanimatedSwipeable/ReanimatedSwipeable.js
+@@ -339,6 +339,10 @@ const Swipeable = props => {
+   const panConfig = useMemo(() => ({
+     enabled: enabled ?? true,
+     enableTrackpadTwoFingerGesture: enableTrackpadTwoFingerGesture,
++    // En web, sin esto el handler pone `touch-action: none` y la fila no deja
++    // desplazar la lista con el dedo (el `touchAction` del detector se pierde
++    // al aplicar la config del gesto).
++    touchAction: 'pan-y',
+     activeOffsetX: [dragOffsetFromRight, dragOffsetFromLeft],
+     simultaneousWith,
+     requireToFail,
+diff --git a/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx b/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
+index b62da83..0af4f64 100644
+--- a/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
++++ b/node_modules/react-native-gesture-handler/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
+@@ -602,6 +602,10 @@ const Swipeable = (props: SwipeableProps) => {
+     () => ({
+       enabled: enabled ?? true,
+       enableTrackpadTwoFingerGesture: enableTrackpadTwoFingerGesture,
++      // En web, sin esto el handler pone `touch-action: none` y la fila no deja
++      // desplazar la lista con el dedo (el `touchAction` del detector se pierde
++      // al aplicar la config del gesto).
++      touchAction: 'pan-y',
+       activeOffsetX: [dragOffsetFromRight, dragOffsetFromLeft] as [
+         typeof dragOffsetFromRight,
+         typeof dragOffsetFromLeft,
