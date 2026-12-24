@@ -43,17 +43,18 @@ los violines", "intro solo guitarra", dinámicas, entradas de voces, etc.).
 - **Alcance:** se muestran en el detalle de canción, en pantalla completa (presentación) y
   en la exportación a PDF de playlists.
 
-## Añadir arreglos desde la app (admin)
+## Añadir, cambiar y quitar arreglos desde la app (admin)
 
-- **Quién:** solo en **modo admin** (se activa al introducir la contraseña del panel
-  secreto, `coco`; el flag `isAdmin` se persiste — ver `contexts/SettingsContext.tsx`).
-- **Cómo:** **mantén pulsada** (long-press, ~450 ms) la línea de la canción sobre la que
-  quieras anotar. Se abre una hoja (`components/ArrangementInputModal.tsx`) donde escribes
-  el texto del arreglo; al confirmar se inserta `{arr: ...}` **encima** de esa línea.
-- **En vivo:** el arreglo se ve **al instante** en el dispositivo (se actualiza el ChordPro
-  local) y además se **propone como edición** a `songs/ediciones`
-  (`contentOld`/`contentNew`, `status: 'arrangement'`) para que el repo lo sincronice al
-  `.cho`.
+- **Quién:** los administradores (el mismo permiso que el editor de canciones).
+- **Cómo:** **mantén pulsada** (~450 ms) una línea para poner un arreglo encima, o un
+  arreglo que ya esté para cambiarlo o quitarlo (`components/ArrangementInputModal.tsx`,
+  `hooks/useArrangementEditor.ts`). El texto se limpia: una sola línea y sin llaves. Desde
+  esa misma hoja se puede avisar de un fallo en la línea.
+- **Quien no es administrador**, con el mismo gesto, avisa de un fallo en esa línea
+  (`hooks/useSongLineActions.tsx`, `utils/lineFault.ts`).
+- **Al guardar:** se ve al instante y va por el editor de canciones (`saveSongContent` en
+  `services/songEditorService.ts`); sin conexión con el NAS se queda en el móvil y se
+  envía luego. Ya no pasa por `songs/ediciones` (2026-12-24).
 - **Mapeo robusto:** en modo admin, la hoja de canción (`utils/songSheet.ts`) pinta cada
   línea con `data-line` = número de línea que da el parser, que es el de la línea en el
   ChordPro original (el preproceso de `useSongProcessor` no añade ni quita líneas). La

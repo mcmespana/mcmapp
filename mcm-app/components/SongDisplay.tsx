@@ -3,6 +3,7 @@ import { View, StyleSheet, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Spinner } from 'heroui-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { logger } from '@/utils/logger';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import type { SongStyleState } from '@/hooks/useSongProcessor';
 import { themeColors } from '@/constants/colors';
@@ -243,6 +244,18 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     );
   }, [useInset, topInset]);
 
+  // El sistema puede cerrar el proceso del WebView (mucho rato en segundo
+  // plano, iPad con poca memoria): la hoja se quedaba en blanco. Se vuelve a
+  // montar con lo que enseñaba.
+  const [webKey, setWebKey] = useState(0);
+  const reviveSheet = () => {
+    logger.info('[hoja] el sistema cerró el WebView de la letra: se recarga');
+    readyRef.current = false;
+    setReady(false);
+    setView((v) => ({ ...v, loaded: v.shown, swaps: 0 }));
+    setWebKey((k) => k + 1);
+  };
+
   if (isLoading) {
     return (
       <View
@@ -323,6 +336,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
       }
     >
       <WebView
+        key={webKey}
         ref={webViewRef}
         // El HTML se carga inline (`source={{html}}`) → resuelve como
         // about:blank; no hay navegación legítima dentro de la canción
@@ -353,6 +367,8 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
             }
           : {})}
         onMessage={(event) => handleRawMessage(event.nativeEvent.data)}
+        onContentProcessDidTerminate={reviveSheet}
+        onRenderProcessGone={reviveSheet}
         onLoadEnd={() => {
           readyRef.current = true;
           setReady(true);

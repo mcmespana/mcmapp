@@ -13,6 +13,7 @@
  */
 import { useMemo } from 'react';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
+import { songTitle } from '@/utils/songTitle';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { filterSongsData, type SongsData } from '@/utils/filterSongsData';
 import { extractSongMedia } from '@/types/songMedia';
@@ -57,7 +58,7 @@ export function useRouteSong(params: Partial<SongRouteParams>): RouteSong {
     if (!song && remote?.filename === filename && remote.content) {
       song = {
         filename: remote.filename,
-        title: remote.title ?? remote.filename,
+        title: songTitle(remote.filename, remote.title),
         author: remote.author,
         key: remote.songKey,
         capo: remote.capo,

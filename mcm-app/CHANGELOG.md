@@ -4,6 +4,23 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-24 22:30 — Cantoral: lo que le faltaba de MCM Cantoral (hoja, coro, sin conexión, playlists)
+
+- **Coro en vivo**: empezar, cerrar o caducar una sesión **ya no borra los apuntes** que quien dirige dejó en el coro desde MCM
+  Cantoral (`services/choirSessionService.ts` escribe con `update` en las claves de coro, nunca con `set`).
+- **Hoja de canción**: si el sistema mata el WebView, se vuelve a montar sola (normal y pantalla completa); se maqueta una vez al abrir
+  y no tres; abcjs solo arranca al abrir una partitura; el último acorde ya no se corta por la derecha; los arreglos van más grandes y
+  pegados a la sección que anuncian; un estribillo plegado se despliega si el original no está a la vista.
+- **Siempre el título** de la canción, nunca el nombre del archivo (`utils/songTitle.ts`, guardarraíl `__tests__/songTitle.test.ts`).
+- **Sin conexión desde la primera vez**: la app lleva dentro una copia del cantoral (`assets/cantoral/semilla.json`, solo iOS y Android)
+  que se usa mientras no haya una más nueva guardada. La rehacen los workflows antes de cada OTA y build. Ver `docs/desarrollo/OTA.md`.
+- **Avisar de un fallo desde la línea**: mantener pulsada una línea abre el aviso con la línea citada y «Acorde · Letra · Otra cosa». En
+  `songs/fallitos` llegan además `line`, `lineText` y `kind`.
+- **Administradores**: mantener pulsado un arreglo lo cambia o lo quita, y desde «Tono» se guarda el tono en el cantoral. Los dos se
+  guardan por el editor de canciones (`saveSongContent`), ya no en `songs/ediciones`.
+- **Mis playlists**: varias playlists guardadas con nombre en el móvil, desde el menú ⋯ de «Tu selección».
+- Solo JS.
+
 ## 2026-12-24 17:50 — Cantoral web: las listas vuelven a hacer scroll con el dedo
 
 - En el móvil, por web, «Tu selección» (las dos pestañas) y las listas de canciones no se desplazaban: cada fila deslizable

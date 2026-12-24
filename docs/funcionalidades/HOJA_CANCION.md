@@ -292,3 +292,20 @@ monitor no tiene sentido girar nada.
 catálogo y abre la canción en el cantoral. En web, el detalle escribe ese mismo
 enlace en la barra de direcciones (`hooks/useSongWebLocation.ts`): F5 vuelve a
 la canción y copiar la URL sirve para pasarla. También lo abre la paleta ⌘K.
+
+## Cuarta vuelta: lo traído de MCM Cantoral (2026-12-24)
+
+- **Se recupera sola.** Si el sistema mata el proceso del WebView, la hoja se
+  vuelve a montar (`reviveSheet` en `SongDisplay` y `SongFullscreenScreen`).
+- **Una maquetación al abrir.** El puente (`utils/songDisplayBridge.ts`) solo
+  remaqueta si lo que cambia mueve la letra; los colores no.
+- **abcjs perezoso.** Va como texto en el documento y arranca al abrir la
+  primera partitura.
+- **Acordes sin cortar.** El último acorde que se sale del renglón ocupa su
+  ancho y baja (`utils/songSheetLayout.ts`).
+- **Estribillos plegados.** Una repetición se despliega si su estribillo entero
+  no se ve en la misma pantalla o página (`utils/songSheetRepeats.ts`).
+- **Zoom hacia arriba: no.** Solo está en MCM Cantoral (decisión del usuario,
+  2026-12-12); aquí `SCALES_UP` va vacío (`utils/songSheetZoom.ts`).
+
+Estos ficheros son zona espejo con MCM Cantoral: se cambian pensando en las dos.

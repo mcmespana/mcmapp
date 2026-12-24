@@ -122,6 +122,7 @@ var doc=new DOMParser().parseFromString(${payload},'text/html');
 var body=document.body;if(!doc||!doc.body||!body)return;
 var y=window.scrollY||window.pageYOffset||0;
 var opened=Array.prototype.map.call(document.querySelectorAll('details'),function(d){return d.open;});
+if(window.__SONG_LAYOUT__&&window.__SONG_LAYOUT__.mark)window.__SONG_LAYOUT__.mark();
 body.style.minHeight=body.scrollHeight+'px';
 Array.prototype.slice.call(body.childNodes).forEach(function(n){if(n.nodeName!=='SCRIPT')body.removeChild(n);});
 var anchor=body.firstChild;

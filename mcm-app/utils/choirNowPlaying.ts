@@ -11,6 +11,7 @@
  * estar en el cantoral de quien la sigue.
  */
 import type { ChoirCurrentSong } from '@/services/choirSessionService';
+import { songTitle } from '@/utils/songTitle';
 import { extractSongMedia } from '@/types/songMedia';
 import { songRouteParams, type SongRouteParams } from '@/utils/songNavList';
 
@@ -22,7 +23,7 @@ export function choirCurrentSongParams(
     list: [
       {
         filename: current.filename,
-        title: current.title ?? current.filename,
+        title: songTitle(current.filename, current.title),
         author: current.author,
         key: current.songKey,
         capo: current.capo,

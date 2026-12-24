@@ -36,6 +36,8 @@
  * `fn.toString()`. Los tests lo evalúan tal cual (`__tests__/songSheetLayout`).
  */
 import { SongSheetColors } from '@/constants/colors';
+import { SHEET_PAGES_CSS, SHEET_PAGES_JS } from '@/utils/songSheetPages';
+import { SHEET_ZOOM_JS } from '@/utils/songSheetZoom';
 
 /** Variantes del estribillo. La primera es la de serie. */
 export const CHORUS_STYLES = [
@@ -105,10 +107,19 @@ export const SHEET_CSS = `
   .sec.chorus, .sec.chorus + .sec,
   .sec.bridge, .sec.bridge + .sec { margin-top: var(--gap-big); }
   /* Un estribillo plegado es una sola línea: hueco normal, no de bloque. */
-  body.compact .sec.rep:not(.gap2), body.compact .sec.rep + .sec:not(.gap2),
-  body.auto-compact .sec.rep:not(.gap2), body.auto-compact .sec.rep + .sec:not(.gap2) {
+  body.compact .sec.rep:not(.gap2):not(.unfold),
+  body.compact .sec.rep:not(.unfold) + .sec:not(.gap2),
+  body.auto-compact .sec.rep:not(.gap2):not(.unfold),
+  body.auto-compact .sec.rep:not(.unfold) + .sec:not(.gap2) {
     margin-top: var(--gap-sec);
   }
+  /* Un arreglo suelto («| Solo: violín», \`.cue\`) anuncia la sección de
+     detrás (\`.cued\`): va pegado a ella, con el hueco de bloque delante si
+     ella lo lleva, y nunca solo al pie de una columna. (\`body .sheet >\`:
+     manda también sobre el hueco del estribillo plegado.) */
+  .sec.cue.cue-big { margin-top: var(--gap-big); }
+  body .sheet > .sec.cue + .sec.cued { margin-top: var(--gap-line); }
+  .sec.cue { break-after: avoid; -webkit-column-break-after: avoid; }
   .sheet > .sec:first-child { margin-top: 0; }
   .sec > * + *, .rep-one > * + *, .rep-fold > * + *, .extra-fold > * + * { margin-top: var(--gap-line); }
   .sec > .lbl + *, .rep-one > .lbl + * { margin-top: 0.2em; }
@@ -123,8 +134,12 @@ export const SHEET_CSS = `
      comunidad alienta»), ni una etiqueta o un arreglo de lo que anuncian. */
   .ln, .cm, .arrangement, .lbl, summary { break-inside: avoid; }
   .lbl, .arrangement { break-after: avoid; }
+  /* Una palabra más ancha que el renglón (con la letra grande en el móvil,
+     «duerme...doooormidito») se parte entre sus sílabas en vez de salirse
+     de la pantalla. */
   .w {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     flex-shrink: 0;
     max-width: 100%;
@@ -156,7 +171,11 @@ export const SHEET_CSS = `
       center 64% / calc(100% - 0.3em) 1.5px no-repeat;
   }
   .br { flex-basis: 100%; height: 0; }
-  .w.cont { margin-left: var(--sh-cont-indent, 0.9em); }
+  .w.cont {
+    margin-left: var(--sh-cont-indent, 0.9em);
+    /* Con la sangría, una palabra que se parte tampoco pasa del borde. */
+    max-width: calc(100% - var(--sh-cont-indent, 0.9em));
+  }
   .vn {
     align-self: flex-end;
     color: var(--sh-label);
@@ -291,7 +310,54 @@ export const SHEET_CSS = `
   @media (prefers-reduced-motion: reduce) {
     body.paged .sheet { transition: none; }
   }
-  body.paged .sheet .sec.chorus { margin-left: 0; }
+  /* En páginas, una estrofa larga sigue en la columna de al lado en vez de
+     saltar entera y dejar media columna vacía (usuario, 10/12/2026). Nunca
+     una línea por la mitad, ni la primera o la última de una sección solas.
+     Una sección de UNA línea («Laralala…», los acordes de un instrumental)
+     no lleva nada de esto: la regla de su primera línea y la de su última
+     pasan al borde de la sección y la pegaban a la de antes y a la de
+     después, y arrastraban a la columna siguiente las dos últimas líneas
+     de la estrofa de antes, con media columna vacía (11/12/2026). */
+  body.paged .sec { break-inside: auto; }
+  body.paged .sec > .ln:first-child:not(:last-child),
+  body.paged .sec > .lbl + .ln:not(:last-child),
+  body.paged .rep-one > .lbl + .ln:not(:last-child) {
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+  }
+  body.paged .sec > .ln:last-child:not(:first-child),
+  body.paged .rep-one > .ln:last-child:not(:first-child) {
+    break-before: avoid;
+    -webkit-column-break-before: avoid;
+  }
+${SHEET_PAGES_CSS}
+  /* La cabecera se repite en cada página: en una sola línea (título, autor
+     e insignias), que el alto es para la letra. */
+  body.paged h1,
+  body.paged .song-meta-author,
+  body.paged .song-meta-keycapo {
+    display: inline-flex;
+    vertical-align: middle;
+    margin: 0 0.7em 0.3em 0;
+    padding: 0;
+  }
+  body.paged h1 { font-size: 1.1em; }
+  body.paged .song-meta-author { font-size: 0.8em; }
+  body.paged .song-meta-keycapo { gap: 4px; }
+  body.paged .meta-badge { padding: 2px 9px; font-size: 0.72em; }
+  body.paged .song-map { margin-bottom: 0.3em; }
+  body.paged .sheet .sec.chorus,
+  body.paged .sheet .sec.bridge,
+  body.cols .sheet .sec.bridge { margin-left: 0; }
+  /* Recolocar no es pasar página: sin barrido (\`no-anim\` mientras maqueta). */
+  body.no-anim .sheet { transition: none !important; }
+  /* Velo: la hoja nueva no se ve hasta que la maquetación se queda quieta
+     (nada de verla a una columna, luego a dos, con la partitura abierta y
+     luego plegada…). Lo quita el script; si no corre, el CSS a los 1,6 s. */
+  body { transition: opacity 0.16s ease-out; }
+  body.veil { opacity: 0; animation: sheet-unveil 0s linear 1.6s forwards; }
+  @keyframes sheet-unveil { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { transition: none; } }
   .pages-ind {
     position: fixed;
     left: 50%;
@@ -356,8 +422,12 @@ export const SHEET_CSS = `
  * Maquetación en el WebView. Expone `window.__SONG_LAYOUT__`:
  *  - `refit()`: recoloca todo (columnas + cortes). Lo llama el puente de
  *    estilos tras cambiar letra, tamaño, acordes o vista.
- *  - `chooseBreaks`, `penalty`, `canRotate`: el algoritmo y el aviso de
- *    girar, para los tests.
+ *  - `reflow(el?)`: lo justo cuando algo crece o encoge en su sitio (una
+ *    partitura o un estribillo que se abre, los apuntes): mismas columnas y
+ *    misma letra; `el`, si se acaba de abrir, queda a la vista.
+ *  - `chooseBreaks`, `penalty`, `canRotate`, `turnsPage`: el algoritmo de
+ *    cortes, el aviso de girar y si una estrofa pasa entera de página, para
+ *    los tests (lo que se ve de verdad lo mide `node scripts/lab/atril.js`).
  */
 export const SHEET_LAYOUT_JS = `
 (function () {
@@ -543,7 +613,13 @@ export const SHEET_LAYOUT_JS = `
       it.breaks = chooseBreaks(widths, pens, avail + 0.5, avail - indent + 0.5, ov);
     }
     // 4) Cortes, y huecos recalculados por renglón: dos acordes que han
-    //    quedado en renglones distintos ya no necesitan separarse.
+    //    quedado en renglones distintos ya no necesitan separarse. Primero
+    //    todas las escrituras y luego todas las medidas: medir línea a
+    //    línea entre escritura y escritura obligaba al navegador a colocar
+    //    la canción entera una vez por cada línea partida (a tres columnas,
+    //    segundos en el iPad 6). Cada línea se mide igual que antes: con sus
+    //    cortes puestos y sin sus huecos.
+    var broken = [];
     for (i = 0; i < items.length; i++) {
       var t = items[i];
       if (!t.breaks || !t.breaks.length) continue;
@@ -556,10 +632,42 @@ export const SHEET_LAYOUT_JS = `
       if (t.plan) {
         var ps2 = t.plan.segs;
         for (j = 0; j < ps2.length; j++) ps2[j].style.minWidth = '';
-        t.plan2 = chordPlan(t.atoms, gap, t.breaks);
+        broken.push(t);
       }
     }
+    for (i = 0; i < broken.length; i++) {
+      broken[i].plan2 = chordPlan(broken[i].atoms, gap, broken[i].breaks);
+    }
     for (i = 0; i < items.length; i++) if (items[i].plan2) applyPads(items[i].plan2);
+    if (showChords) keepChordsIn(items);
+  }
+
+  /**
+   * Un acorde que vuela por encima no ocupa ancho, así que el último de un
+   * renglón puede salirse por la derecha y cortarse («Aaaaah» con cinco
+   * acordes detrás, en el móvil a pantalla completa; 11/12/2026). Su trozo
+   * pasa a medir lo que el acorde: la palabra no cabe y se parte ahí (\`.w\`
+   * hace flex-wrap), con el acorde al principio del renglón siguiente. Solo
+   * en las líneas que se salen: las demás no cambian.
+   */
+  function keepChordsIn(items) {
+    var out = [], i, j;
+    for (i = 0; i < items.length; i++) {
+      var ln = items[i].line;
+      if (ln.scrollWidth <= ln.clientWidth + 1) continue;
+      var right = ln.getBoundingClientRect().left + ln.clientWidth;
+      var cs = ln.querySelectorAll('.c');
+      for (j = 0; j < cs.length; j++) {
+        var r = ln.ownerDocument.createRange();
+        r.selectNodeContents(cs[j]);
+        var b = r.getBoundingClientRect();
+        if (b.width && b.right > right + 1) out.push({ s: cs[j].parentNode, w: b.width });
+      }
+    }
+    for (i = 0; i < out.length; i++) {
+      var had = parseFloat(out[i].s.style.minWidth) || 0;
+      out[i].s.style.minWidth = Math.max(had, out[i].w) + 'px';
+    }
   }
 
   function fitsWithin(limitH) {
@@ -619,6 +727,14 @@ export const SHEET_LAYOUT_JS = `
     body.classList.add('cols');
     body.classList.add('auto-compact');
     var width = sheet.clientWidth;
+    // Mirar a columnas equilibradas es lo caro: el navegador reparte la
+    // letra probando alturas, y cada intento mide cada palabra varias veces
+    // (en el iPad 6, unos 200 ms por intento, y son hasta ocho). Antes se
+    // mira con el alto justo y la letra seguida —lo que no cabe pasa a
+    // columnas de más—, que no reparte nada: si así no cabe en k columnas,
+    // equilibradas tampoco (repartir no hace sitio). Solo si cabe se mira
+    // como siempre, así que se elige lo mismo que antes (11/12/2026).
+    var room = columnRoom(sheet, limitH);
     for (var si = 0; si < SCALES.length; si++) {
       var fs = base * SCALES[si], gap = fs * 2.2;
       var maxCols = Math.min(3, Math.floor((width + gap) / (fs * 19 + gap)));
@@ -629,7 +745,18 @@ export const SHEET_LAYOUT_JS = `
       var toK = pref > 1 ? fromK : maxCols;
       for (var k = fromK; k <= toK; k++) {
         sheet.style.columnCount = String(k);
-        relayout();
+        if (room >= 1) {
+          sheet.style.height = room + 'px';
+          sheet.style.columnFill = 'auto';
+          relayout();
+          var colW = (sheet.clientWidth - (k - 1) * gap) / k;
+          var over = columnsUsed(sheet, colW, gap) > k;
+          sheet.style.height = '';
+          sheet.style.columnFill = '';
+          if (over) continue;
+        } else {
+          relayout();
+        }
         if (fitsWithin(limitH)) return true;
       }
     }
@@ -674,127 +801,54 @@ export const SHEET_LAYOUT_JS = `
     }
   }
 
-  // ── Modo atril: páginas en vez de scroll ─────────────────────────────────
-  // La hoja se reparte en columnas de la altura de la pantalla que se
-  // desbordan hacia la derecha; una página son las columnas que caben a lo
-  // ancho, y pasar de página es desplazar la hoja una pantalla. Las
-  // secciones no se parten entre columnas (break-inside: avoid), así que una
-  // página nunca corta una estrofa por la mitad salvo que no quepa entera.
-  var page = 0, pageCount = 1, stride = 0;
+${SHEET_PAGES_JS}
+${SHEET_ZOOM_JS}
 
-  function pager() { return document.querySelector('.pager'); }
-
-  function indicator() {
-    var el = document.querySelector('.pages-ind');
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'pages-ind';
-      el.setAttribute('aria-live', 'polite');
-      document.body.appendChild(el);
-    }
-    return el;
+  // ── Velo ─────────────────────────────────────────────────────────────────
+  // La hoja llega con \`veil\` (invisible) y se enseña cuando la maquetación
+  // lleva un rato quieta (o a los 1,2 s, pase lo que pase). Avisa con
+  // \`sheet-ready\`: la pantalla la enseña entonces (cambio de canción).
+  var settleTimer = null, revealed = false, bornAt = Date.now(), loadDone = false;
+  function settle() {
+    if (revealed) return;
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = setTimeout(unveil, loadDone || Date.now() - bornAt > 1000 ? 0 : 200);
   }
-
-  function showPage() {
-    var sheet = document.querySelector('.sheet');
-    if (!sheet) return;
-    page = Math.max(0, Math.min(page, pageCount - 1));
-    sheet.style.transform = 'translateX(' + (-page * stride) + 'px)';
-    var ind = indicator();
-    ind.hidden = pageCount < 2;
-    ind.textContent = (page + 1) + ' / ' + pageCount;
-    notifyPages();
+  /**
+   * Quien pinta la hoja ya le ha mandado todo lo de la carga (estilo,
+   * directo, apuntes): se enseña en cuanto acabe la maquetación en marcha,
+   * sin esperar «por si llega algo más» (eran 200 ms en cada cambio de
+   * canción). Sin este aviso (MCM App, la vista previa del admin), como
+   * siempre.
+   */
+  function loaded() {
+    loadDone = true;
+    if (fits > 0 && !pending) settle();
   }
-
-  // La pantalla necesita saber si la hoja va en páginas (para el número de
-  // página y para no pasar de canción al deslizar entre páginas).
-  // Durante un \`refit\` la hoja pasa por estados de paso (sin páginas y
-  // luego con ellas): solo se avisa del final, al acabar. Avisar del de paso
-  // («1 página» y enseguida «3») hacía que la pantalla cambiara dos veces de
-  // modo en cada maquetación, y eso disparaba otra (usuario, 8/12/2026).
-  var lastPages = '', fitting = false;
-  function notifyPages() {
-    if (fitting) return;
-    var paged = document.body.classList.contains('paged');
-    var key = paged ? page + '/' + pageCount : '0/1';
-    if (key === lastPages) return;
-    lastPages = key;
-    post({ type: 'sheet-pages', page: paged ? page : 0, count: paged ? pageCount : 1 });
-  }
-
-  function goPage(delta) {
-    if (!document.body.classList.contains('paged')) return false;
-    var next = Math.max(0, Math.min(page + delta, pageCount - 1));
-    if (next === page) return false;
-    page = next;
-    showPage();
-    return true;
-  }
-
-  function columnsUsed(sheet, colW, gap) {
-    return Math.max(1, Math.round((sheet.scrollWidth + gap) / (colW + gap)));
-  }
-
-  function paginate(sheet) {
-    var body = document.body, wrap = pager();
-    if (!wrap) return;
-    resetColumns(sheet);
-    sheet.style.transform = '';
-    var cs = getComputedStyle(body);
-    var padBottom = parseFloat(cs.paddingBottom) || 0;
-    var top = wrap.getBoundingClientRect().top;
-    // En iOS el detalle desplaza la hoja bajo la cabecera con un
-    // contentInset que el documento no ve (\`__SONG_VIEW_INSET__\`).
-    var inset = window.__SONG_VIEW_INSET__ || 0;
-    var pageH = Math.max(120, window.innerHeight - inset - top - padBottom);
-    var pref = colsPref();
-    var base = parseFloat(getComputedStyle(sheet).fontSize) || 16;
-    var width = wrap.clientWidth;
-    // Como en las columnas del iPad: si con la letra hasta un 20 % más
-    // pequeña cabe toda en UNA página, así; si no, páginas a su tamaño.
-    function layoutAt(si) {
-      var fs = base * SCALES[si], gap = fs * 2.2;
-      var k = Math.max(1, Math.min(3, Math.floor((width + gap) / (fs * 19 + gap))));
-      if (pref > 0) k = Math.min(k, pref);
-      var colW = (width - (k - 1) * gap) / k;
-      sheet.style.fontSize = SCALES[si] === 1 ? '' : fs + 'px';
-      sheet.style.height = pageH + 'px';
-      sheet.style.columnWidth = colW + 'px';
-      sheet.style.columnGap = gap + 'px';
-      // Varias columnas a la vista: el estribillo repetido se pliega.
-      body.classList.toggle('auto-compact', k > 1);
-      relayout();
-      return { k: k, colW: colW, gap: gap, cols: columnsUsed(sheet, colW, gap) };
-    }
-    var chosen = null;
-    for (var si = 0; si < SCALES.length && !chosen; si++) {
-      var plan = layoutAt(si);
-      if (plan.cols <= plan.k) chosen = plan;
-    }
-    if (!chosen) chosen = layoutAt(0);
-    stride = chosen.k * (chosen.colW + chosen.gap);
-    pageCount = Math.max(1, Math.ceil(chosen.cols / chosen.k));
-    showPage();
-  }
-
-  function unpaginate(sheet) {
-    sheet.style.height = '';
-    sheet.style.columnWidth = '';
-    sheet.style.columnGap = '';
-    sheet.style.transform = '';
-    page = 0; pageCount = 1;
-    var ind = document.querySelector('.pages-ind');
-    if (ind) ind.hidden = true;
-    notifyPages();
+  function unveil() {
+    if (revealed) return;
+    revealed = true;
+    if (document.body) document.body.classList.remove('veil');
+    post({ type: 'sheet-ready' });
   }
 
   function refit() {
+    fits++;
     fitting = true;
+    var anchor = markIdx >= 0 ? markIdx : firstShownLine();
+    markIdx = -1;
+    var body = document.body;
+    body.classList.add('no-anim');
     try {
       refitNow();
+      restore(anchor);
     } finally {
       fitting = false;
       notifyPages();
+      var sh = document.querySelector('.sheet');
+      if (sh) void sh.offsetWidth;
+      body.classList.remove('no-anim');
+      settle();
     }
   }
 
@@ -817,12 +871,14 @@ export const SHEET_LAYOUT_JS = `
     resetColumns(sheet);
     relayout();
     var pref = colsPref();
-    if (pref === 1) { setRotateHint(false); return; }
-    if (pref === 0 && fitsWithin(window.innerHeight)) { setRotateHint(false); return; }
-    if (tryColumns(sheet, window.innerHeight, window.innerWidth, pref)) {
-      setRotateHint(false);
-      return;
+    if (pref === 1) { setRotateHint(false); unfoldScroll(sheet); return; }
+    // Si cabe a su tamaño, crece mientras quepa (\`SHEET_ZOOM_JS\`).
+    var fit = pref === 0 && fitsWithin(window.innerHeight);
+    if (fit) growSingle(sheet, window.innerHeight);
+    else if ((fit = tryColumns(sheet, window.innerHeight, window.innerWidth, pref)) && !sheet.style.fontSize) {
+      growColumns(sheet, window.innerHeight);
     }
+    if (fit) { setRotateHint(false); return; }
     if (body.classList.contains('flow') && roomForColumns(sheet, window.innerWidth)) {
       body.classList.add('autopaged');
       body.classList.add('paged');
@@ -836,6 +892,8 @@ export const SHEET_LAYOUT_JS = `
     var rotate = pref === 0 && fitsRotated(sheet);
     relayout();
     setRotateHint(rotate);
+    // Con scroll: un estribillo plegado solo si se lee en su pantalla.
+    unfoldScroll(sheet);
   }
 
   var pending = false;
@@ -848,16 +906,81 @@ export const SHEET_LAYOUT_JS = `
     });
   }
 
+  // ── Algo que crece o encoge en su sitio ─────────────────────────────────
+  // Abrir o plegar una partitura (o un estribillo) cambia el alto de un trozo
+  // y nada más: ni la letra ni el ancho. Maquetar entero era probar hasta
+  // nueve tamaños midiendo cada palabra (en el iPad 6, más de un segundo) y
+  // a veces cambiaba la letra de tamaño: se movía todo (usuario, 10/12/2026).
+  // Aquí, lo justo: en páginas, las mismas columnas y la misma letra, solo
+  // se recuentan las páginas; a columnas, nada mientras quepa entera; con
+  // scroll, nada. \`el\` (lo que se acaba de abrir) queda a la vista.
+  var fits = 0, light = null;
+  function reflow(el) {
+    if (light) {
+      if (el) light.el = el;
+      return;
+    }
+    light = { el: el || null, fits: fits };
+    (window.requestAnimationFrame || setTimeout)(function () {
+      var l = light;
+      light = null;
+      // Una maquetación entera en camino (o ya hecha) lo cubre todo.
+      if (pending || l.fits !== fits) return;
+      try { reflowNow(l.el); } catch (e) {}
+    });
+  }
+  function reflowNow(el) {
+    var sheet = document.querySelector('.sheet');
+    if (!sheet) return;
+    var body = document.body;
+    if (!body.classList.contains('paged')) {
+      markIdx = -1;
+      if (body.classList.contains('cols') && !fitsWithin(window.innerHeight)) refit();
+      return;
+    }
+    if (!lastLay || lastLay.w !== window.innerWidth || lastLay.h !== window.innerHeight) {
+      refit();
+      return;
+    }
+    fitting = true;
+    var anchor = markIdx >= 0 ? markIdx : firstShownLine();
+    markIdx = -1;
+    body.classList.add('no-anim');
+    try {
+      repage(sheet);
+      restore(anchor);
+      if (el && shown(el)) {
+        var p = pageOfEl(sheet, el);
+        if (p !== page) { page = p; showPage(); }
+      }
+    } finally {
+      fitting = false;
+      notifyPages();
+      void sheet.offsetWidth;
+      body.classList.remove('no-anim');
+    }
+  }
+
   window.__SONG_LAYOUT__ = {
     refit: schedule,
+    reflow: reflow,
     page: goPage,
+    mark: mark,
+    reveal: reveal,
+    loaded: loaded,
     relayout: relayout,
     canRotate: canRotate,
     chooseBreaks: chooseBreaks,
-    penalty: penalty
+    penalty: penalty,
+    turnsPage: turnsPage,
+    wholeUnits: wholeUnits,
+    unfoldAlone: unfoldAlone,
+    keepChordsIn: keepChordsIn,
+    upScales: upScales, largestFitting: largestFitting
   };
 
   if (typeof document === 'undefined' || !document.addEventListener) return;
+  setTimeout(unveil, 1300);
   // Solo si de verdad cambia el tamaño: iOS manda «resize» también sin
   // cambio (al animar la pantalla, al entrar un panel…) y cada maquetación
   // de más se ve como un parpadeo de la letra.
@@ -924,10 +1047,16 @@ export const SHEET_LAYOUT_JS = `
       else if (Math.abs(dx) > 80) postNav(dir);
     }
   });
-  // Al desplegar un estribillo plegado, sus líneas se miden por primera vez.
+  // Al desplegar un estribillo plegado, sus líneas se miden por primera vez;
+  // en páginas, además, cambian las páginas (sin perder el sitio: se marca
+  // en el toque, antes de que cambie nada).
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('summary')) mark();
+  }, true);
   document.addEventListener('toggle', function (e) {
     if (e.target && e.target.tagName === 'DETAILS') {
       try { relayout(e.target); } catch (err) {}
+      if (document.body.classList.contains('paged')) reflow(e.target.open ? e.target : null);
     }
   }, true);
   if (document.readyState === 'loading') {
@@ -935,6 +1064,14 @@ export const SHEET_LAYOUT_JS = `
   } else {
     schedule();
   }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  // Una letra que llega tarde (una fuente web): otra pasada cuando acaba de
+  // cargar, y solo entonces. \`fonts.ready\` se cumplía también sin ninguna
+  // letra que cargar (las de la hoja son las del sistema): era maquetar la
+  // canción entera otra vez por nada al abrirla (11/12/2026).
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', schedule);
+  } else if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(schedule);
+  }
 })();
 `;

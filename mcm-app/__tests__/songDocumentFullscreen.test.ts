@@ -38,5 +38,27 @@ it('el detalle (y el admin) no mandan nada por cada toque', () => {
 });
 
 it('dentro de la hoja el arreglo mide en proporción a la letra, sin multiplicar dos veces', () => {
-  expect(doc(false)).toContain('.sheet .arrangement { font-size: 0.78em; }');
+  expect(doc(false)).toMatch(/\.sheet \.arrangement \{ font-size: 0\.\d+em;/);
+});
+
+it('el arreglo se lee desde el atril: casi del tamaño de la letra y en seminegrita', () => {
+  const m = doc(false).match(
+    /\.sheet \.arrangement \{ font-size: (0\.\d+)em; font-weight: (\d+);/,
+  );
+  expect(m).not.toBeNull();
+  expect(Number(m![1])).toBeGreaterThanOrEqual(0.84);
+  expect(Number(m![2])).toBeGreaterThanOrEqual(600);
+});
+
+it('en páginas el título no se repite debajo de la cabecera de la pantalla completa', () => {
+  const html = renderSongDocument(cho, {
+    style: { ...style, paged: true },
+    currentTranspose: 0,
+    notation: 'ES',
+    isFullscreen: true,
+  }).html;
+  const hide = html.lastIndexOf('body.paged h1 { display: none; }');
+  // Va después de la regla de la hoja que lo enseña en cada página.
+  expect(hide).toBeGreaterThan(html.lastIndexOf('body.paged h1,'));
+  expect(doc(false)).not.toContain('body.paged h1 { display: none; }');
 });

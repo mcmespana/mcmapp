@@ -73,6 +73,15 @@ jobs:
         working-directory: ./mcm-app
         run: npm ci
 
+      # El cantoral que va dentro de la app (utils/catalogSeed.ts): la primera
+      # vez sin internet no sale vacío. Si falla se queda la semilla del repo.
+      - name: Semilla del cantoral sin conexión
+        continue-on-error: true
+        working-directory: ./mcm-app
+        env:
+          EXPO_PUBLIC_FIREBASE_DATABASE_URL: ${{ secrets.EXPO_PUBLIC_FIREBASE_DATABASE_URL }}
+        run: node scripts/snapshot-cantoral.mjs
+
       - name: Verificar autenticación
         run: eas whoami
 

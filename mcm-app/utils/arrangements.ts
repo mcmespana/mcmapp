@@ -68,6 +68,14 @@ export function postProcessArrangementsHtml(html: string): string {
 // quita líneas, y la transposición no las mueve.
 
 /**
+ * El texto de un arreglo tal y como cabe en su directiva: en una sola línea
+ * y sin llaves (un salto de línea o una `}` romperían el `.cho`).
+ */
+export function cleanArrangementText(text: string): string {
+  return text.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
  * Inserta una directiva `{arr: texto}` en su propia línea, justo ENCIMA de la
  * línea `lineIndex` del ChordPro. Devuelve el ChordPro resultante. Si el índice
  * está fuera de rango, inserta al final.
@@ -77,12 +85,43 @@ export function insertArrangementAtLine(
   lineIndex: number,
   arrText: string,
 ): string {
-  const text = arrText.trim();
+  const text = cleanArrangementText(arrText);
   if (!text) return chordPro;
   const lines = chordPro.split(/\r?\n/);
   const directive = `{arr: ${text}}`;
   const at =
     lineIndex < 0 || lineIndex > lines.length ? lines.length : lineIndex;
   lines.splice(at, 0, directive);
+  return lines.join('\n');
+}
+
+/**
+ * El texto del arreglo de la línea `lineIndex` (la de un `{arr: …}`), o
+ * `null` si esa línea no es un arreglo. Así el toque largo sobre un arreglo
+ * sabe que es para cambiarlo o quitarlo.
+ */
+export function arrangementAtLine(
+  chordPro: string,
+  lineIndex: number,
+): string | null {
+  const line = chordPro.split(/\r?\n/)[lineIndex];
+  const m = line?.match(/^\s*\{\s*arr\s*:\s*([^}]*)\}\s*$/i);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * Cambia el texto del arreglo de la línea `lineIndex`; con texto vacío, lo
+ * quita (la línea entera). Si esa línea no es un arreglo, no toca nada.
+ */
+export function setArrangementAtLine(
+  chordPro: string,
+  lineIndex: number,
+  arrText: string,
+): string {
+  if (arrangementAtLine(chordPro, lineIndex) === null) return chordPro;
+  const lines = chordPro.split(/\r?\n/);
+  const text = cleanArrangementText(arrText);
+  if (text) lines[lineIndex] = `{arr: ${text}}`;
+  else lines.splice(lineIndex, 1);
   return lines.join('\n');
 }

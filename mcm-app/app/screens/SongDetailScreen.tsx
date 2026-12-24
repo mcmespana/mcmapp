@@ -1,4 +1,5 @@
 import { useAdminStatus } from '@/hooks/useAdminStatus';
+import { songTitle } from '@/utils/songTitle';
 import { logger } from '@/utils/logger';
 import {
   useCallback,
@@ -64,12 +65,15 @@ import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { choirCurrentForSong } from '@/services/choirSessionService';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
-import { hasArrangements, insertArrangementAtLine } from '@/utils/arrangements';
+import { hasArrangements } from '@/utils/arrangements';
+import { useReportBrokenSong } from '@/hooks/useReportBrokenSong';
+import { plainLyrics } from '@/utils/plainLyrics';
+import { useSongLineActions } from '@/hooks/useSongLineActions';
+import { useSaveKeyToCantoral } from '@/hooks/useSaveKeyToCantoral';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import ChoirSessionBanner, {
   CHOIR_BANNER_SPACING,
 } from '@/components/playlist/ChoirSessionBanner';
-import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
 import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
@@ -81,7 +85,6 @@ import {
 } from '@/constants/animations';
 import { h } from '@/utils/haptics';
 import { useToast } from '@/contexts/AppToastContext';
-import { pushWithRetry } from '@/services/firebaseWrites';
 import { hasSongMedia } from '@/types/songMedia';
 import { useSongTags } from '@/hooks/useSongTags';
 import { resolveTag, tagCategoryId, type ResolvedTag } from '@/utils/songTags';
@@ -226,7 +229,7 @@ function SongDetailBody({
     filename,
     title: _navScreenTitle,
     author,
-    key,
+    key: routeKey,
     capo,
     duration,
     content,
@@ -288,14 +291,6 @@ function SongDetailBody({
     songMap,
   } = settings;
 
-  // Edición de arreglos por long-press (solo admin). El índice apunta a una
-  // línea del ChordPro vivo (`originalChordPro`); el texto de preview es la
-  // línea sobre la que se insertará.
-  const [arrModalVisible, setArrModalVisible] = useState(false);
-  const [arrLineIndex, setArrLineIndex] = useState<number | null>(null);
-  const [arrSaving, setArrSaving] = useState(false);
-  const [arrError, setArrError] = useState<string | null>(null);
-
   // El ChordPro VIVO: el que llega con la canción, salvo que se haya editado
   // aquí mismo (arreglos del admin). La edición se guarda JUNTO al fichero al
   // que pertenece, así que al pasar a otra canción deja de contar sola — antes
@@ -303,12 +298,17 @@ function SongDetailBody({
   const [edited, setEdited] = useState<{
     filename?: string;
     text: string;
+    /** El tono nuevo, si se acaba de dejar en el cantoral. */
+    key?: string;
   } | null>(null);
-  const originalChordPro =
+  const liveEdit =
     edited && filename !== undefined && edited.filename === filename
-      ? edited.text
-      : (content ?? null);
-  const setOriginalChordPro = (text: string) => setEdited({ filename, text });
+      ? edited
+      : null;
+  const originalChordPro = liveEdit ? liveEdit.text : (content ?? null);
+  const key = liveEdit?.key ?? routeKey;
+  const setOriginalChordPro = (text: string) =>
+    setEdited({ filename, text, key: liveEdit?.key });
   // Si la canción está en la selección, su `transpose` vive en el contexto
   // (single source of truth). Si no, usamos este estado local efímero.
   const selectedMeta = getSelectedSong(filename);
@@ -335,6 +335,8 @@ function SongDetailBody({
     choir.mode === 'slave' && masterCurrent?.filename === filename
       ? (choir.overrideTranspose ?? masterCurrent.transpose)
       : null;
+  const followingThis =
+    choir.mode === 'slave' && masterCurrent?.filename === filename;
   const currentTranspose =
     slaveTransposeFromChoir !== null
       ? slaveTransposeFromChoir
@@ -397,41 +399,17 @@ function SongDetailBody({
     duration,
     isDark,
     adminMode: isAdmin,
+    lineNotes: true,
   });
 
   const isSelected = isSongSelected(filename);
 
-  // ── Reporte de canciones con error de sintaxis (cola `songs/fallitos`) ──
-  // Si una canción no se puede parsear, avisamos a quien mantiene el cantoral
-  // dejando el fallo en Firebase. Solo una vez por canción+línea para no
-  // inundar la cola en cada re-render.
-  const reportedFallitoRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!songError || !filename) return;
-    const reportKey = `${filename}::${songError.line ?? '?'}::${songError.column ?? '?'}`;
-    if (reportedFallitoRef.current === reportKey) return;
-    reportedFallitoRef.current = reportKey;
-    (async () => {
-      try {
-        await pushWithRetry('songs/fallitos', {
-          filename,
-          category: firebaseCategory ?? null,
-          title: _navScreenTitle ?? null,
-          author: author ?? null,
-          message: songError.message,
-          line: songError.line,
-          column: songError.column,
-          lineText: songError.lineText,
-          reportedAt: new Date().toISOString(),
-          timestamp: Date.now(),
-          platform: Platform.OS,
-          status: 'syntax-error',
-        });
-      } catch (err) {
-        logger.error('Error reportando canción con fallo a Firebase:', err);
-      }
-    })();
-  }, [songError, filename, firebaseCategory, _navScreenTitle, author]);
+  useReportBrokenSong(songError, {
+    filename,
+    category: firebaseCategory,
+    title: _navScreenTitle,
+    author,
+  });
 
   // ── Multimedia ──
   const media = useMemo(() => routeMedia ?? null, [routeMedia]);
@@ -495,7 +473,7 @@ function SongDetailBody({
       : [
           {
             filename,
-            title: _navScreenTitle ?? filename,
+            title: songTitle(filename, _navScreenTitle),
             author,
             key,
             capo,
@@ -661,6 +639,7 @@ function SongDetailBody({
   const publishToChoir = (
     transpose: number,
     capoOverride: number | null | undefined,
+    fresh?: { content: string; songKey: string },
   ) =>
     choir.publishCurrent(
       choirCurrentForSong(
@@ -670,8 +649,9 @@ function SongDetailBody({
           author,
           songKey: key,
           capo,
-          content,
+          content: originalChordPro ?? content,
           firebaseCategory,
+          ...fresh,
         },
         { transpose, capoOverride, screen: 'detail' },
       ),
@@ -747,88 +727,42 @@ function SongDetailBody({
 
   const handleCopyLyrics = async () => {
     if (!originalChordPro) return;
-    let text = originalChordPro
-      .replace(/\{soc\}/gi, '{start_of_chorus}')
-      .replace(/\{eoc\}/gi, '{end_of_chorus}')
-      .replace(
-        /\{start_of_chorus\}([\s\S]*?)\{end_of_chorus\}/gi,
-        (_match, inner) =>
-          `{start_of_chorus}` + String(inner).toUpperCase() + `{end_of_chorus}`,
-      )
-      .replace(/\[[^\]]+\]/g, '')
-      .replace(/\{[^}]+\}\n?/g, '')
-      .replace(/[ \t]+/g, ' ')
-      .replace(/ *\n */g, '\n');
-    text = text
-      .split('\n')
-      .map((line) => line.trim())
-      .join('\n')
-      .replace(/\n{2,}/g, '\n\n')
-      .trim();
-    await Clipboard.setStringAsync(text);
+    await Clipboard.setStringAsync(plainLyrics(originalChordPro));
   };
 
-  // ── Arreglos por long-press (admin) ──
-  // Mensaje desde el WebView/iframe: el usuario mantuvo pulsada una línea.
-  const handleSongMessage = (data: any) => {
-    if (!isAdmin || !data || data.type !== 'arr-longpress') return;
-    if (typeof data.line !== 'number') return;
-    h.select();
-    setArrLineIndex(data.line);
-    setArrError(null);
-    setArrModalVisible(true);
-  };
+  const lineActions = useSongLineActions({
+    chordPro: originalChordPro,
+    setChordPro: setOriginalChordPro,
+    filename,
+    category: firebaseCategory,
+    title: _navScreenTitle,
+    isAdmin,
+    readOnly: followingThis,
+  });
 
-  // Texto (preview) de la línea sobre la que se insertará el arreglo.
-  const arrPreviewLine = useMemo(() => {
-    if (arrLineIndex === null || !originalChordPro) return undefined;
-    const line = originalChordPro.split(/\r?\n/)[arrLineIndex];
-    if (!line) return undefined;
-    // Mostramos la letra sin los acordes entre corchetes, más legible.
-    const clean = line.replace(/\[[^\]]*\]/g, '').trim();
-    return clean || line.trim();
-  }, [arrLineIndex, originalChordPro]);
-
-  const handleSaveArrangement = async (text: string) => {
-    if (arrLineIndex === null || !originalChordPro) {
-      setArrModalVisible(false);
-      return;
-    }
-    setArrSaving(true);
-    setArrError(null);
-    const before = originalChordPro;
-    const after = insertArrangementAtLine(before, arrLineIndex, text);
-    try {
-      // 1) Render en vivo inmediato en el dispositivo.
-      setOriginalChordPro(after);
-
-      // 2) Proponer la edición a Firebase (songs/ediciones). Solo si tenemos
-      //    los identificadores necesarios; si no, el cambio local ya está hecho.
-      if (firebaseCategory && filename) {
-        await pushWithRetry('songs/ediciones', {
-          filename,
-          category: firebaseCategory,
-          contentOld: before,
-          contentNew: after,
-          editedAt: new Date().toISOString(),
-          timestamp: Date.now(),
-          platform: Platform.OS,
-          status: 'arrangement',
+  const saveKey = useSaveKeyToCantoral({
+    song: {
+      title: _navScreenTitle,
+      filename,
+      category: firebaseCategory,
+      key,
+      content: originalChordPro ?? undefined,
+    },
+    transpose: currentTranspose,
+    notation,
+    disabled: followingThis,
+    onSaved: (text, newKey) => {
+      setEdited({ filename, text, key: newKey });
+      if (selectedMeta) setSelectionTranspose(filename, 0);
+      else setLocalTranspose(0);
+      if (choir.mode === 'master') {
+        void publishToChoir(0, currentCapoOverride, {
+          content: text,
+          songKey: newKey,
         });
       }
-      h.formSuccess();
-      setArrModalVisible(false);
-      setArrLineIndex(null);
-    } catch (err) {
-      logger.error('Error guardando arreglo:', err);
-      // El render local ya se aplicó; avisamos de que no se pudo sincronizar.
-      setArrError(
-        'Se añadió en el dispositivo, pero no se pudo sincronizar. Reintenta.',
-      );
-    } finally {
-      setArrSaving(false);
-    }
-  };
+    },
+  });
 
   const animateAndSet = (
     params: Pick<SongRouteParams, 'filename' | 'currentIndex'>,
@@ -928,7 +862,7 @@ function SongDetailBody({
     !isFocused ||
     controlsOverlayOpen ||
     showMediaSheet ||
-    arrModalVisible ||
+    lineActions.overlayOpen ||
     linkSource !== null;
   const keyOpts = { disabled: keysOff };
   useKeyboardShortcut('arrowright', () => handleSwipeRight(), keyOpts);
@@ -993,7 +927,7 @@ function SongDetailBody({
         songHtml={songHtml}
         isLoading={isSongProcessing || isLoadingSettings}
         styleState={styleState}
-        onMessage={isAdmin ? handleSongMessage : undefined}
+        onMessage={lineActions.onMessage}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
         docKey={filename}
@@ -1038,6 +972,7 @@ function SongDetailBody({
         firebaseCategory={firebaseCategory}
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={handleSetCapoOverride}
+        saveKey={saveKey}
         onOverlayChange={setControlsOverlayOpen}
       />
     </Animated.View>
@@ -1253,20 +1188,7 @@ function SongDetailBody({
         onClose={() => setFloatingMedia(null)}
       />
       <SongLinkViewer source={linkSource} onClose={() => setLinkSource(null)} />
-      {isAdmin && (
-        <ArrangementInputModal
-          visible={arrModalVisible}
-          previewLine={arrPreviewLine}
-          saving={arrSaving}
-          error={arrError}
-          onCancel={() => {
-            setArrModalVisible(false);
-            setArrLineIndex(null);
-            setArrError(null);
-          }}
-          onSave={handleSaveArrangement}
-        />
-      )}
+      {lineActions.sheets}
     </View>
   );
 }

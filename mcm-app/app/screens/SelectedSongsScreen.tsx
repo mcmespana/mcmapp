@@ -91,6 +91,9 @@ import ShareQrModal from '@/components/playlist/ShareQrModal';
 import PasswordPromptModal from '@/components/playlist/PasswordPromptModal';
 import ChoirSessionBanner from '@/components/playlist/ChoirSessionBanner';
 import ChoirSheet from '@/components/playlist/ChoirSheet';
+import SavedPlaylistsSheet from '@/components/playlist/SavedPlaylistsSheet';
+import { useSavedPlaylists } from '@/hooks/useSavedPlaylists';
+import { withMarkup } from '@/utils/filterSongsData';
 
 import {
   fetchCloudPlaylist,
@@ -261,7 +264,12 @@ const SelectedSongsScreen: React.FC = () => {
     if (!allSongsData) return map;
     for (const [categoryKey, categoryData] of Object.entries(allSongsData)) {
       categoryData.songs.forEach((song) => {
-        map.set(song.filename, { ...song, originalCategoryKey: categoryKey });
+        // Con el marcado (2ª voz…), como en las listas del cantoral: lo que se
+        // guarde desde la hoja tiene que llevarlo.
+        map.set(song.filename, {
+          ...withMarkup(song),
+          originalCategoryKey: categoryKey,
+        });
       });
     }
     return map;
@@ -1302,6 +1310,8 @@ const SelectedSongsScreen: React.FC = () => {
    * está a un toque más.
    */
   const [showSunday, setShowSunday] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
+  const savedCount = useSavedPlaylists().list.length;
   const openSunday = useCallback(() => setShowSunday(true), []);
   // Fuera del memo y como texto: la pestaña puede quedarse montada días y el
   // domingo cambia.
@@ -1376,6 +1386,23 @@ const SelectedSongsScreen: React.FC = () => {
           }),
       });
     }
+
+    // --- Mis playlists: varias listas en este móvil, con nombre ------------
+    const guardadas: PlaylistAction[] =
+      hasSongs || savedCount > 0
+        ? [
+            {
+              id: 'saved-playlists',
+              icon: 'bookmarks',
+              label: 'Mis playlists',
+              description:
+                savedCount > 0
+                  ? `${savedCount} ${savedCount === 1 ? 'guardada' : 'guardadas'} en este móvil`
+                  : 'Guarda esta lista con un nombre para volver a ella',
+              onPress: () => setShowSaved(true),
+            },
+          ]
+        : [];
 
     // --- Compartir esta lista ---------------------------------------------
     const compartir: PlaylistAction[] = hasSongs
@@ -1585,6 +1612,7 @@ const SelectedSongsScreen: React.FC = () => {
     return [
       { title: 'Coro en vivo', actions: enVivo },
       { title: 'Mi coro', actions: coroPlaylists },
+      { title: 'En este móvil', actions: guardadas },
       { title: 'Compartir', actions: compartir },
       { title: 'Domingo', actions: domingo },
       { title: 'Con código', actions: conCodigo, secondary: true },
@@ -1610,6 +1638,7 @@ const SelectedSongsScreen: React.FC = () => {
     handleDeleteFromCloud,
     openSunday,
     sunday,
+    savedCount,
   ]);
 
   // --- Header ---------------------------------------------------------------
@@ -1730,6 +1759,22 @@ const SelectedSongsScreen: React.FC = () => {
           }
           onPress={() => openChoirSheet()}
         />
+        {savedCount > 0 ? (
+          <PressableFeedback
+            onPress={() => setShowSaved(true)}
+            style={styles.importButton}
+          >
+            <PressableFeedback.Highlight />
+            <MaterialIcons
+              name="bookmarks"
+              size={20}
+              color={themeColors(isDark).link}
+            />
+            <Text style={styles.importButtonText}>
+              {`Mis playlists (${savedCount})`}
+            </Text>
+          </PressableFeedback>
+        ) : null}
         <PressableFeedback
           onPress={() => setCodeDialog({ variant: 'cloud-download' })}
           style={styles.importButton}
@@ -2066,6 +2111,21 @@ const SelectedSongsScreen: React.FC = () => {
         onJoinLive={(c, session) => void sharing.joinLive(c, session)}
         onLeaveLive={sharing.leaveLive}
         onClose={sharing.closeSheet}
+      />
+
+      <SavedPlaylistsSheet
+        visible={showSaved}
+        songCount={selectedSongs.length}
+        suggestedName={link?.name ?? defaultPlaylistName()}
+        onSave={(name) => {
+          setShowSaved(false);
+          void sharing.saveLocal(name);
+        }}
+        onOpen={(p) => {
+          setShowSaved(false);
+          sharing.openLocal(p);
+        }}
+        onClose={() => setShowSaved(false)}
       />
 
       {/* Contraseña compartida ('coco'): machacar la playlist de otra persona

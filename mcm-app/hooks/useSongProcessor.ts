@@ -68,6 +68,11 @@ export interface UseSongProcessorParams {
    * a RN (mensaje `{ type: 'arr-longpress', line }`) para insertar un `{arr:}`.
    */
   adminMode?: boolean;
+  /**
+   * Toque largo en una línea para quien no es admin: manda
+   * `{ type: 'line-longpress', line }` (avisar de un fallo de esa línea).
+   */
+  lineNotes?: boolean;
 }
 
 const defaultBottomPadding = (isFullscreen: boolean) =>
@@ -106,6 +111,7 @@ export const useSongProcessor = ({
   topInset,
   bottomInset,
   adminMode = false,
+  lineNotes = false,
 }: UseSongProcessorParams) => {
   const [songHtml, setSongHtml] = useState<string>('Cargando…');
   const [isLoadingSong, setIsLoadingSong] = useState<boolean>(true);
@@ -219,6 +225,7 @@ export const useSongProcessor = ({
         duration,
         isFullscreen,
         adminMode,
+        lineNotes,
         // En web no: el navegador ya tiene su propio zoom, y la vista previa
         // del admin (`mcm-sheet.js`) tiene que pintar el mismo HTML.
         systemFontScale: Platform.OS === 'web' ? undefined : systemFontScale,
@@ -255,6 +262,7 @@ export const useSongProcessor = ({
     duration,
     isFullscreen,
     adminMode,
+    lineNotes,
     systemFontScale,
     abcPrefLoaded,
   ]);
