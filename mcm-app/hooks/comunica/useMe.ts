@@ -13,7 +13,7 @@ export function useMe() {
     key: ['me'],
     route: 'me',
     fetch: () => getComunicaApi().getMe(),
-    staleTime: STALE.structure,
+    staleTime: STALE.identity,
   });
   const me = q.data?.me ?? null;
   // Lo guardado de la sesión se pone al día con lo que diga el servidor.

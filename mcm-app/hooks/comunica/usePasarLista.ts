@@ -8,7 +8,7 @@ export function useGroups() {
   return useAreaQuery({
     key: ['pasar-lista', 'groups'],
     fetch: () => getComunicaApi().getGroups(),
-    staleTime: STALE.structure,
+    staleTime: STALE.identity,
   });
 }
 
