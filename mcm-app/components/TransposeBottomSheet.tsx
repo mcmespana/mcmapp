@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { h } from '@/utils/haptics';
 import BottomSheet from './BottomSheet';
@@ -14,8 +15,8 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { convertChord, type Notation } from '@/utils/chordNotation';
-import { transposeKey } from '@/utils/transposeKey';
+import type { Notation } from '@/utils/chordNotation';
+import { keyLabel } from '@/utils/transposeKey';
 
 interface Props {
   visible: boolean;
@@ -34,6 +35,11 @@ interface Props {
   /** Override de cejilla para esta sesión/playlist. null = sin override. */
   currentCapoOverride?: number | null;
   onSetCapoOverride?: (capo: number | null) => void;
+  /**
+   * «Dejar este tono en el cantoral» (solo admin:
+   * `hooks/useSaveKeyToCantoral.ts`). Sale con el tono cambiado.
+   */
+  cantoral?: { busy: boolean; save: () => void };
 }
 
 const semitonesLabel = (n: number) =>
@@ -49,6 +55,7 @@ export default function TransposeBottomSheet({
   originalCapo,
   currentCapoOverride,
   onSetCapoOverride,
+  cantoral,
 }: Props) {
   const isDark = useColorScheme() === 'dark';
   const p = sheetPalette(isDark);
@@ -63,10 +70,7 @@ export default function TransposeBottomSheet({
   const isTransposed = currentTranspose !== 0;
 
   /** Nombre del tono a `n` semitonos del original, en la notación elegida. */
-  const keyAt = (n: number) =>
-    songKey
-      ? convertChord(transposeKey(songKey.toUpperCase(), n), notation)
-      : '';
+  const keyAt = (n: number) => keyLabel(songKey, n, notation);
 
   // El prop puede llegar con un frame de retraso al repetir rápido; el ref
   // acumula los pasos para que cada pulsación cuente siempre.
@@ -208,6 +212,36 @@ export default function TransposeBottomSheet({
           <Text style={[styles.hint, { color: p.label }]}>
             Mantén pulsado para ir rápido
           </Text>
+          {cantoral && isTransposed ? (
+            <PressableFeedback
+              onPress={cantoral.save}
+              isDisabled={cantoral.busy}
+              style={[styles.cantoral, { borderColor: p.cellBorder }]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                songKey
+                  ? `Dejar la canción en ${currentKey} en el cantoral, para todos`
+                  : 'Dejar este tono en el cantoral, para todos'
+              }
+            >
+              <PressableFeedback.Highlight />
+              <MaterialIcons
+                name="library-add-check"
+                size={20}
+                color={p.textSecondary}
+              />
+              <Text
+                style={[styles.cantoralText, { color: p.text }]}
+                numberOfLines={1}
+              >
+                {cantoral.busy
+                  ? 'Guardando en el cantoral…'
+                  : songKey
+                    ? `Dejar en ${currentKey} en el cantoral`
+                    : 'Dejar este tono en el cantoral'}
+              </Text>
+            </PressableFeedback>
+          ) : null}
         </SheetCard>
 
         {/* ━━━━━━━━━━━━━━ CEJILLA ━━━━━━━━━━━━━━ */}
@@ -335,4 +369,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: -4,
   },
+  cantoral: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  cantoralText: { ...typography.subhead, fontWeight: '600', flexShrink: 1 },
 });

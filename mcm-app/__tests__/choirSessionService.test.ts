@@ -21,6 +21,10 @@ import {
   publishChoirPlaylist,
   changeChoirSessionCode,
   closeChoirSession,
+  isSessionLive,
+  keepsApuntes,
+  resetKeepingApuntes,
+  SESSION_FIELDS,
   subscribeChoirSession,
   shouldRenewChoirSession,
   extendChoirSession,
@@ -254,6 +258,48 @@ describe('closeChoirSession', () => {
   it('borra la sesión', async () => {
     await closeChoirSession(VALID);
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('los apuntes se quedan en el nodo del coro', () => {
+  const CHOIR = 'coro-de-prueba-4f2a';
+
+  it('cerrar en una clave de coro borra todo menos `apuntes/`', async () => {
+    await closeChoirSession(CHOIR);
+    expect(remove).not.toHaveBeenCalled();
+    const patch = (update as jest.Mock).mock.calls[0][1];
+    expect(patch).not.toHaveProperty('apuntes');
+    for (const f of SESSION_FIELDS) expect(patch[f]).toBeNull();
+  });
+
+  it('abrir en una clave de coro, de una escritura y sin tocar `apuntes/`', async () => {
+    await createChoirSession(CHOIR, { deviceId: 'dev-1' }, [], {
+      choirId: CHOIR,
+    });
+    expect(set).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
+    const patch = (update as jest.Mock).mock.calls[0][1];
+    expect(patch).not.toHaveProperty('apuntes');
+    expect(patch.choirId).toBe(CHOIR);
+    expect(typeof patch.expiresAt).toBe('number');
+    // Lo del directo anterior, fuera.
+    expect(patch.state).toBeNull();
+    expect(patch.presence).toBeNull();
+    expect(patch.choirName).toBeNull();
+  });
+
+  it('un nodo con solo apuntes no es un directo', () => {
+    expect(
+      isSessionLive({ apuntes: { a: {} } } as unknown as ChoirSession),
+    ).toBe(false);
+    expect(keepsApuntes(CHOIR)).toBe(true);
+    expect(keepsApuntes(VALID)).toBe(false);
+  });
+
+  it('el reinicio deja los campos dados y anula el resto', () => {
+    const patch = resetKeepingApuntes({ v: 1 });
+    expect(patch.v).toBe(1);
+    expect(patch.master).toBeNull();
   });
 });
 

@@ -95,6 +95,8 @@ interface SongControlsProps {
   /** Override de cejilla para esta sesión/playlist. undefined = no disponible. */
   currentCapoOverride?: number | null;
   onSetCapoOverride?: (capo: number | null) => void;
+  /** «Dejar este tono en el cantoral» (solo admin). */
+  saveKey?: { busy: boolean; save: () => void };
   /**
    * Avisa cuando se abre o se cierra algo de lo suyo (el menú, una hoja o un
    * modal), para que la pantalla no reaccione a sus propios atajos de teclado
@@ -193,6 +195,7 @@ const SongControls: React.FC<SongControlsProps> = ({
   firebaseCategory,
   currentCapoOverride,
   onSetCapoOverride,
+  saveKey,
   onOverlayChange,
 }) => {
   const [showActionButtons, setShowActionButtons] = useState(false);
@@ -638,6 +641,7 @@ const SongControls: React.FC<SongControlsProps> = ({
         originalCapo={songCapo}
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={onSetCapoOverride}
+        cantoral={saveKey}
       />
 
       <ReportBugsModal

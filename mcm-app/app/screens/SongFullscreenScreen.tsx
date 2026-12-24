@@ -17,6 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@/components/ui/icons';
+import { logger } from '@/utils/logger';
 import * as Haptics from 'expo-haptics';
 import { PressableFeedback } from 'heroui-native';
 import { useRouteSong } from '@/hooks/useRouteSong';
@@ -518,24 +519,39 @@ function SongFullscreenBody({
   const webContainerRef = useRef<HTMLElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [webDocKey, setWebDocKey] = useState(0);
+  // Si el sistema cierra el proceso del WebView, la letra se quedaba en
+  // blanco: se vuelve a montar (como en `SongDisplay`).
+  const [nativeKey, setNativeKey] = useState(0);
+  const reviveSheet = useCallback(() => {
+    logger.info(
+      '[completa] el sistema cerró el WebView de la letra: se recarga',
+    );
+    setNativeKey((k) => k + 1);
+  }, []);
+
+  const applyStyle = useCallback((state: typeof styleState) => {
+    if (!state) return;
+    const js = `(function(){try{var s=${JSON.stringify(state)};if(window.__SONG_BRIDGE__){window.__SONG_BRIDGE__.apply(s);}}catch(_){};true;})();`;
+    webViewRef.current?.injectJavaScript(js);
+  }, []);
 
   // Push live style updates (font size, theme, etc.) into the WebView/iframe
   // without rebuilding the HTML. Mirrors SongDisplay's bridge.
   useEffect(() => {
     if (!styleState) return;
-    const payload = JSON.stringify(styleState);
     if (isWeb) {
       try {
-        iframeRef.current?.contentWindow?.postMessage(payload, '*');
+        iframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify(styleState),
+          '*',
+        );
       } catch {
         /* noop */
       }
       return;
     }
-    if (!webViewRef.current) return;
-    const js = `(function(){try{var s=${payload};if(window.__SONG_BRIDGE__){window.__SONG_BRIDGE__.apply(s);}}catch(_){};true;})();`;
-    webViewRef.current.injectJavaScript(js);
-  }, [styleState]);
+    applyStyle(styleState);
+  }, [styleState, applyStyle]);
 
   // Los controles se apagan solos y vuelven con cualquier toque o tecla.
   const chrome = useImmersiveChrome();
@@ -695,6 +711,7 @@ function SongFullscreenBody({
           />
         ) : (
           <WebView
+            key={nativeKey}
             ref={webViewRef}
             // Como en el detalle: el HTML va inline y no se navega a ningún
             // sitio (el contenido viene de Firebase, ver docs/SEGURIDAD.md).
@@ -709,7 +726,13 @@ function SongFullscreenBody({
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
             injectedJavaScript={AUTO_SCROLL_CONTROLLER_JS}
-            onLoadEnd={autoScroll.handleWebViewLoad}
+            onLoadEnd={() => {
+              autoScroll.handleWebViewLoad();
+              // Hoja recién cargada: el estilo de ahora, no el del HTML.
+              applyStyle(styleState);
+            }}
+            onContentProcessDidTerminate={reviveSheet}
+            onRenderProcessGone={reviveSheet}
             onMessage={handleMessage}
           />
         )}

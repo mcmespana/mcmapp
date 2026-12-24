@@ -182,7 +182,12 @@ describe('buildSheet — estribillos repetidos', () => {
     const m = sheet(`${CHORUS}\n\n[C]Estrofa uno\n\n${CHORUS}`);
     const [first, , again] = m.sections;
     expect(first.repeatOf).toBeNull();
-    expect(again.repeatOf).toEqual({ index: 0, exact: true, sameChords: true });
+    expect(again.repeatOf).toEqual({
+      index: 0,
+      exact: true,
+      sameChords: true,
+      sameNotes: true,
+    });
   });
 
   it('misma letra en otro tono: repetición con otros acordes', () => {
@@ -248,6 +253,69 @@ describe('renderSheetHtml', () => {
     expect(html).toContain('<span class="pv">Seas quien seas</span>');
   });
 
+  describe('qué se pliega (usuario, 10/12 y 14/12/2026)', () => {
+    const C = '{soc}\n[C]Seas quien seas\n[F]esta es tu casa\n{eoc}';
+    const withArr = (a: string) =>
+      `{soc}\n[C]Seas quien seas\n{arr: ${a}}\n[F]esta es tu casa\n{eoc}`;
+
+    it('cada plegado dice de qué estribillo es (`data-of`)', () => {
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${C}`));
+      expect(html).toMatch(
+        /class="sec chorus rep" data-i="2" data-n="1" data-of="0"/,
+      );
+    });
+
+    it('otros acordes: sale entero, sin plegar', () => {
+      const other = C.replace('[C]', '[D]');
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${other}`));
+      expect(html).not.toContain('<details');
+    });
+
+    it('solo cambia un arreglo: plegado, con el arreglo debajo de la línea', () => {
+      const html = renderSheetHtml(
+        sheet(`${C}\n\n[C]Estrofa\n\n${withArr('Solo voces')}`),
+      );
+      expect(html.match(/<details class="rep-fold"/g)).toHaveLength(1);
+      expect(html).toMatch(
+        /<\/details><div class="rep-notes"><div class="arrangement">\| Solo voces<\/div><\/div><\/section>/,
+      );
+    });
+
+    it('lo mismo dentro (sin cambios): sin notas debajo', () => {
+      const html = renderSheetHtml(
+        sheet(`${withArr('Suave')}\n\n[C]Estrofa\n\n${withArr('Suave')}`),
+      );
+      expect(html).toContain('<details');
+      expect(html).not.toContain('rep-notes');
+    });
+
+    it('dos seguidas con arreglos distintos no se juntan en «×2»', () => {
+      const html = renderSheetHtml(
+        sheet(
+          `${C}\n\n[C]Estrofa\n\n${withArr('Todos')}\n\n${withArr('Solo mujeres')}`,
+        ),
+      );
+      expect(html.match(/<details/g)).toHaveLength(2);
+      expect(html).not.toContain('×2');
+    });
+
+    it('con una partitura dentro que cambia, sale entero', () => {
+      const abc =
+        '{soc}\n[C]Seas quien seas\n{start_of_abc}\nX:1\nK:C\nCDEF|\n{end_of_abc}\n[F]esta es tu casa\n{eoc}';
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${abc}`));
+      expect(html).not.toContain('<details');
+    });
+
+    it('«×2» desplegado: la marca va solo en la etiqueta de la primera vuelta', () => {
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${C}\n\n${C}`));
+      const full = html.match(/<div class="rep-full">.*?<details/)![0];
+      expect(full.match(/class="x xn"> ×2</g)).toHaveLength(1);
+      expect(full.indexOf('xn')).toBeLessThan(
+        full.indexOf('</div><div class="rep-one">'),
+      );
+    });
+  });
+
   it('cada línea lleva su número de línea del ChordPro (modo admin)', () => {
     const m = sheet('{title: X}\n[C]Uno\n{arr: Suave}\n[G]Dos');
     expect(renderSheetHtml(m)).not.toContain('data-line');
@@ -267,6 +335,38 @@ describe('renderSheetHtml', () => {
   it('un acorde sobre un hueco no desaparece (espacios duros)', () => {
     const html = renderSheetHtml(sheet('BEBER [G] [G7]'));
     expect(html).toMatch(/<b class="c">G<\/b><span class="t">&#160;<\/span>/);
+  });
+
+  // «| Solo: violín» con una línea en blanco antes y después anuncia lo que
+  // viene: va pegado a ello (y pasa de página con ello, `songSheetPages`).
+  // El 10/12/2026 se veía al pie de la página 1 con su estrofa en la 2.
+  it('un arreglo suelto va pegado a la sección que anuncia', () => {
+    const html = renderSheetHtml(
+      sheet(
+        '[C]Uno\n\n{arr: Solo: violín}\n\n[G]Dos\n\n{arr: Fuerte}\n\n{soc}\n[F]Coro\n{eoc}\n\n{arr: Final con silbidos}',
+      ),
+    );
+    const secs = html.match(/<section class="[^"]*"/g)!;
+    expect(secs).toEqual([
+      '<section class="sec verse gap0"',
+      '<section class="sec note cue"',
+      '<section class="sec verse cued"',
+      '<section class="sec note cue cue-big"',
+      '<section class="sec chorus cued"',
+      // Al final no anuncia nada: nota normal.
+      '<section class="sec note"',
+    ]);
+    // Cada uno sigue siendo su sección: los índices del directo no cambian.
+    expect(html.match(/data-i="\d+"/g)).toEqual(
+      [0, 1, 2, 3, 4, 5].map((i) => `data-i="${i}"`),
+    );
+  });
+
+  it('un arreglo dentro de una estrofa no es un arreglo suelto', () => {
+    const html = renderSheetHtml(
+      sheet('{arr: Suave}\n[C]Uno\n\n[G]Dos\n{arr: Golpes}\n\n[F]Tres'),
+    );
+    expect(html).not.toMatch(/\bcue/);
   });
 });
 
@@ -457,6 +557,7 @@ describe('partes plegadas ({x_mcm_collapsed})', () => {
     ]);
     const html = renderSheetHtml(model);
     expect(html.match(/<details class="extra-fold"/g)).toHaveLength(1);
+    expect(html).toContain('Otras estrofas');
     expect(html).toContain('Tres');
   });
   it('sin la marca es una estrofa normal', () => {

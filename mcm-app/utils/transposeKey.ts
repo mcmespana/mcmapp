@@ -7,6 +7,7 @@
  */
 import { logger } from '@/utils/logger';
 import { ChordProParser, ChordLyricsPair } from 'chordsheetjs';
+import { convertChord, type Notation } from '@/utils/chordNotation';
 
 const cache = new Map<string, string>();
 
@@ -61,7 +62,10 @@ export function transposeKey(
       }
     }
   } catch (e) {
-    logger.warn('transposeKey error', e);
+    // Un tono que no se entiende («AADD9»): se avisa una vez y se queda
+    // como está (antes avisaba en cada pintada).
+    logger.warn(`transposeKey: tono ilegible «${k}»`, e);
+    cache.set(cacheKey, k);
   }
   return k;
 }
@@ -70,4 +74,27 @@ export function transposeKey(
 export function transposeLabel(semitones: number): string {
   if (!semitones) return '';
   return semitones > 0 ? `+${semitones}` : `${semitones}`;
+}
+
+/**
+ * El tono tal como se enseña en filas, PDF y avisos: transpuesto, en la
+ * notación del usuario y con mayúsculas solo en la nota («Laadd9», «Dbm»).
+ * `transposeKey` lo devuelve todo en mayúsculas y «Aadd9» acababa en
+ * «LAADD9».
+ */
+export function keyLabel(
+  key: string | undefined | null,
+  semitones: number,
+  notation: Notation,
+): string {
+  const k = transposeKey(key, semitones);
+  if (!k) return '';
+  const m = /^([A-G])(#|B)?([^/]*)(\/.*)?$/.exec(k);
+  const shaped = m
+    ? m[1] +
+      (m[2] ?? '').toLowerCase() +
+      m[3].toLowerCase() +
+      (m[4] ?? '').replace(/^\/([A-G])B/, '/$1b')
+    : k;
+  return convertChord(shaped, notation);
 }

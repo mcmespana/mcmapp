@@ -23,6 +23,7 @@ import ReorderableList, {
 } from 'react-native-reorderable-list';
 import { PressableFeedback } from 'heroui-native';
 import EmptyState from '@/components/ui/EmptyState';
+import { songTitle } from '@/utils/songTitle';
 import { MaterialIcons } from '@/components/ui/icons';
 import { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
@@ -84,7 +85,7 @@ export default function SongReorderScreen() {
         .filter((s) => !!s?.filename)
         .map((s) => ({
           filename: s.filename as string,
-          title: cleanSongTitle(s.title || (s.filename as string)),
+          title: cleanSongTitle(songTitle(s.filename as string, s.title)),
         })),
     );
   };
