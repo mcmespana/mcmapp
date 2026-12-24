@@ -24,6 +24,8 @@ import type { Outbox } from '@/services/comunica/outbox';
 import { dehydrateArea } from '@/services/comunica/persist';
 import {
   __resetSessionForTests,
+  configureSession,
+  fakeOnlyAsyncSecretStore,
   signIn,
   signOut,
 } from '@/services/comunica/session';
@@ -196,4 +198,90 @@ describe('el proveedor del área, de verdad', () => {
     act(() => tree.unmount());
     qc.clear();
   }, 15_000);
+
+  describe('abrir la app con la sesión guardada', () => {
+    function People() {
+      const q = usePeople();
+      return q.data ? <>{q.data.people.length}</> : null;
+    }
+    const text = (tree: ReactTestRenderer) => JSON.stringify(tree.toJSON());
+
+    /** Alguien que ya entró otro día: su sesión y (o no) su caché, y la app recién abierta. */
+    async function open(saved: 'nada' | 'reciente' | 'ilegible') {
+      __resetSessionForTests();
+      __resetComunicaApiForTests();
+      const be = memoryBackend();
+      setStorageBackend(be);
+      const api = getComunicaApi();
+      const fake = getFakeServer()!;
+      fake.setControls({ latencyMs: 0 });
+      const t = fake.issueSession('coordination');
+      await signIn(t, t.me);
+      if (saved === 'reciente') {
+        const old = new QueryClient();
+        await old.fetchQuery({
+          queryKey: areaKey(GRUPOS_KEYS.people),
+          queryFn: () => api.getPeople(),
+          meta: { persist: true },
+        });
+        await be.setItem(
+          `@comunica/${t.me.personId}/queries`,
+          JSON.stringify(dehydrateArea(old)),
+        );
+        old.clear();
+      }
+      if (saved === 'ilegible')
+        await be.setItem(`@comunica/${t.me.personId}/queries`, '{roto');
+      // Se cierra la app: queda lo guardado, no lo que había en memoria.
+      __resetSessionForTests();
+      configureSession({
+        refresh: (r) => fake.refresh(r),
+        logout: (r) => fake.logout(r),
+        secrets: fakeOnlyAsyncSecretStore,
+      });
+      const people = jest.spyOn(api, 'getPeople');
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+      });
+      let tree: ReactTestRenderer | undefined;
+      await act(async () => {
+        tree = create(
+          <ComunicaAreaProvider client={qc}>
+            <People />
+          </ComunicaAreaProvider>,
+        );
+      });
+      await wait(150);
+      return {
+        people,
+        tree: tree!,
+        close: () => {
+          act(() => tree!.unmount());
+          qc.clear();
+          people.mockRestore();
+        },
+      };
+    }
+
+    it('sin nada guardado, cada cosa se pide UNA vez', async () => {
+      const { people, tree, close } = await open('nada');
+      expect(people).toHaveBeenCalledTimes(1);
+      expect(text(tree)).not.toBe('null');
+      close();
+    });
+
+    it('con lo guardado aún reciente, se enseña y no se pide', async () => {
+      const { people, tree, close } = await open('reciente');
+      expect(text(tree)).not.toBe('null');
+      expect(people).not.toHaveBeenCalled();
+      close();
+    });
+
+    it('con lo guardado ilegible, se pide y nadie se queda esperando', async () => {
+      const { people, tree, close } = await open('ilegible');
+      expect(people).toHaveBeenCalledTimes(1);
+      expect(text(tree)).not.toBe('null');
+      close();
+    });
+  });
 });
