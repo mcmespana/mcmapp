@@ -27,7 +27,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import {
@@ -163,7 +163,10 @@ function TeamHome() {
   const events = useEvents();
   const managed = useManagedEvents(!!me.me?.managesEvents);
   const [extrasShown, setExtrasShown] = useState(false);
-  if (!extrasShown && !events.isLoading && !managed.isLoading)
+  // Mientras se recupera lo guardado no hay nada pedido (`isLoading` es falso)
+  // y tampoco nada que enseñar.
+  const restoring = useIsRestoring();
+  if (!restoring && !extrasShown && !events.isLoading && !managed.isLoading)
     setExtrasShown(true);
   const ready = extrasShown && !groups.isLoading && !today.isLoading;
 

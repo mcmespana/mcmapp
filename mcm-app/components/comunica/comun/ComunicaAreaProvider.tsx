@@ -31,6 +31,7 @@ import * as Network from 'expo-network';
 import {
   focusManager,
   hydrate,
+  IsRestoringProvider,
   onlineManager,
   QueryClient,
   QueryClientProvider,
@@ -181,6 +182,14 @@ export default function ComunicaAreaProvider({
   const personId =
     session.status === 'signedIn' ? (session.me?.personId ?? null) : null;
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  // Hasta saber quién es y recuperar lo suyo, las consultas ESPERAN (unos
+  // milisegundos). Antes salían ya: una tanda sin sesión (401), otra al
+  // entrar y otra más al vaciar la caché de «la persona anterior», y nunca
+  // aprovechaban lo guardado aunque fuera de hace un minuto. Abrir la app eran
+  // unas 17 peticiones, cada una arrancando un servidor (24/12/2026).
+  const waiting =
+    available &&
+    (session.status === 'loading' || (!!personId && restoredFor !== personId));
 
   useEffect(() => wireManagers(), []);
 
@@ -243,7 +252,11 @@ export default function ComunicaAreaProvider({
         }
         setRestoredFor(personId);
       })
-      .catch((e) => logger.warn('[comunica] caché ilegible', e));
+      .catch((e) => {
+        logger.warn('[comunica] caché ilegible', e);
+        // Sin lo guardado se sigue igual: que nadie se quede esperando.
+        if (!cancelled) setRestoredFor(personId);
+      });
     const unsub = qc.getQueryCache().subscribe(() => {
       if (timer || cancelled) return;
       timer = setTimeout(() => {
@@ -523,7 +536,9 @@ export default function ComunicaAreaProvider({
 
   return (
     <QueryClientProvider client={qc}>
-      <AreaContext.Provider value={value}>{children}</AreaContext.Provider>
+      <IsRestoringProvider value={waiting}>
+        <AreaContext.Provider value={value}>{children}</AreaContext.Provider>
+      </IsRestoringProvider>
     </QueryClientProvider>
   );
 }

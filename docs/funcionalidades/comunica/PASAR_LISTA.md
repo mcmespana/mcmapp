@@ -33,7 +33,7 @@ puesto desde allí quede atado a esta lista.
 
 | Endpoint | Para qué | En el móvil |
 |---|---|---|
-| `GET /v1/groups` | Estructura: grupos con código y monitores, `stageEvents` con sus sesiones, `myGroupIds` | Se guarda (`persist`), caduca a las 12 h |
+| `GET /v1/groups` | Estructura: grupos con código y monitores, `stageEvents` con sus sesiones, `myGroupIds` | Se guarda (`persist`), caduca a la hora (desde el 24/12/2026) |
 | `GET /v1/today` | Estado: `rollCalls` de toda la delegación, eventos de hoy, reunión pendiente | Se guarda, caduca a los 5 min |
 | `GET /v1/sessions/:sid/groups/:gid/roll` | La lista: personas, marca, nota y hasta 3 marcas anteriores (para las rachas) | Se guarda, 5 min |
 | `PUT /v1/sessions/:sid/groups/:gid/roll` | Guardar (`save`) o «sin registro» (`skip`) | **Por la cola de escrituras**, nunca directo |

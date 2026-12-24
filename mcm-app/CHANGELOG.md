@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-24 11:10 — Comunica: abrir la app ya no lo pide todo dos veces
+
+- Al abrir la app, las consultas del área **esperan a saber quién ha entrado y a recuperar lo guardado** (unos milisegundos;
+  `IsRestoringProvider` en `ComunicaAreaProvider`). Antes salía una tanda sin sesión, otra al entrar y otra más al vaciar la caché de
+  «la persona anterior»: unas 17 peticiones, y lo guardado hace un minuto no se aprovechaba. Era casi todo el gasto de CPU en Vercel.
+- Quién eres y tus grupos valen **una hora** al abrir (`STALE.identity`); lo de hoy y las listas, igual que antes (5 min y 30 s). Tirar
+  para refrescar lo relee siempre.
+- «¿A quién ves?»: tocar a un hijo antes de que termine de cargar quién eres ya no se pierde.
+- Solo JS.
+
 ## 2026-12-24 00:40 — Listas: descartar tus cambios y ver siempre lo que marcan los demás
 
 - **Un borrador olvidado ya no tapa la lista** que otra persona ha guardado: lo que no has tocado sigue al servidor y lo tuyo se queda

@@ -22,6 +22,12 @@ import {
 export const STALE = {
   /** Estructura: grupos, personas. */
   structure: 12 * 60 * 60_000,
+  /**
+   * Quién eres y qué grupos llevas: al abrir la app se aprovecha lo guardado
+   * si es de hace menos de una hora (un papel o un grupo nuevos no pueden
+   * tardar medio día en verse).
+   */
+  identity: 60 * 60_000,
   /** Estado: listas, hoy. */
   state: 5 * 60_000,
   /**
