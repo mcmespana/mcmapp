@@ -310,12 +310,13 @@ function Steps({
 
     case 'done': {
       const got = trade.received ? catalog[trade.received] : undefined;
+      const gift = trade.role === 'answer' && live?.answer?.itemId === null;
       return (
         <>
           {got ? <Piece item={got} isDark={isDark} /> : null}
           {note(
             got
-              ? `Ya tienes «${got.name}». Está cosida donde llevabas la otra.`
+              ? `Ya tienes «${got.name}».${gift ? '' : ' Está cosida donde llevabas la otra.'}`
               : 'Hecho: has regalado tu pieza.',
           )}
           <AppPrimaryButton
