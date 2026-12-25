@@ -308,6 +308,64 @@ describe('useCalendarEvents — respuestas de error y listas distintas', () => {
       JSON.parse((await AsyncStorage.getItem('calendar_events')) as string),
     ).toEqual(cached);
   });
+
+  it('cambiar de delegación y volver no deja la agenda de la otra lista', async () => {
+    const A = cal('A', 'https://a.example/vuelta.ics');
+    const B = cal('B', 'https://b.example/vuelta.ics');
+    (global.fetch as jest.Mock).mockImplementation((url: string) =>
+      okResponse(
+        url === A.url
+          ? icsWith('Evento A', '2026-05-10')
+          : icsWith('Evento B', '2026-05-11'),
+      ),
+    );
+    const mountAndRead = async (calendars: CalendarConfig[]) => {
+      const { result, unmount } = await renderHook(() =>
+        useCalendarEvents(calendars),
+      );
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      const events = Object.values(result.current.eventsByDate).flat();
+      await unmount();
+      return events.map((e) => `${e.title}:${e.calendarIndex}`).sort();
+    };
+
+    expect(await mountAndRead([A, B])).toEqual(['Evento A:0', 'Evento B:1']);
+    expect(await mountAndRead([B])).toEqual(['Evento B:0']);
+    // Dentro de los 5 min de frescura de la primera lista.
+    expect(await mountAndRead([A, B])).toEqual(['Evento A:0', 'Evento B:1']);
+  });
+
+  it('sin red, la agenda guardada conserva el color de cada calendario al cambiar el orden', async () => {
+    await AsyncStorage.setItem(
+      'calendar_events',
+      JSON.stringify({
+        '2026-05-10': [
+          { startDate: '2026-05-10', title: 'De A', calendarIndex: 0 },
+          { startDate: '2026-05-10', title: 'De B', calendarIndex: 1 },
+        ],
+      }),
+    );
+    await AsyncStorage.setItem(
+      'calendar_events_meta',
+      JSON.stringify({ nodeUpdatedAt: null, calendarIds: ['A', 'B'] }),
+    );
+    (global.fetch as jest.Mock).mockRejectedValue(new Error('sin red'));
+    const calendars = [
+      cal('B', 'https://b.example/orden.ics'),
+      cal('A', 'https://a.example/orden.ics'),
+    ];
+    const { result } = await renderHook(() => useCalendarEvents(calendars));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const byTitle = Object.fromEntries(
+      result.current.eventsByDate['2026-05-10'].map((e) => [
+        e.title,
+        e.calendarIndex,
+      ]),
+    );
+    expect(byTitle).toEqual({ 'De A': 1, 'De B': 0 });
+  });
 });
 
 describe('expansión multi-día acotada', () => {

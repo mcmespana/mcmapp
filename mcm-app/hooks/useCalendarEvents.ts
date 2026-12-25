@@ -315,29 +315,41 @@ export default function useCalendarEvents(calendars: CalendarConfig[]) {
         AsyncStorage.getItem(CACHE_META_KEY),
       ]);
       let hadCache = false;
+      let localMeta: CacheMeta | null = null;
+      if (cachedStr && metaStr) {
+        try {
+          const parsed = JSON.parse(metaStr) as CacheMeta;
+          if (parsed && Array.isArray(parsed.calendarIds)) localMeta = parsed;
+        } catch {
+          // Meta corrupta: se ignora y se revalida como si no hubiera.
+        }
+      }
+      const ids = calendars.map((c) => c.id);
+      // La caché es UNA para todas las listas: al cambiar de delegación puede
+      // ser la de otra lista (otro orden, otros calendarios).
+      const sameList =
+        !!localMeta && localMeta.calendarIds.join('|') === ids.join('|');
       if (cachedStr) {
         try {
           const cached = JSON.parse(cachedStr) as Record<
             string,
             CalendarEvent[]
           >;
-          hadCache = true;
+          hadCache =
+            !localMeta ||
+            ids.every((id) => localMeta!.calendarIds.includes(id));
           if (mounted) {
-            setEventsByDate(cached);
+            setEventsByDate(
+              localMeta && !sameList
+                ? reindexCached(cached, localMeta.calendarIds, ids)
+                : cached,
+            );
             setLoading(false);
           }
         } catch (e) {
+          hadCache = false;
+          localMeta = null;
           logger.error('[calendar] caché local corrupta', e);
-        }
-      }
-
-      let localMeta: CacheMeta | null = null;
-      if (hadCache && metaStr) {
-        try {
-          const parsed = JSON.parse(metaStr) as CacheMeta;
-          if (parsed && Array.isArray(parsed.calendarIds)) localMeta = parsed;
-        } catch {
-          // Meta corrupta: se ignora y se revalida como si no hubiera.
         }
       }
 
@@ -355,7 +367,7 @@ export default function useCalendarEvents(calendars: CalendarConfig[]) {
       // es suficiente — evita que un paseo Home→Calendario→Home
       // re-descargue y re-parsee todos los ICS en cada montaje.
       const freshnessKey = calendars.map((c) => c.url).join('|');
-      const lastFetchAt = lastFullFetch.get(freshnessKey) ?? 0;
+      const lastFetchAt = sameList ? (lastFullFetch.get(freshnessKey) ?? 0) : 0;
       if (Date.now() - lastFetchAt < FRESH_WINDOW_MS) {
         if (mounted) setLoading(false);
         return;
@@ -364,7 +376,6 @@ export default function useCalendarEvents(calendars: CalendarConfig[]) {
       // 3. Nodo precacheado por la Cloud Function. En el caso normal esto es
       //    UNA lectura de tres campos y se acabó: ni un solo ICS de por medio,
       //    que es lo que convierte ~1,2 s por calendario en ~50 ms en total.
-      const ids = calendars.map((c) => c.id);
       let prefetched: Record<string, ParsedEvent[]> = {};
       try {
         const node = await readCachedNode(ids, localMeta);
@@ -438,6 +449,28 @@ export default function useCalendarEvents(calendars: CalendarConfig[]) {
   }, [calendars]);
 
   return { eventsByDate, loading };
+}
+
+/**
+ * `calendarIndex` es posicional: pasa la caché de la lista con la que se
+ * guardó a la de ahora, y quita los calendarios que ya no están.
+ */
+function reindexCached(
+  cached: Record<string, CalendarEvent[]>,
+  fromIds: string[],
+  toIds: string[],
+): Record<string, CalendarEvent[]> {
+  const out: Record<string, CalendarEvent[]> = {};
+  for (const [date, events] of Object.entries(cached)) {
+    const kept = events
+      .map((ev) => ({
+        ...ev,
+        calendarIndex: toIds.indexOf(fromIds[ev.calendarIndex]),
+      }))
+      .filter((ev) => ev.calendarIndex >= 0);
+    if (kept.length) out[date] = kept;
+  }
+  return out;
 }
 
 /** Guarda la expansión pintada y con qué versión del nodo se construyó. */
