@@ -137,6 +137,9 @@ export function useSaveEventRoll({
 
   useEffect(() => {
     if (!outbox) return;
+    // Lo que ya estaba subido al abrir no es de esta visita (como `useRollSave`).
+    const before = outbox.get(key);
+    if (before?.status === 'applied') handled.current ??= before.clientId;
     const onChange = () => {
       const q = outbox.get(key);
       if (!q) return;
