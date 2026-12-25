@@ -4,6 +4,23 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 16:05 — Caza de bugs (2): avisos, agenda, cuenta y encuestas
+
+- **Tocar una notificación con la app cerrada abría Inicio**, no el aviso: ese toque llega antes que el listener y no se pedía
+  (`notifications/usePushNotifications.ts`). Espera a que haya navegador (bienvenida, mantenimiento, actualizar).
+- **Cancelar al «Eliminar cuenta» borraba igualmente los datos de la nube**: ahora se vuelve a entrar antes de borrar nada, y solo se borra la
+  cuenta pedida (`contexts/AuthContext.tsx`).
+- **Agenda**: un error de Google ya no la vacía, cambiar de delegación no deja la de la anterior, lo que acaba a medianoche no sale al día
+  siguiente, los eventos de Outlook y Apple ya no se descartan y **los que se repiten salen todos los días** (`RRULE`, `EXDATE` y sesiones
+  movidas o canceladas; `utils/icsParser.ts`). El nodo precacheado no cambia de forma, pero no trae las repeticiones hasta que se despliegue
+  la Cloud Function, que usa este mismo fichero.
+- **Encuestas, evaluaciones, muro y sugerencias sin red**: avisan en vez de quedarse en «Enviando…» (`assertOnline`, `services/firebaseWrites.ts`).
+- **Con la app abierta de un día para otro, Inicio y el Calendario seguían en ayer**: hook nuevo `hooks/useToday.ts`.
+- **Un evento restringido se quedaba en «comprobando»** si su regla llegaba durante otra comprobación (`contexts/EventAccessContext.tsx`).
+- **Al cerrar sesión se quedaba el nombre de la cuenta** y la siguiente persona firmaba con él.
+- **«Avisar de un error» en una canción con puntos en el título** no se mandaba (`components/ReportBugsModal.tsx`).
+- Solo JS.
+
 ## 2026-12-25 15:01 — Cantoral: editar una canción en la web
 
 - **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»

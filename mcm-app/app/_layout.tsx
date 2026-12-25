@@ -221,7 +221,15 @@ function InnerLayout() {
     segments,
   ]);
 
-  usePushNotifications();
+  // El navegador solo existe cuando se pinta el `<Stack>` de abajo: hasta
+  // entonces, una notificación tocada espera (si no, abría solo Inicio).
+  usePushNotifications(
+    !showAnimation &&
+      !profileLoading &&
+      !firebaseConfigError &&
+      !resolved.maintenanceMode &&
+      !(updateRequired && !updateSkipped),
+  );
 
   // Registra el service worker en web (PWA)
   useRegisterServiceWorker();
