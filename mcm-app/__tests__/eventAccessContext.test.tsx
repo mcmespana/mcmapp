@@ -72,6 +72,10 @@ jest.mock('@/utils/firebaseAuth', () => ({
   getFirebaseAuth: () => ({ currentUser: { getIdToken: async () => 'pase' } }),
 }));
 
+// La primera salida de sesión carga módulos perezosos: con la caché de Jest
+// fría (como en CI) compilarlos se come varios segundos, y no es un cuelgue.
+jest.setTimeout(30_000);
+
 const T0 = 1_800_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
 const EV = 'congreso';
