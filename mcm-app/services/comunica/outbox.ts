@@ -163,7 +163,7 @@ export function createOutbox({
   let list: OutboxEntry[] = [];
   let snapshot: readonly OutboxEntry[] = [];
   let flushing: Promise<void> | null = null;
-  let loaded = false;
+  let loading: Promise<void> | null = null;
   let disposed = false;
   const listeners = new Set<() => void>();
   const timers = new Set<() => void>();
@@ -185,6 +185,10 @@ export function createOutbox({
     if (disposed) return;
     snapshot = [...list];
     listeners.forEach((l) => l());
+    // Nunca se escribe antes de haber leído: se pisaría lo pendiente de la vez
+    // anterior, que aún no está en `list`.
+    await outbox.load();
+    if (disposed) return;
     await writeDrawer(
       personId,
       'outbox',
@@ -310,31 +314,33 @@ export function createOutbox({
     await changed();
   }
 
+  async function readSaved(): Promise<void> {
+    const saved = await readDrawer<OutboxEntry[]>(personId, 'outbox');
+    if (disposed) return;
+    // Lo que se quedó «subiendo» al cerrar la app vuelve a pendiente. Lo
+    // rechazado sin reintento automático sigue esperando a «Reintentar»
+    // (antes un `Infinity` pasaba por JSON como `null` y se reenviaba).
+    const fromDisk = (Array.isArray(saved) ? saved : []).map((e) => ({
+      ...e,
+      status: e.status === 'sending' ? ('pending' as const) : e.status,
+      nextAttemptAt:
+        typeof e.nextAttemptAt === 'number' && Number.isFinite(e.nextAttemptAt)
+          ? e.nextAttemptAt
+          : e.status === 'failed' || e.status === 'stuck'
+            ? NEVER
+            : 0,
+    }));
+    // Lo encolado antes de terminar de cargar gana a lo del disco.
+    const keys = new Set(list.map((e) => e.key));
+    list = [...fromDisk.filter((e) => !keys.has(e.key)), ...list];
+    snapshot = [...list];
+    listeners.forEach((l) => l());
+  }
+
   const outbox: Outbox = {
-    async load() {
-      if (loaded || disposed) return;
-      loaded = true;
-      const saved = await readDrawer<OutboxEntry[]>(personId, 'outbox');
-      if (disposed) return;
-      // Lo que se quedó «subiendo» al cerrar la app vuelve a pendiente. Lo
-      // rechazado sin reintento automático sigue esperando a «Reintentar»
-      // (antes un `Infinity` pasaba por JSON como `null` y se reenviaba).
-      const fromDisk = (Array.isArray(saved) ? saved : []).map((e) => ({
-        ...e,
-        status: e.status === 'sending' ? ('pending' as const) : e.status,
-        nextAttemptAt:
-          typeof e.nextAttemptAt === 'number' &&
-          Number.isFinite(e.nextAttemptAt)
-            ? e.nextAttemptAt
-            : e.status === 'failed' || e.status === 'stuck'
-              ? NEVER
-              : 0,
-      }));
-      // Lo encolado antes de terminar de cargar gana a lo del disco.
-      const keys = new Set(list.map((e) => e.key));
-      list = [...fromDisk.filter((e) => !keys.has(e.key)), ...list];
-      snapshot = [...list];
-      listeners.forEach((l) => l());
+    load() {
+      if (disposed) return Promise.resolve();
+      return (loading ??= readSaved());
     },
 
     async enqueue({ key, kind, payload, clientId, meta: given = {} }) {
