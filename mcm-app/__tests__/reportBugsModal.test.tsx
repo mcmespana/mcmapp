@@ -2,11 +2,15 @@
  * «Avisar de un error» en una canción cuyo título lleva puntos: Firebase los
  * rechaza en la ruta y el aviso no salía.
  */
-import { act, render } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import ReportBugsModal from '@/components/ReportBugsModal';
 
 const mockSent: { path: string; data: { songTitle: string } }[] = [];
+let mockOffline = false;
 jest.mock('@/services/firebaseWrites', () => ({
+  assertOnline: async () => {
+    if (mockOffline) throw new Error('Network request failed (sin conexión)');
+  },
   pushWithRetry: async (path: string, data: never) => {
     mockSent.push({ path, data });
   },
@@ -48,4 +52,25 @@ it.each([
   const last = mockSent.at(-1)!;
   expect(last.path).toBe(`songs/fallitos/catZotros/${key}`);
   expect(last.data.songTitle).toBe(title);
+});
+
+it('sin red lo dice y no se queda en «Enviando…»', async () => {
+  mockOffline = true;
+  const antes = mockSent.length;
+  const onClose = jest.fn();
+  await render(
+    <ReportBugsModal
+      visible
+      onClose={onClose}
+      songTitle="1. Alzad"
+      line={{ index: 1, text: 'la' }}
+    />,
+  );
+  await act(async () => mockPress());
+  mockOffline = false;
+  expect(
+    screen.getByText('No se pudo enviar. Inténtalo de nuevo.'),
+  ).toBeTruthy();
+  expect(mockSent).toHaveLength(antes);
+  expect(onClose).not.toHaveBeenCalled();
 });
