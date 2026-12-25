@@ -132,3 +132,35 @@ describe('setLink', () => {
     });
   });
 });
+
+describe('dos pantallas a la vez («Tu selección» debajo de los cantos del domingo)', () => {
+  const old = {
+    code: '1234',
+    name: 'Domingo pasado',
+    signature: 'sig1',
+    syncedAt: 1000,
+    owned: true,
+  };
+
+  it('lo que cambia una lo sabe la otra', async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(old));
+    const seleccion = await renderHook(() => usePlaylistLink());
+    const domingo = await renderHook(() => usePlaylistLink());
+    await waitFor(() => expect(seleccion.result.current.link).toEqual(old));
+    await act(async () => domingo.result.current.setLink(null));
+    expect(seleccion.result.current.link).toBeNull();
+  });
+
+  it('un cambio antes de leer el disco no lo pisa lo guardado', async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(old));
+    let release!: (v: string) => void;
+    (AsyncStorage.getItem as jest.Mock).mockReturnValueOnce(
+      new Promise((r) => (release = r)),
+    );
+    const { result } = await renderHook(() => usePlaylistLink());
+    await act(async () => result.current.setLink(null));
+    await act(async () => release(JSON.stringify(old)));
+    expect(result.current.isHydrated).toBe(true);
+    expect(result.current.link).toBeNull();
+  });
+});

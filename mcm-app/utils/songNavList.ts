@@ -98,6 +98,23 @@ export function getSongNavList(id: string | undefined): SongNavItem[] | null {
   return lists.get(id) ?? null;
 }
 
+/**
+ * Una canción recién editada: las listas ya abiertas llevan copia suya, y sin
+ * esto al volver a ella deslizando saldría la letra o el tono de antes.
+ */
+export function updateSongInNavLists(
+  filename: string,
+  patch: Partial<Pick<SongNavItem, 'content' | 'key'>>,
+): void {
+  for (const [id, list] of lists) {
+    if (!list.some((s) => s.filename === filename)) continue;
+    lists.set(
+      id,
+      list.map((s) => (s.filename === filename ? { ...s, ...patch } : s)),
+    );
+  }
+}
+
 /** Solo tests. */
 export function __resetSongNavLists(): void {
   lists.clear();

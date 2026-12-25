@@ -21,7 +21,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
@@ -79,16 +79,15 @@ import {
 import { proposeSession } from '@/utils/comunica/pasarLista';
 import { scopeLabel, STAGE_TEXT } from '@/utils/comunica/scope';
 import { sessionOptions, type SessionOption } from '@/utils/comunica/sessions';
-import { uploadText } from '@/utils/comunica/uploadText';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
-import { confirmAction } from '../comun/confirm';
 import { MarkIcon, MarkLegend } from '../comun/MarkControl';
 import Section from '../comun/Section';
 import UploadStatus from '../comun/UploadStatus';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import MarkSheet from '../pasar-lista/MarkSheet';
+import RollBarStatus, { askBeforeLeaving } from '../pasar-lista/RollBarStatus';
 import RollRow, { memberAsPerson } from '../pasar-lista/RollRow';
 import { noticeFor } from '../pasar-lista/RollScreen';
 import SaveRollButton, { SAVED_LABEL } from '../pasar-lista/SaveRollButton';
@@ -288,7 +287,10 @@ function Editor({
   const session = data.session!;
   const key = coordinationOutboxKeys.monitorsRoll(session.id);
   const initial = useMemo(() => monitorsDraftFrom(data.rows), [data.rows]);
-  const { draft, setDraft, resetTo, restored } = useRollDraft(key, initial);
+  const { draft, setDraft, discard, restored, othersChanged } = useRollDraft(
+    key,
+    initial,
+  );
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [othersOpen, setOthersOpen] = useState(false);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(
@@ -349,8 +351,8 @@ function Editor({
     data.kind === 'meeting' ? OPTIONAL_HINT_MEETING : OPTIONAL_HINT;
   const when = `${longDay(session.date, true)} · ${madridTime(session.startsAt)}`;
 
-  // Cuando la cola contesta: se vuelve a pedir la lista y el borrador pasa a
-  // ser lo que diga el servidor. Se escucha a la cola y se leen los valores
+  // Cuando la cola contesta: se vuelve a pedir la lista y manda lo que diga el
+  // servidor. Se escucha a la cola y se leen los valores
   // del último render desde `latest`.
   const latest = useRef({ refetch });
   useEffect(() => {
@@ -374,11 +376,10 @@ function Editor({
               : `Guardada · ${cameText(res.rollCall.counts.came)}, ${absencesText(res.rollCall.counts.missed)}`,
         });
       }
-      void latest.current.refetch().then((r) => {
-        if (r.data) resetTo(monitorsDraftFrom(r.data.rows));
-      });
+      // `useRollDraft` adopta lo que llegue, salvo lo tocado después de encolar.
+      void latest.current.refetch();
     });
-  }, [outbox, key, resetTo]);
+  }, [outbox, key]);
 
   const save = useCallback(async () => {
     if (!outbox || !canSave) return false;
@@ -413,7 +414,6 @@ function Editor({
       date: session.date,
       stage: data.stage,
     });
-    resetTo(draft);
     h.tap();
     return true;
   }, [
@@ -426,30 +426,12 @@ function Editor({
     session,
     counts,
     saveMonitorsRoll,
-    resetTo,
   ]);
 
   // Salir con cambios sin guardar pregunta (el borrador se queda igual).
   const blockLeave = dirty && editable && Platform.OS !== 'web' && !uploading;
   usePreventRemove(blockLeave, ({ repeat }) => {
-    Alert.alert(
-      'Tienes cambios sin guardar',
-      'Se quedan en el móvil si sales.',
-      [
-        {
-          text: 'Guardar',
-          onPress: () =>
-            void save().then((ok) => {
-              if (ok) repeat();
-            }),
-        },
-        {
-          text: 'Salir sin guardar',
-          style: 'destructive',
-          onPress: repeat,
-        },
-      ],
-    );
+    askBeforeLeaving({ save: save, discard, leave: repeat });
   });
 
   // Callbacks por id, estables: la fila (memo) no se repinta si no cambia.
@@ -479,16 +461,6 @@ function Editor({
     h.tap();
     setSheetFor(id);
   }, []);
-
-  const confirmDiscard = async () => {
-    const ok = await confirmAction(
-      '¿Descartar esta lista?',
-      'Lo que no se ha subido se pierde.',
-      'Descartar',
-      true,
-    );
-    if (ok) void outbox?.discard(key);
-  };
 
   const sheetRow = data.rows.find((r) => r.member.id === sheetFor) ?? null;
   const sheetOptional = !!sheetRow?.optional;
@@ -538,44 +510,15 @@ function Editor({
       onRefresh={refetch}
       footer={
         <BottomActionBar>
-          {uploading && queued ? (
-            <View style={styles.center}>
-              <UploadStatus
-                state={queued.status}
-                onRetry={() => void outbox?.retry(key)}
-              />
-              <Text
-                style={[
-                  styles.small,
-                  styles.centerText,
-                  { color: t.textSecondary },
-                ]}
-              >
-                {uploadText(queued)}
-              </Text>
-              {queued.status === 'stuck' ? (
-                <PressableFeedback
-                  onPress={() => void confirmDiscard()}
-                  accessibilityRole="button"
-                  style={styles.tapTarget}
-                >
-                  <Text style={[styles.small, { color: t.dangerText }]}>
-                    Descartar
-                  </Text>
-                </PressableFeedback>
-              ) : null}
-            </View>
-          ) : barNotice ? (
-            <Text
-              style={[
-                styles.small,
-                styles.centerText,
-                { color: dirty ? t.warningText : t.textSecondary },
-              ]}
-            >
-              {barNotice}
-            </Text>
-          ) : null}
+          <RollBarStatus
+            outbox={outbox}
+            queued={queued}
+            dirty={dirty}
+            notice={barNotice}
+            othersChanged={othersChanged}
+            discard={discard}
+            refetch={refetch}
+          />
           <View style={styles.counts} accessibilityLiveRegion="polite">
             <Count mark="yes" label={cameText(counts.came)} />
             <Count mark="no_unjustified" label={absencesText(counts.missed)} />
@@ -793,7 +736,6 @@ const styles = StyleSheet.create({
   body: { ...typography.body },
   small: { ...typography.caption },
   rule: { ...typography.subhead, fontWeight: '600' },
-  centerText: { textAlign: 'center' },
   center: { alignItems: 'center', gap: 2 },
   outcome: { padding: 12, borderRadius: radii.md, gap: 8 },
   section: { gap: 8 },
@@ -811,7 +753,6 @@ const styles = StyleSheet.create({
   },
   foldTitle: { ...typography.subhead, fontWeight: '600', flex: 1 },
   help: { gap: 8 },
-  tapTarget: { minHeight: 44, justifyContent: 'center' },
   counts: {
     flexDirection: 'row',
     flexWrap: 'wrap',

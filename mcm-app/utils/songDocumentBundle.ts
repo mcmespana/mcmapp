@@ -34,6 +34,18 @@ export interface PreviewOptions {
   title?: string;
   /** `data-line` en cada línea (para señalar la línea del .cho). */
   lineNumbers?: boolean;
+  /**
+   * El atril de la app (MCM Cantoral, aditivo; de serie, como antes): páginas
+   * (pantalla completa), páginas solas si no cabe (`flow`, el detalle en
+   * iPad), columnas, pantalla completa y los márgenes de su barra y su
+   * cabecera. Lo usa el laboratorio del atril (`scripts/lab/atril.mjs`).
+   */
+  paged?: boolean;
+  flow?: boolean;
+  columns?: 0 | 1 | 2 | 3;
+  fullscreen?: boolean;
+  topPadding?: number;
+  bottomPadding?: number;
 }
 
 /**
@@ -66,11 +78,13 @@ export function renderPreview(chordPro: string, o: PreviewOptions = {}) {
     chorusStyle: o.chorusStyle ?? d.chorusStyle,
     chorusLabel: o.chorusLabel ?? d.chorusLabel,
     airy: o.airy ?? d.airy,
-    paged: false,
+    paged: !!o.paged,
     songMap: o.songMap ?? d.songMap,
+    columns: o.columns,
+    flow: o.flow,
     // Los de la app en web (`useSongProcessor`).
-    topPadding: 16,
-    bottomPadding: 40,
+    topPadding: o.topPadding ?? 16,
+    bottomPadding: o.bottomPadding ?? 40,
   };
   return renderSongDocument(chordPro, {
     style,
@@ -81,6 +95,7 @@ export function renderPreview(chordPro: string, o: PreviewOptions = {}) {
     key: o.key,
     capo: o.capo,
     adminMode: !!o.lineNumbers,
+    isFullscreen: !!o.fullscreen,
   });
 }
 

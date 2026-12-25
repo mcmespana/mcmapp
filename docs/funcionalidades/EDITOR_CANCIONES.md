@@ -13,10 +13,27 @@ mano en la consola de Firebase).
 | Entrada | Qué abre |
 | ------- | -------- |
 | Menú de una canción (botón flotante) → **Editar canción** | El editor con esa canción |
+| Menú de una canción → **Editar en la web** | La canción en el editor web (abajo) |
 | Cantoral → **⋯** → **Nueva canción** | El editor en blanco, tras elegir de dónde sale la letra |
 
 Ruta: `/cancionero/editar` (`app/screens/SongEditorScreen.tsx`), a pantalla
 completa con su X y su «Guardar».
+
+## El editor web
+
+En el menú de la canción, debajo de «Editar canción», está **Editar en la web**:
+abre esa misma canción en `https://cantoral-editor.vercel.app` (repo
+`mcmapp-cantoral`, carpeta `editor/`). El de la app sigue igual y sirve para
+arreglos rápidos; el web, sobre todo en escritorio, lo tiene todo.
+
+- **Dónde se abre**: en el navegador del sistema dentro de la app (Safari View
+  Controller, Custom Tabs); en web, en otra pestaña. **Nunca en un `WebView`**:
+  Google no deja iniciar sesión dentro de uno.
+- **Se entra con el usuario del editor web**, que no es el permiso de
+  administrador de la app. La sesión se recuerda.
+- **La dirección**: `/#/abrir/<clave de la categoría>/<fichero>`. La forma se
+  acuerda entre los dos repos: `utils/webEditor.ts` aquí y el editor allí.
+- **Lo publicado allí** llega a la app como cualquier cambio del cantoral.
 
 ## Las cuatro pestañas
 
@@ -78,7 +95,9 @@ app ──► admin del cantoral (NAS) ──► GitHub (commit + push) ──�
 | ------ | ----- | ------- |
 | Editar letra, acordes y datos | Menú de la canción → Editar canción | Se queda en el móvil y se envía luego |
 | Enlaces y ficha: vídeo, más vídeos, audios, Spotify, Drive, otros enlaces, álbum, ritmo, tiempo litúrgico, fuente, etiquetas | Pestaña Datos | Igual |
-| Canción nueva (foto con IA, texto pegado o en blanco) | Cantoral → ⋯ → Nueva canción | La foto y el texto pegado necesitan el NAS; en blanco se queda en el móvil |
+| Canción nueva (foto o PDF con IA, texto pegado o en blanco) | Cantoral → ⋯ → Nueva canción | La foto, el PDF y el texto pegado necesitan el NAS; en blanco se queda en el móvil |
+| Guardar el tono en el cantoral (mueve solo los acordes; se niega si cambiaría la letra o hay partituras) | Canción → Tono (`utils/songRetune.ts`) | Se queda en el móvil y se envía luego |
+| Poner, cambiar o quitar un arreglo | Mantener pulsada la línea (`ARREGLOS.md`) | Igual |
 | **Ordenar las canciones de una categoría** | Cantoral → ⋯ → Ordenar canciones (`SongReorderScreen`) | No: necesita el NAS |
 
 Ordenar renumera los ficheros de la categoría (`/api/app/category/reorder`),
@@ -115,5 +134,5 @@ desde la app»). Tras cada cambio del admin en `main`: `git pull` en el
 contenedor y relanzar.
 
 Sin probar en móvil ni contra el NAS real: el arrastre está comprobado en web.
-El editor de arreglos por pulsación larga sigue igual, ahora para los
-administradores de verdad.
+El editor de arreglos por pulsación larga guarda por este mismo camino desde
+el 2026-12-24.

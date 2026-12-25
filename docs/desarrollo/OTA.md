@@ -62,6 +62,15 @@ Cada publicación pasa primero por `verify.yml` (typecheck, typecheck de tests,
 lint y tests): si está en rojo, **no se publica nada**. Los pushes se encolan
 (`concurrency`), no se pisan.
 
+### La copia del cantoral que viaja dentro (2026-12-24)
+
+Cada OTA y cada build lleva el cantoral entero (`mcm-app/assets/cantoral/semilla.json`)
+para que funcione sin red desde la primera vez. Los workflows lo rehacen antes de
+publicar (paso «Semilla del cantoral sin conexión»); si Firebase no contesta, sale
+la copia del repo y no se para nada. A mano: `node scripts/snapshot-cantoral.mjs`.
+Pesa unos 170 KB comprimida en la descarga y 0,8 MB en el móvil;
+`__tests__/catalogSeed.test.ts` avisa si engorda. La web no la lleva.
+
 ## Cómo la aplica la app (sin preguntar)
 
 Desde noviembre de 2026 **no hay modal de «¿te actualizas?»**: la app

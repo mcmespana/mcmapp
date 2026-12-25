@@ -149,6 +149,7 @@ misma hoja. Ahora:
 | ------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------- |
 | **Coro en vivo**         | QR de la sesión, cambiar su código, cerrar/salir                                        | Solo con una sesión abierta (arriba del todo) |
 | **Mi coro**              | Guardar en el coro (primero si hay cambios sin subir) · Abrir el coro · Enlace del coro | Siempre                                       |
+| **En este móvil**        | Mis playlists: guardar la lista con un nombre y abrir otra guardada                     | Siempre                                       |
 | **Compartir**            | Mensaje para WhatsApp · PDF · Código QR                                                 | Con canciones                                 |
 | **Con código**           | Importar con código · Subir con código · Dirigir/seguir en vivo con código              | Plegado                                       |
 | **En la nube · #código** | Cambiar el código · Borrar de la nube                                                   | Plegado, solo si la subiste tú                |
@@ -167,7 +168,20 @@ en un iPhone normal el contador se partía y el estado se quedaba en
 En la hoja del coro, un coro **sin playlists** ya no enseña «Importar la
 última» desactivado: lo destacado pasa a ser «Subir la primera playlist».
 
+### Mis playlists (diciembre de 2026)
+
+Varias listas guardadas con nombre **en el móvil**, sin coro ni nube
+(`services/savedPlaylists.ts`, clave `@mcm_saved_playlists_v1`,
+`components/playlist/SavedPlaylistsSheet.tsx`). Sigue habiendo una sola «Tu
+selección»: abrir una guardada la sustituye, con «Deshacer», y recupera su
+enlace con el coro si lo tenía. Es la versión sencilla de los repertorios de
+MCM Cantoral, a propósito.
+
 ### Coro en vivo
+
+> Las claves de coro se escriben con `update`, **nunca con `set`**: en el mismo
+> nodo viven los apuntes que MCM Cantoral deja al coro, y un `set` los borraba.
+> Lo vigila `__tests__/choirSessionService.test.ts`.
 
 - Se entra por el coro, sin códigos ni QR:
   - **Icono del coro de la cabecera del cantoral**: lleva un punto rojo

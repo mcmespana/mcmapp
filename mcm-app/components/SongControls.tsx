@@ -35,6 +35,8 @@ import SongFontBottomSheet, {
 import TransposeBottomSheet from './TransposeBottomSheet';
 import ReportBugsModal from './ReportBugsModal';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
+import { openSongInWebEditor } from '@/utils/webEditor';
+import { logger } from '@/utils/logger';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
@@ -95,6 +97,8 @@ interface SongControlsProps {
   /** Override de cejilla para esta sesión/playlist. undefined = no disponible. */
   currentCapoOverride?: number | null;
   onSetCapoOverride?: (capo: number | null) => void;
+  /** «Dejar este tono en el cantoral» (solo admin). */
+  saveKey?: { busy: boolean; save: () => void };
   /**
    * Avisa cuando se abre o se cierra algo de lo suyo (el menú, una hoja o un
    * modal), para que la pantalla no reaccione a sus propios atajos de teclado
@@ -193,6 +197,7 @@ const SongControls: React.FC<SongControlsProps> = ({
   firebaseCategory,
   currentCapoOverride,
   onSetCapoOverride,
+  saveKey,
   onOverlayChange,
 }) => {
   const [showActionButtons, setShowActionButtons] = useState(false);
@@ -201,6 +206,11 @@ const SongControls: React.FC<SongControlsProps> = ({
   const [showFontPanel, setShowFontPanel] = useState(false);
   const [showReportBugsModal, setShowReportBugsModal] = useState(false);
   const { isAdmin } = useAdminStatus();
+  const openWebEditor = (category: string, filename: string) =>
+    openSongInWebEditor(category, filename).catch((e) => {
+      logger.warn('editor web: no se abre', e);
+      toast.show({ variant: 'danger', label: 'No se ha podido abrir la web' });
+    });
   const scheme = useColorScheme();
   const { toast } = useToast();
   const isDark = scheme === 'dark';
@@ -546,6 +556,17 @@ const SongControls: React.FC<SongControlsProps> = ({
                 }}
               />
             )}
+            {isAdmin && !!songFilename && !!firebaseCategory && (
+              <ActionButton
+                isDark={isDark}
+                icon="open-in-new"
+                label="Editar en la web"
+                onPress={() => {
+                  setMenuOpen(false);
+                  void openWebEditor(firebaseCategory, songFilename);
+                }}
+              />
+            )}
             <ActionButton
               isDark={isDark}
               icon="bug-report"
@@ -638,6 +659,7 @@ const SongControls: React.FC<SongControlsProps> = ({
         originalCapo={songCapo}
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={onSetCapoOverride}
+        cantoral={saveKey}
       />
 
       <ReportBugsModal

@@ -148,6 +148,7 @@ import {
   type NoteBody,
   type RoomBody,
 } from './contract';
+import { localFilePart } from '@/services/comunica/localFiles';
 import { logger } from '@/utils/logger';
 
 export interface ReadOptions {
@@ -1449,11 +1450,7 @@ export function documentForm(
     if (file.blob) {
       form.append('file', file.blob, file.name);
     } else {
-      form.append('file', {
-        uri: file.uri,
-        name: file.name,
-        type: file.mimeType,
-      } as unknown as Blob);
+      form.append('file', localFilePart(file));
     }
   }
   return form;
@@ -1470,12 +1467,7 @@ export function uploadForm(
   if (file.blob) {
     form.append('file', file.blob, file.name);
   } else {
-    // React Native sube el archivo desde su ruta con esta forma.
-    form.append('file', {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType,
-    } as unknown as Blob);
+    form.append('file', localFilePart(file));
   }
   return form;
 }

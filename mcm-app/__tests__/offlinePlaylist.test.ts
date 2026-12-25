@@ -1,4 +1,5 @@
 import {
+  catalogResolvers,
   encodeOfflinePlaylist,
   decodeOfflinePlaylist,
   parseSongNumber,
@@ -117,5 +118,33 @@ describe('encode/decode offline playlist', () => {
     );
     expect(out.map((s) => s.filename)).toEqual(['cancion-entrada_05.html']);
     expect(missing).toBe(1);
+  });
+});
+
+describe('catalogResolvers (el cantoral cargado)', () => {
+  it('dos canciones con el mismo número en una categoría: llega la que es', () => {
+    const { resolveSongInfo, filenameResolver } = catalogResolvers({
+      entrada: {
+        songs: [
+          { title: '05. Alegres', filename: 'alegres_05.html' },
+          { title: '05. Vienen', filename: 'vienen_05.html' },
+        ],
+      },
+    });
+    const payload = encodeOfflinePlaylist(
+      [
+        song({ filename: 'vienen_05.html', order: 0, transpose: 2 }),
+        song({ filename: 'alegres_05.html', order: 1 }),
+      ],
+      resolveSongInfo,
+    );
+    const { songs, missing } = decodeOfflinePlaylist(payload, filenameResolver);
+    expect(missing).toBe(0);
+    expect(songs.map((s) => [s.filename, s.transpose])).toEqual([
+      ['vienen_05.html', 2],
+      ['alegres_05.html', 0],
+    ]);
+    // La que no se confunde sigue yendo corta.
+    expect(payload).toBe("1~_vienen_05.html't2~D5");
   });
 });

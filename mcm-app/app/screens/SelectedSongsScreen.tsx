@@ -91,6 +91,9 @@ import ShareQrModal from '@/components/playlist/ShareQrModal';
 import PasswordPromptModal from '@/components/playlist/PasswordPromptModal';
 import ChoirSessionBanner from '@/components/playlist/ChoirSessionBanner';
 import ChoirSheet from '@/components/playlist/ChoirSheet';
+import SavedPlaylistsSheet from '@/components/playlist/SavedPlaylistsSheet';
+import { useSavedPlaylists } from '@/hooks/useSavedPlaylists';
+import { withMarkup } from '@/utils/filterSongsData';
 
 import {
   fetchCloudPlaylist,
@@ -119,10 +122,9 @@ import { convertChord } from '@/utils/chordNotation';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
-  encodeOfflinePlaylist,
+  catalogResolvers,
   decodeOfflinePlaylist,
-  parseSongNumber,
-  type FilenameResolver,
+  encodeOfflinePlaylist,
 } from '@/utils/offlinePlaylist';
 import { themeColors } from '@/constants/colors';
 
@@ -261,47 +263,22 @@ const SelectedSongsScreen: React.FC = () => {
     if (!allSongsData) return map;
     for (const [categoryKey, categoryData] of Object.entries(allSongsData)) {
       categoryData.songs.forEach((song) => {
-        map.set(song.filename, { ...song, originalCategoryKey: categoryKey });
+        // Con el marcado (2ª voz…), como en las listas del cantoral: lo que se
+        // guarde desde la hoja tiene que llevarlo.
+        map.set(song.filename, {
+          ...withMarkup(song),
+          originalCategoryKey: categoryKey,
+        });
       });
     }
     return map;
   }, [allSongsData]);
 
   // --- QR offline -----------------------------------------------------------
-  // Resuelve filename → (categoría, número) para CODIFICAR la playlist offline.
-  const resolveSongInfo = useCallback(
-    (filename: string) => {
-      const meta = allSongsMap.get(filename);
-      if (!meta) return null;
-      return {
-        categoryKey: meta.originalCategoryKey,
-        number: parseSongNumber(meta.title, filename),
-      };
-    },
-    [allSongsMap],
-  );
-
-  // Resuelve (categoría, número) → filename para DECODIFICAR un QR offline
-  // contra el catálogo cacheado del dispositivo.
-  const offlineFilenameResolver = useMemo<FilenameResolver>(() => {
-    const byCatNum = new Map<string, string>();
-    if (allSongsData) {
-      for (const [categoryKey, cat] of Object.entries(allSongsData)) {
-        cat.songs.forEach((song) => {
-          const n = parseSongNumber(song.title, song.filename);
-          if (n != null) {
-            const key = `${categoryKey}:${n}`;
-            if (!byCatNum.has(key)) byCatNum.set(key, song.filename);
-          }
-        });
-      }
-    }
-    return {
-      resolveCategory: (categoryKey, number) =>
-        byCatNum.get(`${categoryKey}:${number}`) ?? null,
-      hasFilename: (filename) => allSongsMap.has(filename),
-    };
-  }, [allSongsData, allSongsMap]);
+  // Para CODIFICAR (filename → categoría y número) y DECODIFICAR (al revés,
+  // contra el catálogo cacheado de este móvil).
+  const { resolveSongInfo, filenameResolver: offlineFilenameResolver } =
+    useMemo(() => catalogResolvers(allSongsData), [allSongsData]);
 
   // URL del QR offline con la playlist entera embebida.
   const offlineUrl = useMemo(() => {
@@ -726,6 +703,7 @@ const SelectedSongsScreen: React.FC = () => {
                 if (!existing.has(s.filename)) {
                   addSong(s.filename, {
                     transpose: s.transpose,
+                    capoOverride: s.capoOverride,
                     categoryHint: s.categoryHint,
                   });
                 }
@@ -1179,7 +1157,12 @@ const SelectedSongsScreen: React.FC = () => {
       });
     } else if (typeof liveKey === 'string' && liveKey) {
       autoImportAttempted.current = autoImportKey;
-      void handleJoinChoir(liveKey);
+      void handleJoinChoir(liveKey).catch((e: any) => {
+        toast.show({
+          variant: 'danger',
+          label: e?.message ?? 'No se ha podido entrar',
+        });
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoImportKey]);
@@ -1215,24 +1198,27 @@ const SelectedSongsScreen: React.FC = () => {
   // Desde la cabecera del cantoral: «?hoja=coro» abre la hoja del coro (por
   // su inicio, en cuanto se haya leído el coro guardado) y «?hoja=elegir-coro»
   // directamente en «elige tu coro», para quien aún no tiene ninguno.
-  const sheetParamHandled = useRef(false);
+  // Pestillo por enlace, como los de arriba: «Subir a mi coro» desde los cantos
+  // del domingo vuelve a ESTA pantalla, ya montada, con la hoja en los params.
+  const sheetKey = `${routeParams.hoja ?? ''}|${routeParams.t ?? ''}`;
+  const sheetParamHandled = useRef<string | null>(null);
   useEffect(() => {
-    if (sheetParamHandled.current) return;
+    if (sheetParamHandled.current === sheetKey) return;
     const params: any = (route?.params as any) || {};
     if (params.hoja === 'elegir-coro') {
-      sheetParamHandled.current = true;
+      sheetParamHandled.current = sheetKey;
       sharing.openSheet('choose');
     } else if (params.hoja === 'coro' && sharing.myChoir) {
-      sheetParamHandled.current = true;
+      sheetParamHandled.current = sheetKey;
       sharing.openSheet('home');
     } else if (params.hoja === 'guardar-coro' && sharing.myChoir) {
       // «Subir a mi coro» desde «Cantos para el domingo»: directo al paso de
       // guardar, con la misa ya puesta como selección.
-      sheetParamHandled.current = true;
+      sheetParamHandled.current = sheetKey;
       sharing.openSheet('save');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sharing.myChoir]);
+  }, [sharing.myChoir, sheetKey]);
 
   // Auto-import de un QR offline (?d=<payload>). Esperamos a que el catálogo
   // esté cargado para poder resolver categoría+número → filename.
@@ -1302,6 +1288,8 @@ const SelectedSongsScreen: React.FC = () => {
    * está a un toque más.
    */
   const [showSunday, setShowSunday] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
+  const savedCount = useSavedPlaylists().list.length;
   const openSunday = useCallback(() => setShowSunday(true), []);
   // Fuera del memo y como texto: la pestaña puede quedarse montada días y el
   // domingo cambia.
@@ -1376,6 +1364,23 @@ const SelectedSongsScreen: React.FC = () => {
           }),
       });
     }
+
+    // --- Mis playlists: varias listas en este móvil, con nombre ------------
+    const guardadas: PlaylistAction[] =
+      hasSongs || savedCount > 0
+        ? [
+            {
+              id: 'saved-playlists',
+              icon: 'bookmarks',
+              label: 'Mis playlists',
+              description:
+                savedCount > 0
+                  ? `${savedCount} ${savedCount === 1 ? 'guardada' : 'guardadas'} en este móvil`
+                  : 'Guarda esta lista con un nombre para volver a ella',
+              onPress: () => setShowSaved(true),
+            },
+          ]
+        : [];
 
     // --- Compartir esta lista ---------------------------------------------
     const compartir: PlaylistAction[] = hasSongs
@@ -1585,6 +1590,7 @@ const SelectedSongsScreen: React.FC = () => {
     return [
       { title: 'Coro en vivo', actions: enVivo },
       { title: 'Mi coro', actions: coroPlaylists },
+      { title: 'En este móvil', actions: guardadas },
       { title: 'Compartir', actions: compartir },
       { title: 'Domingo', actions: domingo },
       { title: 'Con código', actions: conCodigo, secondary: true },
@@ -1610,6 +1616,7 @@ const SelectedSongsScreen: React.FC = () => {
     handleDeleteFromCloud,
     openSunday,
     sunday,
+    savedCount,
   ]);
 
   // --- Header ---------------------------------------------------------------
@@ -1730,6 +1737,22 @@ const SelectedSongsScreen: React.FC = () => {
           }
           onPress={() => openChoirSheet()}
         />
+        {savedCount > 0 ? (
+          <PressableFeedback
+            onPress={() => setShowSaved(true)}
+            style={styles.importButton}
+          >
+            <PressableFeedback.Highlight />
+            <MaterialIcons
+              name="bookmarks"
+              size={20}
+              color={themeColors(isDark).link}
+            />
+            <Text style={styles.importButtonText}>
+              {`Mis playlists (${savedCount})`}
+            </Text>
+          </PressableFeedback>
+        ) : null}
         <PressableFeedback
           onPress={() => setCodeDialog({ variant: 'cloud-download' })}
           style={styles.importButton}
@@ -2066,6 +2089,21 @@ const SelectedSongsScreen: React.FC = () => {
         onJoinLive={(c, session) => void sharing.joinLive(c, session)}
         onLeaveLive={sharing.leaveLive}
         onClose={sharing.closeSheet}
+      />
+
+      <SavedPlaylistsSheet
+        visible={showSaved}
+        songCount={selectedSongs.length}
+        suggestedName={link?.name ?? defaultPlaylistName()}
+        onSave={(name) => {
+          setShowSaved(false);
+          void sharing.saveLocal(name);
+        }}
+        onOpen={(p) => {
+          setShowSaved(false);
+          sharing.openLocal(p);
+        }}
+        onClose={() => setShowSaved(false)}
       />
 
       {/* Contraseña compartida ('coco'): machacar la playlist de otra persona

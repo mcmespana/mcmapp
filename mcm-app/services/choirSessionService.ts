@@ -100,6 +100,50 @@ export function isSessionKey(key: string): boolean {
   return isValidCode(key) || isChoirId(key);
 }
 
+/**
+ * ¿Guarda esta clave los apuntes de un directo a otro? Los apuntes los
+ * escribe MCM Cantoral en `choirSessions/<coro>/apuntes`, el MISMO nodo de la
+ * sesión: aquí no se leen, pero empezar o cerrar un directo desde MCM App los
+ * borraba. Las claves de 4 cifras no los llevan.
+ */
+export function keepsApuntes(key: string): boolean {
+  return isChoirId(key);
+}
+
+/**
+ * Todo lo del directo menos `apuntes`: lo que se borra al abrir uno nuevo o
+ * al cerrarlo en una clave de coro (lo de esta app y lo que añade el
+ * protocolo de MCM Cantoral). Igual que en `mcmcantoral`.
+ */
+export const SESSION_FIELDS = [
+  'v',
+  'master',
+  'playlist',
+  'current',
+  'createdAt',
+  'startedAt',
+  'updatedAt',
+  'lastActivity',
+  'expiresAt',
+  'choirId',
+  'choirName',
+  'state',
+  'masters',
+  'masterPinHash',
+  'presence',
+  'avisos',
+  'reacciones',
+] as const;
+
+/** Un `update` que deja el nodo como `fields`, sin tocar `apuntes/`. */
+export function resetKeepingApuntes(
+  fields: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  for (const f of SESSION_FIELDS) patch[f] = null;
+  return { ...patch, ...fields };
+}
+
 function getRef(key: string) {
   if (!isSessionKey(key)) {
     throw new Error(
@@ -232,7 +276,12 @@ export async function createChoirSession(
     choirName: opts?.choirName,
   };
   const cleanPayload = JSON.parse(JSON.stringify(payload));
-  await set(getRef(key), cleanPayload);
+  if (keepsApuntes(key)) {
+    // Una sola escritura, sin leer antes: si la red falla, no se pierde nada.
+    await update(getRef(key), resetKeepingApuntes(cleanPayload));
+  } else {
+    await set(getRef(key), cleanPayload);
+  }
   return payload;
 }
 
@@ -373,9 +422,14 @@ export function subscribeChoirLiveStatus(
   };
 }
 
-/** Borra la sesión (cierre manual por el líder). */
+/**
+ * Cierra la sesión (cierre manual por el líder): en una clave de coro se
+ * queda solo `apuntes/` (si no hay, el nodo desaparece solo); un código se
+ * borra entero.
+ */
 export async function closeChoirSession(key: string): Promise<void> {
-  await remove(getRef(key));
+  if (keepsApuntes(key)) await update(getRef(key), resetKeepingApuntes());
+  else await remove(getRef(key));
 }
 
 /**

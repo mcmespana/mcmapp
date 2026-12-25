@@ -4,6 +4,7 @@
  * Puro (sin React) para poder probarlo: `SongFullscreenScreen` solo le pasa
  * su estado. Ver `docs/funcionalidades/HOJA_CANCION.md` («Pantalla completa»).
  */
+import { songTitle } from '@/utils/songTitle';
 import type { SongNavItem } from '@/utils/songNavList';
 import type { ChoirCurrentSong } from '@/services/choirSessionService';
 
@@ -40,7 +41,7 @@ export function resolveFullscreenSong(i: FullscreenInput): FullscreenSong {
     return {
       song: {
         filename: remote!.filename,
-        title: remote!.title ?? remote!.filename,
+        title: songTitle(remote!.filename, remote!.title),
         author: remote!.author,
         key: remote!.songKey,
         capo: remote!.capo,

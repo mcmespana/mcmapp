@@ -18,7 +18,7 @@ import { Colors, FeedbackCategoryColors } from '@/constants/colors';
 import { radii } from '@/constants/uiStyles';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { useResolvedProfileConfig } from '@/hooks/useResolvedProfileConfig';
-import { pushWithRetry } from '@/services/firebaseWrites';
+import { assertOnline, pushWithRetry } from '@/services/firebaseWrites';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { hexAlpha } from '@/utils/colorUtils';
 import typography from '@/constants/typography';
@@ -110,6 +110,7 @@ export default function AppFeedbackModal({
     setIsSubmitting(true);
 
     try {
+      await assertOnline();
       await pushWithRetry(`app/feedback/${selectedCategory}`, {
         text: feedbackText.trim(),
         timestamp: Date.now(),

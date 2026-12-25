@@ -44,11 +44,35 @@ import {
   isSameLeader,
   type ChoirSession,
 } from '@/services/choirSessionService';
+import {
+  getSavedPlaylists,
+  saveCurrentPlaylist,
+  setOpenSavedPlaylist,
+  type SavedPlaylist,
+} from '@/services/savedPlaylists';
+import { assertOnline } from '@/services/firebaseWrites';
 import { playlistSignature } from '@/utils/playlistSync';
 import type { ChoirSheetStep } from '@/components/playlist/ChoirSheet';
 
 /** Contraseña única para machacar cosas ajenas (playlists y liderazgo). */
 export const SHARED_PASSWORD = 'coco';
+
+/** Qué guardada está puesta; si no se puede apuntar, no pasa nada. */
+const markOpen = (id: string | null) =>
+  void setOpenSavedPlaylist(id).catch(() => {});
+
+/**
+ * Sin red, Firebase ni guarda ni falla: la subida se quedaba esperando sin
+ * decir nada (y bloqueaba las siguientes). La causa va dentro para que no
+ * llegue a Sentry como un fallo.
+ */
+async function requireConnection() {
+  try {
+    await assertOnline();
+  } catch (cause) {
+    throw new Error('Sin conexión. Inténtalo cuando vuelva.', { cause });
+  }
+}
 
 /** Ventana para arrepentirse de una importación. Larga a propósito. */
 const UNDO_MS = 10_000;
@@ -106,11 +130,18 @@ export function usePlaylistSharing(opts: {
    * exactamente donde estabas, no a medias.
    */
   const replaceWithUndo = useCallback(
-    (songs: SelectedSong[], label: string, nextLink: PlaylistLink | null) => {
+    (
+      songs: SelectedSong[],
+      label: string,
+      nextLink: PlaylistLink | null,
+      savedId: string | null = null,
+    ) => {
       const prevSongs = selectedSongs;
       const prevLink = link;
+      const prevSavedId = getSavedPlaylists().openId;
       replaceAll(songs);
       setLink(nextLink);
+      markOpen(savedId);
       toast.show({
         label,
         variant: 'success',
@@ -119,6 +150,7 @@ export function usePlaylistSharing(opts: {
         onActionPress: ({ hide }) => {
           replaceAll(prevSongs);
           setLink(prevLink);
+          markOpen(prevSavedId);
           hide();
           toast.show({ label: 'Restaurada tu playlist anterior' });
         },
@@ -131,17 +163,52 @@ export function usePlaylistSharing(opts: {
   const clearWithUndo = useCallback(() => {
     if (selectedSongs.length === 0) return;
     const prevSongs = selectedSongs;
+    const prevSavedId = getSavedPlaylists().openId;
     clearSelection();
+    markOpen(null);
     toast.show({
       label: 'Playlist vaciada',
       duration: UNDO_MS,
       actionLabel: 'Deshacer',
       onActionPress: ({ hide }) => {
         replaceAll(prevSongs);
+        markOpen(prevSavedId);
         hide();
       },
     });
   }, [selectedSongs, clearSelection, replaceAll, toast]);
+
+  /* --------------------------------------------------------------- */
+  /*  Playlists guardadas en el móvil                                 */
+  /* --------------------------------------------------------------- */
+
+  /** Guarda la lista puesta con ese nombre (o actualiza la que se llame así). */
+  const saveLocal = useCallback(
+    async (name: string) => {
+      try {
+        const { updated } = await saveCurrentPlaylist(
+          name,
+          selectedSongs,
+          link,
+        );
+        toast.show({
+          variant: 'success',
+          label: `«${name.trim()}» ${updated ? 'actualizada' : 'guardada en este móvil'}`,
+        });
+      } catch (e) {
+        logger.error('[playlists] guardar', e);
+        toast.show({ variant: 'danger', label: 'No se ha podido guardar' });
+      }
+    },
+    [selectedSongs, link, toast],
+  );
+
+  /** Pone una guardada (reemplazando, con deshacer). */
+  const openLocal = useCallback(
+    (p: SavedPlaylist) =>
+      replaceWithUndo(p.songs, `«${p.name}» abierta`, p.link, p.id),
+    [replaceWithUndo],
+  );
 
   /* --------------------------------------------------------------- */
   /*  Importar                                                        */
@@ -282,6 +349,7 @@ export function usePlaylistSharing(opts: {
       if (busy) return;
       setBusy(true);
       try {
+        await requireConnection();
         const code = await allocateFreeCode();
         await publish({ code, name, choir });
       } catch (e: any) {
@@ -308,6 +376,7 @@ export function usePlaylistSharing(opts: {
       const run = async () => {
         setBusy(true);
         try {
+          await requireConnection();
           await publish({
             code: entry.code,
             name: entry.name,
@@ -354,6 +423,7 @@ export function usePlaylistSharing(opts: {
     (choir: MyChoir, existing: ChoirSession | null) => {
       const run = async () => {
         try {
+          await requireConnection();
           await choirSession.startAsMaster(choir.id, selectedSongs, {
             name: identity.name,
             choirId: choir.id,
@@ -439,6 +509,8 @@ export function usePlaylistSharing(opts: {
       // acciones
       replaceWithUndo,
       clearWithUndo,
+      saveLocal,
+      openLocal,
       importByCode,
       importEntry,
       importLatestFromChoir,
@@ -464,6 +536,8 @@ export function usePlaylistSharing(opts: {
       dismissPassword,
       replaceWithUndo,
       clearWithUndo,
+      saveLocal,
+      openLocal,
       importByCode,
       importEntry,
       importLatestFromChoir,

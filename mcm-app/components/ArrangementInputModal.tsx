@@ -9,7 +9,7 @@ import {
 import BottomSheet from './BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
-import { Colors, themeColors } from '@/constants/colors';
+import { ChordProColors, Colors, themeColors } from '@/constants/colors';
 import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import typography from '@/constants/typography';
@@ -19,24 +19,33 @@ interface ArrangementInputModalProps {
   visible: boolean;
   /** Texto de la línea sobre la que se insertará (preview, opcional). */
   previewLine?: string;
+  /** El texto de un arreglo que ya está: la hoja es para cambiarlo. */
+  initialText?: string;
   saving?: boolean;
   error?: string | null;
   onCancel: () => void;
   onSave: (text: string) => void;
+  /** Quitar el arreglo (solo al cambiar uno que ya está). */
+  onRemove?: () => void;
+  /** «Avisar de un fallo en esta línea», para quien no va a arreglarlo ya. */
+  onReport?: () => void;
 }
 
 /**
  * Hoja compacta para escribir una anotación de arreglo `{arr: ...}`. Se abre al
- * hacer long-press sobre una línea de la canción (modo admin). El arreglo se
- * insertará ENCIMA de la línea indicada.
+ * hacer long-press sobre una línea de la canción (modo admin): en una línea,
+ * el arreglo nuevo va ENCIMA de ella; en un arreglo, se cambia o se quita.
  */
 export default function ArrangementInputModal({
   visible,
   previewLine,
+  initialText,
   saving = false,
   error,
   onCancel,
   onSave,
+  onRemove,
+  onReport,
 }: ArrangementInputModalProps) {
   const scheme = useColorScheme();
   const theme = Colors[scheme ?? 'light'];
@@ -50,8 +59,9 @@ export default function ArrangementInputModal({
   const [lastVisible, setLastVisible] = useState(visible);
   if (visible !== lastVisible) {
     setLastVisible(visible);
-    if (visible) setText('');
+    if (visible) setText(initialText ?? '');
   }
+  const editing = initialText !== undefined;
 
   // El foco sí es un efecto de verdad: toca el input nativo, y con un pequeño
   // retardo para que el sheet termine de montar antes.
@@ -61,14 +71,25 @@ export default function ArrangementInputModal({
     return () => clearTimeout(t);
   }, [visible]);
 
-  const canSave = text.trim().length > 0 && !saving;
+  const canSave =
+    text.trim().length > 0 && !saving && text.trim() !== initialText;
 
   return (
-    <BottomSheet visible={visible} onClose={onCancel} title="✍️ Añadir arreglo">
+    <BottomSheet
+      visible={visible}
+      onClose={onCancel}
+      title={editing ? 'Cambiar arreglo' : 'Añadir arreglo'}
+    >
       <View style={styles.container}>
         <Text style={[styles.hint, { color: theme.icon }]}>
-          Se insertará una línea de arreglo{' '}
-          <Text style={styles.mono}>{'{arr: …}'}</Text> encima de:
+          {editing ? (
+            'Cambia el texto, o quítalo si ya no va.'
+          ) : (
+            <>
+              Se insertará una línea de arreglo{' '}
+              <Text style={styles.mono}>{'{arr: …}'}</Text> encima de:
+            </>
+          )}
         </Text>
         {previewLine ? (
           <View
@@ -105,7 +126,7 @@ export default function ArrangementInputModal({
           <Text style={styles.error}>{error}</Text>
         ) : (
           <Text style={[styles.note, { color: theme.icon }]}>
-            Se verá al instante en tu dispositivo y se propondrá como edición.
+            Se ve ya en este móvil y va al cantoral, para todos.
           </Text>
         )}
 
@@ -121,15 +142,49 @@ export default function ArrangementInputModal({
             </Text>
           </TouchableOpacity>
           <AppPrimaryButton
-            label={saving ? 'Guardando…' : 'Añadir'}
+            label={saving ? 'Guardando…' : editing ? 'Guardar' : 'Añadir'}
             icon="check"
-            color="#E15C62"
             onPress={() => onSave(text)}
             disabled={!canSave}
             loading={saving}
             style={styles.btn}
           />
         </View>
+        {editing && onRemove ? (
+          <TouchableOpacity
+            style={styles.remove}
+            onPress={onRemove}
+            disabled={saving}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
+            <Text
+              style={[
+                styles.removeText,
+                {
+                  color: isDark
+                    ? ChordProColors.dark.error
+                    : ChordProColors.light.error,
+                },
+              ]}
+            >
+              Quitar este arreglo
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+        {!editing && onReport ? (
+          <TouchableOpacity
+            style={styles.remove}
+            onPress={onReport}
+            disabled={saving}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.removeText, { color: theme.icon }]}>
+              Avisar de un fallo en esta línea
+            </Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
     </BottomSheet>
   );
@@ -193,6 +248,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   cancelText: {
+    ...typography.button,
+    fontWeight: '600',
+  },
+  remove: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginTop: 8,
+  },
+  removeText: {
     ...typography.button,
     fontWeight: '600',
   },

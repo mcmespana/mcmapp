@@ -15,6 +15,8 @@ import path from 'path';
 import React from 'react';
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+// El catálogo del test es el de Firebase (mock), no el que va en la app.
+jest.mock('@/utils/catalogSeed', () => ({ catalogSeedFor: () => null }));
 jest.mock('@expo/vector-icons', () => {
   const Local = require('react');
   const stub = (name: string) => {

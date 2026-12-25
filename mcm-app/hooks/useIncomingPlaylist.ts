@@ -4,7 +4,14 @@ import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import { File } from 'expo-file-system';
 
-type ImportCallback = (songs: string[]) => void;
+/** Una canción del archivo, con el tono y la cejilla que llevara. */
+export interface IncomingSong {
+  filename: string;
+  transpose?: number;
+  capoOverride?: number | null;
+}
+
+type ImportCallback = (songs: IncomingSong[]) => void;
 
 /**
  * Hook that listens for incoming .mcm file URLs (when the app is opened
@@ -39,23 +46,23 @@ export function useIncomingPlaylist(onImport: ImportCallback) {
         logger.debug('[playlist] el archivo no es una lista .mcm:', err);
         return;
       }
-      let filenames: string[] | null = null;
       const v2 = parsed as { version?: unknown; songs?: unknown } | null;
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        filenames = parsed.filter((f): f is string => typeof f === 'string');
-      } else if (
-        v2 &&
-        v2.version === 2 &&
-        Array.isArray(v2.songs) &&
-        v2.songs.length > 0
-      ) {
-        filenames = (v2.songs as { filename: string }[])
-          .map((s) => s.filename)
-          .filter(Boolean);
+      let songs: IncomingSong[] = [];
+      if (Array.isArray(parsed)) {
+        songs = parsed
+          .filter((f): f is string => typeof f === 'string')
+          .map((filename) => ({ filename }));
+      } else if (v2 && v2.version === 2 && Array.isArray(v2.songs)) {
+        songs = (v2.songs as (IncomingSong & { order?: number })[])
+          .filter((s) => typeof s?.filename === 'string' && s.filename)
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+          .map(({ filename, transpose, capoOverride }) => ({
+            filename,
+            ...(transpose ? { transpose } : {}),
+            ...(capoOverride != null ? { capoOverride } : {}),
+          }));
       }
-      if (filenames && filenames.length > 0) {
-        onImportRef.current(filenames);
-      }
+      if (songs.length > 0) onImportRef.current(songs);
     } catch (err) {
       logger.error('Error handling incoming playlist file:', err);
     }

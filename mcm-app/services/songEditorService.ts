@@ -20,15 +20,19 @@
  */
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { File as LocalFile } from 'expo-file-system';
 import { get, getDatabase, ref } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { getFirebaseAuth } from '@/utils/firebaseAuth';
 import { logger } from '@/utils/logger';
 import { patchCachedNode, revalidateNode } from '@/hooks/useFirebaseData';
+import { updateSongInNavLists } from '@/utils/songNavList';
+import type { SongsData } from '@/utils/filterSongsData';
 import { applyEditToCatalog, type SongSnapshot } from '@/utils/songEditor';
 
 const TIMEOUT_MS = 25_000;
-const READ_TIMEOUT_MS = 240_000;
+// Un PDF de varias páginas le lleva a la IA unos cuantos minutos.
+const READ_TIMEOUT_MS = 480_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
 const OUTBOX_KEY = '@song_editor_outbox';
 
@@ -115,6 +119,8 @@ async function call<T>(
     return data as T;
   } catch (e) {
     if (e instanceof EditorApiError) throw e;
+    // El motivo de verdad, al registro: no siempre es la red.
+    logger.warn('songEditor: petición', path, e);
     throw new EditorApiError('El cantoral no contesta', 0);
   } finally {
     clearTimeout(timer);
@@ -277,6 +283,33 @@ export interface SaveResult {
 }
 
 /**
+ * El catálogo de este aparato con una edición ya puesta (`applyEditToCatalog`).
+ * Esta app pinta y edita la versión CON marcado (2ª voz…, `preferMarkup`): si
+ * la canción la trae, lo nuevo va también ahí, o la de antes lo taparía en
+ * todas las pantallas hasta que publique el cantoral (revisión, 10/12/2026:
+ * pasaba con las seis de Navidad que lo llevan). `undefined` si no está.
+ */
+export function withLocalEdit(
+  data: SongsData,
+  category: string,
+  filename: string,
+  fields: Partial<SongSnapshot>,
+): SongsData | undefined {
+  const songs = data as unknown as Parameters<typeof applyEditToCatalog>[0];
+  const prev = songs[category]?.songs?.find((s) => s?.filename === filename);
+  const markup =
+    fields.content !== undefined &&
+    typeof prev?.contentMarkup === 'string' &&
+    prev.contentMarkup !== '';
+  const all: Partial<SongSnapshot> & { contentMarkup?: string } = markup
+    ? { ...fields, contentMarkup: fields.content }
+    : fields;
+  return applyEditToCatalog(songs, category, filename, all) as unknown as
+    | SongsData
+    | undefined;
+}
+
+/**
  * Guarda una edición de una canción que ya existe.
  * `changes` y `fields` salen de `buildEdition` (`utils/songEditor.ts`).
  */
@@ -302,10 +335,48 @@ export async function saveSongEdition(args: {
   // En este móvil se ve ya, en todas las pantallas; y en cuanto el cantoral
   // publique, se cambia por la versión de verdad.
   await patchCachedNode('songs', (data) =>
-    applyEditToCatalog(data, category, filename, fields),
+    withLocalEdit(data, category, filename, fields),
   ).catch((e) => logger.warn('songEditor: caché', e));
+  // Las listas ya abiertas llevan copia de la canción.
+  updateSongInNavLists(filename, {
+    ...(fields.content !== undefined && { content: fields.content }),
+    ...(fields.key !== undefined && { key: fields.key }),
+  });
   if (result.where === 'sent') watchPublish();
   return result;
+}
+
+/** Lo último que se mandó desde la hoja (para mandarlos de uno en uno). */
+let contentSaves: Promise<unknown> = Promise.resolve();
+
+/**
+ * Un cambio del `.cho` hecho desde la hoja (un arreglo, una partitura), por
+ * el mismo camino que el editor: se ve ya en este aparato, en todas las
+ * pantallas, y llega a todos cuando el cantoral lo publica (sin red, en
+ * cuanto vuelva). Antes iba a `songs/ediciones` y en este aparato solo se
+ * veía mientras no se salía de la canción (revisión, 10/12/2026).
+ */
+export function saveSongContent(args: {
+  filename: string;
+  category: string;
+  title: string;
+  before: string;
+  after: string;
+}): Promise<SaveResult> {
+  const { filename, category, title, before, after } = args;
+  // De uno en uno: el cantoral guarda la canción entera, y dos a la vez
+  // (un arreglo justo después de una partitura) podían llegar al revés.
+  const run = contentSaves.then(() =>
+    saveSongEdition({
+      filename,
+      category,
+      title,
+      changes: { contentOld: before, contentNew: after },
+      fields: { content: after },
+    }),
+  );
+  contentSaves = run.catch(() => undefined);
+  return run;
 }
 
 /** Canción nueva: se crea en el repo del cantoral. */
@@ -422,13 +493,11 @@ export async function readSongPhotos(
 ): Promise<ConvertedSong[]> {
   const form = new FormData();
   for (const f of files) {
+    // En el móvil, el archivo de `expo-file-system` y no `{ uri, name, type }`:
+    // desde Expo 58 `fetch` es el de Expo, que esa forma no la admite, y la
+    // foto no llegaba a salir del móvil («El cantoral no contesta»).
     if (f.file) form.append('files', f.file, f.name);
-    else
-      form.append('files', {
-        uri: f.uri,
-        name: f.name,
-        type: f.type,
-      } as unknown as Blob);
+    else form.append('files', new LocalFile(f.uri) as unknown as Blob);
   }
   // En segundo plano: leer con la IA pasa del minuto a menudo, y en el
   // iPhone una petición se corta a los 60 s.

@@ -32,7 +32,6 @@ import {
   checkSaved,
   draftAfterApplied,
   draftFrom,
-  isDirty,
   isEmptyWrite,
   toRollWrite,
   type RollDraft,
@@ -68,8 +67,8 @@ export function useRollSave({
   roll: RollDetail;
   group: Pick<GroupWithMonitors, 'code' | 'name'>;
   draft: RollDraft;
-  /** Pone el borrador a `next`; con `keep`, lo deja guardado en el móvil. */
-  resetTo: (next: RollDraft, keep?: boolean) => void;
+  /** Pone el borrador a `next`; lo que difiera de `from` sigue sin guardar. */
+  resetTo: (next: RollDraft, from?: RollDraft) => void;
   refetch: () => Promise<unknown>;
 }) {
   const qc = useQueryClient();
@@ -103,13 +102,8 @@ export function useRollSave({
           queryKey: areaKey(['pasar-lista', 'today']),
         });
         const now = latest.current;
-        const next = draftAfterApplied(
-          draftFrom(res.roll),
-          sent,
-          now.draft,
-          missing,
-        );
-        now.resetTo(next, isDirty(res.roll, next));
+        const fresh = draftFrom(res.roll);
+        now.resetTo(draftAfterApplied(fresh, sent, now.draft, missing), fresh);
         if (missing.length === 0) {
           h.success();
           setOutcome({

@@ -14,21 +14,8 @@
 // Una sola `FlatList` (cien filas no caben en un ScrollView), con los chips
 // como cabecera pegada.
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  Alert,
-  Platform,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { usePreventRemove, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
@@ -77,7 +64,6 @@ import {
   unmarkedLabel,
 } from '@/utils/comunica/marks';
 import type { RollDraft } from '@/utils/comunica/rollDraft';
-import { uploadText } from '@/utils/comunica/uploadText';
 import BottomActionBar, {
   BOTTOM_ACTION_BAR_SPACE,
 } from '../comun/BottomActionBar';
@@ -87,11 +73,11 @@ import PersonRow from '../comun/PersonRow';
 import SearchField from '../comun/SearchField';
 import StatusChip from '../comun/StatusChip';
 import SyncBadge from '../comun/SyncBadge';
-import UploadStatus from '../comun/UploadStatus';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import ListCell, { cellPosition, type CellPosition } from '../comun/ListCell';
 import MarkSheet from '../pasar-lista/MarkSheet';
 import { Count, Counts, FillButton, Notice } from '../pasar-lista/RollBits';
+import RollBarStatus, { askBeforeLeaving } from '../pasar-lista/RollBarStatus';
 import RollRow from '../pasar-lista/RollRow';
 import SaveRollButton, { SAVED_LABEL } from '../pasar-lista/SaveRollButton';
 
@@ -154,14 +140,10 @@ export default function EventRollList({
     () => eventDraftFrom(roll, sessionId ?? `new-${pick.day}`),
     [roll, sessionId, pick.day],
   );
-  const { draft, setDraft, resetTo, restored } = useRollDraft(key, saved);
-  // Sin tocar nada, lo que llega del servidor (otro móvil marcó) se adopta.
-  const lastSaved = useRef(saved);
-  useEffect(() => {
-    if (lastSaved.current === saved) return;
-    if (sameDraft(draft, lastSaved.current)) resetTo(saved, false);
-    lastSaved.current = saved;
-  }, [saved, draft, resetTo]);
+  const { draft, setDraft, discard, restored, othersChanged } = useRollDraft(
+    key,
+    saved,
+  );
 
   const { save, outcome } = useSaveEventRoll({
     outbox,
@@ -169,7 +151,6 @@ export default function EventRollList({
     sessionId,
     day: pick.day,
     draft,
-    resetTo,
   });
 
   // ── Filas, secciones y chips ──
@@ -206,24 +187,7 @@ export default function EventRollList({
   const blockLeave =
     dirty && !pick.locked && Platform.OS !== 'web' && !uploading;
   usePreventRemove(blockLeave, ({ repeat }) => {
-    Alert.alert(
-      'Tienes cambios sin guardar',
-      'Se quedan en el móvil si sales.',
-      [
-        {
-          text: 'Guardar',
-          onPress: () =>
-            void save().then((ok) => {
-              if (ok) repeat();
-            }),
-        },
-        {
-          text: 'Salir sin guardar',
-          style: 'destructive',
-          onPress: repeat,
-        },
-      ],
-    );
+    askBeforeLeaving({ save: save, discard, leave: repeat });
   });
 
   // ── Marcar ──
@@ -578,33 +542,15 @@ export default function EventRollList({
         }
       />
       <BottomActionBar onHeightChange={setBarHeight}>
-        {uploading && queued ? (
-          <View style={styles.center}>
-            <UploadStatus
-              state={queued.status}
-              onRetry={() => void outbox?.retry(key)}
-            />
-            <Text
-              style={[
-                styles.small,
-                styles.centerText,
-                { color: t.textSecondary },
-              ]}
-            >
-              {uploadText(queued)}
-            </Text>
-          </View>
-        ) : barNotice ? (
-          <Text
-            style={[
-              styles.small,
-              styles.centerText,
-              { color: dirty ? t.warningText : t.textSecondary },
-            ]}
-          >
-            {barNotice}
-          </Text>
-        ) : null}
+        <RollBarStatus
+          outbox={outbox}
+          queued={queued}
+          dirty={dirty}
+          notice={barNotice}
+          othersChanged={othersChanged}
+          discard={discard}
+          refetch={onRefresh}
+        />
         <Counts>
           <Count mark="yes" label={estanLabel(counts.came)} />
           <Count mark="no_unjustified" label={faltanLabel(counts.missed)} />
@@ -658,8 +604,6 @@ const styles = StyleSheet.create({
   small: { ...typography.caption },
   bold: { fontWeight: '700' },
   link: { ...typography.button },
-  centerText: { textAlign: 'center' },
-  center: { alignItems: 'center', gap: 2 },
   outcome: { padding: 12, borderRadius: radii.md, gap: 8 },
   byBanner: {
     flexDirection: 'row',
