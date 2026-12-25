@@ -20,6 +20,7 @@
  */
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { File as LocalFile } from 'expo-file-system';
 import { get, getDatabase, ref } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { getFirebaseAuth } from '@/utils/firebaseAuth';
@@ -30,7 +31,8 @@ import type { SongsData } from '@/utils/filterSongsData';
 import { applyEditToCatalog, type SongSnapshot } from '@/utils/songEditor';
 
 const TIMEOUT_MS = 25_000;
-const READ_TIMEOUT_MS = 240_000;
+// Un PDF de varias páginas le lleva a la IA unos cuantos minutos.
+const READ_TIMEOUT_MS = 480_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
 const OUTBOX_KEY = '@song_editor_outbox';
 
@@ -117,6 +119,8 @@ async function call<T>(
     return data as T;
   } catch (e) {
     if (e instanceof EditorApiError) throw e;
+    // El motivo de verdad, al registro: no siempre es la red.
+    logger.warn('songEditor: petición', path, e);
     throw new EditorApiError('El cantoral no contesta', 0);
   } finally {
     clearTimeout(timer);
@@ -489,13 +493,11 @@ export async function readSongPhotos(
 ): Promise<ConvertedSong[]> {
   const form = new FormData();
   for (const f of files) {
+    // En el móvil, el archivo de `expo-file-system` y no `{ uri, name, type }`:
+    // desde Expo 58 `fetch` es el de Expo, que esa forma no la admite, y la
+    // foto no llegaba a salir del móvil («El cantoral no contesta»).
     if (f.file) form.append('files', f.file, f.name);
-    else
-      form.append('files', {
-        uri: f.uri,
-        name: f.name,
-        type: f.type,
-      } as unknown as Blob);
+    else form.append('files', new LocalFile(f.uri) as unknown as Blob);
   }
   // En segundo plano: leer con la IA pasa del minuto a menudo, y en el
   // iPhone una petición se corta a los 60 s.

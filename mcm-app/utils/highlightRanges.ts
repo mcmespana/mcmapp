@@ -66,6 +66,34 @@ const clampRange = (text: string, start: number, end: number) => ({
   end: Math.max(0, Math.min(end, text.length)),
 });
 
+/** Por debajo de esto, una coincidencia en otro sitio no dice nada. */
+const MIN_RELOCATE = 4;
+
+/**
+ * Dónde está hoy la frase de un subrayado. El texto de un día cambia de fuente
+ * (dominicos los días futuros, Vida Nueva ese día) y sus posiciones se mueven:
+ * si en su sitio ya no está la frase guardada, se busca la copia más cercana.
+ * `null` = está en su sitio, o no aparece (y vale la posición de siempre).
+ */
+function relocate(text: string, item: HighlightRange): number | null {
+  // Un párrafo de más o de menos no cuenta (mismo largo: no mueve posiciones).
+  const flat = (s: string) => s.replace(/\n/g, ' ');
+  const phrase = typeof item.text === 'string' ? flat(item.text) : '';
+  if (phrase.trim().length < MIN_RELOCATE) return null;
+  const hay = flat(text);
+  if (hay.startsWith(phrase, item.start)) return null;
+  let best: number | null = null;
+  for (let i = hay.indexOf(phrase); i >= 0; i = hay.indexOf(phrase, i + 1)) {
+    if (
+      best === null ||
+      Math.abs(i - item.start) < Math.abs(best - item.start)
+    ) {
+      best = i;
+    }
+  }
+  return best;
+}
+
 /** Convierte subrayados guardados (rangos nuevos o frases legacy) en rangos
  *  válidos sobre el texto canónico. Las frases legacy se localizan con
  *  indexOf; si ya no aparecen en el texto, se descartan. */
@@ -93,7 +121,11 @@ export function normalizeHighlights(
       typeof item?.end === 'number' &&
       item.end > item.start
     ) {
-      const { start, end } = clampRange(text, item.start, item.end);
+      const moved = relocate(text, item);
+      const { start, end } =
+        moved === null
+          ? clampRange(text, item.start, item.end)
+          : { start: moved, end: moved + item.text.length };
       if (end > start) {
         out.push({
           start,

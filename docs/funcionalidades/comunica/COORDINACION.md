@@ -40,9 +40,29 @@ monitor (§2-bis).
 - **A quién lleva cada uno** se manda por diferencias (`add`/`remove`): dos personas repartiendo a la vez no se pisan. Un
   monitor puede tener más de un acompañante; nadie se acompaña a sí mismo. No va al CRM (`comunica_mw.accompanied`).
 - **La ficha cambia de orden para quien acompaña**: contacto (WhatsApp), «Acompañamiento este curso» (momentos, quién le
-  acompaña, «Apuntar un momento» y las notas), este trimestre, el curso, sus grupos, incidencias y valoraciones, por
+  acompaña, lo programado, «Nuevo acompañamiento» y las notas), este trimestre, el curso, sus grupos, incidencias y valoraciones, por
   dónde ha pasado y, **lo último, el papeleo** (sin el aviso de lo que falta arriba). Quien solo coordina conserva el
   orden de siempre.
+- **Programar** (propietario, 23/12/2026; `utils/comunica/accompanimentPlans.ts`). «Nuevo acompañamiento», arriba en la
+  portada de quien acompaña, en «Mis acompañados» y en la ficha, abre **una sola hoja** (`MomentSheet`) con «Ya hemos
+  hablado» y «Programar». El día manda: elegir uno futuro pasa sola a programar y uno pasado, a apuntar. Desde el botón
+  general primero se elige persona y, al programar, se vuelve a la lista para seguir con los demás.
+  - **La cita está en el CRM**: un seguimiento de acompañamiento en estado «Programado», con su día y hora y lo que se
+    quiere hablar en «Acciones pendientes». **No es un momento** ni sale en los seguimientos hasta que se escribe lo
+    hablado, y entonces **ese mismo** pasa a «Realizado». Si se quita, queda «No realizado»; nunca se borra. Fuera del CRM
+    (`comunica_mw.accompaniment_plans`) van solo quién lo programó, el lugar y las invitaciones mandadas.
+  - Con menos de `ACC_PLAN_WRITTEN_MIN` = 40 letras sigue «Por apuntar», la hoja lo dice y al volver salen las que hay
+    para completarlas (o «Dejarlo así»). Si se escribe antes del día puesto, pregunta si era ese acompañamiento.
+  - Con un servidor que aún no lo tiene (404), la hoja solo ofrece apuntar.
+  - **Colores**, siempre con su palabra: azul «Programado», violeta «Hoy», ámbar «Por apuntar».
+  - **Al día siguiente**, un aviso (`accompaniment_due`, sin nombres) abre la ficha con la hoja puesta
+    (`?apuntar=<planId>`). Uno por programado, y ninguno si ya está escrito.
+  - **Calendario**: «En mi calendario» (encendido) e «Invitar a…» (apagado) mandan por correo una invitación `.ics`,
+    con o sin app. Cambiar la hora la actualiza y quitarlo la anula. Sin correo en la ficha, el interruptor sale apagado
+    y lo dice. La nota («De qué quieres hablar») en la app solo la ve quien la pone y nunca va en la invitación; en el CRM
+    la ve quien tenga acceso.
+  - Lo ven todos los que acompañan (sin la nota); **nadie ve los que son sobre sí mismo**, salvo por la invitación.
+    Necesita conexión: no va por la cola ni se guarda en el móvil.
 - Personas de prueba del servidor falso: `acompanante@ejemplo.org` (solo acompaña, toda la delegación), `ambas@`,
   `acompanamiento@` (solo COM 1).
 
@@ -58,8 +78,8 @@ monitor (§2-bis).
 | `nueva-sesion` (`?planId=`) | Preparar o corregir una sesión (partes, documentos, aviso, «Y también a») | `SessionPlanComposer`, `ExtraPeopleSheet` |
 | `sesion/[planId]` | Quién la ha leído, recordar, corregir, retirar | `SessionPlanDetailScreen` |
 | `horarios` | Horario de la tarde de siempre y hasta 6 especiales | `SessionSchedulesScreen`, `ScheduleEditor` |
-| `monitor/[id]` (`?desde=grupo:<gid>`, `acompanados` o `acompanante:<id>`) | Ficha del monitor (orden de quien coordina; el de quien acompaña, en §2-bis): identidad, contacto, **«Este trimestre»**, «Cómo va este curso», «Sus grupos», **Seguimientos**, «Por dónde ha pasado», «Papeleo» (En regla, Datos MCM, Formación, Datos personales) y anterior/siguiente (desde una lista de acompañamiento, solo entre los de esa lista y en bucle) | `MonitorScreen`, `FollowUps` |
-| `acompanados` (`?ver=todos`) | «Acompañamiento», dos pestañas. «Mis acompañados»: momentos y aviso de cada uno, «Cambiar a quién acompañas». «Todos»: quién acompaña y cómo va, «Nombrar acompañante» y «Sin acompañante» | `AccompaniedScreen`, `AccompaniedRow`, `Moments`, `AssignSheets` |
+| `monitor/[id]` (`?desde=grupo:<gid>`, `acompanados` o `acompanante:<id>`; `&apuntar=<planId>` abre ese programado) | Ficha del monitor (orden de quien coordina; el de quien acompaña, en §2-bis): identidad, contacto, **«Este trimestre»**, «Cómo va este curso», «Sus grupos», **Seguimientos**, «Por dónde ha pasado», «Papeleo» (En regla, Datos MCM, Formación, Datos personales) y anterior/siguiente (desde una lista de acompañamiento, solo entre los de esa lista y en bucle) | `MonitorScreen`, `FollowUps`, `MomentSheet`, `PlanRow` |
+| `acompanados` (`?ver=todos`) | «Acompañamiento», dos pestañas. «Mis acompañados»: «Nuevo acompañamiento», «Programados», momentos y aviso de cada uno, «Cambiar a quién acompañas». «Todos»: quién acompaña y cómo va, «Nombrar acompañante» y «Sin acompañante» | `AccompaniedScreen`, `NewAccompaniment`, `AccompaniedRow`, `Moments`, `AssignSheets` |
 | `acompanante/[id]` | A quién acompaña una persona, cómo van y «Cambiar a quién acompaña» | `CompanionScreen` |
 | (portada del área) | La de quien solo acompaña, y el bloque «Acompañamiento» de los demás | `AccompanimentHome` |
 
@@ -85,6 +105,8 @@ La sesión del sábado (sesiones, nueva-sesion, sesion, horarios) está explicad
 | `GET /v1/accompaniment/candidates` | A quién se puede nombrar | **Nunca** |
 | `POST /v1/accompaniment/companions` | Nombrar (crea la relación en el CRM; repetir no duplica) | Sin cola: necesita conexión |
 | `PUT /v1/accompaniment/companions/:id/monitors` | A quién acompaña esa persona (`add`, `remove`) | Sin cola: necesita conexión |
+| `GET /v1/accompaniment/plans` | Los programados sin escribir, y el correo de quien mira | **Nunca** |
+| `PUT` / `DELETE /v1/accompaniment/plans/:id` | Programar, cambiar y quitar (mandan la invitación) | Sin cola: necesita conexión |
 | `GET` / `PUT /v1/me/accompanied` | La lista propia: solo para apps anteriores al 23/12/2026 | — |
 | `PUT /v1/memberships/:id/group` | «Vincular» a un monitor sin grupo | Cola `membership-group` |
 | `/v1/coordination/session-plans…`, `/v1/coordination/session-schedules` | Sesión del sábado y horarios | Ver SESION_MONITORES.md |
@@ -130,12 +152,12 @@ sube, se relee del servidor: lo que diga el servidor es la verdad.
 ## 6. Ficheros clave y tests
 
 - Reglas: `utils/comunica/scope.ts`, `monitorsRoll.ts`, `monitorAlert.ts`, `summary.ts`, `meetings.ts`,
-  `monitorDetail.ts`, `followUps.ts`, `team.ts`, `trimester.ts`, `accompaniment.ts`, `rollReminders.ts`, `sessionPlans.ts`.
+  `monitorDetail.ts`, `followUps.ts`, `team.ts`, `trimester.ts`, `accompaniment.ts`, `accompanimentPlans.ts`, `rollReminders.ts`, `sessionPlans.ts`.
 - Hooks: `hooks/comunica/coordination.ts` (`COORDINATION_KEYS`, `useCoordination`, `useMonitorsRoll`,
-  `useAccompaniment`, `useAccompanimentMoments`, `useAccompanimentWrites`, `useFollowUps`), `sessionPlans.ts`. Contrato: `services/comunica/contract.ts`.
+  `useAccompaniment`, `useAccompanimentMoments`, `useAccompanimentWrites`, `useAccompanimentPlans`, `useAccompanimentPlanWrites`, `useFollowUps`), `sessionPlans.ts`. Contrato: `services/comunica/contract.ts`.
 - Tests (`mcm-app/__tests__/comunica/`): `coordinationRules.test.ts`, `coordinationScreens.test.ts`,
   `coordinationFake.test.ts`, `trimester.test.ts`, `rollReminders.test.ts`, `sessionPlans.test.ts`,
-  `sessionPlansPace.test.ts`, `accompaniment.test.ts`, `accompanied.test.ts`, `fakeServer.test.ts`.
+  `sessionPlansPace.test.ts`, `accompaniment.test.ts`, `accompanimentPlans.test.ts`, `accompanied.test.ts`, `fakeServer.test.ts`.
 
 ## 7. Documentos relacionados
 

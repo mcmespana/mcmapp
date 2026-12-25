@@ -145,7 +145,8 @@ export const NOTIFICATION_CHANNELS: NotificationChannelSpec[] = [
     id: 'comunica-grupos',
     source: 'comunica',
     name: 'Comunica · Tus grupos',
-    description: 'Chavales que llegan a tus grupos o se van.',
+    description:
+      'Chavales que llegan a tus grupos o se van, y acompañamientos por apuntar.',
     importance: 'default',
     lightColor: ComunicaColors.accent,
   },

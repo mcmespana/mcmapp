@@ -12,6 +12,15 @@ import { convertChord, type Notation } from '@/utils/chordNotation';
 const cache = new Map<string, string>();
 
 /**
+ * El tono de un `{key:}` que trae un acorde entero: «Aadd9» → «A», «F#m7» →
+ * «F#m». `null` si ni siquiera empieza por una nota.
+ */
+export function baseKey(raw: string): string | null {
+  const m = /^\s*([A-G])([#b]?)(m(?!aj))?/.exec(raw);
+  return m ? `${m[1]}${m[2]}${m[3] ?? ''}` : null;
+}
+
+/**
  * Recupera una clave parseable por ChordSheetJS a partir de la forma en
  * MAYÚSCULAS con la que llega (quien llama hace `song.key.toUpperCase()`, lo
  * que convierte "Am" → "AM" y "Bb" → "BB", formas que ChordSheetJS NO entiende
@@ -26,7 +35,8 @@ function normalizeKeyForParse(upperKey: string): string {
   const rest = upperKey
     .slice(1)
     .replace(/^B/, 'b') // bemol
-    .replace(/M/g, 'm'); // menor
+    // menor, y lo que traiga de más («AADD9» → «Aadd9»), sin tocar el bajo
+    .replace(/^[^/]*/, (x) => x.toLowerCase());
   return root + rest;
 }
 
@@ -50,7 +60,9 @@ export function transposeKey(
     // es la línea de la directiva `{key:}` y nunca contenía el acorde → la
     // función devolvía el tono original sin transponer).
     const parseKey = normalizeKeyForParse(k);
-    const tmp = new ChordProParser().parse(`{key: ${parseKey}}\n[${parseKey}]`);
+    const tmp = new ChordProParser().parse(
+      `{key: ${baseKey(parseKey) ?? parseKey}}\n[${parseKey}]`,
+    );
     const transposed = tmp.transpose(semitones);
     for (const line of transposed.lines) {
       for (const item of line.items) {
@@ -62,7 +74,7 @@ export function transposeKey(
       }
     }
   } catch (e) {
-    // Un tono que no se entiende («AADD9»): se avisa una vez y se queda
+    // Un tono que no se entiende («LA»): se avisa una vez y se queda
     // como está (antes avisaba en cada pintada).
     logger.warn(`transposeKey: tono ilegible «${k}»`, e);
     cache.set(cacheKey, k);

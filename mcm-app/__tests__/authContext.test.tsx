@@ -228,6 +228,11 @@ describe('signOut', () => {
 });
 
 describe('deleteAccount', () => {
+  afterEach(() => {
+    deleteUser.mockReset();
+    deleteUser.mockResolvedValue(undefined);
+  });
+
   function currentUser(overrides: Partial<any> = {}) {
     return {
       uid: 'u1',
@@ -259,6 +264,45 @@ describe('deleteAccount', () => {
     expect(deleteUserData).toHaveBeenCalledWith('u1');
     expect(deleteUser).toHaveBeenCalledWith(user);
     expect(doGoogleSignOut).toHaveBeenCalled();
+  });
+
+  it('con la sesión de hace días, cancelar la reautenticación no borra nada', async () => {
+    const user = currentUser({
+      metadata: { lastSignInTime: 'Mon, 02 Nov 2026 10:00:00 GMT' },
+    });
+    (getFirebaseAuth as jest.Mock).mockReturnValue({ currentUser: user });
+    deleteUser.mockRejectedValueOnce({ code: 'auth/requires-recent-login' });
+    (doGoogleSignIn as jest.Mock).mockRejectedValueOnce({
+      code: 'auth/popup-closed-by-user',
+    });
+    const { result } = await mount();
+    let outcome: any;
+    await act(async () => {
+      outcome = await result.current.deleteAccount();
+    });
+    expect(outcome).toBe('cancelled');
+    expect(deleteUserData).not.toHaveBeenCalled();
+  });
+
+  it('si al reautenticar se elige OTRA cuenta, esa no se borra', async () => {
+    const auth = {
+      currentUser: currentUser({
+        metadata: { lastSignInTime: 'Mon, 02 Nov 2026 10:00:00 GMT' },
+      }),
+    };
+    (getFirebaseAuth as jest.Mock).mockReturnValue(auth);
+    deleteUser.mockRejectedValueOnce({ code: 'auth/requires-recent-login' });
+    (doGoogleSignIn as jest.Mock).mockImplementationOnce(async () => {
+      auth.currentUser = currentUser({ uid: 'otra' });
+    });
+    const { result } = await mount();
+    let outcome: any;
+    await act(async () => {
+      outcome = await result.current.deleteAccount();
+    });
+    expect(outcome).toBe('error');
+    expect(deleteUserData).not.toHaveBeenCalledWith('otra');
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 
   it('reautentica con Google y reintenta si Firebase pide un login reciente', async () => {

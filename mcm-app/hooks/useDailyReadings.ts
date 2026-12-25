@@ -45,12 +45,23 @@ const CACHE_PREFIX = DAILY_READINGS_PREFIX;
 let prunedThisSession = false;
 
 export function useDailyReadings(dateStr: string) {
-  const [readings, setReadings] = useState<DailyReadings | null>(null);
+  // Las lecturas van con su fecha: al pasar de día, las del anterior no valen
+  // ni un momento (se guardaban como favorito del día nuevo).
+  const [loaded, setLoaded] = useState<{
+    date: string;
+    readings: DailyReadings | null;
+  }>({ date: '', readings: null });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     let isMounted = true;
+    /** ¿Ya hay lecturas de este día en pantalla? */
+    let shown = false;
+    const setReadings = (readings: DailyReadings | null) => {
+      shown = !!readings;
+      setLoaded({ date: dateStr, readings });
+    };
 
     if (!prunedThisSession) {
       prunedThisSession = true;
@@ -83,6 +94,15 @@ export function useDailyReadings(dateStr: string) {
         let cached = await AsyncStorage.getItem(cacheKey);
 
         let foundInBookmarks: any = null;
+
+        // Una copia ilegible es como no tenerla: se baja otra vez.
+        if (cached) {
+          try {
+            JSON.parse(cached);
+          } catch {
+            cached = null;
+          }
+        }
 
         if (!cached) {
           // Fallback to bookmarks if not in regular cache
@@ -183,7 +203,9 @@ export function useDailyReadings(dateStr: string) {
         }
       } catch (err) {
         logger.error('Failed to load daily readings:', err);
-        if (isMounted)
+        // Con las lecturas ya en pantalla (de la copia guardada, o porque lo
+        // que ha fallado es guardarlas), el error las tapaba.
+        if (isMounted && !shown)
           setError(err instanceof Error ? err : new Error('Unknown error'));
       } finally {
         if (isMounted) setIsLoading(false);
@@ -197,5 +219,9 @@ export function useDailyReadings(dateStr: string) {
     };
   }, [dateStr]);
 
-  return { readings, isLoading, error };
+  const readings = loaded.date === dateStr ? loaded.readings : null;
+  // Recién cambiado el día (el efecto aún no ha corrido) también es cargando:
+  // si no, asomaba un instante «No se encontraron lecturas».
+  const pending = loaded.date !== dateStr && !error;
+  return { readings, isLoading: isLoading || pending, error };
 }

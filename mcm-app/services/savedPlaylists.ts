@@ -143,8 +143,9 @@ export async function deleteSavedPlaylist(
  * importar la del coro se propondría machacar la última que se abrió.
  */
 export async function setOpenSavedPlaylist(id: string | null): Promise<void> {
-  if (state.openId === id) return;
+  // Primero leer: sin haber leído, `openId` es null y «ninguna» no se apuntaba.
   await loadSavedPlaylists();
+  if (state.openId === id) return;
   await commit({ openId: id });
 }
 

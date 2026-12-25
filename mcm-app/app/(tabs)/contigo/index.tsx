@@ -195,6 +195,13 @@ export default function ContigoScreen() {
   // puede volver a un evangelio de hace dos meses (o ir al de la semana que
   // viene) sin entrar antes en la pantalla del evangelio.
   const [monthKey, setMonthKey] = React.useState(() => todayStr.slice(0, 7));
+  // Si la app pasa la noche de fin de mes abierta, el calendario que enseñaba
+  // el mes en curso sigue enseñando el mes en curso.
+  const [monthToday, setMonthToday] = React.useState(todayStr);
+  if (monthToday !== todayStr) {
+    setMonthToday(todayStr);
+    if (monthKey === monthToday.slice(0, 7)) setMonthKey(todayStr.slice(0, 7));
+  }
   const [mYear, mMonth] = monthKey.split('-').map(Number);
   const monthLabel = `${MONTHS_CAP[mMonth - 1]} ${mYear}`;
   const isCurrentMonth = monthKey === todayStr.slice(0, 7);
