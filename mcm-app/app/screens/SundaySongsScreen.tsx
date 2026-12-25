@@ -150,7 +150,10 @@ export default function SundaySongsScreen() {
   const onUploadToChoir = useCallback(() => {
     if (passToSelection())
       router.dismissTo(
-        cantoralHref('SelectedSongs', { hoja: 'guardar-coro' }) as never,
+        cantoralHref('SelectedSongs', {
+          hoja: 'guardar-coro',
+          t: String(Date.now()),
+        }) as never,
       );
   }, [passToSelection]);
 
