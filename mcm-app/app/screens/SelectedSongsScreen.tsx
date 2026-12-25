@@ -1156,7 +1156,12 @@ const SelectedSongsScreen: React.FC = () => {
       });
     } else if (typeof liveKey === 'string' && liveKey) {
       autoImportAttempted.current = autoImportKey;
-      void handleJoinChoir(liveKey);
+      void handleJoinChoir(liveKey).catch((e: any) => {
+        toast.show({
+          variant: 'danger',
+          label: e?.message ?? 'No se ha podido entrar',
+        });
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoImportKey]);

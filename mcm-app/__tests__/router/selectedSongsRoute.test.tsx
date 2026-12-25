@@ -182,3 +182,14 @@ it('«Subir a mi coro» desde los cantos del domingo abre el paso de guardar', a
   await act(async () => {});
   expect(mockSheet).toHaveBeenLastCalledWith('save');
 }, 30_000);
+
+it('un enlace a un directo que ya no está abierto lo dice', async () => {
+  await abrir('/cancionero/seleccion?c=1234&t=1');
+  await waitFor(() =>
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'No hay ninguna sesión de coro abierta ahí',
+      }),
+    ),
+  );
+}, 30_000);
