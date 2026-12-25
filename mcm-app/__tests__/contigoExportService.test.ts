@@ -11,7 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share } from 'react-native';
 import { loadExportDays, shareExportText } from '@/services/contigoExport';
-import { BOOKMARKS_KEY, HIGHLIGHT_SOURCES } from '@/utils/contigoBookmarks';
+import { BOOKMARKS_KEY } from '@/utils/contigoBookmarks';
 import { exportAsHtml, exportAsText } from '@/utils/contigoExport';
 import {
   gratefulItemsToSave,
@@ -22,6 +22,10 @@ import {
 
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-file-system/legacy', () => ({}));
+
+/** Las cinco lecturas que se pueden subrayar (escritas a mano: si el código
+ *  se deja una, esto lo tiene que notar). */
+const READINGS = ['evangelio', 'comentario', 'lectura1', 'salmo', 'lectura2'];
 
 const ALL = { highlights: true, revisions: true };
 
@@ -101,6 +105,11 @@ describe('no se queda nada fuera', () => {
     }
   });
 
+  it('un día en el que solo se pidió perdón también sale', async () => {
+    await saveRevision('2026-11-02', { focus: 'perdon', perdon: 'Por callar' });
+    expect(exportAsText(await loadExportDays(ALL))).toContain('Por callar');
+  });
+
   it('salen los subrayados de todas las lecturas, también los de la primera versión', async () => {
     await AsyncStorage.setItem(
       BOOKMARKS_KEY,
@@ -110,13 +119,13 @@ describe('no se queda nada fuera', () => {
           bookmarkedAt: 1,
           readings: { evangelio: { texto: 'x', cita: 'Lc 14,12-14' } },
           highlights: Object.fromEntries(
-            HIGHLIGHT_SOURCES.map((s) => [s, [`vieja ${s}`, hl(`nueva ${s}`)]]),
+            READINGS.map((s) => [s, [`vieja ${s}`, hl(`nueva ${s}`)]]),
           ),
         },
       ]),
     );
     const text = exportAsText(await loadExportDays(ALL));
-    for (const s of HIGHLIGHT_SOURCES) {
+    for (const s of READINGS) {
       expect(text).toContain(`«vieja ${s}»`);
       expect(text).toContain(`«nueva ${s}»`);
     }
