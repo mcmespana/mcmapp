@@ -260,6 +260,21 @@ describe('quien contesta (Luis)', () => {
     expect(applyTradeHalf).toHaveBeenCalledTimes(1);
   });
 
+  it('escanea el QR sin haber entrado: al entrar, el código sigue escrito', async () => {
+    const trade = await anaOpens();
+    const { result, rerender } = await mount(null, owning('azul'));
+    await act(async () => {
+      result.current.start({ mode: 'join', code: trade.code });
+      await result.current.join(trade.code);
+    });
+    expect(result.current.phase).toBe('signin');
+    mockAuth.user = { uid: 'luis', displayName: 'Luis' };
+    await rerender({});
+    await flush();
+    expect(result.current.phase).toBe('joining');
+    expect(result.current.prefill).toBe(trade.code);
+  });
+
   it('un código mal escrito o que no existe, sin salir del paso', async () => {
     const { result } = await mount('luis', owning('azul'));
     await flush();

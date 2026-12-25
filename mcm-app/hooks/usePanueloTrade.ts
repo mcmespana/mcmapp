@@ -554,29 +554,6 @@ export function usePanueloTrade(input: PanueloTradeInput): PanueloTradeValue {
     [],
   );
 
-  const start = useCallback<PanueloTradeValue['start']>(
-    (want) => {
-      if (hasLive()) {
-        setSheetOpen(true);
-        return;
-      }
-      reset();
-      setIntent(want.mode);
-      setSheetOpen(true);
-      if (!uidRef.current) {
-        goTo('signin');
-        return;
-      }
-      if (want.mode === 'offer') {
-        goTo('choosing');
-      } else {
-        setPrefill(want.code ? normalizeTradeCode(want.code) : '');
-        goTo('joining');
-      }
-    },
-    [goTo, hasLive, reset],
-  );
-
   const offer = useCallback(
     async (itemId: string) => {
       const me = uidRef.current;
@@ -622,6 +599,33 @@ export function usePanueloTrade(input: PanueloTradeInput): PanueloTradeValue {
       trackEvent('panuelo_intercambio', { paso: 'abierto', regalo: false });
     },
     [follow, goTo, hasLive, name, serverNow, showTrade],
+  );
+
+  const start = useCallback<PanueloTradeValue['start']>(
+    (want) => {
+      if (hasLive()) {
+        setSheetOpen(true);
+        return;
+      }
+      reset();
+      setIntent(want.mode);
+      setSheetOpen(true);
+      // Antes de mirar la sesión: el enlace del QR suele llegar sin ella (la app
+      // acaba de abrirse), y al entrar el código tiene que seguir escrito.
+      if (want.mode === 'join' && want.code) {
+        setPrefill(normalizeTradeCode(want.code));
+      }
+      if (!uidRef.current) {
+        goTo('signin');
+        return;
+      }
+      if (want.mode === 'offer') {
+        goTo('choosing');
+      } else {
+        goTo('joining');
+      }
+    },
+    [goTo, hasLive, reset],
   );
 
   const join = useCallback(
