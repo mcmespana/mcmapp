@@ -11,6 +11,7 @@ import {
   coordinationPlanLine,
   dayLabel,
   normalizeSchedule,
+  NOTICE_TEXTS,
   parseClock,
   planPhase,
 } from '@/utils/comunica/sessionPlans';
@@ -313,6 +314,39 @@ describe('el texto del aviso', () => {
     expect(messageInput(draft(), '2026-12-10')).toContain('el sábado 12');
     // Lo que se manda sí va limpio.
     expect(messageText(d, '2026-12-10')).toBe('Hola');
+  });
+
+  it('al corregir el título o el día, el texto de siempre también cambia', () => {
+    const sent = (message: string) =>
+      draftFromDetail(
+        {
+          date: SAT,
+          title: 'Gymkna',
+          schedule: DEFAULT_SCHEDULE,
+          parts: [],
+          notice: { when: 'now', style: 'live', message },
+          morningReminder: true,
+        },
+        [],
+      );
+    const old = messageText(
+      { ...draft(), title: 'Gymkna', message: NOTICE_TEXTS.live[1]! },
+      '2026-12-08',
+    );
+    expect(old).toContain('Gymkna');
+    const fixed = { ...sent(old), title: 'Gymkana' };
+    expect(messageText(fixed, '2026-12-08')).toContain('«Gymkana»');
+    const moved = {
+      ...sent(
+        'La sesión de el sábado 12 te espera en la pantalla de bloqueo hasta que la leas.',
+      ),
+      date: '2026-12-19',
+    };
+    expect(messageText(moved, '2026-12-08')).toContain('el sábado 19');
+    // Lo escrito a mano se respeta.
+    expect(sent('Traed linterna para Gymkna').message).toBe(
+      'Traed linterna para Gymkna',
+    );
   });
 });
 

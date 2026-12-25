@@ -121,6 +121,23 @@ export function newDraft(input: {
   };
 }
 
+/**
+ * Lo guardado es el texto ya relleno. Si salió de un predefinido, se vuelve a
+ * él: así, al corregir el título o el día, el aviso no repite los de antes.
+ */
+function templateOf(
+  d: Pick<SessionPlanDetail, 'date' | 'title' | 'notice'>,
+): string {
+  const { style, message } = d.notice;
+  // «hoy», «mañana» y «el sábado 13», según el día en que se preparó.
+  const days = [0, -1, -2].map((n) => dayLabel(d.date, addDays(d.date, n)));
+  return (
+    NOTICE_TEXTS[style].find((text) =>
+      days.some((day) => fillText(text, oneLine(d.title), day) === message),
+    ) ?? message
+  );
+}
+
 /** Corregir una ya mandada (o programada): lo que tenía. */
 export function draftFromDetail(
   d: Pick<
@@ -160,7 +177,7 @@ export function draftFromDetail(
           ? 'dayBefore'
           : 'day',
     style: d.notice.style,
-    message: d.notice.message,
+    message: templateOf(d),
     morningReminder: d.morningReminder,
   };
 }
