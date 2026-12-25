@@ -8,7 +8,7 @@ import { PressableFeedback } from 'heroui-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import type { UploadFile } from '@/services/comunica/client';
-import { localFileSize } from '@/services/comunica/localFiles';
+import { deleteLocalCopy, localFileSize } from '@/services/comunica/localFiles';
 import {
   ANY_FILE,
   pickFile,
@@ -53,6 +53,7 @@ export default function FilePickerRows({
       const bad = fileProblem({ name, size });
       if (bad) {
         h.error();
+        deleteLocalCopy(p.uri);
         onPicked(null, bad);
         return;
       }
