@@ -157,16 +157,6 @@ export function fillable(d: PersonDetails, completar: boolean) {
   };
 }
 
-/** ¿Falta algo para poder pagar? (nombre, apellidos, correo y documento) */
-export function missingToPay(d: PersonDetails): boolean {
-  return (
-    text(d.identity.firstName) === '' ||
-    text(d.identity.lastName) === '' ||
-    text(d.contact.email) === '' ||
-    text(d.identity.documentNumber) === ''
-  );
-}
-
 // ── Qué se manda ────────────────────────────────────────────────────────────
 
 function yearValue(v: string): number | null {

@@ -75,7 +75,7 @@ export default function PayScreen({
   const [kept, setKept] = useState<PayableCheckout | null>(null);
   const fresh = q.data?.checkout;
   if (fresh?.payable && !kept) setKept(fresh);
-  const toPayments = () => router.replace('/comunica/pagos' as never);
+  const toPayments = () => router.replace('/comunica/pagos');
   const colors = {
     accentColor: t.accentText,
     titleColor: t.text,
@@ -150,7 +150,7 @@ export default function PayScreen({
           router.push({
             pathname: '/comunica/datos',
             params: { yo: '1', completar: 'pago' },
-          } as never),
+          }),
       },
     );
   }
@@ -250,13 +250,13 @@ function PayFlow({
           registrationId,
           ...(kind === 'paid' ? { note: 'paid' } : { msg: 'pagado' }),
         },
-      } as never);
+      });
     else
       router.replace({
         pathname: '/comunica/pagos',
         // `waiting`: no se sabe si se cobró; Pagos lo comprueba al abrir y lo dice.
         params: kind === 'confirming' ? { nota: 'pagado' } : {},
-      } as never);
+      });
   };
 
   // ── El resultado, en esta misma pantalla ──

@@ -161,7 +161,7 @@ export function useOpenFile(pid: string | null | undefined) {
             fileName: r.fileName,
             title,
           });
-          router.push('/comunica/archivo' as never);
+          router.push('/comunica/archivo');
           return 'opened';
         }
         const shared = await shareLocalFile(r.uri, r.fileName);

@@ -46,12 +46,12 @@ export default function PaymentsScreen({ note }: { note?: string }) {
     router.push({
       pathname: '/comunica/pagos/[id]',
       params: { id: p.id },
-    } as never);
+    });
   const pay = (p: Payment) =>
     router.push({
       pathname: '/comunica/pagos/pagar',
       params: { pago: p.id },
-    } as never);
+    });
 
   return (
     <AreaScreen
@@ -122,7 +122,7 @@ export default function PaymentsScreen({ note }: { note?: string }) {
             icon="creditcard"
             title={child ? 'Tu forma de pago' : 'Cómo pagas'}
             subtitle={payAccountLine(account.data)}
-            onPress={() => router.push('/comunica/pagos/forma' as never)}
+            onPress={() => router.push('/comunica/pagos/forma')}
           />
         </Section>
       ) : null}

@@ -43,12 +43,7 @@ import brand, {
   themeColors,
   ToastColors,
 } from '@/constants/colors';
-import type {
-  Scarf,
-  Segment,
-  SetMark,
-  Stage,
-} from '@/services/comunica/contract';
+import type { Scarf, SetMark, Stage } from '@/services/comunica/contract';
 import { hexAlpha, onColor, readableOn } from '@/utils/colorUtils';
 import type { RoomTone } from '@/utils/comunica/rooms';
 import { compositeOver, tintedGlyph } from '@/utils/tintColors';
@@ -67,13 +62,6 @@ export const STAGE_COLOR: Record<Stage, string> = {
   com: brand.green,
   lc: brand.purple,
   apoyo: SystemGray.light.gray,
-};
-
-/** Punto de color de cada segmento del COM (verde → violeta → magenta). */
-export const SEGMENT_COLOR: Record<Segment, string> = {
-  com_1: brand.green,
-  com_2: ComunicaColors.segment.com2,
-  com_3: ComunicaColors.segment.com3,
 };
 
 /**
@@ -216,5 +204,3 @@ export function comunicaTheme(isDark: boolean) {
     },
   };
 }
-
-export type ComunicaTheme = ReturnType<typeof comunicaTheme>;

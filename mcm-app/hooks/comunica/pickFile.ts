@@ -9,7 +9,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { localFileSize } from '@/services/comunica/localFiles';
-import type { FileSource } from '@/components/comunica/comun/form/FileField';
+import type { FileSource } from '@/components/comunica/comun/form/SourceSheet';
 
 export interface PickedFile {
   uri: string;

@@ -15,7 +15,7 @@
 //     pasa a la cola, que lo sube sola. Al contestar, se compara lo mandado con
 //     lo releído: nunca «guardada» sin comprobarlo.
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
@@ -24,10 +24,8 @@ import { radii } from '@/constants/uiStyles';
 import { comunicaNow } from '@/services/comunica';
 import type {
   GroupWithMonitors,
-  Mark,
   RollCallSummary,
   RollDetail,
-  SetMark,
 } from '@/services/comunica/contract';
 import { useGroups, useRoll, useToday } from '@/hooks/comunica/usePasarLista';
 import {
@@ -36,11 +34,11 @@ import {
 } from '@/hooks/comunica/useDelegation';
 import { useGroupDetail } from '@/hooks/comunica/useGrupos';
 import { useOutbox } from '@/hooks/comunica/useOutbox';
+import { useMarkHandlers } from '@/hooks/comunica/useMarkHandlers';
 import { useRollDraft } from '@/hooks/comunica/useRollDraft';
 import { useRollSave } from '@/hooks/comunica/useRollSave';
 import useNetworkStatus from '@/hooks/useNetworkStatus';
 import { useHeaderGlyph } from '@/components/comunica/comun/useHeaderGlyph';
-import { h } from '@/utils/haptics';
 import { longDay } from '@/utils/comunica/dates';
 import { madridTime } from '@/utils/comunica/madrid';
 import {
@@ -49,7 +47,6 @@ import {
   countMarks,
   groupLabel,
   missedLabel,
-  nextMarkOnTap,
   participantsLabel,
   unmarkedLabel,
 } from '@/utils/comunica/marks';
@@ -65,7 +62,7 @@ import {
   hasSomethingToSave,
   isDirty,
   markAllUnmarked,
-  type RollDraft,
+  withMark,
 } from '@/utils/comunica/rollDraft';
 import {
   canMarkSession,
@@ -86,12 +83,6 @@ import RollRow from './RollRow';
 import SaveRollButton, { SAVED_LABEL } from './SaveRollButton';
 import ScreenState from './ScreenState';
 import SessionPicker from './SessionPicker';
-
-/** Pone una marca; quitarla se lleva el motivo. */
-const withMark = (d: RollDraft, id: string, mark: Mark): RollDraft => ({
-  marks: { ...d.marks, [id]: mark },
-  notes: mark ? d.notes : { ...d.notes, [id]: '' },
-});
 
 export default function RollScreen({
   groupId,
@@ -316,24 +307,7 @@ function RollEditor({
   });
 
   // Callbacks por id, estables: la fila (memo) no se repinta si no cambia.
-  const onTap = useCallback(
-    (id: string) => {
-      h.select();
-      setDraft((d) => withMark(d, id, nextMarkOnTap(d.marks[id] ?? null)));
-    },
-    [setDraft],
-  );
-  const onSet = useCallback(
-    (id: string, m: SetMark) => {
-      h.select();
-      setDraft((d) => withMark(d, id, m));
-    },
-    [setDraft],
-  );
-  const onMore = useCallback((id: string) => {
-    h.tap();
-    setSheetFor(id);
-  }, []);
+  const { onTap, onSet, onMore } = useMarkHandlers(setDraft, setSheetFor);
 
   const confirmSkip = async () => {
     const marked = Object.values(draft.marks).some((m) => m);

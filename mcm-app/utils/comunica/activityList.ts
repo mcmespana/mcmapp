@@ -16,7 +16,6 @@ import {
   hasWindowDates,
   windowChip,
   windowState,
-  type WindowState,
 } from './eventWindow';
 
 type Tone = 'neutral' | 'positive' | 'warning' | 'negative' | 'accent' | 'info';
@@ -68,10 +67,6 @@ export function cardChip(card: EventCard, today: string): CardChip | null {
   // Con fechas y abierta, mandan las fechas: la etiqueta del CRM no se pinta.
   if (hasWindowDates(card.window)) return null;
   return card.statusLabel ? { label: card.statusLabel, tone: 'neutral' } : null;
-}
-
-export function cardState(card: EventCard, today: string): WindowState {
-  return windowState(card.window, today);
 }
 
 /** La línea de plazo de la tarjeta (nunca en lo cerrado ni en lo inscrito). */

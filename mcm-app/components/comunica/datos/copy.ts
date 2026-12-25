@@ -160,8 +160,6 @@ export const DATOS_COPY = {
   },
 } as const;
 
-export type ConsentKey = (typeof DATOS_COPY.consents.items)[number]['key'];
-
 /** La salud sale como las demás ayudas: etiqueta y ayuda por clave. */
 export const HEALTH_FIELDS = [
   'foodIntolerances',

@@ -106,7 +106,7 @@ export default function SessionScreen({ id }: { id: string }) {
               router.push({
                 pathname: '/comunica/actividades/[eventId]',
                 params: { eventId: s.eventId },
-              } as never),
+              }),
             actionLabel: `Ver el evento: ${s.eventName}`,
           },
         ]}

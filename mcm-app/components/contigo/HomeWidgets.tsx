@@ -16,66 +16,19 @@ import {
 } from './theme';
 import type { DayRecord } from '@/hooks/useContigoHabits';
 import { styles } from '@/components/contigo/homeWidgetsStyles';
+import ProgressRing from '@/components/ui/ProgressRing';
 import PressableScale from '@/components/ui/PressableScale';
 import { h } from '@/utils/haptics';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ProgressRing — pure-View dotted ring (no SVG dependency, works everywhere)
-// ─────────────────────────────────────────────────────────────────────────────
-export function ProgressRing({
-  done,
-  total = 3,
-  size = 96,
-  stroke = 8,
-}: {
-  done: number;
-  total?: number;
-  size?: number;
-  stroke?: number;
-}) {
-  // 48 dots packed densely around the circle look like a smooth ring at this size,
-  // and avoid the native-svg dependency that crashes on iOS dev clients without pods.
-  const N = 48;
-  const pct = total === 0 ? 0 : done / total;
-  const filled = Math.round(pct * N);
-  const dotSize = Math.max(3, Math.round(stroke * 0.65));
-  const radius = (size - dotSize) / 2 - 1;
-  const cx = size / 2;
-  const cy = size / 2;
-  const color =
-    done === total && total > 0
-      ? WARM_DARK.green
-      : done >= 2
-        ? '#F97316'
-        : done === 1
-          ? WARM_DARK.fire
-          : 'rgba(255,255,255,0.22)';
-  const trackColor = 'rgba(255,255,255,0.10)';
-
-  return (
-    <View style={{ width: size, height: size }}>
-      {Array.from({ length: N }).map((_, i) => {
-        const a = (i / N) * Math.PI * 2 - Math.PI / 2;
-        const x = cx + radius * Math.cos(a) - dotSize / 2;
-        const y = cy + radius * Math.sin(a) - dotSize / 2;
-        return (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              left: x,
-              top: y,
-              width: dotSize,
-              height: dotSize,
-              borderRadius: dotSize / 2,
-              backgroundColor: i < filled ? color : trackColor,
-            }}
-          />
-        );
-      })}
-    </View>
-  );
-}
+/** El color del anillo según cuántos hábitos van hoy. */
+const ringColor = (done: number, total: number) =>
+  done === total && total > 0
+    ? WARM_DARK.green
+    : done >= 2
+      ? '#F97316'
+      : done === 1
+        ? WARM_DARK.fire
+        : 'rgba(255,255,255,0.22)';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HeroCard — gradient hero with progress ring + motivation + chips
@@ -114,7 +67,7 @@ export function HeroCard({
         >
           <View style={styles.heroRow}>
             <View style={styles.heroRing}>
-              <ProgressRing done={doneCount} total={3} size={96} stroke={8} />
+              <ProgressRing done={doneCount} color={ringColor} />
               <View style={styles.heroRingCenter} pointerEvents="none">
                 <Text style={styles.heroRingNum}>
                   {doneCount}

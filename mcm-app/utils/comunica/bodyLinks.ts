@@ -9,7 +9,7 @@
 //   · lo demás (`javascript:`, `data:`, `intent:`…) → nada: no se pinta como enlace.
 
 import type { BodyHref } from '@/services/comunica/contract';
-import { COMUNICA_HOST, COMUNICA_ORIGIN } from '@/services/comunica/links';
+import { COMUNICA_HOST } from '@/services/comunica/links';
 
 export type BodyLink =
   | { kind: 'document'; documentId: string }
@@ -36,10 +36,6 @@ export function classifyBodyHref(href: BodyHref): BodyLink {
     return { kind: 'own', url: url.replace(/^http:\/\//i, 'https://') };
   return { kind: 'external', url };
 }
-
-/** El enlace de nuestro dominio, en el origen de siempre (por si venía con `http://`). */
-export const isOwnOrigin = (url: string) =>
-  url.startsWith(`${COMUNICA_ORIGIN}/`);
 
 /** Miniatura de YouTube (sin WebView dentro del scroll). Vimeo no tiene: tarjeta. */
 export const youtubeThumb = (id: string) =>

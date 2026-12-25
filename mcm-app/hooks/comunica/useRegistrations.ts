@@ -175,7 +175,7 @@ export function useOpenAdvancedForm(pid: string | null | undefined) {
       try {
         const { url } = await getComunicaApi().getAdvancedFormUrl(pid, eventId);
         setLegacyOpen({ url, title: 'Inscripción' });
-        router.push('/comunica/web' as never);
+        router.push('/comunica/web');
         return 'opened';
       } catch (e) {
         return isComunicaApiError(e) ? (e.reason ?? e.code) : 'failed';

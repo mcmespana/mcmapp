@@ -224,8 +224,6 @@ const MONTHS = [
   'Noviembre',
   'Diciembre',
 ];
-export const WEEKDAYS_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
-
 /** `month` = `YYYY-MM`. «Octubre 2025». */
 export function monthTitle(month: string): string {
   const [y, m] = month.split('-').map(Number);

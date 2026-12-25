@@ -15,7 +15,6 @@ import {
   fillable,
   formFromDetails,
   healthChanges,
-  missingToPay,
   visibility,
 } from '@/utils/comunica/personDetails';
 import { dataTitle } from '@/utils/comunica/profiles';
@@ -254,15 +253,6 @@ describe('completar=pago (regla 9)', () => {
         { fill: true },
       ),
     ).toEqual({});
-  });
-  it('«te faltan datos»: nombre, apellidos, correo y documento', () => {
-    expect(missingToPay(empty)).toBe(true);
-    expect(missingToPay(base())).toBe(false);
-    expect(
-      missingToPay(
-        base({ contact: { email: null, mobile: null, emergencyPhone: null } }),
-      ),
-    ).toBe(true);
   });
 });
 
