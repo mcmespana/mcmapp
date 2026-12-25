@@ -39,3 +39,21 @@ export function localFileSize(uri: string): number | null {
     return null;
   }
 }
+
+/**
+ * Un archivo del móvil, listo para un `FormData`. Desde Expo 58 el `fetch` de
+ * la app es el de Expo, que no admite `{ uri, name, type }`: lanzaba antes de
+ * enviar nada y se leía «Sin conexión con el servidor» (25/12/2026). Va con su
+ * nombre de verdad, no con el de la copia de la caché.
+ */
+export function localFilePart(file: {
+  uri: string;
+  name: string;
+  mimeType: string;
+}): Blob {
+  return {
+    name: file.name,
+    type: file.mimeType,
+    bytes: () => new File(file.uri).bytes(),
+  } as unknown as Blob;
+}

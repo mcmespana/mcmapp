@@ -72,6 +72,7 @@ const mockDelete = jest.fn();
 jest.mock('@/services/comunica/localFiles', () => ({
   deleteLocalCopy: (uri: string) => mockDelete(uri),
   localFileSize: () => null,
+  localFilePart: (f: { name: string }) => ({ name: f.name }),
 }));
 const mockLibrary = jest.fn();
 const mockCamera = jest.fn();
