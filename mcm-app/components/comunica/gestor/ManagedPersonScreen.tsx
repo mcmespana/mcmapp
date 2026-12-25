@@ -254,6 +254,9 @@ function Ficha({
                   fromCrm: !!reg.pay && reg.pay.due > 0,
                   arrive: false,
                   ...(eff.door ? { current: eff.door.pay } : {}),
+                  ...(eff.door?.amount !== undefined
+                    ? { charged: eff.door.amount }
+                    : {}),
                 })
               }
             />

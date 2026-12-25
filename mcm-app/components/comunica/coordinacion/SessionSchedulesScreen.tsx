@@ -26,6 +26,7 @@ import { logger } from '@/utils/logger';
 import {
   DEFAULT_SCHEDULE,
   normalizeSchedule,
+  scheduleProblem,
 } from '@/utils/comunica/sessionPlans';
 import { uuidV4 } from '@/utils/comunica/uuid';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
@@ -96,6 +97,12 @@ function Editor({ initial }: { initial: SessionSchedule[] }) {
           ? `«${problem.r.name.trim()}» necesita al menos un momento con hora y nombre.`
           : 'A un horario le falta el nombre.',
       );
+      return;
+    }
+    const clock = rows.map(scheduleProblem).find(Boolean);
+    if (clock) {
+      h.error();
+      setError(clock);
       return;
     }
     setSaving(true);

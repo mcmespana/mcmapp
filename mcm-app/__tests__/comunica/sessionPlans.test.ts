@@ -11,12 +11,16 @@ import {
   coordinationPlanLine,
   dayLabel,
   normalizeSchedule,
+  NOTICE_TEXTS,
   parseClock,
   planPhase,
+  scheduleProblem,
 } from '@/utils/comunica/sessionPlans';
 import {
   draftFromDetail,
   draftProblems,
+  messageInput,
+  messageText,
   newDraft,
   noticeDay,
   sendsNow,
@@ -276,6 +280,137 @@ describe('«Preparar la sesión»', () => {
     });
     expect(b.notice).toMatchObject({ when: 'day', day: '2026-12-11' });
     expect(b.notice.message).not.toMatch(/\{[td]\}/);
+  });
+});
+
+describe('el texto del aviso', () => {
+  const mic = { key: 'mic', label: 'Todo el MIC', groupIds: ['g1'] };
+  const draft = () => ({
+    ...newDraft({
+      date: SAT,
+      schedule: DEFAULT_SCHEDULE,
+      firstPreset: mic,
+      pick: () => 0,
+    }),
+    title: 'Gymkana',
+  });
+
+  it('dice el día como se lee cuando sale, no cuando se prepara', () => {
+    const friday = '2026-12-11';
+    // Preparada el viernes y sale el sábado: «mañana» sería el domingo.
+    expect(messageText({ ...draft(), when: 'day' }, friday)).toContain(
+      'sesión de hoy',
+    );
+    expect(
+      messageText({ ...draft(), when: 'dayBefore' }, '2026-12-08'),
+    ).toContain('sesión de mañana');
+    expect(messageText({ ...draft(), when: 'now' }, friday)).toContain(
+      'sesión de mañana',
+    );
+  });
+
+  it('al escribirlo, el campo no se come el espacio del final', () => {
+    const d = { ...draft(), message: 'Hola ' };
+    expect(messageInput(d, '2026-12-10')).toBe('Hola ');
+    expect(messageInput(draft(), '2026-12-10')).toContain('el sábado 12');
+    // Lo que se manda sí va limpio.
+    expect(messageText(d, '2026-12-10')).toBe('Hola');
+  });
+
+  it('al corregir el título o el día, el texto de siempre también cambia', () => {
+    const sent = (message: string) =>
+      draftFromDetail(
+        {
+          date: SAT,
+          title: 'Gymkna',
+          schedule: DEFAULT_SCHEDULE,
+          parts: [],
+          notice: { when: 'now', style: 'live', message },
+          morningReminder: true,
+        },
+        [],
+      );
+    const old = messageText(
+      { ...draft(), title: 'Gymkna', message: NOTICE_TEXTS.live[1]! },
+      '2026-12-08',
+    );
+    expect(old).toContain('Gymkna');
+    const fixed = { ...sent(old), title: 'Gymkana' };
+    expect(messageText(fixed, '2026-12-08')).toContain('«Gymkana»');
+    const moved = {
+      ...sent(
+        'La sesión de el sábado 12 te espera en la pantalla de bloqueo hasta que la leas.',
+      ),
+      date: '2026-12-19',
+    };
+    expect(messageText(moved, '2026-12-08')).toContain('el sábado 19');
+    // Lo escrito a mano se respeta.
+    expect(sent('Traed linterna para Gymkna').message).toBe(
+      'Traed linterna para Gymkna',
+    );
+  });
+});
+
+describe('lo que no se ve no se manda', () => {
+  const p = (id: string, title: string) => ({
+    id,
+    presetKey: null,
+    groupIds: ['g1'],
+    title,
+    note: '',
+    docs: [],
+  });
+  const body = (parts: ReturnType<typeof p>[]) =>
+    toPlanBody(
+      {
+        ...newDraft({
+          date: SAT,
+          schedule: DEFAULT_SCHEDULE,
+          firstPreset: null,
+          pick: () => 0,
+        }),
+        title: 'Gymkana',
+        parts,
+      },
+      '2026-12-10',
+      [],
+      (id) => id,
+    );
+
+  it('con una sola parte, su actividad (sin campo a la vista) no se manda', () => {
+    expect(body([p('a', 'Cine'), p('b', 'Taller')]).parts[0]!.title).toBe(
+      'Cine',
+    );
+    expect(body([p('a', 'Cine')]).parts[0]!.title).toBeUndefined();
+  });
+
+  it('una hora sin arreglar se entiende y una imposible se dice', () => {
+    const schedule = {
+      name: 'Sábado',
+      liveFrom: '1545',
+      items: [
+        { at: '16:00', label: 'Llegada' },
+        // Escrita y a «Enviar», sin salir del campo.
+        { at: '1730', label: 'Merienda' },
+      ],
+    };
+    expect(normalizeSchedule(schedule)).toMatchObject({
+      liveFrom: '15:45',
+      items: [
+        { at: '16:00', label: 'Llegada' },
+        { at: '17:30', label: 'Merienda' },
+      ],
+    });
+    expect(scheduleProblem(schedule)).toBeNull();
+    expect(
+      scheduleProblem({
+        ...schedule,
+        items: [...schedule.items, { at: '18:7', label: 'Misa' }],
+      }),
+    ).toBe('No se entiende la hora de «Misa».');
+    expect(scheduleProblem({ ...schedule, liveFrom: '' })).toMatch(
+      /pantalla de bloqueo/,
+    );
   });
 });
 
