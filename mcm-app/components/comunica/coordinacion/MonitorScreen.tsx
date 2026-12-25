@@ -33,6 +33,7 @@ import {
 } from '@/services/comunica/contract';
 import {
   useAccompaniment,
+  useAccompanimentPlans,
   useCoordination,
   useMonitorDetail,
 } from '@/hooks/comunica/coordination';
@@ -72,12 +73,16 @@ import { useGroups } from '@/hooks/comunica/usePasarLista';
 import { AssignCompanionSheet } from './AssignSheets';
 import FollowUps from './FollowUps';
 import Moments from './Moments';
+import MomentSheet, { type MomentRequest } from './MomentSheet';
+import PlanRow from './PlanRow';
 import { comunicaNow } from '@/services/comunica';
 import {
   companionsOf,
   companionsText,
   membersOf,
 } from '@/utils/comunica/accompaniment';
+import { planStatus, plansWith } from '@/utils/comunica/accompanimentPlans';
+import { longDay } from '@/utils/comunica/dates';
 import { seasonOf } from '@/utils/comunica/followUps';
 import { madridDay } from '@/utils/comunica/madrid';
 import { trimesterSummary } from '@/utils/comunica/trimester';
@@ -89,6 +94,7 @@ export const FORBIDDEN_MONITOR = {
 export default function MonitorScreen({
   monitorId,
   from,
+  openPlan,
 }: {
   monitorId: string;
   /**
@@ -96,6 +102,8 @@ export default function MonitorScreen({
    * solo sobre los que acompaña quien mira; `acompanante:<id>`, esa persona.
    */
   from?: string;
+  /** El aviso «¿Cómo fue el acompañamiento?»: abre ese programado. */
+  openPlan?: string;
 }) {
   const q = useMonitorDetail(monitorId);
   return (
@@ -109,7 +117,12 @@ export default function MonitorScreen({
       />
       <AreaState query={q} skeleton="cards" forbidden={FORBIDDEN_MONITOR}>
         {(data) => (
-          <Ficha data={data} from={from} refetch={() => q.refetch()} />
+          <Ficha
+            data={data}
+            from={from}
+            openPlan={openPlan}
+            refetch={() => q.refetch()}
+          />
         )}
       </AreaState>
     </>
@@ -119,10 +132,12 @@ export default function MonitorScreen({
 function Ficha({
   data,
   from,
+  openPlan,
   refetch,
 }: {
   data: MonitorDetail;
   from?: string;
+  openPlan?: string;
   refetch: () => Promise<unknown>;
 }) {
   const t = useComunicaTheme();
@@ -302,7 +317,9 @@ function Ficha({
     <AreaScreen onRefresh={refetch}>
       {identity}
       <Contact monitor={m} />
-      {companion ? <AccompanimentSection monitor={m} /> : null}
+      {companion ? (
+        <AccompanimentSection monitor={m} openPlan={openPlan} />
+      ) : null}
       <TrimesterCard data={data} />
       {course}
       {itsGroups}
@@ -353,20 +370,50 @@ const ACCOMPANIMENT_NOTES = ['accompaniment'] as const;
 
 /**
  * Los momentos de acompañamiento del curso: cuántos van, quién le acompaña, las
- * notas y «Apuntar un momento». Sobre uno mismo no sale nada (`FollowUps`).
+ * notas, lo que hay programado y «Nuevo acompañamiento». Sobre uno mismo no
+ * sale nada (`FollowUps`).
  */
 function AccompanimentSection({
   monitor: m,
+  openPlan,
 }: {
   monitor: MonitorDetail['monitor'];
+  openPlan?: string;
 }) {
   const t = useComunicaTheme();
   const { me } = useMe();
+  const { plans } = useAccompanimentPlans(m.id !== me?.personId);
+  const [request, setRequest] = useState<MomentRequest | null>(null);
+  // Se viene del aviso: en cuanto se saben los programados, se abre el suyo
+  // (una vez). Si ya no está es que se escribió: se ve la ficha y ya.
+  const [opened, setOpened] = useState<string | null>(null);
+  if (openPlan && plans && opened !== openPlan) {
+    setOpened(openPlan);
+    const plan = plans.find(
+      (p) =>
+        p.id === openPlan &&
+        p.monitorId === m.id &&
+        p.companionId === me?.personId,
+    );
+    if (plan) setRequest({ monitor: m, plan });
+  }
+  const now = comunicaNow();
+  const own = plansWith(plans, me?.personId ?? '', m.id);
+  const theirs = (plans ?? []).filter(
+    (p) =>
+      p.monitorId === m.id &&
+      p.companionId !== me?.personId &&
+      planStatus(p, now) !== 'due',
+  );
+  const due = own.find((p) => planStatus(p, now) === 'due');
   const overview = useAccompaniment();
   const [assigning, setAssigning] = useState(false);
   const goal = overview.data?.goal ?? ACCOMPANIMENT_GOAL;
   const companions = companionsOf(overview.data, m.id);
-  const season = seasonOf(madridDay(comunicaNow()));
+  const season = seasonOf(madridDay(now));
+  const companionName = (id: string) =>
+    overview.data?.companions.find((c) => c.person.id === id)?.person
+      .firstName ?? 'Otra persona';
   if (m.id === me?.personId) return null;
   return (
     <>
@@ -374,7 +421,7 @@ function AccompanimentSection({
         monitorId={m.id}
         only={ACCOMPANIMENT_NOTES}
         title="Acompañamiento este curso"
-        header={(items, write) => (
+        header={(items, canWrite) => (
           <View
             style={[styles.momentsHead, { borderBottomColor: t.separator }]}
           >
@@ -408,16 +455,38 @@ function AccompanimentSection({
                 </PressableFeedback>
               </View>
             ) : null}
-            {write ? (
+            {own.map((p) => (
+              <PlanRow
+                key={p.id}
+                plan={p}
+                bare
+                onPress={() => {
+                  h.tap();
+                  setRequest({ monitor: m, plan: p });
+                }}
+              />
+            ))}
+            {theirs.map((p) => (
+              <Text
+                key={p.id}
+                style={[styles.small, { color: t.textSecondary }]}
+              >
+                {`${companionName(p.companionId)} ha quedado con ${m.firstName} el ${longDay(p.date)}.`}
+              </Text>
+            ))}
+            {canWrite ? (
               <AreaPrimaryButton
                 icon="square.and.pencil"
-                label="Apuntar un momento"
-                onPress={write}
+                label={
+                  due ? 'Apuntar lo que hablasteis' : 'Nuevo acompañamiento'
+                }
+                onPress={() => setRequest({ monitor: m, plan: due })}
               />
             ) : null}
           </View>
         )}
       />
+      <MomentSheet request={request} onClose={() => setRequest(null)} />
       {overview.data ? (
         <AssignCompanionSheet
           monitor={assigning ? m : null}

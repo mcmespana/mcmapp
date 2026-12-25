@@ -56,12 +56,12 @@ interface Props {
   only?: readonly FollowUpType[];
   title?: string;
   /**
-   * Lo que va arriba de la tarjeta, con lo que se ha leído (`null`, nada) y
-   * cómo abrir la hoja de escribir (si puede).
+   * Lo que va arriba de la tarjeta, con lo que se ha leído (`null`, nada) y si
+   * puede escribir.
    */
   header?: (
     items: readonly FollowUp[] | null,
-    write?: () => void,
+    canWrite: boolean,
   ) => React.ReactNode;
 }
 
@@ -74,7 +74,7 @@ export default function FollowUps({
   header,
 }: Props) {
   const t = useComunicaTheme();
-  // Una nota de acompañamiento es un momento: se apunta con su botón.
+  // Una nota de acompañamiento es un momento: se apunta en `MomentSheet`.
   const moments = only?.length === 1 && only[0] === 'accompaniment';
   const q = useFollowUps(monitorId);
   const { pending, outbox } = useOutbox();
@@ -86,7 +86,7 @@ export default function FollowUps({
       <FichaSection title={title}>
         {header ? (
           <View style={[styles.card, { backgroundColor: t.card }]}>
-            {header(null)}
+            {header(null, false)}
           </View>
         ) : null}
         <Text style={[styles.body, { color: t.textSecondary }]}>
@@ -102,7 +102,7 @@ export default function FollowUps({
     return header ? (
       <FichaSection title={title}>
         <View style={[styles.card, { backgroundColor: t.card }]}>
-          {header(null)}
+          {header(null, false)}
         </View>
       </FichaSection>
     ) : null;
@@ -143,10 +143,7 @@ export default function FollowUps({
       }
     >
       <View style={[styles.card, { backgroundColor: t.card }]}>
-        {header?.(
-          items,
-          writable.length > 0 ? () => setWriting(true) : undefined,
-        )}
+        {header?.(items, writable.length > 0)}
         {queued.map((e) => {
           const body = e.payload as Omit<FollowUpWrite, 'clientId'>;
           return (
@@ -193,12 +190,14 @@ export default function FollowUps({
           </Text>
         </PressableFeedback>
       ) : null}
-      <WriteSheet
-        visible={writing}
-        monitorId={monitorId}
-        writable={writable}
-        onClose={() => setWriting(false)}
-      />
+      {moments ? null : (
+        <WriteSheet
+          visible={writing}
+          monitorId={monitorId}
+          writable={writable}
+          onClose={() => setWriting(false)}
+        />
+      )}
     </FichaSection>
   );
 }
@@ -249,7 +248,6 @@ function WriteSheet({
   const t = useComunicaTheme();
   const { createFollowUp } = useCoordinationWrites();
   const today = madridDay(comunicaNow());
-  const moment = writable.length === 1 && writable[0] === 'accompaniment';
   const [type, setType] = useState<FollowUpType | null>(
     writable.length === 1 ? writable[0] : null,
   );
@@ -259,9 +257,7 @@ function WriteSheet({
   const error = !type
     ? 'Elige el tipo.'
     : !text.trim()
-      ? moment
-        ? 'Escribe de qué habéis hablado.'
-        : 'Escribe qué pasó.'
+      ? 'Escribe qué pasó.'
       : !/^\d{4}-\d{2}-\d{2}$/.test(date)
         ? 'Elige el día.'
         : null;
@@ -284,7 +280,7 @@ function WriteSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={moment ? 'Apuntar un momento' : 'Escribir un seguimiento'}
+      title="Escribir un seguimiento"
     >
       <View style={styles.form}>
         {writable.length > 1 ? (
@@ -322,19 +318,15 @@ function WriteSheet({
         ) : null}
         <DateTimeField
           mode="date"
-          label={moment ? 'Día en que hablasteis' : 'Día'}
+          label="Día"
           value={date}
           onChange={setDate}
         />
         <AppTextField
           value={text}
           onChangeText={setText}
-          placeholder={
-            moment
-              ? 'Cómo está, cómo va su compromiso, cómo le va en su tarea y qué queréis mirar la próxima vez.'
-              : 'En dos líneas, para acordarse.'
-          }
-          accessibilityLabel={moment ? 'De qué habéis hablado' : 'Qué pasó'}
+          placeholder="En dos líneas, para acordarse."
+          accessibilityLabel="Qué pasó"
           multiline
           maxLength={FOLLOW_UP_TEXT_MAX}
           accentColor={t.accentText}
@@ -354,7 +346,7 @@ function WriteSheet({
           </Text>
         ) : null}
         <AreaPrimaryButton
-          label={moment ? 'Guardar el momento' : 'Guardar el seguimiento'}
+          label="Guardar el seguimiento"
           onPress={() => void submit()}
           haptic={false}
         />
