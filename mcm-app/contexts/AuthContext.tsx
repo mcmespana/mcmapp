@@ -124,7 +124,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
         setLoading(false);
       },
-      (error: any) => {
+      (error) => {
         logger.error('[AuthContext] onAuthStateChanged error:', error);
         setAuthError(error?.message ?? String(error));
         setUser(null);

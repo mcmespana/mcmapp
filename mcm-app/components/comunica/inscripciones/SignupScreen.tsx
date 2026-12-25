@@ -14,7 +14,6 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
-import EmptyState from '@/components/ui/EmptyState';
 import type { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { useToast } from '@/contexts/AppToastContext';
@@ -47,12 +46,13 @@ import { SIGNUP_ERROR } from '@/utils/comunica/registrationNotes';
 import { h } from '@/utils/haptics';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
-import { AreaSkeleton, isNetwork } from '../comun/AreaState';
+import { isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
 import { confirmAction } from '../comun/confirm';
 import DateCapsule from '../comun/DateCapsule';
 import NavRow from '../comun/NavRow';
 import Section from '../comun/Section';
+import RecordFallback, { isGone } from '../comun/record/RecordFallback';
 import RecordNote from '../comun/record/RecordNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { TextFormField } from '../comun/form/FormField';
@@ -71,59 +71,29 @@ const METHOD_ICONS: Partial<Record<string, IconName>> = {
 export const SIGNUP_NEEDS_CONNECTION = 'Necesitas conexión para apuntarte';
 
 export default function SignupScreen({ eventId }: { eventId: string }) {
-  const t = useComunicaTheme();
   const router = useRouter();
   const { active, isSelf } = useActiveProfile();
   const q = useSignupForm(active?.id, eventId);
-  const colors = {
-    accentColor: t.accentText,
-    titleColor: t.text,
-    subtitleColor: t.textSecondary,
-  };
-  if (
-    isComunicaApiError(q.error) &&
-    ['forbidden', 'not_found'].includes(q.error.code)
-  ) {
+  if (!q.data || isGone(q.error)) {
     return (
-      <AreaScreen>
-        <EmptyState
-          icon="lock"
-          title="Esta actividad ya no está disponible"
-          actionLabel="Ver eventos"
-          onAction={() => router.replace('/comunica/actividades' as never)}
-          {...colors}
-        />
-      </AreaScreen>
-    );
-  }
-  if (!q.data) {
-    return (
-      <AreaScreen
+      <RecordFallback
+        query={q}
+        gone={{
+          title: 'Esta actividad ya no está disponible',
+          actionLabel: 'Ver eventos',
+          onAction: () => router.replace('/comunica/actividades'),
+        }}
+        needsConnection={SIGNUP_NEEDS_CONNECTION}
         profileBar={{ scope: 'shared', section: 'events' }}
-        onRefresh={() => q.refetch()}
-      >
-        {q.error ? (
-          <EmptyState
-            icon={isNetwork(q.error) ? 'wifi-off' : 'error-outline'}
-            title={
-              isNetwork(q.error)
-                ? SIGNUP_NEEDS_CONNECTION
-                : 'No se ha podido cargar'
-            }
-            actionLabel="Reintentar"
-            onAction={() => void q.refetch()}
-            {...colors}
-          />
-        ) : (
-          <AreaSkeleton kind="cards" />
-        )}
-      </AreaScreen>
+      />
     );
   }
   const childName =
     !isSelf && active && firstNameOf(active) ? firstNameOf(active) : null;
   return (
     <Form
+      // Lo escrito para un hijo no pasa al otro al cambiar de persona.
+      key={active!.id}
       pid={active!.id}
       eventId={eventId}
       form={q.data}
@@ -216,7 +186,7 @@ function Form({
     router.push({
       pathname: '/comunica/actividades/[eventId]',
       params: { eventId },
-    } as never);
+    });
   const set = (patch: Partial<SignupDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setFailed(null);
@@ -321,7 +291,7 @@ function Form({
           registrationId: r.registrationId,
           note: r.payment === 'error' ? 'payment_error' : 'signed',
         },
-      } as never);
+      });
       // Con tarjeta, además el pago (plan 15): al volver atrás se cae en la inscripción.
       if (draft.method === 'card' && r.payment === 'noted')
         pay({ paymentId: r.cardPaymentId, registrationId: r.registrationId });
@@ -485,7 +455,7 @@ function Form({
           {saved && draft.method === 'direct_debit' ? (
             <Text
               accessibilityRole="button"
-              onPress={() => router.push('/comunica/pagos/forma' as never)}
+              onPress={() => router.push('/comunica/pagos/forma')}
               style={[styles.link, { color: t.accentText }]}
             >
               Cambiar la cuenta
@@ -583,7 +553,7 @@ function BackLink({ registrationId }: { registrationId: string | null }) {
             router.replace({
               pathname: '/comunica/inscripciones/[registrationId]',
               params: { registrationId },
-            } as never)
+            })
           }
           style={[styles.link, { color: t.accentText }]}
         >

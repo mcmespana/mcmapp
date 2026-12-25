@@ -77,7 +77,7 @@ function choirRef(choirId: string) {
 }
 
 /** Normaliza lo que viene de Firebase (puede faltar `playlists`, venir sin id…). */
-function hydrate(id: string, raw: any): Choir {
+function hydrate(id: string, raw: Partial<Choir> | null): Choir {
   const playlists: Record<string, ChoirPlaylistEntry> = {};
   for (const [code, entry] of Object.entries(raw?.playlists ?? {})) {
     const e = entry as Partial<ChoirPlaylistEntry>;
@@ -105,7 +105,7 @@ function hydrate(id: string, raw: any): Choir {
     nameKey: raw?.nameKey || choirNameKey(raw?.name || id),
     createdAt: raw?.createdAt ?? 0,
     updatedAt: raw?.updatedAt ?? raw?.createdAt ?? 0,
-    ...(raw?.createdBy ? { createdBy: raw.createdBy as ChoirAuthor } : {}),
+    ...(raw?.createdBy ? { createdBy: raw.createdBy } : {}),
     playlists,
     log,
   };
@@ -118,7 +118,7 @@ function hydrate(id: string, raw: any): Choir {
 export async function listChoirs(): Promise<Choir[]> {
   const snap = await get(ref(getDatabase(getFirebaseApp()), ROOT));
   if (!snap.exists()) return [];
-  const raw = snap.val() as Record<string, unknown>;
+  const raw = snap.val() as Record<string, Partial<Choir> | null>;
   return Object.entries(raw)
     .map(([id, value]) => hydrate(id, value))
     .sort((a, b) => a.name.localeCompare(b.name));

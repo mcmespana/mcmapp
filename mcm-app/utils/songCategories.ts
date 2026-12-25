@@ -253,20 +253,3 @@ export function formatDuration(seconds: number): string {
   const ss = String(s % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
-
-/** «~38 min» para un repertorio: suma lo que se sepa y dice cuánto falta. */
-export function sumDurations(values: unknown[]): {
-  seconds: number;
-  known: number;
-  unknown: number;
-} {
-  let seconds = 0;
-  let known = 0;
-  for (const v of values) {
-    const d = parseDuration(v);
-    if (d === null) continue;
-    seconds += d;
-    known += 1;
-  }
-  return { seconds, known, unknown: values.length - known };
-}

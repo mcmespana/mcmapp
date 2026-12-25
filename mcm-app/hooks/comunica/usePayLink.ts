@@ -13,7 +13,7 @@ export function usePayLink() {
         params: to.paymentId
           ? { pago: to.paymentId }
           : { inscripcion: to.registrationId },
-      } as never),
+      }),
     [router],
   );
   const view = useCallback(
@@ -21,7 +21,7 @@ export function usePayLink() {
       router.push({
         pathname: '/comunica/pagos/[id]',
         params: { id: paymentId },
-      } as never),
+      }),
     [router],
   );
   return { pay, view };

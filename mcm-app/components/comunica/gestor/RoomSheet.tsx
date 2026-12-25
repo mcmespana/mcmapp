@@ -116,11 +116,12 @@ function Chooser({
     () =>
       roomOptions(occ, {
         adding: target.ids.length,
+        moving: target.ids,
         current,
         last,
         query,
       }),
-    [occ, target.ids.length, current, last, query],
+    [occ, target.ids, current, last, query],
   );
   const many = venuesOf(detail.rooms).length > 1;
   const lastOpt = opts.find((o) => o.last);

@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 2 },
       },
       android: { elevation: 1 },
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.06)' as any },
+      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.06)' },
     }),
   },
   icon: { fontSize: 20, marginBottom: 3 },

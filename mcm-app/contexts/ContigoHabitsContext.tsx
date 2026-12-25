@@ -12,7 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/contexts/AuthContext';
 import { syncContigoHabit, fetchContigoHabits } from '@/utils/authHelpers';
 import { mergeContigoHabits } from '@/utils/contigoMerge';
-import { localISO, offsetISODate } from '@/utils/localDate';
+import { localISO } from '@/utils/localDate';
 import { computeStreak } from '@/utils/contigoStreak';
 import { CONTIGO_HABITS_KEY } from '@/constants/contigoStorage';
 import { syncContigoReminders } from '@/services/contigoReminders';

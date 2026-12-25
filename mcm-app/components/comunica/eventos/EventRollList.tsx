@@ -14,7 +14,7 @@
 // Una sola `FlatList` (cien filas no caben en un ScrollView), con los chips
 // como cabecera pegada.
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { usePreventRemove, useRouter } from 'expo-router';
@@ -24,13 +24,14 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { useTabListScroll } from '@/components/tabs/useTabScroll';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
-import type { EventRoll, Mark, SetMark } from '@/services/comunica/contract';
+import type { EventRoll } from '@/services/comunica/contract';
 import {
   estanLabel,
   faltanLabel,
   useSaveEventRoll,
 } from '@/hooks/comunica/events';
 import { useOutbox } from '@/hooks/comunica/useOutbox';
+import { useMarkHandlers } from '@/hooks/comunica/useMarkHandlers';
 import { useRollDraft } from '@/hooks/comunica/useRollDraft';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
 import useNetworkStatus from '@/hooks/useNetworkStatus';
@@ -58,12 +59,8 @@ import {
   type OutRow,
 } from '@/utils/comunica/eventRoll';
 import { madridTime } from '@/utils/comunica/madrid';
-import {
-  countMarks,
-  nextMarkOnTap,
-  unmarkedLabel,
-} from '@/utils/comunica/marks';
-import type { RollDraft } from '@/utils/comunica/rollDraft';
+import { countMarks, unmarkedLabel } from '@/utils/comunica/marks';
+import { withMark, type RollDraft } from '@/utils/comunica/rollDraft';
 import BottomActionBar, {
   BOTTOM_ACTION_BAR_SPACE,
 } from '../comun/BottomActionBar';
@@ -94,12 +91,6 @@ type Item =
   | { kind: 'help'; key: string };
 
 const SEARCH_EMPTY = 'Nadie coincide con lo que buscas.';
-
-/** Pone una marca; quitarla se lleva el motivo. */
-const withMark = (d: RollDraft, id: string, mark: Mark): RollDraft => ({
-  marks: { ...d.marks, [id]: mark },
-  notes: mark ? d.notes : { ...d.notes, [id]: '' },
-});
 
 const sameDraft = (a: RollDraft, b: RollDraft) =>
   JSON.stringify(a.marks) === JSON.stringify(b.marks) &&
@@ -191,24 +182,7 @@ export default function EventRollList({
   });
 
   // ── Marcar ──
-  const onTap = useCallback(
-    (id: string) => {
-      h.select();
-      setDraft((d) => withMark(d, id, nextMarkOnTap(d.marks[id] ?? null)));
-    },
-    [setDraft],
-  );
-  const onSet = useCallback(
-    (id: string, m: SetMark) => {
-      h.select();
-      setDraft((d) => withMark(d, id, m));
-    },
-    [setDraft],
-  );
-  const onMore = useCallback((id: string) => {
-    h.tap();
-    setSheetFor(id);
-  }, []);
+  const { onTap, onSet, onMore } = useMarkHandlers(setDraft, setSheetFor);
   const sheetPerson = roll.people.find((p) => p.person.id === sheetFor) ?? null;
 
   const pickChip = (k: string) => {

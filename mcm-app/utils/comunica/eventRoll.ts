@@ -481,18 +481,6 @@ export function applyEventDraft(
   };
 }
 
-/**
- * Qué sesión se abre: la que se pide; si no, la regla del plan 04 (hoy, si no
- * la última que pasó, si no la próxima), aplicada fuera (`proposeSession`).
- * Sin sesiones, `null`: se marcará el día de hoy y el servidor la crea.
- */
-export function sessionById(
-  sessions: readonly SessionSummary[],
-  id: string | undefined,
-) {
-  return (id && sessions.find((s) => s.id === id)) || null;
-}
-
 /** ¿Hoy cae dentro de las fechas del evento? (crear la sesión de hoy solo así). */
 export const todayWithin = (
   e: { startDate: string; endDate: string },

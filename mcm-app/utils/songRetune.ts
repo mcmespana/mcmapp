@@ -5,8 +5,8 @@
  * carácter.
  *
  * Los acordes nuevos salen de la misma transposición que pinta la hoja
- * (`Song.transpose` de ChordSheetJS, `utils/songDocument.ts`): lo que se
- * guarda es lo que quien dirige estaba viendo. Se colocan uno a uno, en
+ * (`utils/transposeSong.ts`): lo que se guarda es lo que quien dirige
+ * estaba viendo. Se colocan uno a uno, en
  * orden, sobre los `[…]` del texto; si no cuadran exactamente con lo que
  * ChordSheetJS ha leído, no se toca nada (`mismatch`).
  *
@@ -16,6 +16,7 @@
  * Lógica PURA: `__tests__/songRetune.test.ts`.
  */
 import { ChordLyricsPair, ChordProParser, Tag, type Song } from 'chordsheetjs';
+import { transposeSong } from './transposeSong';
 
 export type RetuneResult =
   | {
@@ -35,6 +36,9 @@ const DIRECTIVE_LINE = /^\s*\{.*\}\s*$/;
 const COMMENT_LINE = /^\s*#/;
 const KEY_LINE = /^(\s*\{\s*key\s*:\s*)(.*?)(\s*\}\s*)$/i;
 const CHORD_TOKEN = /\[([^\]]*)\]/g;
+/** Un acorde en español («la-», «SOL7»): la hoja no lo mueve. */
+const SPANISH_CHORD =
+  /^\(?(do|re|mi|fa|sol|la|si)[#b]?(m|-|\+|maj|min|dim|aug|sus|add|\d|[/)\s]|$)/i;
 
 function chordsOf(song: Song): string[] {
   const out: string[] = [];
@@ -82,7 +86,7 @@ export function retuneContent(
   let keys: string[];
   try {
     const song = new ChordProParser().parse(text);
-    const moved = song.transpose(semitones);
+    const moved = transposeSong(song, semitones);
     before = chordsOf(song);
     after = chordsOf(moved);
     keys = keysOf(moved);
@@ -116,7 +120,11 @@ export function retuneContent(
         broken = true;
         return token;
       }
-      if (now.trim() === inner.trim()) return token;
+      if (now.trim() === inner.trim()) {
+        // Al verla da igual; guardada, quedaría medio en un tono y medio en otro.
+        if (SPANISH_CHORD.test(inner.trim())) broken = true;
+        return token;
+      }
       changed++;
       // Se respetan los espacios de dentro de los corchetes, si los hay.
       return `[${inner.replace(inner.trim(), now.trim())}]`;

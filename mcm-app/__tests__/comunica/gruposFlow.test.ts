@@ -87,6 +87,26 @@ describe('precarga y sin conexión', () => {
     qc.clear();
   });
 
+  it('si la red se cae a medias no cuenta como hecha: a la siguiente se vuelve a intentar', async () => {
+    const s = server();
+    const qc = newClient();
+    const t0 = new Date(SATURDAY).getTime();
+    // Los grupos ya estaban en el móvil; lo demás no llega.
+    await qc.fetchQuery({
+      queryKey: areaKey(['pasar-lista', 'groups']),
+      queryFn: () => s.getGroups(),
+    });
+    s.setControls({ offline: true });
+    await prefetchMyFichasThrottled(qc, s, 'yo', t0).catch(() => {});
+    s.setControls({ offline: false });
+    const batch = jest.spyOn(s, 'getGroupPeople');
+    expect(await prefetchMyFichasThrottled(qc, s, 'yo', t0 + 60_000)).toBe(
+      true,
+    );
+    expect(batch).toHaveBeenCalled();
+    qc.clear();
+  });
+
   it('las fichas llegan de una vez por grupo y se guardan; sin la ruta en el servidor, una a una', async () => {
     const s = server();
     const qc = newClient();

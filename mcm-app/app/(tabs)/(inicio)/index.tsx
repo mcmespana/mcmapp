@@ -812,7 +812,7 @@ export default function Home() {
                       borderColor: hexAlpha(accentColor, '30'),
                     },
                   ]}
-                  onPress={() => router.push('/onboarding' as any)}
+                  onPress={() => router.push('/onboarding')}
                   accessibilityRole="button"
                   accessibilityLabel="Completa tu perfil"
                 >

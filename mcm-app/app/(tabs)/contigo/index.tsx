@@ -78,7 +78,7 @@ export default function ContigoScreen() {
   const refreshRecap = recap.refresh;
   useFocusEffect(useCallback(() => refreshRecap(), [refreshRecap]));
   const openRecap = useCallback(
-    () => router.push('/(tabs)/contigo/resumen' as never),
+    () => router.push('/(tabs)/contigo/resumen'),
     [router],
   );
   const scheme = useColorScheme();
@@ -410,7 +410,7 @@ export default function ContigoScreen() {
               <HabitTile
                 habitKey="revision"
                 done={revisionDone}
-                onPress={() => router.push('/(tabs)/contigo/revision' as never)}
+                onPress={() => router.push('/(tabs)/contigo/revision')}
                 isDark={isDark}
               />
             </View>
@@ -419,9 +419,7 @@ export default function ContigoScreen() {
             <View style={styles.section}>
               <TimerEntryCard
                 isDark={isDark}
-                onPress={() =>
-                  router.push('/(tabs)/contigo/temporizador' as never)
-                }
+                onPress={() => router.push('/(tabs)/contigo/temporizador')}
               />
             </View>
 
@@ -603,13 +601,11 @@ export default function ContigoScreen() {
                   router.push({
                     pathname: '/(tabs)/contigo/lectura',
                     params: { id },
-                  } as never)
+                  })
                 }
-                onOpenAll={() =>
-                  router.push('/(tabs)/contigo/lecturas' as never)
-                }
+                onOpenAll={() => router.push('/(tabs)/contigo/lecturas')}
                 onPropose={() =>
-                  router.push('/(tabs)/contigo/proponer-lectura' as never)
+                  router.push('/(tabs)/contigo/proponer-lectura')
                 }
               />
             </View>
@@ -649,30 +645,6 @@ const CONTENT_MAX_WAIT_MS = 800;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingTop: 4,
-    paddingBottom: 6,
-  },
-  title: {
-    ...typography.h0,
-    fontWeight: '800',
-    letterSpacing: -1.4,
-    lineHeight: 38,
-  },
-  subtitle: {
-    ...typography.caption,
-    fontWeight: '500',
-    marginTop: 4,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
-  },
   nativeHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -685,14 +657,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   headerBadgeWrap: { transform: [{ scale: 0.92 }] },
-  headerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
   section: {
     paddingHorizontal: 20,
     paddingTop: 14,

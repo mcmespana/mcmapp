@@ -8,7 +8,7 @@ import { PressableFeedback } from 'heroui-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import type { UploadFile } from '@/services/comunica/client';
-import { localFileSize } from '@/services/comunica/localFiles';
+import { deleteLocalCopy, localFileSize } from '@/services/comunica/localFiles';
 import {
   ANY_FILE,
   pickFile,
@@ -19,18 +19,7 @@ import { DOCUMENTS_TEXT as TXT } from '@/utils/comunica/documents';
 import { h } from '@/utils/haptics';
 import CardSurface from '../comun/CardSurface';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
-import type { FileSource } from '../comun/form/FileField';
-
-type IconName = React.ComponentProps<typeof IconSymbol>['name'];
-const SOURCES: { source: FileSource; label: string; icon: IconName }[] = [
-  { source: 'camera', label: 'Hacer una foto', icon: 'camera' },
-  {
-    source: 'library',
-    label: 'Elegir de la galería',
-    icon: 'photo.on.rectangle',
-  },
-  { source: 'file', label: 'Elegir un archivo', icon: 'doc.text' },
-];
+import { fileSources, type FileSource } from '../comun/form/SourceSheet';
 
 export default function FilePickerRows({
   onPicked,
@@ -53,6 +42,7 @@ export default function FilePickerRows({
       const bad = fileProblem({ name, size });
       if (bad) {
         h.error();
+        deleteLocalCopy(p.uri);
         onPicked(null, bad);
         return;
       }
@@ -80,9 +70,7 @@ export default function FilePickerRows({
   };
   return (
     <View style={styles.wrap}>
-      {SOURCES.filter(
-        (s) => !(s.source === 'camera' && Platform.OS === 'web'),
-      ).map((s) => (
+      {fileSources().map((s) => (
         <PressableFeedback
           key={s.source}
           onPress={() => void choose(s.source)}

@@ -10,11 +10,7 @@
 //     días: una suspendida dejaría el ámbar puesto hasta la siguiente.
 //   · El nombre manda; debajo, fecha · duración.
 
-import type {
-  Meeting,
-  MeetingWrite,
-  SessionSummary,
-} from '@/services/comunica/contract';
+import type { Meeting, SessionSummary } from '@/services/comunica/contract';
 import {
   MEETING_DURATIONS,
   MEETING_NAME_MAX,
@@ -95,8 +91,6 @@ export function pendingMeeting<M extends Pick<Meeting, 'session' | 'rollCall'>>(
 export const MEETING_NAME_PLACEHOLDER = 'Programación del 2.º trimestre';
 export const DEFAULT_START = '19:00';
 export const DEFAULT_DURATION = 1.5;
-
-export type MeetingDraft = Omit<MeetingWrite, 'clientId'>;
 
 /** Lo que falta para poder crearla, o `null` si está bien. */
 export function meetingDraftError(d: {

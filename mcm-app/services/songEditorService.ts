@@ -58,6 +58,13 @@ export class EditorApiError extends Error {
   get unreachable() {
     return this.status === 0 || this.status >= 500;
   }
+  /**
+   * Reintentar puede arreglarlo: no ha llegado, o ha llegado en mal momento
+   * (sesión sin cargar o caducada, espera agotada, demasiadas peticiones).
+   */
+  get retryable() {
+    return this.unreachable || [401, 408, 425, 429].includes(this.status);
+  }
 }
 
 let cachedBase: { at: number; url: string | null } | null = null;
@@ -90,12 +97,13 @@ async function call<T>(
 ): Promise<T> {
   const base = await getEditorBaseUrl();
   if (!base) throw new EditorApiError('El cantoral no está conectado', 0);
-  const token = await getFirebaseAuth().currentUser?.getIdToken();
-  if (!token) throw new EditorApiError('Inicia sesión para editar', 401);
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), init.timeout ?? TIMEOUT_MS);
   try {
+    // Dentro del `try`: con el pase caducado y sin red, renovarlo también falla.
+    const token = await getFirebaseAuth().currentUser?.getIdToken();
+    if (!token) throw new EditorApiError('Inicia sesión para editar', 401);
     const res = await fetch(`${base}${path}`, {
       method: init.method ?? 'POST',
       headers: {
@@ -163,15 +171,24 @@ let outbox: OutboxItem[] | null = null;
 
 async function loadOutbox(): Promise<OutboxItem[]> {
   if (outbox) return outbox;
+  let saved: OutboxItem[];
   try {
-    outbox = JSON.parse((await AsyncStorage.getItem(OUTBOX_KEY)) ?? '[]');
+    saved = JSON.parse((await AsyncStorage.getItem(OUTBOX_KEY)) ?? '[]');
   } catch {
-    outbox = [];
+    saved = [];
   }
-  return outbox as OutboxItem[];
+  // Otro que la leía a la vez puede haberla cargado ya, y hasta cambiado.
+  outbox ??= saved;
+  return outbox;
 }
 
-async function storeOutbox(next: OutboxItem[]) {
+/**
+ * Cambia la cola sobre lo que hay AHORA, no sobre una copia de antes de
+ * esperar: dos guardados a la vez se pisaban y se perdía uno.
+ */
+async function changeOutbox(change: (items: OutboxItem[]) => OutboxItem[]) {
+  await loadOutbox();
+  const next = change(outbox ?? []);
   outbox = next;
   await AsyncStorage.setItem(OUTBOX_KEY, JSON.stringify(next)).catch(() => {});
   outboxListeners.forEach((l) => l());
@@ -193,25 +210,24 @@ let flushing: Promise<number> | null = null;
 
 /**
  * Envía lo que haya pendiente, en orden. Para en el primero que no llegue.
- * Lo que el cantoral rechaza de verdad (4xx) se descarta: reintentar no lo
- * arregla. Devuelve cuántos quedan.
+ * Solo se descarta lo que el cantoral rechaza de verdad (`!retryable`):
+ * reintentar no lo arregla. Devuelve cuántos quedan.
  */
 export function flushOutbox(): Promise<number> {
   if (flushing) return flushing;
   flushing = (async () => {
-    let items = await loadOutbox();
-    while (items.length) {
-      const item = items[0];
+    for (;;) {
+      const [item] = await loadOutbox();
+      if (!item) return 0;
       try {
         await call(PATHS[item.kind], { json: item.body });
       } catch (e) {
-        if (e instanceof EditorApiError && e.unreachable) break;
+        if (!(e instanceof EditorApiError) || e.retryable) break;
         logger.warn('songEditor: descartado de la cola', item.title, e);
       }
-      items = items.slice(1);
-      await storeOutbox(items);
+      await changeOutbox((items) => items.filter((i) => i !== item));
     }
-    return items.length;
+    return (await loadOutbox()).length;
   })().finally(() => {
     flushing = null;
   });
@@ -236,8 +252,7 @@ async function sendOrQueue(
       if (!(e instanceof EditorApiError) || !e.unreachable) throw e;
     }
   }
-  const items = await loadOutbox();
-  await storeOutbox([
+  await changeOutbox((items) => [
     ...items,
     { id: `${Date.now()}-${items.length}`, at: Date.now(), kind, title, body },
   ]);
@@ -304,7 +319,7 @@ export function withLocalEdit(
   const all: Partial<SongSnapshot> & { contentMarkup?: string } = markup
     ? { ...fields, contentMarkup: fields.content }
     : fields;
-  return applyEditToCatalog(songs, category, filename, all) as unknown as
+  return applyEditToCatalog(songs, category, filename, all) as
     | SongsData
     | undefined;
 }
@@ -497,7 +512,7 @@ export async function readSongPhotos(
     // desde Expo 58 `fetch` es el de Expo, que esa forma no la admite, y la
     // foto no llegaba a salir del móvil («El cantoral no contesta»).
     if (f.file) form.append('files', f.file, f.name);
-    else form.append('files', new LocalFile(f.uri) as unknown as Blob);
+    else form.append('files', new LocalFile(f.uri) as Blob);
   }
   // En segundo plano: leer con la IA pasa del minuto a menudo, y en el
   // iPhone una petición se corta a los 60 s.

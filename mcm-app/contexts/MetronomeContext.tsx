@@ -94,6 +94,9 @@ export function MetronomeProvider({ children }: { children: React.ReactNode }) {
   const keepRef = useRef<KeepOnClose>('ask');
   const sessionRef = useRef<MetronomeSession | null>(null);
   const startingRef = useRef(false);
+  // Lo último que se ha pedido: abrir el audio tarda, y si entre tanto se para,
+  // no puede ponerse a sonar al abrirse.
+  const wantedRef = useRef(false);
   const tapsRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -166,6 +169,7 @@ export function MetronomeProvider({ children }: { children: React.ReactNode }) {
   );
 
   const stop = useCallback(() => {
+    wantedRef.current = false;
     sessionRef.current?.stop();
     sessionRef.current = null;
     setPlaying(false);
@@ -174,6 +178,7 @@ export function MetronomeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const start = useCallback(async () => {
+    wantedRef.current = true;
     if (sessionRef.current || startingRef.current) return;
     startingRef.current = true;
     try {
@@ -181,15 +186,22 @@ export function MetronomeProvider({ children }: { children: React.ReactNode }) {
         getBpm: () => bpmRef.current,
         getBeatsPerBar: () => beatsRef.current,
         onBeat: (index) => {
+          if (!wantedRef.current) return;
           setBeat(index);
           pulse.set(pulse.get() + 1);
         },
       });
+      if (!wantedRef.current) {
+        session.stop();
+        return;
+      }
       sessionRef.current = session;
       setFailed(false);
       setPlaying(true);
     } catch (e) {
       logger.warn('metronome: start failed', e);
+      wantedRef.current = false;
+      setAsking(false);
       setFailed(true);
     } finally {
       startingRef.current = false;
@@ -197,7 +209,7 @@ export function MetronomeProvider({ children }: { children: React.ReactNode }) {
   }, [pulse]);
 
   const toggle = useCallback(() => {
-    if (sessionRef.current) stop();
+    if (wantedRef.current) stop();
     else void start();
   }, [start, stop]);
 
@@ -208,7 +220,7 @@ export function MetronomeProvider({ children }: { children: React.ReactNode }) {
   }, [setBpm]);
 
   const sheetClosed = useCallback(() => {
-    const action = onSheetClose(!!sessionRef.current, keepRef.current);
+    const action = onSheetClose(wantedRef.current, keepRef.current);
     if (action === 'stop') stop();
     else if (action === 'ask') setAsking(true);
   }, [stop]);
@@ -245,7 +257,13 @@ export function MetronomeProvider({ children }: { children: React.ReactNode }) {
   }, [playing]);
 
   // Al desmontar el cantoral, nada sonando por detrás.
-  useEffect(() => () => sessionRef.current?.stop(), []);
+  useEffect(
+    () => () => {
+      wantedRef.current = false;
+      sessionRef.current?.stop();
+    },
+    [],
+  );
 
   const value = useMemo<Metronome>(
     () => ({

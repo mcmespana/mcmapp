@@ -271,7 +271,7 @@ export function useCollapsingScroll({ tabName }: CollapsingScrollOptions) {
   });
 
   return {
-    scrollRef: scrollRef as unknown as React.RefObject<ScrollViewInstance>,
+    scrollRef: scrollRef as React.RefObject<ScrollViewInstance>,
     onScroll,
   };
 }

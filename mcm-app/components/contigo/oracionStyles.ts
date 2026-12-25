@@ -10,29 +10,6 @@ import typography from '@/constants/typography';
 
 export const styles = StyleSheet.create({
   container: { flex: 1 },
-
-  // Header
-  floatingHeader: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    zIndex: 50,
-    borderBottomWidth: 1,
-  },
-  frostedBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: {
     fontSize: 17,
     fontWeight: '700',

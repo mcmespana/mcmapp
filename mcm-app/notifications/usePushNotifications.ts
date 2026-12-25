@@ -144,8 +144,10 @@ function clearLaunchResponse(): void {
  *   bienvenida (o la pantalla de actualizar) no lo está: lo tocado espera.
  */
 export default function usePushNotifications(navigatorReady = true) {
-  const notificationListener = useRef<any>(null);
-  const responseListener = useRef<any>(null);
+  const notificationListener = useRef<Notifications.EventSubscription | null>(
+    null,
+  );
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
   const navigatorReadyRef = useRef(navigatorReady);
   const pendingResponse = useRef<Notifications.NotificationResponse | null>(
     null,
@@ -296,7 +298,7 @@ export default function usePushNotifications(navigatorReady = true) {
           router.navigate(
             routeForComunicaNotice(data, {
               nativeOn: comunicaNativeRef.current,
-            }) as any,
+            }),
           );
         } catch {}
         return;
@@ -511,7 +513,7 @@ async function doRegisterAndSaveToken(
     // Cast to any: TS no resuelve `expo-modules-core` (anidado bajo expo/) y
     // por eso no ve los campos heredados de PermissionResponse (`status`,
     // `granted`...). En runtime sí existen.
-    const existing = (await Notifications.getPermissionsAsync()) as any;
+    const existing = await Notifications.getPermissionsAsync();
     let granted: boolean = !!existing.granted;
 
     // Pedirlo solo si toca: al arrancar (no al volver a primer plano), una
@@ -524,7 +526,7 @@ async function doRegisterAndSaveToken(
       existing.canAskAgain !== false
     ) {
       promptedThisSession = true;
-      const requested = (await Notifications.requestPermissionsAsync()) as any;
+      const requested = await Notifications.requestPermissionsAsync();
       granted = !!requested.granted;
     }
 

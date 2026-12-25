@@ -87,9 +87,24 @@ export function useRollSave({
   useEffect(() => {
     if (!outbox) return;
     const rollKeyQ = areaKey(['pasar-lista', 'roll', sessionId, groupId]);
+    // Lo que ya estaba subido al abrir no es de esta visita: al moverse la
+    // cola por otra lista, pisaría lo recién leído con lo de entonces.
+    const before = outbox.get(key);
+    if (before?.status === 'applied') handled.current ??= before.clientId;
+    let waiting = !!before && before.status !== 'applied';
     const onChange = () => {
       const q = outbox.get(key);
-      if (!q) return;
+      if (!q) {
+        // Descartada sin subir: «Hoy» la tenía ya como pasada.
+        if (waiting) {
+          void qc.invalidateQueries({
+            queryKey: areaKey(['pasar-lista', 'today']),
+          });
+        }
+        waiting = false;
+        return;
+      }
+      waiting = q.status !== 'applied';
       if (q.status === 'applied') {
         if (handled.current === q.clientId) return;
         handled.current = q.clientId;
@@ -97,6 +112,9 @@ export function useRollSave({
         if (!res) return;
         const sent = q.payload as RollWrite;
         const missing = checkSaved(sent, res.roll, res.notSaved);
+        // Una lectura que salió antes de subir y llega ahora traería la lista
+        // de antes: se cancela.
+        void qc.cancelQueries({ queryKey: rollKeyQ, exact: true });
         qc.setQueryData(rollKeyQ, res.roll);
         void qc.invalidateQueries({
           queryKey: areaKey(['pasar-lista', 'today']),
@@ -157,6 +175,9 @@ export function useRollSave({
         return false;
       }
       setOutcome(null);
+      // «Sin registro» se lleva las marcas puestas (lo dice la confirmación):
+      // si se quedaran en el borrador, al subir volverían como «sin guardar».
+      if (action === 'skip') latest.current.resetTo(draftFrom(r));
       // Lo que se manda, contra la lista ANTES de la actualización optimista.
       const payload =
         action === 'save'
@@ -164,10 +185,14 @@ export function useRollSave({
           : { action: 'skip' as const, marks: {}, notes: {} };
       const takenAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
       const optimistic = applyDraft(r, d, action, takenAt);
-      qc.setQueryData(
-        areaKey(['pasar-lista', 'roll', r.session.id, r.groupId]),
-        optimistic,
-      );
+      const rollKeyQ = areaKey([
+        'pasar-lista',
+        'roll',
+        r.session.id,
+        r.groupId,
+      ]);
+      void qc.cancelQueries({ queryKey: rollKeyQ, exact: true });
+      qc.setQueryData(rollKeyQ, optimistic);
       qc.setQueryData<TodayResponse>(areaKey(['pasar-lista', 'today']), (td) =>
         td && optimistic.roll
           ? {

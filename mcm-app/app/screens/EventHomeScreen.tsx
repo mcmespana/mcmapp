@@ -506,16 +506,6 @@ type Styles = {
   heroTitle: TextStyle;
   heroSubtitle: TextStyle;
   bellButton: ViewStyle;
-  suggestCard: ViewStyle;
-  suggestIcon: ViewStyle;
-  suggestTextWrap: ViewStyle;
-  suggestTitle: TextStyle;
-  suggestSubtitle: TextStyle;
-  suggestActions: ViewStyle;
-  suggestBtn: ViewStyle;
-  suggestBtnText: TextStyle;
-  suggestDismiss: ViewStyle;
-  suggestDismissText: TextStyle;
   motto: ViewStyle;
   mottoLine: ViewStyle;
   mottoText: TextStyle;
@@ -591,59 +581,6 @@ const createStyles = (isDark: boolean) =>
       overflow: 'hidden',
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    suggestCard: {
-      width: '100%',
-      maxWidth: 1100,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.lg,
-      borderWidth: StyleSheet.hairlineWidth * 2,
-      backgroundColor: themeColors(isDark).background,
-    },
-    suggestIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: radii.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    suggestTextWrap: {
-      flex: 1,
-      gap: 2,
-    },
-    suggestTitle: {
-      ...typography.subhead,
-      fontWeight: '700',
-      letterSpacing: -0.2,
-    },
-    suggestSubtitle: {
-      ...typography.footnote,
-      lineHeight: 16,
-    },
-    suggestActions: {
-      alignItems: 'flex-end',
-      gap: 4,
-    },
-    suggestBtn: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: 8,
-      borderRadius: radii.md,
-    },
-    suggestBtnText: {
-      ...typography.caption,
-      fontWeight: '700',
-    },
-    suggestDismiss: {
-      paddingHorizontal: spacing.xs,
-      paddingVertical: 2,
-    },
-    suggestDismissText: {
-      ...typography.footnote,
-      fontWeight: '600',
     },
     motto: {
       flexDirection: 'row',

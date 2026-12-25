@@ -21,7 +21,7 @@ import {
 import { longDay } from '@/utils/comunica/dates';
 import { madridDay } from '@/utils/comunica/madrid';
 import AreaScreen from '../comun/AreaScreen';
-import { AreaSkeleton } from '../comun/AreaState';
+import { AreaSkeleton, isNetwork } from '../comun/AreaState';
 import FactList from '../comun/record/FactList';
 import StatusChip from '../comun/StatusChip';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
@@ -49,14 +49,30 @@ export default function SessionScreen({ id }: { id: string }) {
       </AreaScreen>
     );
   }
-  if (!q.data) {
+  const s = q.session;
+  if (!s) {
     return (
       <AreaScreen>
-        <AreaSkeleton kind="cards" />
+        {q.error ? (
+          <EmptyState
+            icon={isNetwork(q.error) ? 'wifi-off' : 'error-outline'}
+            title={
+              isNetwork(q.error)
+                ? 'Necesitas conexión para ver la sesión'
+                : 'No se ha podido cargar'
+            }
+            actionLabel="Reintentar"
+            onAction={() => void q.refetch()}
+            accentColor={t.accentText}
+            titleColor={t.text}
+            subtitleColor={t.textSecondary}
+          />
+        ) : (
+          <AreaSkeleton kind="cards" />
+        )}
       </AreaScreen>
     );
   }
-  const s = q.data.session;
   const state = sessionState(s, comunicaNow().getTime());
   const day = madridDay(new Date(s.startsAt));
   return (
@@ -90,7 +106,7 @@ export default function SessionScreen({ id }: { id: string }) {
               router.push({
                 pathname: '/comunica/actividades/[eventId]',
                 params: { eventId: s.eventId },
-              } as never),
+              }),
             actionLabel: `Ver el evento: ${s.eventName}`,
           },
         ]}

@@ -7,11 +7,7 @@
  * - Que los acordes compuestos (G/B) se conviertan bien
  * - Que los acordes en HTML se conviertan correctamente
  */
-import {
-  convertChord,
-  convertHtmlChords,
-  passingChord,
-} from '@/utils/chordNotation';
+import { convertChord, passingChord } from '@/utils/chordNotation';
 
 describe('convertChord', () => {
   it('no modifica el acorde si la notación es EN', () => {
@@ -34,6 +30,22 @@ describe('convertChord', () => {
     expect(convertChord('Am', 'ES')).toBe('lam');
     expect(convertChord('Em', 'ES')).toBe('mim');
     expect(convertChord('Dm', 'ES')).toBe('rem');
+  });
+
+  it('CM7 es Do mayor con séptima, no Do menor', () => {
+    expect(convertChord('CM7', 'ES')).toBe('DOM7');
+    expect(convertChord('F#M7/C#', 'ES')).toBe('FA#M7/DO#');
+    expect(convertChord('Cm7', 'ES')).toBe('dom7');
+    expect(convertChord('Cm(maj7)', 'ES')).toBe('dom(maj7)');
+  });
+
+  it('un tono menor sigue siéndolo aunque llegue en mayúsculas', () => {
+    // El `{key:}` se pinta con `toUpperCase()`: «Am» llega como «AM».
+    expect(convertChord('AM', 'ES')).toBe('lam');
+    expect(convertChord('F#M', 'ES')).toBe('fa#m');
+    expect(convertChord('BBM', 'ES')).toBe(
+      convertChord('BBM', 'ES').toLowerCase(),
+    );
   });
 
   it('maneja acordes con sostenidos y bemoles', () => {
@@ -62,24 +74,5 @@ describe('acorde de paso: (Em)', () => {
     expect(passingChord('(C')).toBeNull();
     expect(passingChord('(C)(D)')).toBeNull();
     expect(convertChord('C(add9)', 'ES')).toBe('DO(add9)');
-  });
-});
-
-describe('convertHtmlChords', () => {
-  it('no modifica el HTML si la notación es EN', () => {
-    const html = '<div class="chord">Am</div>';
-    expect(convertHtmlChords(html, 'EN')).toBe(html);
-  });
-
-  it('convierte acordes dentro de divs HTML a español', () => {
-    const html = '<div class="chord">C</div>';
-    expect(convertHtmlChords(html, 'ES')).toBe('<div class="chord">DO</div>');
-  });
-
-  it('convierte múltiples acordes en el mismo HTML', () => {
-    const html = '<div class="chord">C</div> texto <div class="chord">G</div>';
-    const expected =
-      '<div class="chord">DO</div> texto <div class="chord">SOL</div>';
-    expect(convertHtmlChords(html, 'ES')).toBe(expected);
   });
 });

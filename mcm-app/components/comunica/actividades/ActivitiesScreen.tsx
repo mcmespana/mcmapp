@@ -46,14 +46,14 @@ export function useRegistrationLinks() {
       router.push({
         pathname: '/comunica/actividades/[eventId]/inscribirme',
         params: { eventId },
-      } as never);
+      });
     },
     registration: (registrationId: string) =>
       router.push({
         pathname: '/comunica/inscripciones/[registrationId]',
         params: { registrationId },
-      } as never),
-    list: () => router.push('/comunica/inscripciones' as never),
+      }),
+    list: () => router.push('/comunica/inscripciones'),
   };
 }
 
@@ -70,7 +70,7 @@ export default function ActivitiesScreen() {
     router.push({
       pathname: '/comunica/actividades/[eventId]',
       params: { eventId: e.id },
-    } as never);
+    });
   const act = (e: EventCardData, a: CardAction) => {
     if (isNetwork(q.error)) {
       toast.show({ variant: 'warning', label: NEEDS_CONNECTION });

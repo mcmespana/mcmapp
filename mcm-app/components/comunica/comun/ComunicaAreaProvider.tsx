@@ -382,10 +382,16 @@ export default function ComunicaAreaProvider({
       onApplied: (e, result) => {
         if (e.kind === 'roll') {
           const res = result as RollWriteResult;
-          qc.setQueryData(
-            areaKey(['pasar-lista', 'roll', e.meta.sessionId, e.meta.groupId]),
-            res.roll,
-          );
+          const rollKey = areaKey([
+            'pasar-lista',
+            'roll',
+            e.meta.sessionId,
+            e.meta.groupId,
+          ]);
+          // Una lectura que salió antes de subir (al volver la app salen las
+          // dos a la vez) y llega ahora traería la lista de antes.
+          void qc.cancelQueries({ queryKey: rollKey, exact: true });
+          qc.setQueryData(rollKey, res.roll);
           void qc.invalidateQueries({
             queryKey: areaKey(['pasar-lista', 'today']),
           });
@@ -486,9 +492,8 @@ export default function ComunicaAreaProvider({
           void qc.invalidateQueries({ queryKey: key });
         }
         if (e.kind === 'membership-group') {
-          void qc.invalidateQueries({
-            queryKey: areaKey(['coordination', 'home']),
-          });
+          // La portada, la lista de monitores y la ficha de quien se vincula.
+          void qc.invalidateQueries({ queryKey: areaKey(['coordination']) });
           const { groupId } = e.payload as { groupId: string };
           qc.setQueryData<PeopleIndex>(
             areaKey(['grupos', 'people']),

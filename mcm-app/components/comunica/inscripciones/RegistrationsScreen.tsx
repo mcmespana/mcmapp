@@ -45,12 +45,12 @@ export default function RegistrationsScreen() {
   const today = madridDay(comunicaNow());
   const first = active ? firstNameOf(active) : '';
   const child = !isSelf && first ? first : null;
-  const toEvents = () => router.push('/comunica/actividades' as never);
+  const toEvents = () => router.push('/comunica/actividades');
   const open = (c: RegistrationCard) =>
     router.push({
       pathname: '/comunica/inscripciones/[registrationId]',
       params: { registrationId: c.id },
-    } as never);
+    });
 
   return (
     <AreaScreen

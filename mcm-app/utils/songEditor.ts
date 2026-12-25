@@ -10,7 +10,9 @@
  *   (`songs/ediciones`: pares `…Old`/`…New`).
  */
 
+import type { SongEntry } from '@/utils/filterSongsData';
 import { passingChord } from './chordNotation';
+import { stripSongNumber } from './songUtils';
 
 export interface EditorChord {
   /** Índice en la letra (sin acordes) donde cae. */
@@ -106,45 +108,6 @@ export function renameChord(
   };
 }
 
-/**
- * Cambiar la letra de una línea sin descolocar los acordes: los de antes del
- * cambio se quedan, los de después se corren lo que haya crecido o encogido.
- */
-export function replaceLyrics(line: LyricsLine, next: string): LyricsLine {
-  const prev = line.lyrics;
-  let start = 0;
-  while (
-    start < prev.length &&
-    start < next.length &&
-    prev[start] === next[start]
-  )
-    start += 1;
-  let endPrev = prev.length;
-  let endNext = next.length;
-  while (
-    endPrev > start &&
-    endNext > start &&
-    prev[endPrev - 1] === next[endNext - 1]
-  ) {
-    endPrev -= 1;
-    endNext -= 1;
-  }
-  const delta = next.length - prev.length;
-  return {
-    kind: 'lyrics',
-    lyrics: next,
-    chords: line.chords.map((c) => ({
-      ...c,
-      pos:
-        c.pos < start
-          ? c.pos
-          : c.pos >= endPrev
-            ? Math.max(0, Math.min(next.length, c.pos + delta))
-            : Math.min(next.length, endNext),
-    })),
-  };
-}
-
 /** Parte la letra en filas de como mucho `cols` caracteres, por palabras. */
 export function wrapRows(
   lyrics: string,
@@ -183,6 +146,8 @@ function oneChordToEnglish(part: string): string {
   const lower = s.toLowerCase();
   for (const [es, en] of ES_ROOTS) {
     if (!lower.startsWith(es)) continue;
+    // «Fadd9» y «Faug» ya están en inglés: esa «a» no es la de «Fa».
+    if (/^fa(dd|ug)/.test(lower)) break;
     // «la-» también es menor.
     const rest = s.slice(es.length).replace(/^-/, 'm');
     return en + rest;
@@ -236,25 +201,40 @@ export interface SongFields {
 const HEADER_RX =
   /^\s*\{\s*(title|t|artist|author|key|capo|info)\s*:\s*(.*?)\s*\}\s*$/i;
 
-/** Separa las directivas de cabecera (que se editan como campos) del cuerpo. */
+/** Lo que ya es la canción: a partir de aquí no hay cabecera que buscar. */
+const SECTION_RX = /^\s*\{\s*(start_of_|end_of_|so[a-z]\b|eo[a-z]\b|chorus)/i;
+
+/**
+ * Separa las directivas de cabecera (que se editan como campos) del cuerpo.
+ * Puede haber otras cosas antes o en medio —una línea en blanco, `{comment:}`,
+ * una directiva que no se conoce—: esas pasan al cuerpo, en su orden. Antes la
+ * cabecera acababa ahí, y lo que venía detrás salía dos veces al guardar.
+ */
 export function splitSongHeader(content: string): {
   header: string[];
   body: string;
 } {
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
-  const header: string[] = [];
-  let i = 0;
-  for (; i < lines.length; i++) {
-    if (HEADER_RX.test(lines[i])) header.push(lines[i]);
-    else if (lines[i].trim() === '' && header.length && i + 1 < lines.length) {
-      // línea en blanco tras la cabecera: se salta si lo siguiente es cuerpo
-      if (!HEADER_RX.test(lines[i + 1])) {
-        i += 1;
-        break;
-      }
-    } else break;
+  let end = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (HEADER_RX.test(lines[i])) end = i + 1;
+    else if (
+      lines[i].trim() !== '' &&
+      (parseEditorLine(lines[i]).kind === 'lyrics' || SECTION_RX.test(lines[i]))
+    )
+      break;
   }
-  return { header, body: lines.slice(i).join('\n') };
+  const header: string[] = [];
+  const kept: string[] = [];
+  for (const line of lines.slice(0, end)) {
+    if (HEADER_RX.test(line)) header.push(line);
+    else if (line.trim() !== '') kept.push(line);
+  }
+  const rest = lines.slice(end);
+  // La línea en blanco tras la cabecera es suya, no del cuerpo.
+  if (header.length && !kept.length && rest.length > 1 && !rest[0].trim())
+    rest.shift();
+  return { header, body: [...kept, ...rest].join('\n') };
 }
 
 const clean = (v: string) => v.replace(/[{}\n\r]/g, ' ').trim();
@@ -410,4 +390,34 @@ export function applyEditToCatalog<
   const nextSongs = songs.slice();
   nextSongs[index] = next;
   return { ...data, [category]: { ...cat, songs: nextSongs } };
+}
+
+/** Una canción del catálogo tal como la edita el editor: sin huecos. */
+export function snapshotOf(song: SongEntry): SongSnapshot {
+  const raw = song as SongEntry & {
+    spotifyLinks?: MediaLink[];
+    driveLinks?: MediaLink[];
+    otherLinks?: MediaLink[];
+  };
+  return {
+    // En el catálogo el título lleva delante el número del fichero («03.
+    // Parenostre»): lo pone el generador del cantoral, no es parte del título.
+    title: stripSongNumber(song.title ?? ''),
+    author: song.author ?? '',
+    key: song.key ?? '',
+    capo: Number(song.capo) || 0,
+    info: song.info ?? '',
+    content: song.content ?? '',
+    album: song.album ?? '',
+    source: song.source ?? '',
+    rhythm: song.rhythm ?? '',
+    liturgicalTime: song.liturgicalTime ?? '',
+    videoEmbed: song.videoEmbed ?? '',
+    youtubeLinks: cleanLinks(song.youtubeLinks),
+    audioLinks: cleanLinks(song.audioLinks),
+    spotifyLinks: cleanLinks(raw.spotifyLinks),
+    driveLinks: cleanLinks(raw.driveLinks),
+    otherLinks: cleanLinks(raw.otherLinks),
+    tags: normalizeTags(song.tags),
+  };
 }

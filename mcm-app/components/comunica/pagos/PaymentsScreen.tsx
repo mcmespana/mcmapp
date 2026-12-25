@@ -5,7 +5,7 @@
 //   · Si la app se cerró a mitad de un pago, aquí se comprueba y se dice una vez cómo acabó.
 //   · Mientras el banco confirma un pago, ni la lista ni la ficha ofrecen pagarlo: chip «Comprobando el pago».
 
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import EmptyState from '@/components/ui/EmptyState';
@@ -35,6 +35,10 @@ export default function PaymentsScreen({ note }: { note?: string }) {
   const { active, isSelf } = useActiveProfile();
   const q = usePayments(active?.id);
   const resumed = useResumedAttempt(active?.id);
+  // La nota es de quien se veía al volver del banco: al cambiar de hijo no se queda.
+  const [noteFor, setNoteFor] = useState<string | null>(null);
+  if (active && !noteFor) setNoteFor(active.id);
+  const shownNote = !noteFor || noteFor === active?.id ? note : undefined;
   const account = usePayAccount(active?.id);
   const first = active ? firstNameOf(active) : '';
   const child = !isSelf && first ? first : null;
@@ -42,20 +46,22 @@ export default function PaymentsScreen({ note }: { note?: string }) {
     router.push({
       pathname: '/comunica/pagos/[id]',
       params: { id: p.id },
-    } as never);
+    });
   const pay = (p: Payment) =>
     router.push({
       pathname: '/comunica/pagos/pagar',
       params: { pago: p.id },
-    } as never);
+    });
 
   return (
     <AreaScreen
       profileBar={{ scope: 'shared', section: 'payments' }}
       onRefresh={() => q.refetch()}
     >
-      {note === 'pagado' ? <RecordNote tone="ok" text={TXT.paidNote} /> : null}
-      {note === 'error' ? (
+      {shownNote === 'pagado' ? (
+        <RecordNote tone="ok" text={TXT.paidNote} />
+      ) : null}
+      {shownNote === 'error' ? (
         <RecordNote tone="warn" text={TXT.errorNote} />
       ) : null}
       {resumed?.state === 'paid' ? (
@@ -116,7 +122,7 @@ export default function PaymentsScreen({ note }: { note?: string }) {
             icon="creditcard"
             title={child ? 'Tu forma de pago' : 'Cómo pagas'}
             subtitle={payAccountLine(account.data)}
-            onPress={() => router.push('/comunica/pagos/forma' as never)}
+            onPress={() => router.push('/comunica/pagos/forma')}
           />
         </Section>
       ) : null}

@@ -445,9 +445,9 @@ export interface DoorTotals {
   card: number;
   /** Cuántos han pagado en la puerta. */
   paidCount: number;
-  /** Han llegado (o entrado) sin pagar lo que deben. */
+  /** Han llegado sin pagar lo que deben. */
   unpaidCount: number;
-  /** Deben y aún no han llegado. */
+  /** Deben y aún no han llegado (sin los que no vienen). */
   owesCount: number;
 }
 
@@ -466,8 +466,12 @@ export function doorTotals(rows: readonly CheckinRowModel[]): DoorTotals {
       s.paidCount += 1;
       const k = r.pay.pay;
       s[k] = cents(s[k] + (r.pay.amount ?? 0));
-    } else if (r.pay.kind === 'unpaid') s.unpaidCount += 1;
-    else if (r.pay.kind === 'owes') s.owesCount += 1;
+    } else if (r.pay.kind !== 'none') {
+      // Por su llegada y no por el color de la fila: al deshacer la llegada
+      // de quien «entra sin pagar», la marca se queda pero ya no ha entrado.
+      if (r.eff.status === 'in') s.unpaidCount += 1;
+      else if (r.eff.status === 'pending') s.owesCount += 1;
+    }
   }
   return s;
 }

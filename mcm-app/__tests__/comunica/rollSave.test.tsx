@@ -13,15 +13,27 @@ import {
 } from '@tanstack/react-query';
 import { areaKey } from '@/hooks/comunica/useAreaQuery';
 import { createFakeServer } from '@/services/comunica/fake';
-import { createOutbox } from '@/services/comunica/outbox';
+import { createOutbox, type Outbox } from '@/services/comunica/outbox';
 import { memoryBackend, setStorageBackend } from '@/services/comunica/storage';
-import type { RollWrite, RollWriteResult } from '@/services/comunica/contract';
+import type {
+  RollDetail,
+  RollWrite,
+  RollWriteResult,
+  TodayResponse,
+} from '@/services/comunica/contract';
 import { useRollSave } from '@/hooks/comunica/useRollSave';
 import { draftFrom, type RollDraft } from '@/utils/comunica/rollDraft';
 
 const SATURDAY = '2026-10-24T15:00:00Z';
 
-async function setup({ hold = false } = {}) {
+async function setup({
+  hold = false,
+  before,
+}: {
+  hold?: boolean;
+  /** Lo que ya ha pasado en la cola antes de abrir la pantalla. */
+  before?: (outbox: Outbox, roll: RollDetail) => Promise<void>;
+} = {}) {
   setStorageBackend(memoryBackend());
   const fake = createFakeServer({ latencyMs: 0, clock: SATURDAY });
   const c1 = fake.data.groups.find((g) => g.code === 'C1')!;
@@ -52,6 +64,7 @@ async function setup({ hold = false } = {}) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   );
+  await before?.(outbox, roll);
   const hook = await renderHook(
     () => {
       // Como la pantalla: la lista sale de la caché (la optimista y la
@@ -83,7 +96,7 @@ async function setup({ hold = false } = {}) {
     },
     { wrapper },
   );
-  return { hook, outbox, sent, release, roll, fake };
+  return { hook, outbox, sent, release, roll, fake, qc };
 }
 
 describe('useRollSave', () => {
@@ -161,5 +174,75 @@ describe('useRollSave', () => {
       await outbox.flush();
     });
     expect(sent[1].marks).toEqual({ [a]: null });
+  });
+
+  it('«Sin registro» descarta las marcas puestas: no vuelven como cambios sin guardar', async () => {
+    const { hook, outbox, sent, release, roll } = await setup({ hold: true });
+    const id = roll.entries[0].person.id;
+    await act(async () => hook.result.current.mark(id, 'yes'));
+    await act(async () => {
+      await hook.result.current.save('skip');
+    });
+    await act(async () => release());
+    await act(async () => outbox.flush());
+    expect(sent[0]).toMatchObject({ action: 'skip', marks: {} });
+    expect(hook.result.current.outcome?.text).toBe(
+      'Guardada como «sin registro»',
+    );
+    expect(hook.result.current.draft.marks[id]).toBeNull();
+  });
+
+  it('lo subido antes de abrir la pantalla no se anuncia al subir OTRA lista', async () => {
+    const { hook, outbox, qc, roll } = await setup({
+      before: async (box, r) => {
+        await box.enqueue({
+          key: `roll:${r.session.id}:${r.groupId}`,
+          kind: 'roll',
+          clientId: '00000000-0000-4000-8000-000000000001',
+          payload: {
+            action: 'save',
+            marks: { [r.entries[0].person.id]: 'yes' },
+            notes: {},
+          },
+          meta: { sessionId: r.session.id, groupId: r.groupId },
+        });
+        await box.flush();
+      },
+    });
+    const key = areaKey(['pasar-lista', 'roll', roll.session.id, roll.groupId]);
+    expect(outbox.get(`roll:${roll.session.id}:${roll.groupId}`)).toMatchObject(
+      { status: 'applied', result: { status: 'applied' } },
+    );
+    const seen = qc.getQueryData(key);
+    // Ahora se mueve la cola por otra lista.
+    await act(async () => {
+      await outbox.enqueue({
+        key: 'roll:otra:otro',
+        kind: 'roll',
+        clientId: 'otra',
+        payload: { action: 'skip', marks: {}, notes: {} },
+        meta: { sessionId: 'otra', groupId: 'otro' },
+      });
+    });
+    expect(hook.result.current.outcome).toBeNull();
+    // Ni se cambia lo que se está viendo por la respuesta de entonces.
+    expect(qc.getQueryData(key)).toBe(seen);
+  });
+
+  it('al descartar lo que no subió, «Hoy» se vuelve a pedir: la lista falta', async () => {
+    const { hook, outbox, qc, roll } = await setup({ hold: true });
+    const today = areaKey(['pasar-lista', 'today']);
+    qc.setQueryData(today, { rollCalls: [] } as unknown as TodayResponse);
+    await act(async () =>
+      hook.result.current.mark(roll.entries[0].person.id, 'yes'),
+    );
+    await act(async () => {
+      await hook.result.current.save('save');
+    });
+    // Pintada ya como pasada, sin haber subido.
+    expect(qc.getQueryData<TodayResponse>(today)?.rollCalls).toHaveLength(1);
+    expect(qc.getQueryState(today)?.isInvalidated).toBe(false);
+    await act(async () => outbox.discard(hook.result.current.key));
+    expect(qc.getQueryState(today)?.isInvalidated).toBe(true);
   });
 });

@@ -14,7 +14,7 @@
 // acompañamiento, arriba en la ficha (`AccompanimentSection`), y las incidencias y valoraciones más
 // abajo. Quien solo coordina, en una.
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
@@ -81,7 +81,7 @@ export default function FollowUps({
   const [showPrevious, setShowPrevious] = useState(false);
   const [writing, setWriting] = useState(false);
 
-  if (q.error) {
+  if (q.error && !q.data) {
     return (
       <FichaSection title={title}>
         {header ? (
@@ -254,6 +254,8 @@ function WriteSheet({
   const [date, setDate] = useState(today);
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
+  // Cada envío lleva su `clientId`: un segundo toque mientras se guarda sería otro seguimiento.
+  const sending = useRef(false);
   const error = !type
     ? 'Elige el tipo.'
     : !text.trim()
@@ -268,7 +270,13 @@ function WriteSheet({
       h.error();
       return;
     }
-    await createFollowUp(monitorId, { type, date, text: text.trim() });
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await createFollowUp(monitorId, { type, date, text: text.trim() });
+    } finally {
+      sending.current = false;
+    }
     h.formSuccess();
     setText('');
     setDate(today);

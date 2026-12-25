@@ -75,7 +75,7 @@ import ChoirSessionBanner, {
   CHOIR_BANNER_SPACING,
 } from '@/components/playlist/ChoirSessionBanner';
 import * as Clipboard from 'expo-clipboard';
-import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
+import { SwipeColors, themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import {
   durations,
@@ -92,7 +92,6 @@ import SongMediaSheet from '@/components/song-media/SongMediaSheet';
 import FloatingMediaPlayer, {
   type FloatingMediaSource,
 } from '@/components/song-media/FloatingMediaPlayer';
-import { radii } from '@/constants/uiStyles';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import SongLinkViewer, {
   type SongLinkSource,
@@ -1197,36 +1196,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 0,
-  },
-  floatBtn: {
-    position: 'absolute',
-    width: 36,
-    height: 36,
-    borderRadius: radii.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    zIndex: 10,
-    ...Platform.select({
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.15)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 6,
-        elevation: 4,
-      },
-    }),
-  },
-  mediaDot: {
-    position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 7,
-    height: 7,
-    borderRadius: radii.xs,
-    backgroundColor: brandColors.accent,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.9)',
   },
 });

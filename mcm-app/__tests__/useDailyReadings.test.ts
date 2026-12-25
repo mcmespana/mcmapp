@@ -235,3 +235,28 @@ describe('fallos con las lecturas ya en pantalla', () => {
     );
   });
 });
+
+describe('dos a la vez (la portada de Contigo)', () => {
+  it('una sola petición para las dos, y otra al volver a entrar', async () => {
+    (get as jest.Mock).mockResolvedValue(
+      snapshot({
+        lectura1: { vidaNuevaLectura1Texto: 'L1', vidaNuevaCita: 'Is 1' },
+      }),
+    );
+    const { result, unmount } = await renderHook(() => [
+      useDailyReadings('2026-08-25'),
+      useDailyReadings('2026-08-25'),
+    ]);
+    await waitFor(() =>
+      expect(result.current.map((r) => r.readings?.lectura1?.texto)).toEqual([
+        'L1',
+        'L1',
+      ]),
+    );
+    expect(get).toHaveBeenCalledTimes(1);
+    await unmount();
+
+    await renderHook(() => useDailyReadings('2026-08-25'));
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  });
+});

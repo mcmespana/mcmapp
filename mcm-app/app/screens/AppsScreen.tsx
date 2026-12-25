@@ -307,14 +307,6 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
   const theme = Colors[scheme ?? 'light'];
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.background },
-    introText: {
-      ...typography.body,
-      color: theme.text,
-      textAlign: 'center',
-      lineHeight: 22,
-      marginBottom: spacing.xs,
-      fontWeight: '500',
-    },
     introSubtext: {
       ...typography.subhead,
       color: themeColors(scheme === 'dark').textSecondary,
@@ -329,7 +321,7 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       borderRadius: radii.lg,
       marginBottom: spacing.sm,
       ...shadows.card,
-    } as any,
+    },
     iconContainer: {
       justifyContent: 'center',
       alignItems: 'center',

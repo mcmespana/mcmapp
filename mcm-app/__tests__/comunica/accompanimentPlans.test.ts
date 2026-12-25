@@ -118,8 +118,15 @@ describe('el día y el modo van juntos', () => {
 });
 
 describe('lo que se dice al guardar', () => {
-  const say = (me: string, monitor: string) =>
-    planSavedNotice({ plan: plan(), mail: { me, monitor } as never }, 'Nuria');
+  const say = (
+    me: string,
+    monitor: string,
+    want: Partial<AccompanimentPlan> = { invite: true },
+  ) =>
+    planSavedNotice(
+      { plan: plan(want), mail: { me, monitor } as never },
+      'Nuria',
+    );
   it('nunca dice que ha salido un correo que no ha salido', () => {
     expect(say('sent', 'sent')).toEqual({
       text: expect.stringMatching(
@@ -133,6 +140,20 @@ describe('lo que se dice al guardar', () => {
       expect(bad.text).toMatch(/^Programado con Nuria/);
       expect(bad.text).not.toMatch(/enviada/);
     }
+  });
+  it('al dejar de invitar, el correo que sale es la anulación: no dice «invitación enviada»', () => {
+    const off = say('none', 'sent', { invite: false });
+    expect(off.ok).toBe(true);
+    expect(off.text).toMatch(/Anulación enviada al de Nuria\.$/);
+    expect(off.text).not.toMatch(/nvitación enviada/);
+    // Las dos cosas en el mismo guardado: cada una con lo suyo.
+    const both = say('sent', 'sent', { calendar: true, invite: false }).text;
+    expect(both).toMatch(
+      /Invitación enviada a tu correo\. Anulación enviada al de Nuria\.$/,
+    );
+    const failed = say('none', 'failed', { invite: false });
+    expect(failed.ok).toBe(false);
+    expect(failed.text).toMatch(/La anulación no ha salido/);
   });
   it('si la anulación no llega, hay que avisar a mano', () => {
     expect(

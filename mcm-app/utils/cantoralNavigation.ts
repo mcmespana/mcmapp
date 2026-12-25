@@ -24,7 +24,7 @@ export function openCantoral(
   { fromOutside = false }: { fromOutside?: boolean } = {},
 ): void {
   router.push(
-    cantoralHref(screen, params) as never,
+    cantoralHref(screen, params),
     fromOutside ? { withAnchor: true } : undefined,
   );
 }

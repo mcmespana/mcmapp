@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
+import { isComunicaApiError } from '@/services/comunica/client';
 import type {
   CheckinTarget,
   DoorPay,
@@ -176,8 +177,15 @@ export function useCheckinPolling(eventId: string, active: boolean) {
         qc.setQueryData<ManagedEventDetail>(key, (old) =>
           old ? withCheckins(old, res.checkins, res.since) : old,
         );
-      } catch {
+      } catch (e) {
         // Sin red o el servidor no contesta: la siguiente vuelta lo intenta.
+        // Si ya no gestiona el evento, no: eran 13 «no» por minuto. Se vuelve a
+        // pedir el detalle una vez, que es quien lo dice, y al entrar de nuevo.
+        if (!stopped && isComunicaApiError(e) && e.code === 'forbidden') {
+          stopped = true;
+          clearInterval(timer);
+          void qc.invalidateQueries({ queryKey: key, exact: true });
+        }
       } finally {
         inFlight = false;
       }
@@ -236,8 +244,11 @@ export function useCheckin(
    */
   const unqueue = useCallback(
     async (ids: readonly string[], kind: string) => {
-      const { outbox: box, entries: now } = latest.current;
+      const { outbox: box } = latest.current;
       if (!box) return;
+      // La cola de AHORA, no la del último pintado: «Deshacer» se puede tocar
+      // con la pantalla ya cerrada, y con la de entonces volvía lo deshecho.
+      const now = box.entries();
       const plan = planCheckin<{ registrationIds: string[] }>(
         now,
         eventId,

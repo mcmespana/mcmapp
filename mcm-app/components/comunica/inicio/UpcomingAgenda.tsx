@@ -33,7 +33,7 @@ export default function UpcomingAgenda() {
     router.push({
       pathname: '/comunica/actividades/[eventId]',
       params: { eventId: i.eventId },
-    } as never);
+    });
 
   return (
     <Section title="Próximas actividades">
@@ -49,7 +49,7 @@ export default function UpcomingAgenda() {
       <NavRow
         icon="calendar"
         title="Ver calendario"
-        onPress={() => router.push('/comunica/calendario' as never)}
+        onPress={() => router.push('/comunica/calendario')}
       />
     </Section>
   );

@@ -17,14 +17,11 @@ import Animated, {
   cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
-  withRepeat,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import colors, { CarismoColors } from '@/constants/colors';
-import { motionEasings } from '@/constants/animations';
 
 /** Paleta festiva: verdes protagonistas y toques de marca. */
 export const BURST_COLORS = [
@@ -184,145 +181,6 @@ export function CarismoBurst({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Onda de choque                                                             */
-/* -------------------------------------------------------------------------- */
-
-const SHOCK_MS = 900;
-
-/**
- * Un anillo de luz que se expande y se apaga. Se monta con una `key` nueva en
- * cada golpe (cada segundo de la cuenta atrás, la activación…).
- */
-export function ShockRing({
-  size = 240,
-  color = CarismoColors.glow,
-  to = 2.6,
-  durationMs = SHOCK_MS,
-}: {
-  size?: number;
-  color?: string;
-  /** Escala final. */
-  to?: number;
-  durationMs?: number;
-}) {
-  const k = useSharedValue(0);
-  useEffect(() => {
-    k.set(withTiming(1, { duration: durationMs, easing: motionEasings.out }));
-    return () => cancelAnimation(k);
-  }, [k, durationMs]);
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.7 * (1 - k.get()),
-    transform: [{ scale: 0.55 + (to - 0.55) * k.get() }],
-  }));
-  return (
-    <View pointerEvents="none" style={styles.center}>
-      <Animated.View
-        style={[
-          {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            borderWidth: 3,
-            borderColor: color,
-          },
-          style,
-        ]}
-      />
-    </View>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* Rayos de luz girando                                                       */
-/* -------------------------------------------------------------------------- */
-
-const RAYS = 14;
-/** Una vuelta entera de los rayos: lenta, para que se sienta, no que maree. */
-const RAYS_TURN_MS = 16000;
-
-function raysPath(size: number): string {
-  const c = size / 2;
-  const r = size / 2;
-  const half = Math.PI / RAYS / 2.2;
-  let d = '';
-  for (let i = 0; i < RAYS; i++) {
-    const a = (i / RAYS) * Math.PI * 2;
-    const x1 = c + Math.cos(a - half) * r;
-    const y1 = c + Math.sin(a - half) * r;
-    const x2 = c + Math.cos(a + half) * r;
-    const y2 = c + Math.sin(a + half) * r;
-    d += `M${c} ${c} L${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(
-      1,
-    )} ${y2.toFixed(1)} Z `;
-  }
-  return d;
-}
-
-/**
- * Abanico de rayos que gira despacio detrás de la mascota. Es UN dibujo
- * estático (se pinta una vez) que solo rota: coste casi nulo.
- */
-export function LightRays({
-  intensity,
-}: {
-  /** 0…1: la cuenta atrás lo va subiendo para que «cargue». */
-  intensity: SharedValue<number>;
-}) {
-  const { width, height } = useWindowDimensions();
-  const size = Math.ceil(Math.hypot(width, height) * 1.1);
-  const d = useMemo(() => raysPath(size), [size]);
-  const turn = useSharedValue(0);
-
-  useEffect(() => {
-    turn.set(
-      withRepeat(
-        withTiming(1, { duration: RAYS_TURN_MS, easing: Easing.linear }),
-        -1,
-        false,
-      ),
-    );
-    return () => cancelAnimation(turn);
-  }, [turn]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.25 + 0.55 * intensity.get(),
-    transform: [
-      { rotate: `${turn.get() * 360}deg` },
-      { scale: 0.85 + 0.25 * intensity.get() },
-    ],
-  }));
-
-  return (
-    <View pointerEvents="none" style={styles.center}>
-      <Animated.View style={[{ width: size, height: size }, style]}>
-        <Svg width={size} height={size}>
-          <Defs>
-            <RadialGradient id="cmRay" cx="50%" cy="50%" r="50%">
-              <Stop
-                offset="0"
-                stopColor={CarismoColors.glow}
-                stopOpacity={0.55}
-              />
-              <Stop
-                offset="0.6"
-                stopColor={CarismoColors.light}
-                stopOpacity={0.12}
-              />
-              <Stop
-                offset="1"
-                stopColor={CarismoColors.light}
-                stopOpacity={0}
-              />
-            </RadialGradient>
-          </Defs>
-          <Path d={d} fill="url(#cmRay)" />
-        </Svg>
-      </Animated.View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   origin: {
     position: 'absolute',
@@ -333,10 +191,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
-  },
-  center: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

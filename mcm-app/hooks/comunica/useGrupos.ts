@@ -15,7 +15,10 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
-import type { ComunicaApi } from '@/services/comunica/client';
+import {
+  isComunicaApiError,
+  type ComunicaApi,
+} from '@/services/comunica/client';
 import type {
   GroupDetail,
   GroupsResponse,
@@ -26,7 +29,6 @@ import type {
 import { prefetchPhotos } from '@/services/comunica/photos';
 import { readDrawer, writeDrawer } from '@/services/comunica/storage';
 import { useArea } from '@/components/comunica/comun/ComunicaAreaProvider';
-import { madridDay } from '@/utils/comunica/madrid';
 import { uuidV4 } from '@/utils/comunica/uuid';
 import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
 
@@ -178,27 +180,30 @@ export function useGruposWrites() {
   return { assignGroup, setScarf, createNotice };
 }
 
-/** Hoy en Madrid, el tope de «Cuándo» de un aviso. */
-export const todayMadrid = (now: Date) => madridDay(now);
-
 // ── Precarga ────────────────────────────────────────────────────────────────
 
 const POOL = 4;
 
+/** Devuelve el último fallo de los que se arreglan insistiendo (red, CRM caído), si lo hubo. */
 async function inPool<T>(items: readonly T[], fn: (x: T) => Promise<unknown>) {
   let i = 0;
+  let failure: unknown = null;
   const worker = async () => {
     while (i < items.length) {
       const item = items[i++];
-      await fn(item).catch(() => {});
+      await fn(item).catch((e: unknown) => {
+        if (isComunicaApiError(e) && e.retryable) failure = e;
+      });
     }
   };
   await Promise.all(Array.from({ length: POOL }, worker));
+  return failure;
 }
 
 /**
  * Fichas y fotos de TUS grupos, para abrirlas luego sin cobertura. Las guarda
- * la caché por persona (la ficha va sin salud ni datos personales).
+ * la caché por persona (la ficha va sin salud ni datos personales). Baja lo que
+ * puede y, si algo no ha llegado por la red, lanza: no está todo.
  */
 export async function prefetchMyFichas(
   qc: QueryClient,
@@ -217,7 +222,7 @@ export async function prefetchMyFichas(
     const st = qc.getQueryState(areaKey(GRUPOS_KEYS.person(pid)));
     return !!st?.data && Date.now() - st.dataUpdatedAt < STALE.structure;
   };
-  await inPool(groups.myGroupIds, async (gid) => {
+  const groupsFailed = await inPool(groups.myGroupIds, async (gid) => {
     const detail = await qc.fetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.group(gid)),
       queryFn: () => api.getGroupDetail(gid),
@@ -253,8 +258,8 @@ export async function prefetchMyFichas(
       missing.push(...stale);
     }
   });
-  await inPool(missing, (pid) =>
-    qc.prefetchQuery({
+  const fichasFailed = await inPool(missing, (pid) =>
+    qc.fetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.person(pid)),
       queryFn: () => api.getPerson(pid),
       staleTime: STALE.structure,
@@ -266,6 +271,8 @@ export async function prefetchMyFichas(
       photos.slice(i, i + POOL).map((u) => api.photoSource(u)),
     );
   }
+  const failure = groupsFailed ?? fichasFailed;
+  if (failure) throw failure;
   return ids.length;
 }
 

@@ -75,7 +75,7 @@ export default function PayScreen({
   const [kept, setKept] = useState<PayableCheckout | null>(null);
   const fresh = q.data?.checkout;
   if (fresh?.payable && !kept) setKept(fresh);
-  const toPayments = () => router.replace('/comunica/pagos' as never);
+  const toPayments = () => router.replace('/comunica/pagos');
   const colors = {
     accentColor: t.accentText,
     titleColor: t.text,
@@ -150,7 +150,7 @@ export default function PayScreen({
           router.push({
             pathname: '/comunica/datos',
             params: { yo: '1', completar: 'pago' },
-          } as never),
+          }),
       },
     );
   }
@@ -181,6 +181,7 @@ function PayFlow({
   const [other, setOther] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [inBrowser, setInBrowser] = useState(false);
   const busy = useRef(false);
   const indicated = checkout.amountCents;
   const fromRegistration = typeof checkout.returnTo === 'object';
@@ -225,15 +226,18 @@ function PayFlow({
 
   const openBrowser = async () => {
     if (cents == null) return;
+    // Sin la hoja mientras tanto: la dirección del banco es de un solo uso y, si la cargara también ella, al navegador le llegaría caducada.
+    setInBrowser(true);
     await card.startBrowser(cents, async (url) => {
       const r = await WebBrowser.openAuthSessionAsync(url, BROWSER_RETURN);
       if (r.type !== 'success') return 'closed' as GatewayResult;
       return parseBrowserReturn(r.url)?.returned ?? 'closed';
     });
+    setInBrowser(false);
   };
 
   /** A dónde se vuelve: la inscripción de la que venía (con «Pago hecho…» o «esperando al banco») o Pagos. */
-  const toDestination = (kind: 'paid' | 'confirming') => {
+  const toDestination = (kind: 'paid' | 'confirming' | 'waiting') => {
     const registrationId =
       (phase.kind === 'result' && phase.registrationId) ||
       (typeof checkout.returnTo === 'object'
@@ -246,12 +250,13 @@ function PayFlow({
           registrationId,
           ...(kind === 'paid' ? { note: 'paid' } : { msg: 'pagado' }),
         },
-      } as never);
+      });
     else
       router.replace({
         pathname: '/comunica/pagos',
-        params: kind === 'paid' ? {} : { nota: 'pagado' },
-      } as never);
+        // `waiting`: no se sabe si se cobró; Pagos lo comprueba al abrir y lo dice.
+        params: kind === 'confirming' ? { nota: 'pagado' } : {},
+      });
   };
 
   // ── El resultado, en esta misma pantalla ──
@@ -272,7 +277,7 @@ function PayFlow({
           onPrimary={() =>
             isRetry
               ? void card.retry()
-              : toDestination(phase.result === 'paid' ? 'paid' : 'confirming')
+              : toDestination(phase.result as 'paid' | 'confirming' | 'waiting')
           }
           onSecondary={() => router.back()}
         />
@@ -368,7 +373,7 @@ function PayFlow({
         </View>
       ) : null}
 
-      {phase.kind === 'paying' && card.attempt ? (
+      {phase.kind === 'paying' && card.attempt && !inBrowser ? (
         <CardGatewaySheet
           attempt={card.attempt}
           amountLabel={centsToEuro(card.amountCents)}

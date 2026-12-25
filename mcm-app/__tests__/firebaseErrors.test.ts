@@ -1,6 +1,5 @@
 import {
   __resetPermissionReportsForTests,
-  guardPermission,
   isPermissionDenied,
   reportIfPermissionDenied,
 } from '@/utils/firebaseErrors';
@@ -77,36 +76,5 @@ describe('reportIfPermissionDenied', () => {
       false,
     );
     expect(errorSpy).not.toHaveBeenCalled();
-  });
-});
-
-describe('guardPermission', () => {
-  beforeEach(() => {
-    __resetPermissionReportsForTests();
-    jest.spyOn(logger, 'error').mockImplementation(() => {});
-  });
-
-  afterEach(() => jest.restoreAllMocks());
-
-  it('devuelve el valor cuando todo va bien', async () => {
-    await expect(guardPermission('read', 'a', async () => 42)).resolves.toBe(
-      42,
-    );
-  });
-
-  it('devuelve null si las reglas lo deniegan', async () => {
-    const run = async () => {
-      throw Object.assign(new Error('denied'), { code: 'PERMISSION_DENIED' });
-    };
-    await expect(guardPermission('read', 'a', run)).resolves.toBeNull();
-  });
-
-  it('relanza cualquier otro error', async () => {
-    const run = async () => {
-      throw new Error('Network request failed');
-    };
-    await expect(guardPermission('read', 'a', run)).rejects.toThrow(
-      'Network request failed',
-    );
   });
 });

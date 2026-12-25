@@ -27,6 +27,7 @@ import {
 } from '@/contexts/SelectedSongsContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useUserProfile } from '@/contexts/UserProfileContext';
+import { invalidateChoirHistory } from '@/hooks/useChoirHistory';
 import { useMyChoir, type MyChoir } from '@/hooks/useMyChoir';
 import { usePlaylistLink, type PlaylistLink } from '@/hooks/usePlaylistLink';
 import {
@@ -315,6 +316,7 @@ export function usePlaylistSharing(opts: {
         },
         selectedSongs.map((song) => song.filename),
       );
+      invalidateChoirHistory(args.choir.id);
       const nextLink: PlaylistLink = {
         code: args.code,
         name: args.name,

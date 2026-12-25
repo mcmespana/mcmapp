@@ -193,7 +193,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   // ref de un `View` es el nodo del DOM.
   const rowRefs = useRef<(ViewInstance | null)[]>([]);
   useEffect(() => {
-    const node = rowRefs.current[activeIndex] as unknown as {
+    const node = rowRefs.current[activeIndex] as {
       scrollIntoView?: (opts: { block: string }) => void;
     } | null;
     node?.scrollIntoView?.({ block: 'nearest' });

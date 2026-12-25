@@ -77,6 +77,8 @@ export default function SongReorderScreen() {
   const [saving, setSaving] = useState(false);
 
   const pick = (key: string) => {
+    // Volver a tocar la elegida deshacía lo movido sin guardar.
+    if (key === category) return;
     h.select();
     setCategory(key);
     setDirty(false);
