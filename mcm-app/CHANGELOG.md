@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 22:11 — Limpieza: fuera lo que ya nadie usaba
+
+- **`utils/pendingCloudPlaylist.ts` borrado**, con el efecto de `CategoriesScreen` que lo leía: los enlaces de playlists y del coro van
+  directos a «Tu selección» desde hace tiempo y nadie dejaba ya nada pendiente. En MCM Cantoral se sigue usando.
+- Fuera funciones sin uso (o que solo usaba su propio test) y unos 55 estilos huérfanos. En la zona espejo (`arrangements`,
+  `chordNotation`, `songEditor`, `songTags`) se quita lo mismo en MCM Cantoral.
+- La app se comporta igual. Comunica no se ha tocado. Solo JS.
+
 ## 2026-12-25 23:00 — Caza de bugs (5): pagos, inscripciones, exportación de Contigo y calendarios
 
 - **Pagos**: «Ya tienes tu plaza» salía en otra inscripción sin pagar o en la de otro hijo, y al volver del banco sin red decía «Pago hecho»

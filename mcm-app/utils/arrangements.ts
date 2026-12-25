@@ -37,26 +37,6 @@ export function preprocessArrangements(chordPro: string): string {
   );
 }
 
-/**
- * Reetiqueta los comentarios-centinela generados por `HtmlDivFormatter` como
- * `<div class="arrangement">…</div>`, eliminando el centinela. Tolera la clase
- * `comment` o `c` y atributos extra en el div.
- */
-export function postProcessArrangementsHtml(html: string): string {
-  // Escapamos el centinela para usarlo dentro de la RegExp.
-  const sentinel = ARR_SENTINEL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(
-    `<div([^>]*\\bclass="(?:comment|c)"[^>]*)>${sentinel}([\\s\\S]*?)<\\/div>`,
-    'gi',
-  );
-  return html.replace(re, (_m, _attrs: string, inner: string) => {
-    // Prefijo "| " como rasgo visual del arreglo. Evitamos duplicarlo si el
-    // texto del arreglo ya empieza por una barra vertical.
-    const prefixed = /^\s*\|/.test(inner) ? inner : `| ${inner}`;
-    return `<div class="arrangement">${prefixed}</div>`;
-  });
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Edición de arreglos por admin
 // ─────────────────────────────────────────────────────────────────────────────

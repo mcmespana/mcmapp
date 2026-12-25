@@ -2,7 +2,6 @@ import {
   buildTagIndex,
   coOccurringTags,
   featuredTagsOf,
-  isTagCategoryId,
   normalizeTagCatalog,
   parseTagCategoryId,
   prettyTagLabel,
@@ -11,7 +10,6 @@ import {
   songHasAllTags,
   songTagSlugs,
   tagCategoryId,
-  tagCloudBucket,
   tagsTitle,
   withoutHiddenTagSongs,
 } from '@/utils/songTags';
@@ -64,14 +62,6 @@ describe('categoría virtual __TAG__:', () => {
       'viejunas',
       'envio',
     ]);
-  });
-
-  it('no confunde una categoría normal ni una vacía', () => {
-    expect(parseTagCategoryId('entrada')).toBeNull();
-    expect(parseTagCategoryId('__ALL__')).toBeNull();
-    expect(parseTagCategoryId('__TAG__:')).toBeNull();
-    expect(isTagCategoryId('__TAG__:viejunas')).toBe(true);
-    expect(isTagCategoryId('__ALL__')).toBe(false);
   });
 });
 
@@ -237,18 +227,6 @@ describe('coOccurringTags', () => {
     expect(coOccurringTags(songsData.entrada.songs, [], index, 1)).toHaveLength(
       1,
     );
-  });
-});
-
-describe('tagCloudBucket', () => {
-  it('reparte en tres tramos', () => {
-    expect(tagCloudBucket(34, 2, 34)).toBe(1);
-    expect(tagCloudBucket(15, 2, 34)).toBe(0);
-    expect(tagCloudBucket(2, 2, 34)).toBe(-1);
-  });
-
-  it('con una sola etiqueta no hay tramo', () => {
-    expect(tagCloudBucket(5, 5, 5)).toBe(0);
   });
 });
 

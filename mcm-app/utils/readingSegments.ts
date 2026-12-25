@@ -64,9 +64,3 @@ export function normalizeReadingText(text: string): string {
   }
   return out;
 }
-
-/** Normaliza un fragmento para compararlo de forma robusta (por si cambia el
- *  espaciado entre guardado y render). */
-export function normalizeSegment(seg: string): string {
-  return seg.replace(/\s+/g, ' ').trim();
-}

@@ -7,7 +7,6 @@ import {
   moveChord,
   parseEditorLine,
   removeChord,
-  replaceLyrics,
   serializeEditorLine,
   splitSongHeader,
   wrapRows,
@@ -43,13 +42,6 @@ describe('songEditor · líneas', () => {
     expect(serializeEditorLine(moveChord(l, 0, 99))).toBe('Venid[C]');
     expect(serializeEditorLine(addChord(l, 4, 'G'))).toBe('Ve[C]ni[G]d');
     expect(serializeEditorLine(removeChord(l, 0))).toBe('Venid');
-  });
-
-  it('cambiar la letra no descoloca los acordes', () => {
-    const l = lyr('[C]Hola [G]mundo');
-    expect(serializeEditorLine(replaceLyrics(l, 'Hola gran mundo'))).toBe(
-      '[C]Hola gran [G]mundo',
-    );
   });
 
   it('parte por palabras', () => {

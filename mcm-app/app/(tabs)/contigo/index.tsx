@@ -649,30 +649,6 @@ const CONTENT_MAX_WAIT_MS = 800;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingTop: 4,
-    paddingBottom: 6,
-  },
-  title: {
-    ...typography.h0,
-    fontWeight: '800',
-    letterSpacing: -1.4,
-    lineHeight: 38,
-  },
-  subtitle: {
-    ...typography.caption,
-    fontWeight: '500',
-    marginTop: 4,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
-  },
   nativeHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -685,14 +661,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   headerBadgeWrap: { transform: [{ scale: 0.92 }] },
-  headerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
   section: {
     paddingHorizontal: 20,
     paddingTop: 14,

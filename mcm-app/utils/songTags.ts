@@ -65,12 +65,6 @@ export interface SongTagIndex {
   aliases: Record<string, string>;
 }
 
-export const EMPTY_TAG_INDEX: SongTagIndex = {
-  tags: [],
-  bySlug: new Map(),
-  aliases: {},
-};
-
 /**
  * `Domingo de Ramos` → `domingo-de-ramos`. Sin acentos, minúsculas, guiones.
  * El slug es el identificador estable; el label solo es presentación.
@@ -107,10 +101,6 @@ export function parseTagCategoryId(categoryId: string): string[] | null {
     .map((s) => s.trim())
     .filter(Boolean);
   return slugs.length > 0 ? slugs : null;
-}
-
-export function isTagCategoryId(categoryId: string): boolean {
-  return parseTagCategoryId(categoryId) !== null;
 }
 
 // ── Catálogo ────────────────────────────────────────────────────────────────
@@ -337,23 +327,6 @@ export function resolveTag(slug: string, index: SongTagIndex): ResolvedTag {
       destacada: false,
     }
   );
-}
-
-/**
- * Tramo de tamaño del chip en la nube (-1, 0, 1). El salto total entre la
- * etiqueta más y la menos usada es de 2 pasos: lo justo para que se note el
- * peso sin que la nube parezca una sopa de letras.
- */
-export function tagCloudBucket(
-  count: number,
-  min: number,
-  max: number,
-): number {
-  if (max <= min) return 0;
-  const ratio = (count - min) / (max - min);
-  if (ratio > 0.62) return 1;
-  if (ratio > 0.24) return 0;
-  return -1;
 }
 
 /**
