@@ -199,6 +199,49 @@ describe('el proveedor del área, de verdad', () => {
     qc.clear();
   }, 15_000);
 
+  it('una lectura de antes de subir la lista no pisa lo recién guardado', async () => {
+    const { api, qc, tree } = await setup();
+    const groups = await api.getGroups();
+    const gid = groups.groups.find((g) => g.code === 'C1')!.id;
+    const today = await api.getToday();
+    const sid = today.rollCalls.find((r) => r.groupId === gid)!.sessionId;
+    const before = await api.getRoll(sid, gid);
+    const pid = before.entries[0]!.person.id;
+    const mark = before.entries[0]!.mark === 'partial' ? 'yes' : 'partial';
+    const key = areaKey(['pasar-lista', 'roll', sid, gid]);
+    // Vuelve la app: se relee la lista y, a la vez, sube la que esperaba.
+    let arrive: () => void = () => {};
+    const late = qc
+      .fetchQuery({
+        queryKey: key,
+        queryFn: () =>
+          new Promise<typeof before>((r) => {
+            arrive = () => r(before);
+          }),
+      })
+      .catch(() => {});
+    await act(async () => {
+      await probe.outbox!.enqueue({
+        key: `roll:${sid}:${gid}`,
+        kind: 'roll',
+        payload: { action: 'save', marks: { [pid]: mark }, notes: {} },
+        clientId: '3b241101-e2bb-4255-8caf-4136c566a963',
+        meta: { sessionId: sid, groupId: gid },
+      });
+    });
+    await wait(50);
+    expect(probe.outbox!.get(`roll:${sid}:${gid}`)?.status).toBe('applied');
+    await act(async () => {
+      arrive();
+      await late;
+    });
+    const now = qc.getQueryData<typeof before>(key)!;
+    expect(now.entries.find((e) => e.person.id === pid)?.mark).toBe(mark);
+
+    act(() => tree.unmount());
+    qc.clear();
+  });
+
   describe('abrir la app con la sesión guardada', () => {
     function People() {
       const q = usePeople();

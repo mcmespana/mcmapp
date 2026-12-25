@@ -97,6 +97,9 @@ export function useRollSave({
         if (!res) return;
         const sent = q.payload as RollWrite;
         const missing = checkSaved(sent, res.roll, res.notSaved);
+        // Una lectura que salió antes de subir y llega ahora traería la lista
+        // de antes: se cancela.
+        void qc.cancelQueries({ queryKey: rollKeyQ, exact: true });
         qc.setQueryData(rollKeyQ, res.roll);
         void qc.invalidateQueries({
           queryKey: areaKey(['pasar-lista', 'today']),
@@ -167,10 +170,14 @@ export function useRollSave({
           : { action: 'skip' as const, marks: {}, notes: {} };
       const takenAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
       const optimistic = applyDraft(r, d, action, takenAt);
-      qc.setQueryData(
-        areaKey(['pasar-lista', 'roll', r.session.id, r.groupId]),
-        optimistic,
-      );
+      const rollKeyQ = areaKey([
+        'pasar-lista',
+        'roll',
+        r.session.id,
+        r.groupId,
+      ]);
+      void qc.cancelQueries({ queryKey: rollKeyQ, exact: true });
+      qc.setQueryData(rollKeyQ, optimistic);
       qc.setQueryData<TodayResponse>(areaKey(['pasar-lista', 'today']), (td) =>
         td && optimistic.roll
           ? {
