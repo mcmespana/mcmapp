@@ -244,8 +244,11 @@ export function useCheckin(
    */
   const unqueue = useCallback(
     async (ids: readonly string[], kind: string) => {
-      const { outbox: box, entries: now } = latest.current;
+      const { outbox: box } = latest.current;
       if (!box) return;
+      // La cola de AHORA, no la del último pintado: «Deshacer» se puede tocar
+      // con la pantalla ya cerrada, y con la de entonces volvía lo deshecho.
+      const now = box.entries();
       const plan = planCheckin<{ registrationIds: string[] }>(
         now,
         eventId,
