@@ -1,10 +1,28 @@
 # PLAN_RENDIMIENTO — MCM App y MCM Cantoral
 
-> **Estado: ⏸️ EN PAUSA (2026-12-25).** Solo hay mediciones y una auditoría de
-> código. **No se ha cambiado nada de las apps.** Vale para los dos repos:
-> `mcmapp` (`mcm-app/`) y `mcmcantoral` (raíz).
+> **Estado: 🟡 primera tanda hecha (2026-12-25)** en las dos apps; lo que queda
+> está en §2, marcado ⏳. Vale para los dos repos: `mcmapp` (`mcm-app/`) y
+> `mcmcantoral` (raíz).
 
-## 1. Punto de partida (medido)
+## 0. Lo hecho y lo medido
+
+Web, export de producción, móvil simulado (CPU ×4 más lenta, 10 Mb/s, 80 ms),
+sin caché; mediana de 7 cargas, dos veces cada una:
+
+| Portada hasta que se ve | Antes         | Después       |
+| ----------------------- | ------------- | ------------- |
+| Cantoral                | 3.374 / 3.449 ms | 3.120 / 3.204 ms |
+| MCM App                 | 5.568 / 5.716 ms | 5.427 / 5.324 ms |
+
+- Lecturas de «mi coro» al abrir «Todas» en el Cantoral: 39 → 1; tras bajar por
+  la lista, 222 → 1.
+- El tamaño **no baja**: `inlineRequires` suma ~0,5 % al `__common` web.
+- Se abrieron todas las rutas web (31 y 153) antes y después: mismos textos y
+  ningún error nuevo. `/letra` ya daba antes un error de hidratación (React
+  418), sin arreglar.
+- **Sin medir en un móvil de verdad**: ni el arranque nativo ni el directo.
+
+## 1. Punto de partida (medido el 25/12, antes de tocar nada)
 
 `npx expo export -p <ios|web> --source-maps`, con `mcmapp` @ `ad5b578` y
 `mcmcantoral` @ `eefa981`. Bytes tal cual, sin comprimir salvo que se diga.
@@ -29,9 +47,9 @@ dispositivo real.
 - Solo MCM App: zod 497, react-native-calendars 108, lodash 103, moment 61.
 
 **Pistas de tamaño, sin probar:** cargar `songSheetAbcjs` y chordsheetjs solo
-al abrir una canción; `inlineRequires` está en `false` en la configuración de
-Metro de Expo (mirar si adelanta el arranque, vigilando el orden de los
-efectos de importar); `/letra`, la página del público, carga también `__common`.
+al abrir una canción (hoy el HTML de la hoja se monta de forma síncrona y en web
+sin red el trozo tendría que estar ya guardado); `/letra`, la página del
+público, carga también `__common`.
 
 ## 2. Hallazgos por leer el código (sin medir en dispositivo)
 
@@ -40,37 +58,37 @@ tocarlo**. (A = MCM App, C = Cantoral.) El catálogo semilla tiene 321 canciones
 
 ### Pequeños y de poco riesgo (empezar por aquí)
 
-1. **Cada fila de canción lee AsyncStorage y se pinta dos veces** (A + C):
+1. ✅ **Cada fila de canción lee AsyncStorage y se pinta dos veces** (A + C):
    `components/SongListItem.tsx` (y `playlist/PlaylistRow.tsx` en A) →
    `useChoirHistory` → `useMyChoir`, sin caché compartida. Arreglo: un valor de
    módulo con `useSyncExternalStore`, respetando `touchedRef`.
-2. **Un catálogo rechazado se vuelve a bajar** (C): `services/catalog/store.ts`,
+2. ✅ **Un catálogo rechazado se vuelve a bajar** (C): `services/catalog/store.ts`,
    `doRefresh` no mira `rejectedSongsAt`. 462 KB cada vez.
-3. **Una descarga de catálogo que caduca se pide otra vez sin cancelar la
+3. ✅ **Una descarga de catálogo que caduca se pide otra vez sin cancelar la
    anterior** (C): 20 s y 3 reintentos; con mala red, hasta ~1,85 MB. Arreglo:
    más margen para `/data` y no reintentar con una petición en curso.
-4. **Comprobación de OTA en cada vuelta a la app** (A + C): `useOTAUpdate.ts`.
+4. ❌ descartado: el ahorro es mínimo y retrasaría ver una OTA de `preview`. **Comprobación de OTA en cada vuelta a la app** (A + C): `useOTAUpdate.ts`.
    Saltarla si la última buena fue hace menos de 10-15 min.
-5. **Las lecturas del día se piden dos veces en Contigo** (A):
+5. ✅ **Las lecturas del día se piden dos veces en Contigo** (A):
    `useDailyReadings`, montado dos veces en `contigo/index.tsx`.
-6. **`ChoirSheet` baja la sesión entera de cada coro** para la marca «en
+6. ❌ descartado: elegir coro ES entrar en su directo y hace falta la sesión entera. **`ChoirSheet` baja la sesión entera de cada coro** para la marca «en
    directo» (A): basta con `master` y `expiresAt`.
-7. **`RepertorioScreen` no lo compila React Compiler** (C) por un `++count`
+7. ✅ el compilador; ⏳ `findSong`. **`RepertorioScreen` no lo compila React Compiler** (C) por un `++count`
    dentro de un `.map`; además `findSong` recorre toda la lista por fila.
 
 ### Con más miga
 
-8. **Latidos de presencia en el directo** (C, y A si se une): cada seguidor
+8. ✅ repintados; ⏳ el tráfico de red sigue igual. **Latidos de presencia en el directo** (C, y A si se une): cada seguidor
    escribe cada 30 s y todos escuchan el nodo entero, así que todo el árbol del
    directo se repinta. Separar la presencia del valor principal de
    `LiveContext`; en A, quitarla antes de `setRemote`. Probar con dos aparatos.
-9. **El historial de notificaciones se baja entero en cada arranque** (A):
+9. ⏳ necesita desplegar reglas y decidir qué pasa con los avisos antiguos. **El historial de notificaciones se baja entero en cada arranque** (A):
    `services/pushNotificationService.ts`. `limitToLast(100)`, pero **antes** hay
    que desplegar `.indexOn: ["createdAt"]`; y decidir qué pasa con las antiguas.
-10. **Cambiar una canción baja el catálogo entero** (A ~474 KB, C ~462 KB):
+10. ⏳ **Cambiar una canción baja el catálogo entero** (A ~474 KB, C ~462 KB):
     publicar un hash por categoría y leer solo las cambiadas. Toca también a
     quien publica (`mcmapp-cantoral`).
-11. **Área técnica** (C): `MapeoScreen` repinta todos los canales e
+11. ⏳ **Área técnica** (C): `MapeoScreen` repinta todos los canales e
     `InventarioPickerSheet` no virtualiza. Solo si las listas reales son largas.
 
 ### Mirado y bien: no tocar
@@ -82,6 +100,6 @@ con caché o escuchan nodos pequeños.
 
 ## 3. Para retomar
 
-1. Actualizar con `main` y repetir la tabla de §1 si ha cambiado mucho.
-2. Medir el arranque web con Playwright (CPU y red frenadas) antes de tocarlo.
+1. Lo ⏳ de §2; el 10 es el que más datos ahorra y toca también a quien publica.
+2. Medir el arranque en un iPhone y un Android de verdad.
 3. Una PR pequeña por punto, con su antes y después.
