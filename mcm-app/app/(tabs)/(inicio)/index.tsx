@@ -55,7 +55,11 @@ import { useResolvedProfileConfig } from '@/hooks/useResolvedProfileConfig';
 import { useVersionGate } from '@/contexts/VersionGateContext';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { useTabNavigation } from '@/hooks/useTabNavigation';
-import { localISO } from '@/utils/localDate';
+import { useToday } from '@/hooks/useToday';
+import {
+  getUpcomingEventsByWeek,
+  parseLocalDate,
+} from '@/utils/upcomingEvents';
 import { hexAlpha, readableOn } from '@/utils/colorUtils';
 import { tintedGlyph } from '@/utils/tintColors';
 import { durations, motionEasings } from '@/constants/animations';
@@ -89,7 +93,6 @@ import { useOTAContext } from '@/contexts/OTAContext';
 import { useCarismochito } from '@/contexts/CarismochitoContext';
 import { h } from '@/utils/haptics';
 import useCalendarEvents from '@/hooks/useCalendarEvents';
-import type { CalendarEvent } from '@/hooks/useCalendarEvents';
 import { styles } from '@/components/home/homeStyles';
 
 /** AsyncStorage: la persona cerró el banner de «completa tu perfil». */
@@ -111,94 +114,6 @@ const MONTHS_SHORT = [
   'Nov',
   'Dic',
 ];
-
-function parseLocalDate(dateStr: string): Date {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function getWeekLabel(date: Date, today: Date): string | null {
-  const diffTime = date.getTime() - today.getTime();
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-  if (diffDays < 0) return 'Ya pasó';
-  if (diffDays === 0) return 'Hoy';
-  if (diffDays === 1) return 'Mañana';
-  if (diffDays < 7) return 'Esta semana';
-  if (diffDays < 14) return 'Próxima semana';
-  if (diffDays < 28) return 'Este mes';
-
-  // Beyond 28 days → don't show
-  return null;
-}
-
-interface EventGroup {
-  label: string;
-  events: CalendarEvent[];
-}
-
-function getUpcomingEventsByWeek(
-  eventsByDate: Record<string, CalendarEvent[]>,
-  maxEvents: number,
-  visibleCalendars: boolean[],
-): EventGroup[] {
-  // `localISO()` (hora local) — antes usaba `toISOString()`, que convierte a
-  // UTC: en España (UTC+1/+2) "hoy" resultaba ser AYER las 365 noches del
-  // año, colando los eventos de ayer como "próximos".
-  const todayStr = localISO();
-  const today = parseLocalDate(todayStr); // medianoche local, para getWeekLabel
-  const seen = new Set<string>();
-  const eventsByWeek: Map<string, CalendarEvent[]> = new Map();
-
-  // ⚡ Bolt Optimization: Replaced chained .entries().filter().sort().forEach() with native for-of loops.
-  // This allows early exits (break) when we reach maxEvents, avoiding processing
-  // the entire calendar dataset unnecessarily when we only need the first few upcoming events.
-  const sortedDates = Object.keys(eventsByDate)
-    .filter((date) => date >= todayStr)
-    .sort();
-
-  for (const dateStr of sortedDates) {
-    if (seen.size >= maxEvents) break;
-
-    const evts = eventsByDate[dateStr];
-    for (const evt of evts) {
-      if (seen.size >= maxEvents) break;
-      if (visibleCalendars[evt.calendarIndex] === false) continue;
-
-      const key = `${evt.title}|${evt.startDate}`;
-      if (!seen.has(key)) {
-        const eventDate = parseLocalDate(dateStr);
-        const label = getWeekLabel(eventDate, today);
-        if (label === null) continue; // beyond 4 weeks — skip
-
-        seen.add(key);
-
-        if (!eventsByWeek.has(label)) {
-          eventsByWeek.set(label, []);
-        }
-        eventsByWeek.get(label)!.push(evt);
-      }
-    }
-  }
-
-  // Preserve order: Hoy → Mañana → Esta semana → Próxima semana → Este mes
-  const order = ['Hoy', 'Mañana', 'Esta semana', 'Próxima semana', 'Este mes'];
-  const groups: EventGroup[] = [];
-
-  order.forEach((label) => {
-    if (eventsByWeek.has(label)) {
-      groups.push({ label, events: eventsByWeek.get(label)! });
-      eventsByWeek.delete(label);
-    }
-  });
-
-  // Add remaining weeks in order
-  eventsByWeek.forEach((events, label) => {
-    groups.push({ label, events });
-  });
-
-  return groups;
-}
 
 // Tamaños base de la escala, para multiplicarlos por `fontScale`.
 const FOOTNOTE_SIZE = typography.footnote.fontSize as number;
@@ -466,9 +381,10 @@ export default function Home() {
   const { calendarConfigs, visibleCalendars } = useCalendarConfig();
   const { eventsByDate, loading: eventsLoading } =
     useCalendarEvents(calendarConfigs);
+  const today = useToday();
   const upcomingEventGroups = useMemo(
-    () => getUpcomingEventsByWeek(eventsByDate, 8, visibleCalendars),
-    [eventsByDate, visibleCalendars],
+    () => getUpcomingEventsByWeek(eventsByDate, 8, visibleCalendars, today),
+    [eventsByDate, visibleCalendars, today],
   );
 
   const hasAnyVisibleCalendar =
