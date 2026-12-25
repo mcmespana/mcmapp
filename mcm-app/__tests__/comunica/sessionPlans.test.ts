@@ -350,6 +350,40 @@ describe('el texto del aviso', () => {
   });
 });
 
+describe('lo que no se ve no se manda', () => {
+  const p = (id: string, title: string) => ({
+    id,
+    presetKey: null,
+    groupIds: ['g1'],
+    title,
+    note: '',
+    docs: [],
+  });
+  const body = (parts: ReturnType<typeof p>[]) =>
+    toPlanBody(
+      {
+        ...newDraft({
+          date: SAT,
+          schedule: DEFAULT_SCHEDULE,
+          firstPreset: null,
+          pick: () => 0,
+        }),
+        title: 'Gymkana',
+        parts,
+      },
+      '2026-12-10',
+      [],
+      (id) => id,
+    );
+
+  it('con una sola parte, su actividad (sin campo a la vista) no se manda', () => {
+    expect(body([p('a', 'Cine'), p('b', 'Taller')]).parts[0]!.title).toBe(
+      'Cine',
+    );
+    expect(body([p('a', 'Cine')]).parts[0]!.title).toBeUndefined();
+  });
+});
+
 describe('«Y también a»: personas sueltas', () => {
   const lucia = {
     id: 'p-lucia',

@@ -296,7 +296,9 @@ export function toPlanBody(
     title: oneLine(draft.title),
     schedule: normalizeSchedule(draft.schedule),
     parts: draft.parts.map((p) => {
-      const title = oneLine(p.title);
+      // Con una sola parte no hay campo «Actividad»: lo que quedara de cuando
+      // había varias no se ve ni se puede quitar, así que no se manda.
+      const title = draft.parts.length > 1 ? oneLine(p.title) : '';
       const note = p.note.trim();
       return {
         id: p.id,
