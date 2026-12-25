@@ -15,6 +15,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { HeroUINativeProvider } from 'heroui-native';
 import SundaySongsScreen from '@/app/screens/SundaySongsScreen';
+import {
+  getSavedPlaylists,
+  saveCurrentPlaylist,
+} from '@/services/savedPlaylists';
 import type { SongsData } from '@/utils/filterSongsData';
 
 const mockSongs: SongsData = Object.fromEntries(
@@ -161,4 +165,15 @@ it('quitar un momento lo deja fuera de lo que se pasa', async () => {
   await fireEvent.press(screen.getByText('Pasar a Tu selección'));
   const songs = mockReplaceAll.mock.calls[0][0];
   expect(songs).toHaveLength(6);
+});
+
+it('la playlist guardada que estaba puesta deja de estarlo (y Deshacer la devuelve)', async () => {
+  await saveCurrentPlaylist('Boda', mockPrev, null);
+  const id = getSavedPlaylists().openId;
+  expect(id).not.toBeNull();
+  await render(<Screen />);
+  await fireEvent.press(await screen.findByText('Pasar a Tu selección'));
+  await waitFor(() => expect(getSavedPlaylists().openId).toBeNull());
+  mockToastShow.mock.calls[0][0].onActionPress({ hide: jest.fn() });
+  await waitFor(() => expect(getSavedPlaylists().openId).toBe(id));
 });

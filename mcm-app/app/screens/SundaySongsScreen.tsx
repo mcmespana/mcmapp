@@ -33,6 +33,10 @@ import { useMyChoir } from '@/hooks/useMyChoir';
 import { usePlaylistLink } from '@/hooks/usePlaylistLink';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useSundaySongs } from '@/hooks/useSundaySongs';
+import {
+  getSavedPlaylists,
+  setOpenSavedPlaylist,
+} from '@/services/savedPlaylists';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { cantoralHref } from '@/utils/eventRoutes';
 import { h } from '@/utils/haptics';
@@ -122,8 +126,12 @@ export default function SundaySongsScreen() {
     if (songs.length === 0) return false;
     const prevSongs = selectedSongs;
     const prevLink = link;
+    const prevSavedId = getSavedPlaylists().openId;
     replaceAll(songs);
     setLink(null);
+    // Tampoco es ya la de «Mis playlists» que estuviera puesta: al guardar se
+    // proponía machacarla.
+    setOpenSavedPlaylist(null).catch(() => {});
     h.add();
     toast.show({
       label: `Cantos del ${shortDateEs(fecha)} en Tu selección`,
@@ -133,6 +141,7 @@ export default function SundaySongsScreen() {
       onActionPress: ({ hide }) => {
         replaceAll(prevSongs);
         setLink(prevLink);
+        setOpenSavedPlaylist(prevSavedId).catch(() => {});
         hide();
         toast.show({ label: 'Restaurada tu playlist anterior' });
       },
