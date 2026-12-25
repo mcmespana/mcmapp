@@ -36,6 +36,22 @@ describe('convertChord', () => {
     expect(convertChord('Dm', 'ES')).toBe('rem');
   });
 
+  it('CM7 es Do mayor con séptima, no Do menor', () => {
+    expect(convertChord('CM7', 'ES')).toBe('DOM7');
+    expect(convertChord('F#M7/C#', 'ES')).toBe('FA#M7/DO#');
+    expect(convertChord('Cm7', 'ES')).toBe('dom7');
+    expect(convertChord('Cm(maj7)', 'ES')).toBe('dom(maj7)');
+  });
+
+  it('un tono menor sigue siéndolo aunque llegue en mayúsculas', () => {
+    // El `{key:}` se pinta con `toUpperCase()`: «Am» llega como «AM».
+    expect(convertChord('AM', 'ES')).toBe('lam');
+    expect(convertChord('F#M', 'ES')).toBe('fa#m');
+    expect(convertChord('BBM', 'ES')).toBe(
+      convertChord('BBM', 'ES').toLowerCase(),
+    );
+  });
+
   it('maneja acordes con sostenidos y bemoles', () => {
     expect(convertChord('F#', 'ES')).toBe('FA#');
     expect(convertChord('Bb', 'ES')).toBe('SIb');
