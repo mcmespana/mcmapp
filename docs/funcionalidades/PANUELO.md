@@ -288,7 +288,8 @@ AsyncStorage  panuelo_catalog           Caché del catálogo (useFirebaseData)
 - **Con sesión** se junta con la nube (`mergePanuelo`): las piezas se **suman**
   (lo conseguido no se pierde nunca), y el color y la colocación son **de quien
   los tocó el último** (`layoutAt`). Mezclar dos colocaciones pieza a pieza
-  dejaría un pañuelo que nadie hizo.
+  dejaría un pañuelo que nadie hizo. Solo las piezas que ese último ni tenía
+  se quedan donde las llevaba el otro lado.
 - La colocación se sube con retardo (1,2 s tras el último gesto): arrastrar no
   es escribir en la base de datos.
 - **Todo lo que llega de fuera se sanea** (`sanitizeCatalog`,
