@@ -262,6 +262,30 @@ describe('las habitaciones', () => {
     });
     expect(ops.sort()).toEqual(['ana:h1', 'berta:h2', 'carlos:null']);
   });
+
+  it('«Deshacer» también vale si ya se ha salido de la pantalla (el aviso sigue a la vista)', async () => {
+    const { result, unmount } = await renderHook(() =>
+      useCheckin(EVENT, detail()),
+    );
+    let undo: (() => Promise<void>) | null = null;
+    await act(async () => {
+      undo = await result.current.setRoom(['ana', 'berta', 'carlos'], 'h9');
+    });
+    await act(async () => void (await unmount()));
+    await act(async () => undo!());
+    await reconnect();
+    // Lo que queda en el servidor: la última habitación que subió de cada uno.
+    const last = new Map<string, string | null>();
+    for (const p of payloads(CHECKIN_ROOM_KIND)) {
+      const b = p as { registrationIds: string[]; roomId: string | null };
+      for (const id of b.registrationIds) last.set(id, b.roomId);
+    }
+    expect(Object.fromEntries(last)).toEqual({
+      ana: 'h1',
+      berta: 'h2',
+      carlos: null,
+    });
+  });
 });
 
 describe('lo que el servidor rechaza', () => {

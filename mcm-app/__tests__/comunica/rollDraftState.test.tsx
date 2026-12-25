@@ -170,3 +170,41 @@ describe('useRollDraft', () => {
     expect(hook.result.current.restored).toBe(false);
   });
 });
+
+describe('el cajón de los borradores', () => {
+  it('«Descartar mis cambios» al salir los quita del móvil aunque la pantalla se cierre en el acto', async () => {
+    const server = list({ a: null, b: null });
+    const hook = await setup(server);
+    await act(async () => hook.result.current.setDraft(mark('a', 'yes')));
+    await waitFor(async () => expect(await onDisk()).toBeDefined());
+    // Como el aviso de salir: descartar y cerrar en el mismo golpe.
+    await act(async () => {
+      hook.result.current.discard();
+      hook.unmount();
+    });
+    await waitFor(async () => expect(await onDisk()).toBeUndefined());
+  });
+
+  it('dos listas que se guardan a la vez no se pisan', async () => {
+    // El almacén del móvil tarda (el de memoria contesta en el acto).
+    const mem = memoryBackend();
+    const slow = () => new Promise((r) => setTimeout(r, 10));
+    setStorageBackend({
+      ...mem,
+      getItem: (k) => slow().then(() => mem.getItem(k)),
+      setItem: (k, v) => slow().then(() => mem.setItem(k, v)),
+    });
+    const server = list({ a: null });
+    const one = await renderHook(() => useRollDraft('roll:s:uno', server));
+    const two = await renderHook(() => useRollDraft('roll:s:dos', server));
+    await act(async () => {});
+    await act(async () => {
+      one.result.current.setDraft(mark('a', 'yes'));
+      two.result.current.setDraft(mark('a', 'no_unjustified'));
+    });
+    await act(async () => new Promise((r) => setTimeout(r, 600)));
+    expect(
+      Object.keys((await readDrawer('p1', 'drafts')) ?? {}).sort(),
+    ).toEqual(['roll:s:dos', 'roll:s:uno']);
+  });
+});

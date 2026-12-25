@@ -2,7 +2,7 @@
 // Empieza (19:00) y Dura (1 · 1,5 · 2 · 3 · 4 h; 1,5). Va por la cola: el
 // servidor crea el evento del curso si no existe.
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import BottomSheet from '@/components/BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
@@ -45,6 +45,8 @@ export default function NewMeetingSheet({
     DEFAULT_DURATION as MeetingWrite['durationHours'],
   );
   const [tried, setTried] = useState(false);
+  // Cada envío lleva su `clientId`: un segundo toque mientras se guarda sería otra reunión.
+  const sending = useRef(false);
   const draft = { name, date, startTime, durationHours: duration };
   const error = meetingDraftError(draft);
 
@@ -62,7 +64,13 @@ export default function NewMeetingSheet({
       h.error();
       return;
     }
-    await createMeeting({ ...draft, name: name.trim() });
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await createMeeting({ ...draft, name: name.trim() });
+    } finally {
+      sending.current = false;
+    }
     h.formSuccess();
     reset();
     onClose();
