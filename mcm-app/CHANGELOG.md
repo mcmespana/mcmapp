@@ -4,6 +4,23 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 22:20 — Caza de bugs (4): pañuelo, Comunica y editor de canciones
+
+- **Pañuelo**: un intercambio ya no pierde piezas si se corta la red al proponer o si se ofrece otra antes de recoger la anterior
+  (`hooks/usePanueloTrade.ts`). Dato nuevo en el móvil: `owner` en `@panuelo_state`; al entrar otra cuenta, lo de la anterior se aparta en vez de
+  subirse a la suya. Elegir color en un móvil nuevo ya no descose el pañuelo.
+- **Carismochito**: atrapar uno sin red en un móvil nuevo bajaba el contador de la nube, y la colección se mezclaba entre cuentas
+  (`contexts/CarismochitoHuntContext.tsx`).
+- **Comunica, gestor de evento**: corregir la forma de pago ya no cambia lo cobrado, la caja no cuenta como dentro a quien no lo está y juntar a
+  varios en una habitación no cuenta dos veces a quien ya dormía en ella.
+- **Comunica, sesión**: en el texto del aviso se pueden poner espacios; el aviso dice bien «hoy» o «mañana» y sigue al título y al día si se
+  corrigen; una hora a medio escribir avisa en vez de perder ese momento; con una sola parte no se manda una actividad que no se ve.
+- **Comunica, pasar lista**: «Sin registro» se lleva las marcas, y una lectura antigua no pisa lo recién guardado. Un seguimiento a medio
+  escribir sobrevive a volver a la app sin cobertura.
+- **Cantoral**: los cambios de canciones sin enviar se perdían con la sesión caducada y sin red; cambiar el tono con un corchete raro (`[la-]`) daba
+  la pantalla de error; el editor repetía la cabecera; «Fadd9» y «CM7» se leían mal. Mismos arreglos que en MCM Cantoral.
+- Solo JS.
+
 ## 2026-12-25 21:15 — Comunica: acompañamientos programados
 
 - **«Nuevo acompañamiento»**, arriba en la portada de quien acompaña, en «Mis acompañados» y en la ficha (sustituye a «Apuntar un

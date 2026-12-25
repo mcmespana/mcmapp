@@ -12,6 +12,9 @@
 //
 // Persistencia: AsyncStorage siempre; `users/{uid}/carismochitos` además
 // cuando hay sesión, fusionando por el máximo (ver `mergeCollections`).
+// Lo guardado en el móvil es de una cuenta (`COLLECTION_OWNER_KEY`): si entra
+// otra, lo de la anterior se aparta en su clave hasta que vuelva. Sin dueño, es
+// de la primera que entre; al salir de la cuenta se sigue viendo.
 
 import React, {
   createContext,
@@ -48,6 +51,10 @@ import { logger } from '@/utils/logger';
  */
 const LEGACY_HUNT_ENABLED_KEY = '@carismochito_hunt_enabled';
 export const COLLECTION_KEY = '@carismochito_collection';
+/** De qué cuenta es la colección guardada en el móvil. */
+export const COLLECTION_OWNER_KEY = '@carismochito_collection_owner';
+/** Donde espera la de una cuenta mientras hay otra en este móvil. */
+const parkedKey = (uid: string) => `${COLLECTION_KEY}:${uid}`;
 
 export interface CatchResult {
   variant: CarismochitoVariant;
@@ -135,14 +142,20 @@ export function CarismochitoHuntProvider({
     );
   }, []);
 
+  const ownerRef = useRef<string | null>(null);
+
   // Local al montar.
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const stored = await AsyncStorage.getItem(COLLECTION_KEY);
+        const [stored, owner] = await Promise.all([
+          AsyncStorage.getItem(COLLECTION_KEY),
+          AsyncStorage.getItem(COLLECTION_OWNER_KEY),
+        ]);
         AsyncStorage.removeItem(LEGACY_HUNT_ENABLED_KEY).catch(noop);
         if (!mounted) return;
+        ownerRef.current = owner;
         const local = sanitizeCollection(stored ? JSON.parse(stored) : null);
         // Una captura hecha en el primer milisegundo no se pierde: fusionar.
         const merged = mergeCollections(local, collectionRef.current).merged;
@@ -158,24 +171,83 @@ export function CarismochitoHuntProvider({
     };
   }, []);
 
-  // Con sesión: hidratar desde la nube y subir lo que el móvil lleve de más.
+  /** Con qué cuenta se está sincronizando, y si ya se juntó con su nube. */
+  const cloudRef = useRef<{ uid: string; merged: boolean } | null>(null);
+  /** Hidrata desde la nube y sube lo que el móvil lleve de más. */
+  const mergeWithCloud = useCallback(async () => {
+    const cloud = cloudRef.current;
+    if (!cloud) return;
+    const remote = await fetchCarismochitos(cloud.uid);
+    // Si la lectura falla no se sabe cuántos hay arriba: no se sube nada.
+    if (!remote || cloudRef.current !== cloud) return;
+    cloud.merged = true;
+    const { merged, toUpload } = mergeCollections(
+      collectionRef.current,
+      remote,
+    );
+    commit(merged);
+    for (const id of toUpload) syncCarismochitoEntry(cloud.uid, id, merged[id]);
+  }, [commit]);
   useEffect(() => {
     if (!uid || !localLoaded) return;
     let mounted = true;
     (async () => {
-      const remote = await fetchCarismochitos(uid);
-      if (!mounted) return;
-      const { merged, toUpload } = mergeCollections(
-        collectionRef.current,
-        remote,
-      );
-      commit(merged);
-      for (const id of toUpload) syncCarismochitoEntry(uid, id, merged[id]);
+      const previous = ownerRef.current;
+      if (previous !== uid) {
+        try {
+          if (previous) {
+            // Entra otra cuenta: se aparta lo de la anterior (también lo que no
+            // haya llegado a la nube) y se saca lo de esta, si lo hay.
+            const mine = await AsyncStorage.getItem(parkedKey(uid))
+              .then((raw) => sanitizeCollection(raw ? JSON.parse(raw) : null))
+              .catch(() => ({}));
+            if (!mounted) return;
+            await AsyncStorage.setItem(
+              parkedKey(previous),
+              JSON.stringify(collectionRef.current),
+            );
+            if (!mounted) return;
+            collectionRef.current = mine;
+            setCollection(mine);
+          }
+          ownerRef.current = uid;
+          // Las dos a la vez: la colección nunca queda a nombre de otra cuenta.
+          await AsyncStorage.multiSet([
+            [COLLECTION_KEY, JSON.stringify(collectionRef.current)],
+            [COLLECTION_OWNER_KEY, uid],
+          ]);
+        } catch (err) {
+          logger.warn('[Carismochito] no se pudo cambiar de cuenta:', err);
+        }
+        if (!mounted || ownerRef.current !== uid) return;
+      }
+      cloudRef.current = { uid, merged: false };
+      void mergeWithCloud();
     })();
     return () => {
       mounted = false;
+      cloudRef.current = null;
     };
-  }, [uid, localLoaded, commit]);
+  }, [uid, localLoaded, mergeWithCloud]);
+
+  /**
+   * Sube unas variantes. Sin haber visto aún la nube, primero se junta con
+   * ella: subir «1» a ciegas borraría los que llevara desde otro móvil.
+   */
+  const upload = useCallback(
+    (ids: string[]) => {
+      const cloud = cloudRef.current;
+      if (!cloud) return;
+      if (!cloud.merged) {
+        void mergeWithCloud();
+        return;
+      }
+      for (const id of ids) {
+        syncCarismochitoEntry(cloud.uid, id, collectionRef.current[id]);
+      }
+    },
+    [mergeWithCloud],
+  );
 
   const catchCarismochito = useCallback(
     (variantId: string): CatchResult | null => {
@@ -184,14 +256,14 @@ export function CarismochitoHuntProvider({
       const isNew = !collectionRef.current[variantId];
       const next = addCatch(collectionRef.current, variantId, Date.now());
       commit(next);
-      if (uid) syncCarismochitoEntry(uid, variantId, next[variantId]);
+      upload([variantId]);
       trackEvent('carismochito_atrapado', {
         rareza: variant.rarity,
         nuevo: isNew,
       });
       return { variant, count: next[variantId].count, isNew };
     },
-    [commit, uid],
+    [commit, upload],
   );
 
   const resetCollection = useCallback(async () => {
@@ -210,8 +282,8 @@ export function CarismochitoHuntProvider({
     }
     if (added.length === 0) return;
     commit(next);
-    if (uid) for (const id of added) syncCarismochitoEntry(uid, id, next[id]);
-  }, [commit, uid]);
+    upload(added);
+  }, [commit, upload]);
 
   const summon = useCallback(() => setSummonToken((t) => t + 1), []);
 

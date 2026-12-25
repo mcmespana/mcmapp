@@ -263,17 +263,21 @@ export async function syncCarismochitoEntry(
   }
 }
 
-/** Descarga la colección de Carismochitos del usuario, ya saneada. */
+/**
+ * Descarga la colección de Carismochitos del usuario, ya saneada. `null` si la
+ * lectura falla: quien llama NO debe tomarlo por «no tiene ninguno» y subir
+ * encima lo del móvil.
+ */
 export async function fetchCarismochitos(
   uid: string,
-): Promise<CarismochitoCollection> {
+): Promise<CarismochitoCollection | null> {
   try {
     const snap = await get(ref(db(), `users/${uid}/carismochitos`));
     if (!snap.exists()) return {};
     return sanitizeCollection(snap.val());
   } catch (err) {
     logger.error('[authHelpers] fetchCarismochitos:', err);
-    return {};
+    return null;
   }
 }
 

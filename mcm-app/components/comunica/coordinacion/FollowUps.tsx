@@ -81,7 +81,7 @@ export default function FollowUps({
   const [showPrevious, setShowPrevious] = useState(false);
   const [writing, setWriting] = useState(false);
 
-  if (q.error) {
+  if (q.error && !q.data) {
     return (
       <FichaSection title={title}>
         {header ? (
