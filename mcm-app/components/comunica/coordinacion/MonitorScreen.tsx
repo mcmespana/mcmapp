@@ -32,6 +32,7 @@ import {
   type TeamMember,
 } from '@/services/comunica/contract';
 import {
+  coordinationOutboxKeys,
   useAccompaniment,
   useAccompanimentPlans,
   useCoordination,
@@ -39,6 +40,7 @@ import {
 } from '@/hooks/comunica/coordination';
 import { useGroupDetail } from '@/hooks/comunica/useGrupos';
 import { useMe } from '@/hooks/comunica/useMe';
+import { useOutbox } from '@/hooks/comunica/useOutbox';
 import { useToast } from '@/contexts/AppToastContext';
 import { h } from '@/utils/haptics';
 import {
@@ -65,6 +67,7 @@ import AreaScreen from '../comun/AreaScreen';
 import AreaState from '../comun/AreaState';
 import PersonAvatar from '../comun/PersonAvatar';
 import StatusChip from '../comun/StatusChip';
+import UploadStatus from '../comun/UploadStatus';
 import { MARK_FILL } from '../comun/theme';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import AssignSheet from '../grupos/AssignSheet';
@@ -147,6 +150,11 @@ function Ficha({
   const groups = useGroups();
   const [assigning, setAssigning] = useState(false);
   const m = data.monitor;
+  // «Vincular» ya mandado: se dice cómo va, en vez de volver a ofrecerlo.
+  const { get, outbox } = useOutbox();
+  const linking = m.unassigned
+    ? get(coordinationOutboxKeys.assign(m.unassigned.membershipId))
+    : undefined;
   const missing = missingRequirements(data.paperwork.compliance);
   const neighbors = useNeighbors(m.id, from, me?.personId ?? '');
   const companion = access.accompaniment;
@@ -205,7 +213,12 @@ function Ficha({
             <Text style={[styles.body, { color: t.text }]}>
               Sin grupo asignado
             </Text>
-            {access.coordination && m.unassigned?.kind === 'none' ? (
+            {linking ? (
+              <UploadStatus
+                state={linking.status}
+                onRetry={() => void outbox?.retry(linking.key)}
+              />
+            ) : access.coordination && m.unassigned?.kind === 'none' ? (
               <PressableFeedback
                 onPress={() => {
                   h.tap();

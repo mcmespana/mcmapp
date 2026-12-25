@@ -492,9 +492,8 @@ export default function ComunicaAreaProvider({
           void qc.invalidateQueries({ queryKey: key });
         }
         if (e.kind === 'membership-group') {
-          void qc.invalidateQueries({
-            queryKey: areaKey(['coordination', 'home']),
-          });
+          // La portada, la lista de monitores y la ficha de quien se vincula.
+          void qc.invalidateQueries({ queryKey: areaKey(['coordination']) });
           const { groupId } = e.payload as { groupId: string };
           qc.setQueryData<PeopleIndex>(
             areaKey(['grupos', 'people']),

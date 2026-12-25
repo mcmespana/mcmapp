@@ -254,6 +254,30 @@ describe('la lista de un evento', () => {
     expect([markOf(a), markOf(b)]).toEqual(['yes', 'no_unjustified']);
   });
 
+  it('al volver a abrir una lista ya subida no dice otra vez «Lista guardada»', async () => {
+    const { hook, outbox, roll } = await setup();
+    await act(async () =>
+      hook.result.current.mark(roll.people[0].person.id, 'yes'),
+    );
+    await act(async () => {
+      await hook.result.current.save();
+      await outbox.flush();
+    });
+    expect(hook.result.current.outcome).toMatchObject({ ok: true });
+    const again = await renderHook(
+      () =>
+        useSaveEventRoll({
+          outbox,
+          roll,
+          sessionId: null,
+          day: TODAY,
+          draft: eventDraftFrom(roll, `new-${TODAY}`),
+        }),
+      { wrapper },
+    );
+    expect(again.result.current.outcome).toBeNull();
+  });
+
   it('sin ninguna marca no se encola nada y lo dice', async () => {
     const { hook, outbox } = await setup();
     await act(async () => {

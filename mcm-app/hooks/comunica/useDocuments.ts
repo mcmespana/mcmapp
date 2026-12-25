@@ -17,7 +17,7 @@ import {
   downloadToCache,
   shareLocalFile,
 } from '@/services/comunica/eventFiles';
-import { setViewingFile } from '@/services/comunica/fileViewer';
+import { getViewingFile, setViewingFile } from '@/services/comunica/fileViewer';
 import { isImageFile, isPdfFile } from '@/utils/comunica/files';
 import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
 import { useClientId } from './useClientId';
@@ -198,12 +198,12 @@ export function useOpenFile(pid: string | null | undefined) {
   return { open, share, downloading };
 }
 
-/** Al volver la app a primer plano y al abrir Documentos se borra lo que se bajó para abrir. */
+/** Al volver la app a primer plano y al abrir Documentos se borra lo que se bajó para abrir; lo que se está viendo, no: lo borra el visor al cerrarse. */
 export function useClearOpenCopies() {
   useEffect(() => {
     void clearOpenCopies();
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void clearOpenCopies();
+      if (s === 'active' && !getViewingFile()) void clearOpenCopies();
     });
     return () => sub.remove();
   }, []);

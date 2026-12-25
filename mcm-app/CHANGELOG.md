@@ -4,6 +4,22 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
+
+- **Pagar «en el navegador»** ya funciona: la hoja de la app cargaba a la vez la dirección del banco, que es de un solo uso
+  (`components/comunica/pagos/PayScreen.tsx`).
+- **Pasar lista**: las marcas descartadas ya no vuelven al abrir la lista, dos listas guardadas a la vez no se pisan el borrador, una lista
+  recién subida no se vuelve a anunciar ni pisa lo leído, y «Sin registro» no sale como «Pasada» en la portada.
+- **«Mis datos»**: lo escrito mientras se guarda no se pierde, y guardar no deshace lo que otra persona cambió en otros campos.
+- **Eventos**: «Deshacer» un reparto de habitaciones funciona también con la pantalla cerrada.
+- **Coordinación**: un monitor recién vinculado no vuelve a salir «Sin grupo»; un doble toque no crea dos seguimientos ni dos reuniones; al
+  dejar de invitar a alguien, el mensaje habla de la anulación; el aviso de listas sin subir distingue las rechazadas.
+- **Calendario y documentos**: una sesión que falla al cargar se puede reintentar, el calendario se pone al día al apuntarse, «Compartir» vale
+  tras volver a la app y las copias de los archivos se borran del móvil. La precarga de fichas se repite si se cortó.
+- **Cantoral**: «cuándo se cantó» cuenta la playlist recién guardada en el coro, y volver a tocar la categoría al ordenar canciones no deshace
+  lo movido.
+- Solo JS.
+
 ## 2026-12-25 22:11 — Limpieza: fuera lo que ya nadie usaba
 
 - **`utils/pendingCloudPlaylist.ts` borrado**, con el efecto de `CategoriesScreen` que lo leía: los enlaces de playlists y del coro van
@@ -12,7 +28,7 @@
   `chordNotation`, `songEditor`, `songTags`) se quita lo mismo en MCM Cantoral.
 - La app se comporta igual. Comunica no se ha tocado. Solo JS.
 
-## 2026-12-25 23:00 — Caza de bugs (5): pagos, inscripciones, exportación de Contigo y calendarios
+## 2026-12-25 21:55 — Caza de bugs (5): pagos, inscripciones, exportación de Contigo y calendarios
 
 - **Pagos**: «Ya tienes tu plaza» salía en otra inscripción sin pagar o en la de otro hijo, y al volver del banco sin red decía «Pago hecho»
   aunque se hubiera rechazado. Ahora el aviso es solo de lo que se estaba pagando y, sin respuesta, se dice que se está esperando.
@@ -43,7 +59,7 @@
 - **Contigo**: la portada pedía dos veces las lecturas del día; ahora una (`hooks/useDailyReadings.ts`).
 - Solo JS.
 
-## 2026-12-25 22:20 — Caza de bugs (4): pañuelo, Comunica y editor de canciones
+## 2026-12-25 21:20 — Caza de bugs (4): pañuelo, Comunica y editor de canciones
 
 - **Pañuelo**: un intercambio ya no pierde piezas si se corta la red al proponer o si se ofrece otra antes de recoger la anterior
   (`hooks/usePanueloTrade.ts`). Dato nuevo en el móvil: `owner` en `@panuelo_state`; al entrar otra cuenta, lo de la anterior se aparta en vez de

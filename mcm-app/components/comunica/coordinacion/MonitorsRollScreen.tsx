@@ -360,6 +360,9 @@ function Editor({
   });
   useEffect(() => {
     if (!outbox) return;
+    // Lo que ya estaba subido al abrir no es de esta visita (como `useRollSave`).
+    const before = outbox.get(key);
+    if (before?.status === 'applied') handled.current ??= before.clientId;
     return outbox.subscribe(() => {
       const q = outbox.get(key);
       if (!q || q.status !== 'applied' || handled.current === q.clientId)

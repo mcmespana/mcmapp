@@ -181,6 +181,7 @@ function PayFlow({
   const [other, setOther] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [inBrowser, setInBrowser] = useState(false);
   const busy = useRef(false);
   const indicated = checkout.amountCents;
   const fromRegistration = typeof checkout.returnTo === 'object';
@@ -225,11 +226,14 @@ function PayFlow({
 
   const openBrowser = async () => {
     if (cents == null) return;
+    // Sin la hoja mientras tanto: la dirección del banco es de un solo uso y, si la cargara también ella, al navegador le llegaría caducada.
+    setInBrowser(true);
     await card.startBrowser(cents, async (url) => {
       const r = await WebBrowser.openAuthSessionAsync(url, BROWSER_RETURN);
       if (r.type !== 'success') return 'closed' as GatewayResult;
       return parseBrowserReturn(r.url)?.returned ?? 'closed';
     });
+    setInBrowser(false);
   };
 
   /** A dónde se vuelve: la inscripción de la que venía (con «Pago hecho…» o «esperando al banco») o Pagos. */
@@ -369,7 +373,7 @@ function PayFlow({
         </View>
       ) : null}
 
-      {phase.kind === 'paying' && card.attempt ? (
+      {phase.kind === 'paying' && card.attempt && !inBrowser ? (
         <CardGatewaySheet
           attempt={card.attempt}
           amountLabel={centsToEuro(card.amountCents)}

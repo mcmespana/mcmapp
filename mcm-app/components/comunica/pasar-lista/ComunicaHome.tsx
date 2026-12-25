@@ -424,14 +424,16 @@ function HomeContent({
 
       {shortcut ? (
         <FeaturedRecordCard
-          kicker={kickerFor(shortcut.proposal, !!shortcutRoll, todayDay)}
+          kicker={kickerFor(shortcut.proposal, shortcutRoll?.status, todayDay)}
           code={groupTitle(shortcut.group).code}
           title={groupTitle(shortcut.group).name ?? ''}
           lines={[
             shortcutRoll
               ? [
                   shortcut.group.schoolLevels.join(', '),
-                  `${cameLabel(shortcutRoll.counts.came)}, ${missedLabel(shortcutRoll.counts.missed)}`,
+                  shortcutRoll.status === 'taken'
+                    ? `${cameLabel(shortcutRoll.counts.came)}, ${missedLabel(shortcutRoll.counts.missed)}`
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')
@@ -643,8 +645,13 @@ function HomeContent({
   );
 }
 
-function kickerFor(p: Proposal, taken: boolean, today: string) {
-  if (taken) return { label: 'Pasada', tone: 'positive' as const };
+function kickerFor(
+  p: Proposal,
+  roll: 'taken' | 'skipped' | undefined,
+  today: string,
+) {
+  if (roll === 'taken') return { label: 'Pasada', tone: 'positive' as const };
+  if (roll === 'skipped') return { label: 'Sin registro' };
   if (p.notice?.kind === 'next') return { label: 'Próxima' };
   if (p.session.date === today)
     return { label: 'Hoy', tone: 'accent' as const };

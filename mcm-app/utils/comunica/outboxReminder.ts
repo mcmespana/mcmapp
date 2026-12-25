@@ -8,7 +8,7 @@
 //     (avisos, pañuelos, el alta del móvil…) no cuenta.
 //   · Al pasar la app a segundo plano con alguna, se programa UNO a los 60
 //     min; si cae entre las 22:00 y las 8:30 de Madrid, a las 8:30.
-//   · Con alguna atascada, el texto cambia: hay que abrirla, no basta la red.
+//   · Con alguna atascada o rechazada, el texto cambia: hay que abrirla, no basta la red.
 
 import type { ComunicaPushData } from '@/services/comunica/contract';
 import type { OutboxEntry } from '@/services/comunica/outbox';
@@ -29,6 +29,7 @@ const QUIET_UNTIL = '08:30';
 
 export interface UnsentLists {
   count: number;
+  /** Las que no suben solas: atascadas o rechazadas por el servidor. */
   stuck: number;
 }
 
@@ -45,7 +46,11 @@ export function unsentLists(entries: readonly OutboxEntry[]): UnsentLists {
   );
   return {
     count: lists.length,
-    stuck: lists.filter((e) => e.status === 'stuck').length,
+    stuck: lists.filter(
+      (e) =>
+        e.status === 'stuck' ||
+        (e.status === 'failed' && e.error?.auto === false),
+    ).length,
   };
 }
 

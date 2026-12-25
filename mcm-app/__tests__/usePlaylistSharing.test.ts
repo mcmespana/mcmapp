@@ -20,6 +20,7 @@ import { useToast } from '@/contexts/AppToastContext';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useUserProfile } from '@/contexts/UserProfileContext';
+import { invalidateChoirHistory } from '@/hooks/useChoirHistory';
 import { useMyChoir } from '@/hooks/useMyChoir';
 import { usePlaylistLink } from '@/hooks/usePlaylistLink';
 import {
@@ -50,6 +51,9 @@ jest.mock('@/contexts/UserProfileContext', () => ({
 }));
 jest.mock('@/hooks/useMyChoir', () => ({
   useMyChoir: jest.fn(),
+}));
+jest.mock('@/hooks/useChoirHistory', () => ({
+  invalidateChoirHistory: jest.fn(),
 }));
 jest.mock('@/hooks/usePlaylistLink', () => ({
   usePlaylistLink: jest.fn(),
@@ -312,6 +316,8 @@ describe('saveNew', () => {
       expect.objectContaining({ name: 'Nueva', choirId: 'coro-1' }),
     );
     expect(upsertChoirPlaylist).toHaveBeenCalled();
+    // «Cuándo se cantó» la cuenta ya, sin esperar los 10 minutos.
+    expect(invalidateChoirHistory).toHaveBeenCalledTimes(1);
   });
 
   it('si ya hay una subida en curso, ignora la segunda llamada', async () => {
