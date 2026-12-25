@@ -5,7 +5,7 @@
  * carácter.
  *
  * Los acordes nuevos salen de la misma transposición que pinta la hoja
- * (`Song.transpose` de ChordSheetJS, `utils/songDocument.ts`): lo que se
+ * (`utils/transposeSong.ts`): lo que se
  * guarda es lo que quien dirige estaba viendo. Se colocan uno a uno, en
  * orden, sobre los `[…]` del texto; si no cuadran exactamente con lo que
  * ChordSheetJS ha leído, no se toca nada (`mismatch`).
@@ -16,6 +16,7 @@
  * Lógica PURA: `__tests__/songRetune.test.ts`.
  */
 import { ChordLyricsPair, ChordProParser, Tag, type Song } from 'chordsheetjs';
+import { transposeSong } from './transposeSong';
 
 export type RetuneResult =
   | {
@@ -82,7 +83,7 @@ export function retuneContent(
   let keys: string[];
   try {
     const song = new ChordProParser().parse(text);
-    const moved = song.transpose(semitones);
+    const moved = transposeSong(song, semitones);
     before = chordsOf(song);
     after = chordsOf(moved);
     keys = keysOf(moved);
