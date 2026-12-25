@@ -17,6 +17,7 @@ import {
 import {
   draftFromDetail,
   draftProblems,
+  messageText,
   newDraft,
   noticeDay,
   sendsNow,
@@ -276,6 +277,33 @@ describe('«Preparar la sesión»', () => {
     });
     expect(b.notice).toMatchObject({ when: 'day', day: '2026-12-11' });
     expect(b.notice.message).not.toMatch(/\{[td]\}/);
+  });
+});
+
+describe('el texto del aviso', () => {
+  const mic = { key: 'mic', label: 'Todo el MIC', groupIds: ['g1'] };
+  const draft = () => ({
+    ...newDraft({
+      date: SAT,
+      schedule: DEFAULT_SCHEDULE,
+      firstPreset: mic,
+      pick: () => 0,
+    }),
+    title: 'Gymkana',
+  });
+
+  it('dice el día como se lee cuando sale, no cuando se prepara', () => {
+    const friday = '2026-12-11';
+    // Preparada el viernes y sale el sábado: «mañana» sería el domingo.
+    expect(messageText({ ...draft(), when: 'day' }, friday)).toContain(
+      'sesión de hoy',
+    );
+    expect(
+      messageText({ ...draft(), when: 'dayBefore' }, '2026-12-08'),
+    ).toContain('sesión de mañana');
+    expect(messageText({ ...draft(), when: 'now' }, friday)).toContain(
+      'sesión de mañana',
+    );
   });
 });
 

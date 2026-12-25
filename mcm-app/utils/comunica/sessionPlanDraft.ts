@@ -185,12 +185,19 @@ export function pickText(
   return list[Math.floor(pick() * list.length) % list.length]!;
 }
 
-/** El texto tal como llega («Sesión de mañana lista: …»). */
+/**
+ * El texto tal como llega («Sesión de mañana lista: …»). El día se dice desde
+ * el día en que SALE: preparada el viernes para el sábado por la mañana, es la
+ * sesión «de hoy», no la «de mañana».
+ */
 export function messageText(draft: PlanDraft, today: string): string {
   return fillText(
     draft.message,
     oneLine(draft.title) || 'la sesión',
-    dayLabel(draft.date, today),
+    dayLabel(
+      draft.date,
+      sendsNow(draft, today) ? today : (noticeDay(draft) ?? today),
+    ),
   );
 }
 
