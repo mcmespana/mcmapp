@@ -160,6 +160,25 @@ describe('session (el remoto visible)', () => {
   });
 });
 
+describe('otra persona toma el mando', () => {
+  it('quien dirigía pasa a seguir, y al salir no cierra la sesión del nuevo', async () => {
+    const { result } = await mount();
+    await act(async () => result.current.startAsMaster('1234', []));
+    const mine = { deviceId: result.current.deviceId, lastSeen: 1 };
+    await act(async () => lastOnChange!({ v: 1, master: mine }));
+    expect(result.current.mode).toBe('master');
+
+    await act(async () =>
+      lastOnChange!({ v: 1, master: { deviceId: 'otro', lastSeen: 2 } }),
+    );
+    expect(result.current.mode).toBe('slave');
+    await act(async () => result.current.publishPlaylist([]));
+    expect(publishChoirPlaylist).not.toHaveBeenCalled();
+    await act(async () => result.current.leave());
+    expect(closeChoirSession).not.toHaveBeenCalled();
+  });
+});
+
 describe('startAsMaster / joinAsSlave', () => {
   it('startAsMaster crea la sesión remota y pasa a modo master', async () => {
     const { result } = await mount();
