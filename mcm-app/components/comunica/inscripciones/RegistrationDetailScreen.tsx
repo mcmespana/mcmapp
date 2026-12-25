@@ -173,7 +173,10 @@ function Detail({
   const { cancel, busy } = useRegistrationWrites(pid, reg.id);
   const { pay, view } = usePayLink();
   // Si la app se cerró a mitad de un pago, aquí se comprueba y se dice una vez cómo acabó.
-  const resumed = useResumedAttempt(pid);
+  const resumed = useResumedAttempt(pid, {
+    registrationId: reg.id,
+    paymentId: reg.payment.paymentId,
+  });
   const [cancelError, setCancelError] = React.useState<Note | null>(null);
   const today = madridDay(comunicaNow());
   const past = isPast(

@@ -5,7 +5,7 @@
 // app» si no le pudo llegar el aviso). Acciones: recordar a quien no la ha
 // leído (una vez cada 10 minutos), corregirla y retirarla.
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
@@ -24,6 +24,7 @@ import {
   useSessionPlan,
   useSessionPlanActions,
 } from '@/hooks/comunica/sessionPlans';
+import { useClientId } from '@/hooks/comunica/useClientId';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
@@ -35,7 +36,6 @@ import {
   nextText,
   NUDGE_TEXTS,
 } from '@/utils/comunica/sessionPlans';
-import { uuidV4 } from '@/utils/comunica/uuid';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState from '../comun/AreaState';
@@ -272,20 +272,19 @@ function NudgeSheet({
   const [message, setMessage] = useState(NUDGE_TEXTS[0]!);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const clientId = useRef<string | null>(null);
+  const clientId = useClientId();
 
   const send = async () => {
     const text = message.replace(/\s+/g, ' ').trim();
     if (!text) return;
     setSending(true);
     setError(null);
-    clientId.current ??= uuidV4();
     try {
       const r = await actions.nudge(planId, {
-        clientId: clientId.current,
+        clientId: clientId.get([planId, text]),
         message: text,
       });
-      clientId.current = null;
+      clientId.done();
       h.formSuccess();
       onSent(
         r.recent

@@ -4,6 +4,26 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 23:00 — Caza de bugs (5): pagos, inscripciones, exportación de Contigo y calendarios
+
+- **Pagos**: «Ya tienes tu plaza» salía en otra inscripción sin pagar o en la de otro hijo, y al volver del banco sin red decía «Pago hecho»
+  aunque se hubiera rechazado. Ahora el aviso es solo de lo que se estaba pagando y, sin respuesta, se dice que se está esperando.
+- **Guardar tras un corte de red**: si se corregía algo (el IBAN, datos, un documento), la app decía «guardado» y quedaba lo primero. El
+  `clientId` cambia si cambia el contenido (`hooks/comunica/useClientId.ts`).
+- **Inscribir a dos hijos**: lo escrito para uno ya no pasa al otro al cambiar de persona.
+- **Documentos**: las fotos se suben a 2.000 px de ancho (iban a 800 y la letra pequeña no se leía), y elegir un segundo archivo que no vale ya
+  no estropea el primero.
+- **Lo pendiente de Comunica** no se pierde si se guarda algo nada más abrir. Tras un «no tienes permiso» (403) la app espera 5 minutos antes
+  de volver a pedirlo sola.
+- **Contigo**: la exportación trae las revisiones de la cuenta que el móvil no tiene, y avisa si no ha podido; «Añadir hora» funciona cerca de
+  medianoche; un día sin frase no deja sin frase a los demás avisos.
+- **Agenda**: una página de error o el portal de una wifi ya no la vacían. En la Cloud Function `cacheCalendarIcs`, también:
+  **pendiente de desplegar** (`functions/src/calendarFeed.ts`).
+- **Lecturas**: si Vida Nueva no trae el evangelio, se queda el de Dominicos (`scraper-lecturas/`).
+- **Cantoral**: borrar una playlist de la nube no borra la de otro coro si el código se ha vuelto a dar, y el metrónomo no arranca solo después
+  de pararlo. El globo de avisos ya no cuenta los borrados.
+- La app, solo JS.
+
 ## 2026-12-25 22:05 — Rendimiento: arranque, listas, directo y datos
 
 - **Arranque**: cada módulo se ejecuta la primera vez que se usa, no al abrir la app (`inlineRequires`, `metro.config.js`). Lo que tiene que

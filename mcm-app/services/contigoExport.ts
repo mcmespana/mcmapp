@@ -16,6 +16,8 @@ import {
   type ExportOptions,
   type StoredRevision,
 } from '@/utils/contigoExport';
+import { readContigoRevisions } from '@/utils/authHelpers';
+import { logger } from '@/utils/logger';
 import { printWhenReady } from '@/utils/printWhenReady';
 import { shareText } from '@/utils/shareText';
 
@@ -43,14 +45,51 @@ export async function loadRevisions(): Promise<StoredRevision[]> {
   return out;
 }
 
+/** Sin red, Firebase no falla: se queda esperando. */
+const CLOUD_TIMEOUT_MS = 6000;
+
+/**
+ * Las revisiones de la cuenta: en un móvil nuevo o reinstalado, las que aún no
+ * se han abierto solo están ahí. `null` = no se han podido traer.
+ */
+export async function loadCloudRevisions(
+  uid: string,
+): Promise<StoredRevision[] | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const remote = await Promise.race([
+      readContigoRevisions(uid),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('sin respuesta')),
+          CLOUD_TIMEOUT_MS,
+        );
+      }),
+    ]);
+    return Object.entries(remote).map(([date, r]) => ({ ...r, date }));
+  } catch (e) {
+    logger.warn('contigo export: revisiones de la cuenta', e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** `cloud`: las revisiones de la cuenta. Con las dos, gana la del móvil (como en la pantalla). */
 export async function loadExportDays(
   opts: ExportOptions,
+  cloud: StoredRevision[] = [],
 ): Promise<ExportDay[]> {
   const [bookmarks, revisions] = await Promise.all([
     opts.highlights ? loadLocalBookmarks() : Promise.resolve([]),
     opts.revisions ? loadRevisions() : Promise.resolve([]),
   ]);
-  return collectExportDays(bookmarks, revisions, opts);
+  const local = new Set(revisions.map((r) => r.date));
+  return collectExportDays(
+    bookmarks,
+    [...revisions, ...cloud.filter((r) => !local.has(r.date))],
+    opts,
+  );
 }
 
 export async function shareExportText(
