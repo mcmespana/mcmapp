@@ -34,6 +34,7 @@ import {
   normalizeSchedule,
   oneLine,
   partLabelFor,
+  scheduleProblem,
   type AudiencePreset,
 } from './sessionPlans';
 
@@ -261,6 +262,8 @@ export function draftProblems(draft: PlanDraft, today: string): string[] {
     out.push('El título es demasiado largo.');
   if (!normalizeSchedule(draft.schedule).items.length)
     out.push('El horario necesita al menos un momento.');
+  const clock = scheduleProblem(draft.schedule);
+  if (clock) out.push(clock);
   if (!draft.parts.length) out.push('Falta para quién es.');
   if (draft.parts.length > PLAN_PARTS_MAX)
     out.push(`Como mucho ${PLAN_PARTS_MAX} partes.`);

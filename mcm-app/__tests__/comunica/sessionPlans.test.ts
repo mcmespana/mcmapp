@@ -14,6 +14,7 @@ import {
   NOTICE_TEXTS,
   parseClock,
   planPhase,
+  scheduleProblem,
 } from '@/utils/comunica/sessionPlans';
 import {
   draftFromDetail,
@@ -381,6 +382,35 @@ describe('lo que no se ve no se manda', () => {
       'Cine',
     );
     expect(body([p('a', 'Cine')]).parts[0]!.title).toBeUndefined();
+  });
+
+  it('una hora sin arreglar se entiende y una imposible se dice', () => {
+    const schedule = {
+      name: 'Sábado',
+      liveFrom: '1545',
+      items: [
+        { at: '16:00', label: 'Llegada' },
+        // Escrita y a «Enviar», sin salir del campo.
+        { at: '1730', label: 'Merienda' },
+      ],
+    };
+    expect(normalizeSchedule(schedule)).toMatchObject({
+      liveFrom: '15:45',
+      items: [
+        { at: '16:00', label: 'Llegada' },
+        { at: '17:30', label: 'Merienda' },
+      ],
+    });
+    expect(scheduleProblem(schedule)).toBeNull();
+    expect(
+      scheduleProblem({
+        ...schedule,
+        items: [...schedule.items, { at: '18:7', label: 'Misa' }],
+      }),
+    ).toBe('No se entiende la hora de «Misa».');
+    expect(scheduleProblem({ ...schedule, liveFrom: '' })).toMatch(
+      /pantalla de bloqueo/,
+    );
   });
 });
 
