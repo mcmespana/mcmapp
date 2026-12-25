@@ -10,6 +10,8 @@
  *   (`songs/ediciones`: pares `…Old`/`…New`).
  */
 
+import { passingChord } from './chordNotation';
+
 export interface EditorChord {
   /** Índice en la letra (sin acordes) donde cae. */
   pos: number;
@@ -199,6 +201,9 @@ function oneChordToEnglish(part: string): string {
  * que es como se guarda. Lo que no se reconoce se deja tal cual.
  */
 export function chordToEnglish(input: string): string {
+  // «(lam)», de paso: se traduce lo de dentro.
+  const passing = passingChord(input);
+  if (passing !== null) return `(${chordToEnglish(passing)})`;
   return input
     .trim()
     .replace(/♯/g, '#')
