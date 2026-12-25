@@ -1,6 +1,6 @@
 import { logger } from '@/utils/logger';
 import { useState, useEffect } from 'react';
-import { getDatabase, ref, get } from 'firebase/database';
+import { getDatabase, ref, get, type DataSnapshot } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { gospelFromNode } from '@/utils/dailyPhrase';
@@ -43,6 +43,21 @@ const CACHE_PREFIX = DAILY_READINGS_PREFIX;
 // `await` (fire-and-forget, con catch dentro de `pruneDailyReadingsCache`)
 // para no retrasar el primer render de las lecturas del día.
 let prunedThisSession = false;
+
+// La portada de Contigo monta el hook dos veces (las lecturas y la frase del
+// día): el que llega segundo se engancha a la petición que ya está en curso.
+const inflight = new Map<string, Promise<DataSnapshot>>();
+
+function fetchReadings(date: string): Promise<DataSnapshot> {
+  const running = inflight.get(date);
+  if (running) return running;
+  const db = getDatabase(getFirebaseApp());
+  const p = get(ref(db, `seccion_oracion/lecturas/${date}`)).finally(() => {
+    inflight.delete(date);
+  });
+  inflight.set(date, p);
+  return p;
+}
 
 export function useDailyReadings(dateStr: string) {
   // Las lecturas van con su fecha: al pasar de día, las del anterior no valen
@@ -127,10 +142,7 @@ export function useDailyReadings(dateStr: string) {
         }
 
         // 2. Fetch from Firebase
-        const db = getDatabase(getFirebaseApp());
-        const snapshot = await get(
-          ref(db, `seccion_oracion/lecturas/${dateStr}`),
-        );
+        const snapshot = await fetchReadings(dateStr);
 
         if (snapshot.exists()) {
           const data = snapshot.val();

@@ -24,6 +24,17 @@
   de pararlo. El globo de avisos ya no cuenta los borrados.
 - La app, solo JS.
 
+## 2026-12-25 22:05 — Rendimiento: arranque, listas, directo y datos
+
+- **Arranque**: cada módulo se ejecuta la primera vez que se usa, no al abrir la app (`inlineRequires`, `metro.config.js`). Lo que tiene que
+  correr al arrancar va en `utils/arranque.ts`; lo vigila `__tests__/arranqueImports.test.ts`. En web (móvil simulado), de 5,6 a 5,4 s.
+- **Web**: los bundles con hash ya guardados no se vuelven a pedir en cada visita (`public/sw.js`).
+- **Directo**: cada móvil que sigue late cada 30 s, y cada latido repintaba el directo entero en todos. Ahora los latidos se aplican como
+  mucho cada 15 s y lo demás (canción, avisos, quién entra) al momento (`utils/liveSessionDiff.ts`).
+- **Lista de canciones**: «mi coro» se lee del móvil una vez para toda la app, no una por canción (`hooks/useMyChoir.ts`).
+- **Contigo**: la portada pedía dos veces las lecturas del día; ahora una (`hooks/useDailyReadings.ts`).
+- Solo JS.
+
 ## 2026-12-25 22:20 — Caza de bugs (4): pañuelo, Comunica y editor de canciones
 
 - **Pañuelo**: un intercambio ya no pierde piezas si se corta la red al proponer o si se ofrece otra antes de recoger la anterior
