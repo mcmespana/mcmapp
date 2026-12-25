@@ -13,6 +13,19 @@
   pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
 - Solo JS.
 
+## 2026-12-25 11:13 — Contigo: caza de bugs (lo marcado, lo subrayado y el cambio de día)
+
+- **Lo marcado con mala red se desmarcaba solo**: la copia de la nube se fundía con lo leído antes de descargarla y la portada releía el disco
+  con un guardado a medias (`contexts/ContigoHabitsContext.tsx`).
+- **Con la app abierta de un día para otro, Contigo seguía en ayer**: «hoy» se revisa a medianoche y al volver a primer plano.
+- **Al pasar de día se quedaban las lecturas del anterior** (y «Guardar» las archivaba con la fecha nueva): `hooks/useDailyReadings.ts`.
+- **Lo subrayado sin red se borraba al reabrir con sesión**. Dato nuevo y opcional: `updatedAt` en `users/<uid>/contigo/bookmarks/<fecha>`; gana
+  la copia más reciente y se sube lo pendiente. Lo subrayado en un día futuro se recoloca por su frase cuando cambia el texto.
+- **«Tu año» en enero**: quien no tenía nada del año anterior se quedaba en él sin poder pasar al nuevo.
+- **Temporizador (Android)**: pausar desde la pantalla de bloqueo quita el aviso de fin, y reanudar lo pone a la hora nueva.
+- **Examen del día**: pasar a otro día nada más guardar ya no cierra la pantalla.
+- Solo JS.
+
 ## 2026-12-25 10:56 — Cantoral: cambiar el tono de una canción con `{key: Aadd9}`
 
 - **Una canción con un acorde en `{key:}`** («Aadd9») daba la hoja de error al cambiarle el tono (Sentry MCMAPP-4C). `parseChordPro` se queda
