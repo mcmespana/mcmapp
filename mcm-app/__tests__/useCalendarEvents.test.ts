@@ -4,7 +4,7 @@
  * UTC → local cuando el feed emite `Z`), y descarga en paralelo + ventana
  * de frescura del hook (Plan 008).
  */
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useCalendarEvents, {
   addDaysISO,
@@ -265,6 +265,48 @@ describe('useCalendarEvents — descarga en paralelo (Plan 008)', () => {
     expect((global.fetch as jest.Mock).mock.calls.length).toBeGreaterThan(
       callsAfterFirst,
     );
+  });
+});
+
+describe('useCalendarEvents — respuestas de error y listas distintas', () => {
+  const originalEnv = process.env.EXPO_PUBLIC_CORS_PROXY_URL;
+
+  beforeEach(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+    delete process.env.EXPO_PUBLIC_CORS_PROXY_URL;
+    __resetCalendarCacheForTests();
+    await AsyncStorage.clear();
+    (global as any).fetch = jest.fn();
+  });
+
+  afterAll(() => {
+    process.env.EXPO_PUBLIC_CORS_PROXY_URL = originalEnv;
+  });
+
+  it('un 500 de Google (página HTML) no vacía el calendario que ya se veía', async () => {
+    const calendars = [cal('A', 'https://a.example/err.ics')];
+    const cached = {
+      '2026-05-10': [
+        { startDate: '2026-05-10', title: 'Convivencia', calendarIndex: 0 },
+      ],
+    };
+    await AsyncStorage.setItem('calendar_events', JSON.stringify(cached));
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      status: 500,
+      text: () => Promise.resolve('<html>Error 500</html>'),
+    } as Response);
+
+    const { result } = await renderHook(() => useCalendarEvents(calendars));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    expect(result.current.eventsByDate['2026-05-10']).toHaveLength(1);
+    expect(
+      JSON.parse((await AsyncStorage.getItem('calendar_events')) as string),
+    ).toEqual(cached);
   });
 });
 

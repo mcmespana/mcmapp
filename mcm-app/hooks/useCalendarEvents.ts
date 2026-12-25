@@ -116,6 +116,9 @@ async function fetchOneCalendar(cfg: CalendarConfig): Promise<ParsedEvent[]> {
   } else {
     res = await fetch(cfg.url);
   }
+  // Un 404/429/500 trae una página HTML: parseada daba «cero eventos», pasaba
+  // por descarga completa y vaciaba la agenda (y su caché).
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
   return parseICS(text);
 }
