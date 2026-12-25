@@ -289,7 +289,7 @@ export function EventAccessProvider({
     if (!hasRules || autoSubscribed) return;
     AsyncStorage.getItem(AUTO_SUBSCRIBED_KEY)
       .then((raw) => {
-        const v = raw ? (JSON.parse(raw) as unknown) : [];
+        const v = raw ? JSON.parse(raw) : [];
         setAutoSubscribed(
           Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [],
         );

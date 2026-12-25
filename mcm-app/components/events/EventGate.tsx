@@ -122,11 +122,11 @@ function GateScreen({ event }: { event: EventConfig }) {
     return <ListSkeleton isDark={isDark} rows={6} label="Comprobando" />;
   }
 
-  const goHome = () => router.navigate('/' as never);
+  const goHome = () => router.navigate('/');
 
   const openComunica = () => {
     setPendingEventReturnTo(returnTo);
-    router.navigate({ pathname: '/comunica', params: { returnTo } } as never);
+    router.navigate({ pathname: '/comunica', params: { returnTo } });
   };
 
   const openChoose = () => {
@@ -139,7 +139,7 @@ function GateScreen({ event }: { event: EventConfig }) {
     router.navigate({
       pathname: '/comunica/acceso-elegir',
       params: { k },
-    } as never);
+    });
   };
 
   const otherProfile = async () => {

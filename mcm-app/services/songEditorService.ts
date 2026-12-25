@@ -319,7 +319,7 @@ export function withLocalEdit(
   const all: Partial<SongSnapshot> & { contentMarkup?: string } = markup
     ? { ...fields, contentMarkup: fields.content }
     : fields;
-  return applyEditToCatalog(songs, category, filename, all) as unknown as
+  return applyEditToCatalog(songs, category, filename, all) as
     | SongsData
     | undefined;
 }
@@ -512,7 +512,7 @@ export async function readSongPhotos(
     // desde Expo 58 `fetch` es el de Expo, que esa forma no la admite, y la
     // foto no llegaba a salir del móvil («El cantoral no contesta»).
     if (f.file) form.append('files', f.file, f.name);
-    else form.append('files', new LocalFile(f.uri) as unknown as Blob);
+    else form.append('files', new LocalFile(f.uri) as Blob);
   }
   // En segundo plano: leer con la IA pasa del minuto a menudo, y en el
   // iPhone una petición se corta a los 60 s.

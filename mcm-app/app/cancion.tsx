@@ -54,9 +54,9 @@ export default function SongDeepLink() {
     // `withAnchor`: las categorías debajo de la canción, para que «atrás»
     // lleve a ellas (ver `utils/cantoralNavigation.ts`).
     router.replace(
-      (song
+      song
         ? cantoralHref('SongDetail', songOpenParams(song))
-        : cantoralHref('Categories')) as never,
+        : cantoralHref('Categories'),
       { withAnchor: true },
     );
   }, [data, loading, filename]);

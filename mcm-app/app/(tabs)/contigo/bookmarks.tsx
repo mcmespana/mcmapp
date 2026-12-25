@@ -233,7 +233,7 @@ export default function BookmarksScreen() {
                         router.push({
                           pathname: '/(tabs)/contigo/evangelio',
                           params: { date: b.date },
-                        } as never)
+                        })
                       }
                       style={[
                         styles.openBtn,

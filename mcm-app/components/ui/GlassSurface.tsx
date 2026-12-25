@@ -69,7 +69,7 @@ export default function GlassSurface({
       style={[
         StyleSheet.absoluteFill,
         { backgroundColor: webBackground },
-        webBlur as any,
+        webBlur,
         style,
       ]}
     >

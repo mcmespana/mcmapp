@@ -144,5 +144,5 @@ const styles = StyleSheet.create({
   },
   webview: {
     flex: 1,
-  } as any,
+  },
 });

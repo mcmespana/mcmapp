@@ -190,7 +190,7 @@ export function HabitTile({
   const inner = (
     <View style={styles.tileContent}>
       <MaterialIcons
-        name={habit.icon as any}
+        name={habit.icon}
         size={26}
         color={done ? '#fff' : accent}
       />

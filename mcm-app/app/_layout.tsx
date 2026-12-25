@@ -217,7 +217,7 @@ function InnerLayout() {
     //  ruta `onboarding` es un Stack.Screen registrado más abajo, no se
     //  detecta automáticamente — comparación con cast.)
     if ((segments[0] as string) === 'onboarding') return;
-    router.replace('/onboarding' as any);
+    router.replace('/onboarding');
   }, [
     showAnimation,
     profileLoading,

@@ -108,7 +108,7 @@ export function useDailyReadings(dateStr: string) {
         const cacheKey = `${CACHE_PREFIX}${dateStr}`;
         let cached = await AsyncStorage.getItem(cacheKey);
 
-        let foundInBookmarks: any = null;
+        let foundInBookmarks = null;
 
         // Una copia ilegible es como no tenerla: se baja otra vez.
         if (cached) {

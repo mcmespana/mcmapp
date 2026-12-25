@@ -56,7 +56,7 @@ export default function LecturasScreen() {
     router.push({
       pathname: '/(tabs)/contigo/lectura',
       params: { id },
-    } as never);
+    });
   };
   const propose = () => {
     if (!user) {
@@ -64,7 +64,7 @@ export default function LecturasScreen() {
       return;
     }
     h.navigate();
-    router.push('/(tabs)/contigo/proponer-lectura' as never);
+    router.push('/(tabs)/contigo/proponer-lectura');
   };
 
   const accent = HABITS.oracion.grad[1];

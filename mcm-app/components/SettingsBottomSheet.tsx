@@ -548,7 +548,7 @@ export default function SettingsBottomSheet({ visible, onClose }: Props) {
                     compact
                     onPress={() => {
                       handleClose();
-                      router.navigate(`/encuesta/${s.id}` as never);
+                      router.navigate(`/encuesta/${s.id}`);
                     }}
                   />
                 </View>

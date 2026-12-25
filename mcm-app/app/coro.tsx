@@ -48,7 +48,7 @@ export default function ChoirDeepLink() {
         // ignore
       }
     }
-    router.replace(target as never, { withAnchor: true });
+    router.replace(target, { withAnchor: true });
   }, [code, nowPlaying]);
 
   return (

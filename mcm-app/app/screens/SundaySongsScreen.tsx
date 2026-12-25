@@ -106,7 +106,7 @@ export default function SundaySongsScreen() {
             author: song.author,
             key: song.key,
             capo: song.capo,
-            media: extractSongMedia(song as never) ?? undefined,
+            media: extractSongMedia(song) ?? undefined,
           },
         ],
         currentIndex: 0,
@@ -152,8 +152,7 @@ export default function SundaySongsScreen() {
   // Se entra casi siempre DESDE Tu selección: `dismissTo` vuelve a ella en vez
   // de apilar otra; si no está debajo (desde Inicio), la pone en su lugar.
   const onPass = useCallback(() => {
-    if (passToSelection())
-      router.dismissTo(cantoralHref('SelectedSongs') as never);
+    if (passToSelection()) router.dismissTo(cantoralHref('SelectedSongs'));
   }, [passToSelection]);
 
   const onUploadToChoir = useCallback(() => {
@@ -162,7 +161,7 @@ export default function SundaySongsScreen() {
         cantoralHref('SelectedSongs', {
           hoja: 'guardar-coro',
           t: String(Date.now()),
-        }) as never,
+        }),
       );
   }, [passToSelection]);
 
