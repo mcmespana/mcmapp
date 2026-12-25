@@ -16,8 +16,8 @@ module.exports = (() => {
 
   // `inlineRequires`: cada módulo se ejecuta la primera vez que se USA, no al
   // cargar el bundle (así viene de serie en React Native; en Expo, apagado).
-  // Lo que tenga que correr al arrancar se importa sin nombre
-  // (`import '@/utils/sentry'`): esos no se retrasan. Lo vigila
+  // Lo que tenga que correr al arrancar se importa sin nombre en
+  // `utils/arranque.ts`: esos no se retrasan. Lo vigila
   // `__tests__/arranqueImports.test.ts`.
   const baseTransformOptions = config.transformer.getTransformOptions;
   config.transformer.getTransformOptions = async (...args) => {
