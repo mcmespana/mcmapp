@@ -122,10 +122,9 @@ import { convertChord } from '@/utils/chordNotation';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
-  encodeOfflinePlaylist,
+  catalogResolvers,
   decodeOfflinePlaylist,
-  parseSongNumber,
-  type FilenameResolver,
+  encodeOfflinePlaylist,
 } from '@/utils/offlinePlaylist';
 import { themeColors } from '@/constants/colors';
 
@@ -276,40 +275,10 @@ const SelectedSongsScreen: React.FC = () => {
   }, [allSongsData]);
 
   // --- QR offline -----------------------------------------------------------
-  // Resuelve filename → (categoría, número) para CODIFICAR la playlist offline.
-  const resolveSongInfo = useCallback(
-    (filename: string) => {
-      const meta = allSongsMap.get(filename);
-      if (!meta) return null;
-      return {
-        categoryKey: meta.originalCategoryKey,
-        number: parseSongNumber(meta.title, filename),
-      };
-    },
-    [allSongsMap],
-  );
-
-  // Resuelve (categoría, número) → filename para DECODIFICAR un QR offline
-  // contra el catálogo cacheado del dispositivo.
-  const offlineFilenameResolver = useMemo<FilenameResolver>(() => {
-    const byCatNum = new Map<string, string>();
-    if (allSongsData) {
-      for (const [categoryKey, cat] of Object.entries(allSongsData)) {
-        cat.songs.forEach((song) => {
-          const n = parseSongNumber(song.title, song.filename);
-          if (n != null) {
-            const key = `${categoryKey}:${n}`;
-            if (!byCatNum.has(key)) byCatNum.set(key, song.filename);
-          }
-        });
-      }
-    }
-    return {
-      resolveCategory: (categoryKey, number) =>
-        byCatNum.get(`${categoryKey}:${number}`) ?? null,
-      hasFilename: (filename) => allSongsMap.has(filename),
-    };
-  }, [allSongsData, allSongsMap]);
+  // Para CODIFICAR (filename → categoría y número) y DECODIFICAR (al revés,
+  // contra el catálogo cacheado de este móvil).
+  const { resolveSongInfo, filenameResolver: offlineFilenameResolver } =
+    useMemo(() => catalogResolvers(allSongsData), [allSongsData]);
 
   // URL del QR offline con la playlist entera embebida.
   const offlineUrl = useMemo(() => {
