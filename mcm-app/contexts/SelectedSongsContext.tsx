@@ -110,10 +110,25 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
   const [selectedSongs, setSelectedSongsState] = useState<SelectedSong[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
   const hydrationDone = useRef(false);
+  // La lista entera se cambió o se vació antes de leer el disco: lo guardado
+  // ya no cuenta.
+  const replacedEarly = useRef(false);
 
   // Hidratar desde AsyncStorage en el primer render.
   useEffect(() => {
     let cancelled = false;
+    // Lo que haya entrado antes de terminar de leer (abrir la app con un
+    // `.mcm` o un QR) se suma a lo guardado, no se pierde. La copia nueva hace
+    // que se guarde.
+    const restore = (stored: SelectedSong[]) =>
+      setSelectedSongsState((early) => {
+        if (replacedEarly.current) return [...early];
+        if (early.length === 0) return stored;
+        return normalizeOrder([
+          ...stored,
+          ...early.map((s) => ({ ...s, order: s.order + stored.length })),
+        ]);
+      });
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -121,7 +136,7 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
           const parsed = JSON.parse(raw) as StoredPlaylist;
           if (parsed && parsed.version === 2 && Array.isArray(parsed.songs)) {
             if (!cancelled) {
-              setSelectedSongsState(normalizeOrder(parsed.songs));
+              restore(normalizeOrder(parsed.songs));
             }
           }
         } else {
@@ -141,13 +156,15 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
                   }),
                 );
                 if (!cancelled) {
-                  setSelectedSongsState(migrated);
+                  restore(migrated);
                 }
               }
             } catch {
               // ignorar
             }
             await AsyncStorage.removeItem(LEGACY_STORAGE_KEY);
+          } else if (!cancelled) {
+            restore([]);
           }
         }
       } catch (e) {
@@ -226,6 +243,7 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
   }, []);
 
   const clearSelection = useCallback(() => {
+    if (!hydrationDone.current) replacedEarly.current = true;
     setSelectedSongsState([]);
   }, []);
 
@@ -263,6 +281,7 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
   }, []);
 
   const replaceAll = useCallback((songs: SelectedSong[]) => {
+    if (!hydrationDone.current) replacedEarly.current = true;
     setSelectedSongsState(normalizeOrder(songs));
   }, []);
 

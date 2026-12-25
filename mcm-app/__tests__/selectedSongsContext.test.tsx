@@ -108,6 +108,45 @@ describe('hidratación', () => {
   });
 });
 
+describe('una lista que entra antes de leer el disco (abrir un .mcm)', () => {
+  const stored = JSON.stringify({ version: 2, songs: [song('mia.txt', 0)] });
+  let release: () => void;
+  async function mountReading(raw: string | null) {
+    (AsyncStorage.getItem as jest.Mock).mockReturnValueOnce(
+      new Promise((r) => (release = () => r(raw))),
+    );
+    return renderHook(() => useSelectedSongs(), { wrapper });
+  }
+  const saved = async () =>
+    JSON.parse(
+      (await AsyncStorage.getItem(STORAGE_KEY)) ?? '{"songs":[]}',
+    ).songs.map((s: SelectedSong) => s.filename);
+
+  it('se suma a la guardada, y queda guardada', async () => {
+    const { result } = await mountReading(stored);
+    await act(async () => result.current.addSong('nueva.txt'));
+    await act(async () => release());
+    expect(result.current.selectedFilenames).toEqual(['mia.txt', 'nueva.txt']);
+    expect(await saved()).toEqual(['mia.txt', 'nueva.txt']);
+  });
+
+  it('sin nada guardado, también queda guardada', async () => {
+    const { result } = await mountReading(null);
+    await act(async () => result.current.addSong('nueva.txt'));
+    await act(async () => release());
+    expect(result.current.selectedFilenames).toEqual(['nueva.txt']);
+    expect(await saved()).toEqual(['nueva.txt']);
+  });
+
+  it('si la reemplaza entera, manda la nueva', async () => {
+    const { result } = await mountReading(stored);
+    await act(async () => result.current.replaceAll([song('nueva.txt', 0)]));
+    await act(async () => release());
+    expect(result.current.selectedFilenames).toEqual(['nueva.txt']);
+    expect(await saved()).toEqual(['nueva.txt']);
+  });
+});
+
 describe('añadir y quitar', () => {
   it('addSong añade con transpose 0 y orden al final', async () => {
     const { result } = await mountHydrated();
