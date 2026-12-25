@@ -428,12 +428,10 @@ describe('cambio de día con la app abierta', () => {
       doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
     });
     const oyentes: ((s: string) => void)[] = [];
-    jest
-      .spyOn(AppState, 'addEventListener')
-      .mockImplementation((_tipo, fn) => {
-        oyentes.push(fn as (s: string) => void);
-        return { remove: jest.fn() } as never;
-      });
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_tipo, fn) => {
+      oyentes.push(fn as (s: string) => void);
+      return { remove: jest.fn() } as never;
+    });
     const { boxA } = await renderTwoConsumersUnderSameProvider();
     expect(boxA.value!.todayStr).toBe('2026-12-31');
 

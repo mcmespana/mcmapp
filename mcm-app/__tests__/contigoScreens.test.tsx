@@ -430,6 +430,48 @@ describe('Examen del día', () => {
     expect(textos(tree)).not.toContain('no han ido tan bien');
   });
 
+  it('tras guardar, si pasas a otro día no te saca de la pantalla', async () => {
+    const back = jest.fn();
+    const router = jest
+      .spyOn(jest.requireMock('expo-router'), 'useRouter')
+      .mockReturnValue({ push: jest.fn(), replace: jest.fn(), back });
+    jest.useFakeTimers({ doNotFake: [...SIN_FALSEAR] });
+    try {
+      const tree = await montar(RevisionScreen);
+      const pulsar = (label: string) =>
+        act(async () => {
+          tree.root
+            .findAll(
+              (n) =>
+                n.props.accessibilityLabel === label &&
+                typeof n.props.onPress === 'function',
+            )[0]
+            .props.onPress();
+        });
+      await act(async () => {
+        tree.root
+          .findAll((n) => typeof n.props.onChangeText === 'function')[0]
+          .props.onChangeText('la familia');
+      });
+      await pulsar('Continuar');
+      await pulsar('Guardar revisión');
+      // El navegador de días va en la cabecera nativa (`headerTitle`).
+      const [pantalla] = tree.root.findAll(
+        (n) => typeof n.props.options?.headerTitle === 'function',
+      );
+      await act(async () => {
+        pantalla.props.options.headerTitle().props.onChange('2026-12-01');
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(back).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      router.mockRestore();
+    }
+  });
+
   it('sin examen guardado no hay aviso', async () => {
     const tree = await montar(RevisionScreen);
     expect(textos(tree)).not.toContain('Ya hiciste el examen');
