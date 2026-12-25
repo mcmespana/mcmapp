@@ -27,7 +27,9 @@ export function convertChord(chord: string, notation: Notation): string {
     },
   );
 
-  const isMinor = /[A-G][#b]?m(?![a-z])/i.test(chord);
+  // «Cm7» es menor y «CM7», mayor; pero el tono de la canción llega en
+  // mayúsculas («AM» es Am), y ahí la M va sola.
+  const isMinor = /[A-G][#b]?(?:m(?![a-z])|M(?=$|[/)]))/.test(chord);
   return isMinor ? converted.toLowerCase() : converted;
 }
 
