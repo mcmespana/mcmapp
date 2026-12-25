@@ -228,6 +228,44 @@ describe('sincronización con la nube', () => {
     expect(helpers.syncCarismochitoEntry).not.toHaveBeenCalled();
   });
 
+  it('dos cuentas en el mismo móvil: cada una con su colección', async () => {
+    const cloud: Record<string, unknown> = {
+      luis: { rojo: { count: 3, firstAt: 10 } },
+      eva: { verde: { count: 1, firstAt: 20 } },
+    };
+    helpers.fetchCarismochitos.mockImplementation(
+      async (uid: string) => cloud[uid],
+    );
+    mockUser.current = { uid: 'luis' };
+    const hook = await mount();
+    // La última captura de Luis no llega a la nube.
+    await act(async () => {
+      hook.result.current.catchCarismochito('chulapo');
+    });
+    helpers.syncCarismochitoEntry.mockClear();
+
+    mockUser.current = { uid: 'eva' };
+    await hook.rerender({});
+    await act(async () => {});
+    expect(Object.keys(hook.result.current.collection)).toEqual(['verde']);
+    expect(helpers.syncCarismochitoEntry).not.toHaveBeenCalled();
+    await hook.unmount();
+
+    mockUser.current = { uid: 'luis' };
+    const back = await mount();
+    expect(Object.keys(back.result.current.collection).sort()).toEqual([
+      'chulapo',
+      'rojo',
+    ]);
+    expect(helpers.syncCarismochitoEntry).toHaveBeenCalledTimes(1);
+    expect(helpers.syncCarismochitoEntry).toHaveBeenCalledWith(
+      'luis',
+      'chulapo',
+      expect.objectContaining({ count: 1 }),
+    );
+    helpers.fetchCarismochitos.mockImplementation(async () => ({}));
+  });
+
   it('lo atrapado sin sesión pasa a la cuenta con la que se entra', async () => {
     const hook = await mount();
     await act(async () => {

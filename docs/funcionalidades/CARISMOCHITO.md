@@ -157,6 +157,7 @@ Pendiente de definir con Izan — esto es el esqueleto para no perder el hilo:
 
 ```
 AsyncStorage  @carismochito_collection     { <variantId>: { count, firstAt } }
+AsyncStorage  @carismochito_collection_owner   De qué cuenta es (la de otra, en @carismochito_collection:{uid})
 RTDB          users/{uid}/carismochitos/{variantId} = { count, firstAt }
 ```
 
