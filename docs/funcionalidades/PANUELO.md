@@ -269,6 +269,7 @@ RTDB  /users/{uid}/panuelo              { color, items, layout, layoutAt, gone?,
 RTDB  /panueloTrades/{code}             Un intercambio en curso (contrato §4)
 AsyncStorage  @panuelo_state            Lo mismo que el nodo del usuario
 AsyncStorage  @panuelo_trade_pending    { code, role }: el intercambio a medias, para recuperarlo
+AsyncStorage  @panuelo_trade_later      Los de antes de ese, aún sin saber cómo acabaron
 AsyncStorage  @panuelo_trade_mine       Los códigos que abrió este móvil, para borrarlos al caducar
 AsyncStorage  @panuelo_seen             Ids de las piezas ya presentadas en este móvil
 AsyncStorage  @panuelo_tutorial_seen    Versión del tutorial ya vista en este móvil
@@ -545,9 +546,12 @@ hoja enseña el login; sin red, lo dice y no deja seguir.
   código a la vez, una gana y la otra lee «Otra persona ya ha contestado».
 - **Hora del servidor**: la caducidad se mira con `.info/serverTimeOffset`;
   un móvil con la hora mal no ve caducado un intercambio vivo.
-- **Recuperación**: el código en curso se guarda en `@panuelo_trade_pending`.
-  Si alguien cierra la app justo al aceptar, al volver a abrir el pañuelo se
-  aplica lo que faltaba (o se reabre la hoja, si sigue vivo).
+- **Recuperación**: el código en curso se guarda en `@panuelo_trade_pending`,
+  y quien contesta lo apunta **antes** de enviar (la propuesta puede llegar y
+  su respuesta perderse). Si alguien cierra la app justo al aceptar, al volver
+  a abrir el pañuelo (o al volver la red) se aplica lo que faltaba, o se reabre
+  la hoja si sigue vivo. Un intercambio solo se olvida cuando el servidor dice
+  cómo acabó: si se empieza otro antes, pasa a `@panuelo_trade_later`.
 - **Limpieza** (decisión del propietario): cada móvil borra al abrir el
   pañuelo los intercambios que abrió y ya caducaron; los aceptados se dejan
   un día, para la recuperación de la otra parte.
