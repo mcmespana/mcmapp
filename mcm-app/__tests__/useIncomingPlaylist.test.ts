@@ -14,7 +14,10 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
-import { useIncomingPlaylist } from '@/hooks/useIncomingPlaylist';
+import {
+  useIncomingPlaylist,
+  type IncomingSong,
+} from '@/hooks/useIncomingPlaylist';
 
 jest.mock('expo-linking', () => ({
   getInitialURL: jest.fn(() => Promise.resolve(null)),
@@ -56,7 +59,10 @@ describe('cold start (getInitialURL)', () => {
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
     await waitFor(() =>
-      expect(onImport).toHaveBeenCalledWith(['a.cho', 'b.cho']),
+      expect(onImport).toHaveBeenCalledWith([
+        { filename: 'a.cho' },
+        { filename: 'b.cho' },
+      ]),
     );
   });
 
@@ -78,7 +84,9 @@ describe('cold start (getInitialURL)', () => {
     mockText.mockResolvedValue(JSON.stringify(['c.cho']));
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
-    await waitFor(() => expect(onImport).toHaveBeenCalledWith(['c.cho']));
+    await waitFor(() =>
+      expect(onImport).toHaveBeenCalledWith([{ filename: 'c.cho' }]),
+    );
   });
 
   it('sin URL inicial, no llama a onImport', async () => {
@@ -103,7 +111,33 @@ describe('formatos del fichero', () => {
     const onImport = jest.fn();
     await renderHook(() => useIncomingPlaylist(onImport));
     await waitFor(() =>
-      expect(onImport).toHaveBeenCalledWith(['a.cho', 'b.cho']),
+      expect(onImport).toHaveBeenCalledWith([
+        { filename: 'a.cho' },
+        { filename: 'b.cho' },
+      ]),
+    );
+  });
+
+  it('el v2 trae el orden, el tono y la cejilla de cada canción', async () => {
+    (Linking.getInitialURL as jest.Mock).mockResolvedValue(
+      'file:///tmp/lista.mcm',
+    );
+    mockText.mockResolvedValue(
+      JSON.stringify({
+        version: 2,
+        songs: [
+          { filename: 'b.cho', order: 1, transpose: 0, capoOverride: 0 },
+          { filename: 'a.cho', order: 0, transpose: -2, capoOverride: null },
+        ],
+      }),
+    );
+    const onImport = jest.fn();
+    await renderHook(() => useIncomingPlaylist(onImport));
+    await waitFor(() =>
+      expect(onImport).toHaveBeenCalledWith([
+        { filename: 'a.cho', transpose: -2 },
+        { filename: 'b.cho', capoOverride: 0 },
+      ]),
     );
   });
 
@@ -142,7 +176,9 @@ describe('warm start (evento "url" en caliente)', () => {
     await renderHook(() => useIncomingPlaylist(onImport));
     await waitFor(() => expect(handler).not.toBeNull());
     await handler!({ url: 'file:///tmp/otra.mcm' });
-    await waitFor(() => expect(onImport).toHaveBeenCalledWith(['x.cho']));
+    await waitFor(() =>
+      expect(onImport).toHaveBeenCalledWith([{ filename: 'x.cho' }]),
+    );
   });
 
   it('usa siempre el onImport más reciente, sin volver a suscribirse', async () => {
@@ -155,14 +191,17 @@ describe('warm start (evento "url" en caliente)', () => {
     const onImportA = jest.fn();
     const onImportB = jest.fn();
     const { rerender } = await renderHook(
-      ({ cb }: { cb: (songs: string[]) => void }) => useIncomingPlaylist(cb),
+      ({ cb }: { cb: (songs: IncomingSong[]) => void }) =>
+        useIncomingPlaylist(cb),
       { initialProps: { cb: onImportA } },
     );
     await rerender({ cb: onImportB });
     expect(Linking.addEventListener).toHaveBeenCalledTimes(1);
 
     await handler!({ url: 'file:///tmp/lista.mcm' });
-    await waitFor(() => expect(onImportB).toHaveBeenCalledWith(['y.cho']));
+    await waitFor(() =>
+      expect(onImportB).toHaveBeenCalledWith([{ filename: 'y.cho' }]),
+    );
     expect(onImportA).not.toHaveBeenCalled();
   });
 

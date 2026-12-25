@@ -36,6 +36,7 @@
 
 import { Notation } from './chordNotation';
 import { keyLabel } from './transposeKey';
+import { transposeSong } from './transposeSong';
 import { abcTransposeFor, parseChordPro } from './songDocument';
 import {
   buildSheet,
@@ -115,7 +116,7 @@ function songModel(
 ): SheetModel {
   const { song, error } = parseChordPro(content);
   if (!song) throw new Error(error?.message ?? 'ChordPro no válido');
-  const transposed = transpose ? song.transpose(transpose) : song;
+  const transposed = transpose ? transposeSong(song, transpose) : song;
   return buildSheet(transposed, { notation });
 }
 

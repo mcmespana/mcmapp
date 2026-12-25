@@ -66,16 +66,29 @@ export function parseClock(raw: string): string | null {
 
 /** Los momentos en orden; el «en directo» nunca después del primero (como el servidor). */
 export function normalizeSchedule(x: ScheduleBody): ScheduleBody {
+  // Se puede guardar sin salir del campo de la hora («1730»): se arregla aquí.
   const items = x.items
-    .map((i) => ({ at: i.at, label: oneLine(i.label) }))
+    .map((i) => ({ at: parseClock(i.at) ?? i.at, label: oneLine(i.label) }))
     .filter((i) => i.label && isClock(i.at))
     .sort((a, b) => a.at.localeCompare(b.at));
-  const first = items[0]?.at ?? x.liveFrom;
+  const from = parseClock(x.liveFrom) ?? x.liveFrom;
+  const first = items[0]?.at ?? from;
   return {
     name: oneLine(x.name),
-    liveFrom: x.liveFrom > first ? first : x.liveFrom,
+    liveFrom: from > first ? first : from,
     items,
   };
+}
+
+/** Una hora que no se entiende, en palabras: si no, ese momento se perdía sin avisar. */
+export function scheduleProblem(
+  x: Pick<ScheduleBody, 'liveFrom' | 'items'>,
+): string | null {
+  const bad = x.items.find((i) => oneLine(i.label) && !parseClock(i.at));
+  if (bad) return `No se entiende la hora de «${oneLine(bad.label)}».`;
+  return parseClock(x.liveFrom)
+    ? null
+    : 'No se entiende desde qué hora sale en la pantalla de bloqueo.';
 }
 
 /** Quince minutos antes de una hora («16:00» → «15:45»). */

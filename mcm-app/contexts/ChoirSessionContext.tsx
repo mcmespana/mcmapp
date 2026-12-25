@@ -10,6 +10,7 @@
  * ignorar el tono del maestro y usar el suyo localmente (sin afectar a la
  * sesión remota).
  */
+import { BEAT_APPLY_MS, onlyBeats } from '@/utils/liveSessionDiff';
 import { logger } from '@/utils/logger';
 import React, {
   createContext,
@@ -107,6 +108,11 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
   // guardada nunca se recupera al reabrir la app.
   const [restored, setRestored] = useState(false);
   const unsubRef = useRef<(() => void) | null>(null);
+  /** Lo último aplicado, para no repintar por un latido (`onlyBeats`). */
+  const appliedRef = useRef<{ session: ChoirSession | null; at: number }>({
+    session: null,
+    at: 0,
+  });
 
   // Cargar deviceId persistente.
   useEffect(() => {
@@ -176,16 +182,36 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
     unsubRef.current?.();
     unsubRef.current = null;
     if (!code || mode === 'off') return;
+    // Suscripción nueva (otro código u otro papel): lo primero siempre entra.
+    appliedRef.current = { session: null, at: 0 };
     try {
       unsubRef.current = subscribeChoirSession(
         code,
         (s) => {
+          const now = Date.now();
+          const applied = appliedRef.current;
+          if (
+            now - applied.at < BEAT_APPLY_MS &&
+            onlyBeats(applied.session, s)
+          ) {
+            return;
+          }
+          appliedRef.current = { session: s, at: now };
           setRemote({ code, session: s });
           if (!s) {
             // El maestro la borró → todos a 'off'.
             setMode('off');
             setCode(null);
             setOverrideTranspose(null);
+          } else if (
+            mode === 'master' &&
+            s.master?.deviceId &&
+            s.master.deviceId !== deviceId
+          ) {
+            // Otra persona ha tomado el mando: desde ahora se la sigue. Si no,
+            // los dos publicaban a la vez y, al salir este, se cerraba la
+            // sesión del nuevo.
+            setMode('slave');
           }
         },
         (err) => {
@@ -199,7 +225,7 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
       unsubRef.current?.();
       unsubRef.current = null;
     };
-  }, [code, mode]);
+  }, [code, mode, deviceId]);
 
   const startAsMaster = useCallback<ChoirSessionContextValue['startAsMaster']>(
     async (newCode, playlist, opts) => {

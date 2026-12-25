@@ -171,17 +171,25 @@ export function EventAccessProvider({
     byId: Record<string, RemoteEventAccess>;
   }>({ personId: null, byId: {} });
   const inflight = useRef(false);
+  // Algo cambió (persona, reglas) a mitad de una comprobación: otra al acabar.
+  const again = useRef(false);
   const lastCheck = useRef(0);
 
-  const runCheck = useCallback(async (force: boolean) => {
+  const runCheck = useCallback(async function check(
+    force: boolean,
+  ): Promise<void> {
     const ids = Object.keys(familiesRef.current);
     if (ids.length === 0) return;
     const s = getSessionState();
     if (s.status !== 'signedIn' || !s.me) return;
-    if (inflight.current) return;
+    if (inflight.current) {
+      if (force) again.current = true;
+      return;
+    }
     if (!force && Date.now() - lastCheck.current < FOREGROUND_RECHECK_MS)
       return;
     inflight.current = true;
+    again.current = false;
     lastCheck.current = Date.now();
     const pid = s.me.personId;
     try {
@@ -211,6 +219,7 @@ export function EventAccessProvider({
       });
     } finally {
       inflight.current = false;
+      if (again.current) void check(true);
     }
   }, []);
 

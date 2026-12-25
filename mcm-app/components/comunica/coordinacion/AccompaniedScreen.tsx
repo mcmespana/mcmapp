@@ -1,7 +1,7 @@
 // «Acompañamiento» (BACKLOG §Q, rehecha el 23/12/2026): solo para quien
 // acompaña a monitores. Coordinación no entra: también es acompañada.
 //
-//   · «Mis acompañados»: los tuyos, con sus momentos del curso (el objetivo son
+//   · «Mis acompañados»: «Nuevo acompañamiento», lo que tienes programado y los tuyos, con sus momentos del curso (el objetivo son
 //     tres) y lo que hay que mirar de su tarea.
 //   · «Todos»: quién acompaña en la delegación, a cuántos y cómo va; nombrar a
 //     otra persona, y los monitores que aún no tienen acompañante.
@@ -17,12 +17,14 @@ import typography from '@/constants/typography';
 import { comunicaNow } from '@/services/comunica';
 import type {
   AccompanimentOverview,
+  AccompanimentPlan,
   Companion,
   TeamMember,
 } from '@/services/comunica/contract';
 import {
   useAccompaniment,
   useAccompanimentMoments,
+  useAccompanimentPlans,
   useCoordination,
 } from '@/hooks/comunica/coordination';
 import { useMe } from '@/hooks/comunica/useMe';
@@ -37,6 +39,7 @@ import {
   withoutCompanion,
   type MomentsMap,
 } from '@/utils/comunica/accompaniment';
+import { plansWith } from '@/utils/comunica/accompanimentPlans';
 import { madridDay } from '@/utils/comunica/madrid';
 import { memberLine } from '@/utils/comunica/monitorsRoll';
 import { h } from '@/utils/haptics';
@@ -50,6 +53,7 @@ import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { memberAsPerson } from '../pasar-lista/RollRow';
 import AccompaniedRow from './AccompaniedRow';
 import { NoticeLine } from './Moments';
+import NewAccompaniment from './NewAccompaniment';
 import {
   AppointSheet,
   AssignCompanionSheet,
@@ -74,6 +78,7 @@ export default function AccompaniedScreen({
   const q = useAccompaniment();
   const team = useCoordination();
   const moments = useAccompanimentMoments();
+  const planned = useAccompanimentPlans();
   const { me } = useMe();
   const t = useComunicaTheme();
   const [tab, setTab] = useState(initialTab);
@@ -96,11 +101,17 @@ export default function AccompaniedScreen({
             team: team.data.team,
             moments: momentsMap(moments.data),
             viewerId: me.personId,
+            plans: plansWith(planned.plans, me.personId),
           };
           return (
             <AreaScreen
               onRefresh={() =>
-                Promise.all([q.refetch(), team.refetch(), moments.refetch()])
+                Promise.all([
+                  q.refetch(),
+                  team.refetch(),
+                  moments.refetch(),
+                  planned.query.refetch(),
+                ])
               }
             >
               <DelegationSwitcher />
@@ -132,11 +143,13 @@ interface TabProps {
   team: TeamMember[];
   moments: MomentsMap;
   viewerId: string;
+  /** Lo que tiene programado quien mira, por día. */
+  plans: AccompanimentPlan[];
 }
 
 // ── Mis acompañados ─────────────────────────────────────────────────────────
 
-function Mine({ overview, team, moments, viewerId }: TabProps) {
+function Mine({ overview, team, moments, viewerId, plans }: TabProps) {
   const t = useComunicaTheme();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -153,6 +166,11 @@ function Mine({ overview, team, moments, viewerId }: TabProps) {
   );
   return (
     <>
+      <NewAccompaniment
+        team={team}
+        mineIds={own?.monitorIds ?? []}
+        plans={plans}
+      />
       <Text style={[styles.body, { color: t.textSecondary }]}>
         {[
           progress,
@@ -179,6 +197,7 @@ function Mine({ overview, team, moments, viewerId }: TabProps) {
               dates={momentsOf(moments, m.id, viewerId)}
               goal={overview.goal}
               from="acompanados"
+              plan={plans.find((p) => p.monitorId === m.id)}
             />
           ))}
         </Section>

@@ -14,7 +14,7 @@ import {
   lineFaultDescription,
   type LineFaultKind,
 } from '@/utils/lineFault';
-import { pushWithRetry } from '@/services/firebaseWrites';
+import { assertOnline, pushWithRetry } from '@/services/firebaseWrites';
 import {
   getCategoryFromFirebaseCategory,
   cleanSongTitle,
@@ -59,15 +59,23 @@ export default function ReportBugsModal({
   const [bugDescription, setBugDescription] = useState('');
   const [kind, setKind] = useState<LineFaultKind>('acorde');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = async () => {
     if (!line && !bugDescription.trim()) return;
+    setErrorMsg('');
     setIsSubmitting(true);
     try {
       const category = firebaseCategory
         ? getCategoryFromFirebaseCategory(firebaseCategory)
         : 'catZotros';
-      const cleanTitle = songTitle ? cleanSongTitle(songTitle) : 'Sin título';
+      // Firebase no admite `. # $ [ ] /` en la ruta («Quien llega a probar...»):
+      // el aviso no se mandaba y no decía nada. El título entero va dentro.
+      const cleanTitle =
+        cleanSongTitle(songTitle ?? '')
+          .replace(/[.#$[\]/]/g, ' ')
+          .trim() || 'Sin título';
+      await assertOnline();
       await pushWithRetry(`songs/fallitos/${category}/${cleanTitle}`, {
         description: line
           ? lineFaultDescription(kind, line.text, bugDescription)
@@ -89,6 +97,7 @@ export default function ReportBugsModal({
       if (onSuccess) onSuccess();
     } catch (error) {
       logger.error('Error submitting bug report:', error);
+      setErrorMsg('No se pudo enviar. Inténtalo de nuevo.');
     } finally {
       setIsSubmitting(false);
     }
@@ -97,6 +106,7 @@ export default function ReportBugsModal({
   const handleClose = () => {
     setBugDescription('');
     setKind('acorde');
+    setErrorMsg('');
     onClose();
   };
 
@@ -180,6 +190,13 @@ export default function ReportBugsModal({
           {bugDescription.length}/500
         </Text>
 
+        {errorMsg ? (
+          <View style={styles.errorRow}>
+            <MaterialIcons name="error-outline" size={15} color="#FF3B30" />
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          </View>
+        ) : null}
+
         {/* Botón principal */}
         <AppPrimaryButton
           label={isSubmitting ? 'Enviando...' : 'Enviar'}
@@ -242,6 +259,18 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 6,
     marginBottom: 20,
+  },
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  errorText: {
+    color: '#FF3B30',
+    ...typography.caption,
+    fontWeight: '500',
   },
   submitBtn: {
     marginBottom: 4,

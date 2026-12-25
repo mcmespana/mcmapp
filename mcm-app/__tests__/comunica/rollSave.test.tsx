@@ -162,4 +162,20 @@ describe('useRollSave', () => {
     });
     expect(sent[1].marks).toEqual({ [a]: null });
   });
+
+  it('«Sin registro» descarta las marcas puestas: no vuelven como cambios sin guardar', async () => {
+    const { hook, outbox, sent, release, roll } = await setup({ hold: true });
+    const id = roll.entries[0].person.id;
+    await act(async () => hook.result.current.mark(id, 'yes'));
+    await act(async () => {
+      await hook.result.current.save('skip');
+    });
+    await act(async () => release());
+    await act(async () => outbox.flush());
+    expect(sent[0]).toMatchObject({ action: 'skip', marks: {} });
+    expect(hook.result.current.outcome?.text).toBe(
+      'Guardada como «sin registro»',
+    );
+    expect(hook.result.current.draft.marks[id]).toBeNull();
+  });
 });

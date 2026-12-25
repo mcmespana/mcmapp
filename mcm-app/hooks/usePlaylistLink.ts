@@ -11,7 +11,7 @@
  * antes se perdía el hilo (subo desde el ordenador, importo en el móvil, y al
  * día siguiente ya no hay forma de sobrescribir "la mía").
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from '@/utils/logger';
 import { isValidCode } from '@/utils/playlistCodes';
@@ -38,15 +38,37 @@ export interface PlaylistLink {
   owned: boolean;
 }
 
+/**
+ * «Tu selección» y «Cantos para el domingo» montan cada una la suya (una
+ * debajo de la otra): lo que cambia una lo saben todas, como en `useMyChoir`.
+ * Si no, «Tu selección» seguía enlazada a la playlist anterior y ofrecía
+ * actualizarla con los cantos del domingo.
+ */
+const listeners = new Set<(link: PlaylistLink | null) => void>();
+
 export function usePlaylistLink() {
   const [link, setLinkState] = useState<PlaylistLink | null>(null);
   const [isHydrated, setHydrated] = useState(false);
+  // Lo que se lea del disco después de un cambio es más viejo que ese cambio.
+  const touchedRef = useRef(false);
+
+  useEffect(() => {
+    const onChange = (next: PlaylistLink | null) => {
+      touchedRef.current = true;
+      setLinkState(next);
+    };
+    listeners.add(onChange);
+    return () => {
+      listeners.delete(onChange);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        if (touchedRef.current) return;
         if (raw) {
           const parsed = JSON.parse(raw) as PlaylistLink;
           if (parsed?.code && isValidCode(parsed.code) && !cancelled) {
@@ -57,7 +79,12 @@ export function usePlaylistLink() {
           // que era nuestra (es lo que había subido este dispositivo) y que la
           // lista puede haber cambiado desde entonces (firma vacía).
           const legacy = await AsyncStorage.getItem(LEGACY_CODE_KEY);
-          if (legacy && isValidCode(legacy) && !cancelled) {
+          if (
+            legacy &&
+            isValidCode(legacy) &&
+            !cancelled &&
+            !touchedRef.current
+          ) {
             setLinkState({
               code: legacy,
               signature: '',
@@ -79,7 +106,7 @@ export function usePlaylistLink() {
   }, []);
 
   const setLink = useCallback((next: PlaylistLink | null) => {
-    setLinkState(next);
+    listeners.forEach((l) => l(next));
     if (next) {
       AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
     } else {

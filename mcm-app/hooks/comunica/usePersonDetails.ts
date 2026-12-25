@@ -6,7 +6,7 @@
 //     no escribe dos veces). La cola del plan 01 guarda el cuerpo en disco y aquí no puede ir.
 //   · Al guardar bien se pinta lo RELEÍDO que devuelve el servidor.
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
 import type {
@@ -16,8 +16,8 @@ import type {
   ProfileHealth,
 } from '@/services/comunica/contract';
 import { isEmpty } from '@/utils/comunica/personDetails';
-import { uuidV4 } from '@/utils/comunica/uuid';
 import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
+import { useClientId } from './useClientId';
 
 const DETAILS_GC = 5 * 60_000;
 const HEALTH_GC = 60_000;
@@ -59,8 +59,9 @@ export interface SaveInput {
 export function useSaveProfile(pid: string) {
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
-  // Un `clientId` por «Guardar»: se conserva mientras falla y se suelta al salir bien.
-  const ids = useRef<{ details?: string; health?: string }>({});
+  // Un `clientId` por «Guardar»: se conserva mientras falla y no se corrige nada, y se suelta al salir bien.
+  const detailsId = useClientId();
+  const healthId = useClientId();
 
   const save = useCallback(
     async ({
@@ -76,22 +77,20 @@ export function useSaveProfile(pid: string) {
       try {
         const api = getComunicaApi();
         if (!isEmpty(changes)) {
-          ids.current.details ??= uuidV4();
           const r = await api.updateProfileDetails(pid, {
-            clientId: ids.current.details,
+            clientId: detailsId.get([pid, changes]),
             changes,
           });
-          ids.current.details = undefined;
+          detailsId.done();
           qc.setQueryData<PersonDetails>(areaKey(detailsKey(pid)), r.details);
           out.details = r.details;
         }
         if (!isEmpty(health)) {
-          ids.current.health ??= uuidV4();
           await api.updateProfileHealth(pid, {
-            clientId: ids.current.health,
+            clientId: healthId.get([pid, health]),
             health,
           });
-          ids.current.health = undefined;
+          healthId.done();
           if (confirmedHealth) {
             out.health = { ...confirmedHealth, ...health };
             qc.setQueryData<ProfileHealth>(areaKey(healthKey(pid)), {
@@ -105,7 +104,7 @@ export function useSaveProfile(pid: string) {
         setSaving(false);
       }
     },
-    [pid, qc],
+    [pid, qc, detailsId, healthId],
   );
   return { save, saving };
 }

@@ -7,7 +7,11 @@
  * - Que los acordes compuestos (G/B) se conviertan bien
  * - Que los acordes en HTML se conviertan correctamente
  */
-import { convertChord, convertHtmlChords } from '@/utils/chordNotation';
+import {
+  convertChord,
+  convertHtmlChords,
+  passingChord,
+} from '@/utils/chordNotation';
 
 describe('convertChord', () => {
   it('no modifica el acorde si la notación es EN', () => {
@@ -32,6 +36,22 @@ describe('convertChord', () => {
     expect(convertChord('Dm', 'ES')).toBe('rem');
   });
 
+  it('CM7 es Do mayor con séptima, no Do menor', () => {
+    expect(convertChord('CM7', 'ES')).toBe('DOM7');
+    expect(convertChord('F#M7/C#', 'ES')).toBe('FA#M7/DO#');
+    expect(convertChord('Cm7', 'ES')).toBe('dom7');
+    expect(convertChord('Cm(maj7)', 'ES')).toBe('dom(maj7)');
+  });
+
+  it('un tono menor sigue siéndolo aunque llegue en mayúsculas', () => {
+    // El `{key:}` se pinta con `toUpperCase()`: «Am» llega como «AM».
+    expect(convertChord('AM', 'ES')).toBe('lam');
+    expect(convertChord('F#M', 'ES')).toBe('fa#m');
+    expect(convertChord('BBM', 'ES')).toBe(
+      convertChord('BBM', 'ES').toLowerCase(),
+    );
+  });
+
   it('maneja acordes con sostenidos y bemoles', () => {
     expect(convertChord('F#', 'ES')).toBe('FA#');
     expect(convertChord('Bb', 'ES')).toBe('SIb');
@@ -40,6 +60,24 @@ describe('convertChord', () => {
   it('convierte acordes compuestos con barra (G/B)', () => {
     expect(convertChord('G/B', 'ES')).toBe('SOL/SI');
     expect(convertChord('C/E', 'ES')).toBe('DO/MI');
+  });
+});
+
+describe('acorde de paso: (Em)', () => {
+  it('se traduce lo de dentro y conserva los paréntesis', () => {
+    expect(convertChord('(Em)', 'ES')).toBe('(mim)');
+    expect(convertChord('(F)', 'ES')).toBe('(FA)');
+    expect(convertChord('(D/F#)', 'ES')).toBe('(RE/FA#)');
+    expect(convertChord('(Em)', 'EN')).toBe('(Em)');
+  });
+
+  it('un paréntesis que es parte del acorde no lo hace de paso', () => {
+    expect(passingChord('(Em)')).toBe('Em');
+    expect(passingChord('(G7(b9))')).toBe('G7(b9)');
+    expect(passingChord('C(add9)')).toBeNull();
+    expect(passingChord('(C')).toBeNull();
+    expect(passingChord('(C)(D)')).toBeNull();
+    expect(convertChord('C(add9)', 'ES')).toBe('DO(add9)');
   });
 });
 

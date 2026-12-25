@@ -267,8 +267,10 @@ con el commiteado. `three` es solo una herramienta de build
 RTDB  /panuelo                          { updatedAt, data: { items: { <id>: pieza } } }
 RTDB  /users/{uid}/panuelo              { color, items, layout, layoutAt, gone?, history? }
 RTDB  /panueloTrades/{code}             Un intercambio en curso (contrato §4)
-AsyncStorage  @panuelo_state            Lo mismo que el nodo del usuario
+AsyncStorage  @panuelo_state            Lo mismo que el nodo del usuario, y `owner`: de qué cuenta es
+AsyncStorage  @panuelo_state:{uid}      Lo de otra cuenta de este móvil, aparcado (y @panuelo_seen:{uid})
 AsyncStorage  @panuelo_trade_pending    { code, role }: el intercambio a medias, para recuperarlo
+AsyncStorage  @panuelo_trade_later      Los de antes de ese, aún sin saber cómo acabaron
 AsyncStorage  @panuelo_trade_mine       Los códigos que abrió este móvil, para borrarlos al caducar
 AsyncStorage  @panuelo_seen             Ids de las piezas ya presentadas en este móvil
 AsyncStorage  @panuelo_tutorial_seen    Versión del tutorial ya vista en este móvil
@@ -279,10 +281,15 @@ AsyncStorage  panuelo_catalog           Caché del catálogo (useFirebaseData)
   de muestra, `firebase-seed/panuelo.json`. Mientras el Panel no tenga su
   editor de piezas, ese ES el catálogo.
 - **Sin sesión** el pañuelo se guarda solo en el móvil (la pantalla lo avisa).
+- **Varias cuentas en un móvil** no se mezclan: al entrar otra, lo de la
+  anterior se aparca en su clave hasta que vuelva (también lo que no llegó a la
+  nube). Lo guardado sin `owner` es de la primera cuenta que entre. Al salir de
+  la cuenta el pañuelo se sigue viendo en el móvil.
 - **Con sesión** se junta con la nube (`mergePanuelo`): las piezas se **suman**
   (lo conseguido no se pierde nunca), y el color y la colocación son **de quien
   los tocó el último** (`layoutAt`). Mezclar dos colocaciones pieza a pieza
-  dejaría un pañuelo que nadie hizo.
+  dejaría un pañuelo que nadie hizo. Solo las piezas que ese último ni tenía
+  se quedan donde las llevaba el otro lado.
 - La colocación se sube con retardo (1,2 s tras el último gesto): arrastrar no
   es escribir en la base de datos.
 - **Todo lo que llega de fuera se sanea** (`sanitizeCatalog`,
@@ -545,9 +552,12 @@ hoja enseña el login; sin red, lo dice y no deja seguir.
   código a la vez, una gana y la otra lee «Otra persona ya ha contestado».
 - **Hora del servidor**: la caducidad se mira con `.info/serverTimeOffset`;
   un móvil con la hora mal no ve caducado un intercambio vivo.
-- **Recuperación**: el código en curso se guarda en `@panuelo_trade_pending`.
-  Si alguien cierra la app justo al aceptar, al volver a abrir el pañuelo se
-  aplica lo que faltaba (o se reabre la hoja, si sigue vivo).
+- **Recuperación**: el código en curso se guarda en `@panuelo_trade_pending`,
+  y quien contesta lo apunta **antes** de enviar (la propuesta puede llegar y
+  su respuesta perderse). Si alguien cierra la app justo al aceptar, al volver
+  a abrir el pañuelo (o al volver la red) se aplica lo que faltaba, o se reabre
+  la hoja si sigue vivo. Un intercambio solo se olvida cuando el servidor dice
+  cómo acabó: si se empieza otro antes, pasa a `@panuelo_trade_later`.
 - **Limpieza** (decisión del propietario): cada móvil borra al abrir el
   pañuelo los intercambios que abrió y ya caducaron; los aceptados se dejan
   un día, para la recuperación de la otra parte.

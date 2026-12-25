@@ -7,7 +7,7 @@
  *   · Modificar: lo contestado sale marcado y solo se guarda lo permitido.
  */
 /* eslint-disable react/display-name, @typescript-eslint/no-require-imports, import/first */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HeroUINativeProvider } from 'heroui-native';
@@ -89,7 +89,10 @@ import RegistrationsScreen from '@/components/comunica/inscripciones/Registratio
 import SignupScreen from '@/components/comunica/inscripciones/SignupScreen';
 import { consumeLegacyOpen } from '@/services/comunica/legacy';
 import { dehydrateArea } from '@/services/comunica/persist';
-import { ActiveProfileProvider } from '@/hooks/comunica/useActiveProfile';
+import {
+  ActiveProfileProvider,
+  useActiveProfile,
+} from '@/hooks/comunica/useActiveProfile';
 import {
   __resetComunicaApiForTests,
   getComunicaApi,
@@ -223,6 +226,15 @@ const LUCIA = 'f-hijo-lucia';
 const NICO = 'f-hijo-sin-nombre';
 const IBAN = 'ES9121000418450200051332';
 const signup = (id: string) => <SignupScreen eventId={id} />;
+/** Para cambiar de hijo desde el test, como lo hace la barra «Viendo a». */
+const profileRef: { setActive?: (id: string) => void } = {};
+function ProfileHandle() {
+  const { setActive } = useActiveProfile();
+  useEffect(() => {
+    profileRef.setActive = setActive;
+  });
+  return null;
+}
 const reg = (id: string, p: { note?: string; waiting?: boolean } = {}) => (
   <RegistrationDetailScreen registrationId={id} {...p} />
 );
@@ -333,6 +345,42 @@ describe('el alta corta: rellenar y enviar', () => {
     // Comentarios: un cuadro, no «Necesidades especiales» sí/no (01/12/2026).
     expect(t).toContain('Comentarios, necesidades, avisos…');
     expect(t).not.toContain('Necesidades especiales');
+  });
+  it('al cambiar de hijo, lo escrito para uno no pasa a la inscripción del otro', async () => {
+    const { tree, fake } = await setup(
+      'family',
+      <>
+        <ProfileHandle />
+        {signup('pev-convi')}
+      </>,
+      { activeId: LUCIA },
+    );
+    // La actividad del ejemplo solo es para Lucía: aquí, para los dos.
+    const real = fake.getSignupForm.bind(fake);
+    jest
+      .spyOn(fake, 'getSignupForm')
+      .mockImplementation((_pid, eventId) => real(LUCIA, eventId));
+    const comments = () =>
+      tree.root.findAll(
+        (n) =>
+          typeof n.props.onChangeText === 'function' &&
+          String(n.props.accessibilityLabel).startsWith('Comentarios'),
+      )[0];
+    const change = (id: string) => act(async () => profileRef.setActive?.(id));
+    await until(() => has(tree, 'Apuntar a Lucía') && !!comments());
+    // Las dos fichas ya vistas: al volver no hay esqueleto que limpie el formulario.
+    await change(NICO);
+    await until(() => !texts(tree).includes('Inscribes a Lucía en'));
+    await until(() => !!comments());
+    await change(LUCIA);
+    await until(() => has(tree, 'Apuntar a Lucía'));
+    await act(async () =>
+      comments().props.onChangeText('Alergia a los frutos secos'),
+    );
+    expect(comments().props.value).toBe('Alergia a los frutos secos');
+    await change(NICO);
+    await until(() => !texts(tree).includes('Inscribes a Lucía en'));
+    expect(comments().props.value).toBe('');
   });
   it('si falta algo no se envía: el error en su campo', async () => {
     const { tree, fake } = await setup('family', signup('pev-convi'), {

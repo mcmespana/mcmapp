@@ -1,6 +1,6 @@
 import { logger } from '@/utils/logger';
 import { useState, useEffect } from 'react';
-import { getDatabase, ref, get } from 'firebase/database';
+import { getDatabase, ref, get, type DataSnapshot } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { gospelFromNode } from '@/utils/dailyPhrase';
@@ -44,13 +44,39 @@ const CACHE_PREFIX = DAILY_READINGS_PREFIX;
 // para no retrasar el primer render de las lecturas del día.
 let prunedThisSession = false;
 
+// La portada de Contigo monta el hook dos veces (las lecturas y la frase del
+// día): el que llega segundo se engancha a la petición que ya está en curso.
+const inflight = new Map<string, Promise<DataSnapshot>>();
+
+function fetchReadings(date: string): Promise<DataSnapshot> {
+  const running = inflight.get(date);
+  if (running) return running;
+  const db = getDatabase(getFirebaseApp());
+  const p = get(ref(db, `seccion_oracion/lecturas/${date}`)).finally(() => {
+    inflight.delete(date);
+  });
+  inflight.set(date, p);
+  return p;
+}
+
 export function useDailyReadings(dateStr: string) {
-  const [readings, setReadings] = useState<DailyReadings | null>(null);
+  // Las lecturas van con su fecha: al pasar de día, las del anterior no valen
+  // ni un momento (se guardaban como favorito del día nuevo).
+  const [loaded, setLoaded] = useState<{
+    date: string;
+    readings: DailyReadings | null;
+  }>({ date: '', readings: null });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     let isMounted = true;
+    /** ¿Ya hay lecturas de este día en pantalla? */
+    let shown = false;
+    const setReadings = (readings: DailyReadings | null) => {
+      shown = !!readings;
+      setLoaded({ date: dateStr, readings });
+    };
 
     if (!prunedThisSession) {
       prunedThisSession = true;
@@ -84,6 +110,15 @@ export function useDailyReadings(dateStr: string) {
 
         let foundInBookmarks: any = null;
 
+        // Una copia ilegible es como no tenerla: se baja otra vez.
+        if (cached) {
+          try {
+            JSON.parse(cached);
+          } catch {
+            cached = null;
+          }
+        }
+
         if (!cached) {
           // Fallback to bookmarks if not in regular cache
           try {
@@ -107,10 +142,7 @@ export function useDailyReadings(dateStr: string) {
         }
 
         // 2. Fetch from Firebase
-        const db = getDatabase(getFirebaseApp());
-        const snapshot = await get(
-          ref(db, `seccion_oracion/lecturas/${dateStr}`),
-        );
+        const snapshot = await fetchReadings(dateStr);
 
         if (snapshot.exists()) {
           const data = snapshot.val();
@@ -183,7 +215,9 @@ export function useDailyReadings(dateStr: string) {
         }
       } catch (err) {
         logger.error('Failed to load daily readings:', err);
-        if (isMounted)
+        // Con las lecturas ya en pantalla (de la copia guardada, o porque lo
+        // que ha fallado es guardarlas), el error las tapaba.
+        if (isMounted && !shown)
           setError(err instanceof Error ? err : new Error('Unknown error'));
       } finally {
         if (isMounted) setIsLoading(false);
@@ -197,5 +231,9 @@ export function useDailyReadings(dateStr: string) {
     };
   }, [dateStr]);
 
-  return { readings, isLoading, error };
+  const readings = loaded.date === dateStr ? loaded.readings : null;
+  // Recién cambiado el día (el efecto aún no ha corrido) también es cargando:
+  // si no, asomaba un instante «No se encontraron lecturas».
+  const pending = loaded.date !== dateStr && !error;
+  return { readings, isLoading: isLoading || pending, error };
 }

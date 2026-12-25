@@ -244,11 +244,14 @@ export function roomOptions(
   occ: ReadonlyMap<string, RoomUse>,
   {
     adding = 1,
+    moving,
     current = null,
     last = null,
     query = '',
   }: {
     adding?: number;
+    /** Quiénes se mueven: los que ya duermen en una no suman otra vez en ella. */
+    moving?: readonly string[];
     current?: string | null;
     last?: string | null;
     query?: string;
@@ -274,7 +277,10 @@ export function roomOptions(
       continue;
     }
     const isCurrent = current === room.id;
-    const after = use.taken + (isCurrent ? 0 : adding);
+    const already = moving
+      ? use.people.filter((p) => moving.includes(p.registrationId)).length
+      : 0;
+    const after = use.taken + (isCurrent ? 0 : adding - already);
     const fits = after <= room.capacity;
     const isLast = !!last && last === room.id && !isCurrent && fits;
     const tier = isLast ? 0 : !fits ? 3 : use.taken === 0 ? 2 : 1;

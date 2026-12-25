@@ -6,7 +6,7 @@
 // el de por defecto: con él se abre «Preparar la sesión». Se guarda la lista
 // entera de una vez.
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
@@ -21,13 +21,14 @@ import {
   useSessionPlanActions,
   useSessionSchedules,
 } from '@/hooks/comunica/sessionPlans';
+import { useClientId } from '@/hooks/comunica/useClientId';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import {
   DEFAULT_SCHEDULE,
   normalizeSchedule,
+  scheduleProblem,
 } from '@/utils/comunica/sessionPlans';
-import { uuidV4 } from '@/utils/comunica/uuid';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState from '../comun/AreaState';
@@ -63,7 +64,7 @@ function Editor({ initial }: { initial: SessionSchedule[] }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const clientId = useRef<string | null>(null);
+  const clientId = useClientId();
 
   const setRow = (i: number, patch: Partial<Row>) => {
     setNotice(null);
@@ -98,20 +99,26 @@ function Editor({ initial }: { initial: SessionSchedule[] }) {
       );
       return;
     }
+    const clock = rows.map(scheduleProblem).find(Boolean);
+    if (clock) {
+      h.error();
+      setError(clock);
+      return;
+    }
     setSaving(true);
     setError(null);
-    clientId.current ??= uuidV4();
+    const schedules = rows.map((row) => ({
+      ...normalizeSchedule(row),
+      name: row.name.trim(),
+      isDefault: row.isDefault,
+      ...(row.id ? { id: row.id } : {}),
+    }));
     try {
       const r = await actions.saveSchedules({
-        clientId: clientId.current,
-        schedules: rows.map((row) => ({
-          ...normalizeSchedule(row),
-          name: row.name.trim(),
-          isDefault: row.isDefault,
-          ...(row.id ? { id: row.id } : {}),
-        })),
+        clientId: clientId.get(schedules),
+        schedules,
       });
-      clientId.current = null;
+      clientId.done();
       setRows(r.schedules.map((s) => ({ ...s })));
       h.formSuccess();
       setNotice('Guardados. Las sesiones nuevas ya salen con estos horarios.');

@@ -2311,6 +2311,8 @@ export const FollowUpWrite = z.object({
   type: FollowUpType,
   date: Day,
   text: z.string().trim().min(1).max(FOLLOW_UP_TEXT_MAX),
+  /** Lo hablado en este acompañamiento programado: se completa ese, no se crea otro. */
+  planId: z.uuid().optional(),
 });
 export type FollowUpWrite = z.infer<typeof FollowUpWrite>;
 export const FollowUpWriteResult = WriteResult.extend({ item: FollowUp });
@@ -2527,6 +2529,7 @@ export const COMUNICA_PUSH_TYPES = [
   'group_changed',
   'outbox_pending',
   'session_plan',
+  'accompaniment_due',
 ] as const;
 
 /** Un id que viene en un aviso: corto y sin nada raro (si no, a la portada). */
@@ -2546,8 +2549,10 @@ export const ComunicaPushData = z.object({
   type: z.enum(COMUNICA_PUSH_TYPES),
   groupId: NoticeRef.optional(),
   sessionId: NoticeRef.optional(),
-  /** La sesión del sábado (`session_plan`). */
+  /** La sesión del sábado (`session_plan`) o el acompañamiento programado. */
   planId: NoticeRef.optional(),
+  /** A quién se acompañó (`accompaniment_due`). */
+  monitorId: NoticeRef.optional(),
 });
 export type ComunicaPushData = z.infer<typeof ComunicaPushData>;
 
@@ -3031,6 +3036,90 @@ export const AssignMonitorsResult = WriteResult.extend({
   monitorIds: z.array(Id),
 });
 export type AssignMonitorsResult = z.infer<typeof AssignMonitorsResult>;
+
+// ── Acompañamientos programados (23/12/2026) ────────────────────────────────
+
+/** Lo que se quiere hablar (solo lo ve quien lo programa) y dónde se queda. */
+export const ACC_PLAN_NOTE_MAX = 500;
+export const ACC_PLAN_PLACE_MAX = 80;
+/** Con menos letras que esto, lo escrito ese día no vale como registro. */
+export const ACC_PLAN_WRITTEN_MIN = 40;
+
+const PlanTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/**
+ * Un acompañamiento con día puesto: en el CRM, un seguimiento «Programado». No
+ * es un momento hasta que se escribe lo hablado, que se completa en ese mismo
+ * seguimiento (`FollowUpWrite.planId`). Sigue saliendo mientras lo escrito no
+ * llegue a `ACC_PLAN_WRITTEN_MIN` letras.
+ */
+export const AccompanimentPlan = z.object({
+  /** UUID que pone el móvil al crearlo. */
+  id: z.uuid(),
+  companionId: Id,
+  monitorId: Id,
+  /** Día y hora de Madrid. */
+  date: Day,
+  time: PlanTime,
+  place: z.string().optional(),
+  /** Solo en los de quien pide. */
+  note: z.string().optional(),
+  /** Lo poco que ya hay escrito, para completarlo. Solo en los de quien pide. */
+  text: z.string().optional(),
+  /** Invitación de calendario a quien acompaña y a la persona acompañada. */
+  calendar: z.boolean(),
+  invite: z.boolean(),
+});
+export type AccompanimentPlan = z.infer<typeof AccompanimentPlan>;
+
+/**
+ * `GET /v1/accompaniment/plans` — los programados de la delegación que siguen
+ * sin escribir, por día. NUNCA los que otra persona tiene con quien pide. No se
+ * guarda en el móvil.
+ */
+export const AccompanimentPlans = read({
+  plans: z.array(AccompanimentPlan),
+  /** A qué correo (el de su ficha) le llega lo suyo a quien pide. */
+  email: z.string().nullable(),
+});
+export type AccompanimentPlans = z.infer<typeof AccompanimentPlans>;
+
+/** `PUT /v1/accompaniment/plans/:id` — programar o cambiar uno propio. */
+export const AccompanimentPlanWrite = z.object({
+  clientId: ClientId,
+  monitorId: Id,
+  date: Day,
+  time: PlanTime,
+  place: z.string().trim().max(ACC_PLAN_PLACE_MAX).optional(),
+  note: z.string().trim().max(ACC_PLAN_NOTE_MAX).optional(),
+  calendar: z.boolean(),
+  invite: z.boolean(),
+});
+export type AccompanimentPlanWrite = z.infer<typeof AccompanimentPlanWrite>;
+
+/**
+ * Cómo ha ido un correo de calendario. `none`: no tocaba mandar nada;
+ * `no_email`: no tiene correo en su ficha; `failed`: no ha salido (el plan se
+ * guarda igual, y volver a guardarlo lo reintenta).
+ */
+export const AccPlanMail = z.enum(['none', 'sent', 'no_email', 'failed']);
+export type AccPlanMail = z.infer<typeof AccPlanMail>;
+
+export const AccompanimentPlanResult = WriteResult.extend({
+  plan: AccompanimentPlan,
+  mail: z.object({ me: AccPlanMail, monitor: AccPlanMail }),
+});
+export type AccompanimentPlanResult = z.infer<typeof AccompanimentPlanResult>;
+
+/**
+ * `DELETE /v1/accompaniment/plans/:id` — quitar uno propio (en el CRM queda
+ * «No realizado»). Si aún no ha pasado, anula las invitaciones. Uno que no existe contesta igual.
+ */
+export const AccompanimentPlanRemoved = z.object({
+  status: z.literal('applied'),
+  mail: z.object({ me: AccPlanMail, monitor: AccPlanMail }),
+});
+export type AccompanimentPlanRemoved = z.infer<typeof AccompanimentPlanRemoved>;
 
 // ── Rutas ───────────────────────────────────────────────────────────────────
 
@@ -3648,6 +3737,25 @@ export const ROUTES = {
     method: 'PUT',
     path: '/v1/accompaniment/companions/:id/monitors',
     response: AssignMonitorsResult,
+    persist: false,
+  },
+  accompanimentPlans: {
+    method: 'GET',
+    path: '/v1/accompaniment/plans',
+    response: AccompanimentPlans,
+    // Con quién se queda y qué se quiere hablar: no se guarda en el móvil.
+    persist: false,
+  },
+  saveAccompanimentPlan: {
+    method: 'PUT',
+    path: '/v1/accompaniment/plans/:id',
+    response: AccompanimentPlanResult,
+    persist: false,
+  },
+  removeAccompanimentPlan: {
+    method: 'DELETE',
+    path: '/v1/accompaniment/plans/:id',
+    response: AccompanimentPlanRemoved,
     persist: false,
   },
 } as const;

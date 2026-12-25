@@ -8,11 +8,30 @@
  * backoff a las escrituras también, sin lógica de dominio: cada caller sigue
  * decidiendo su ruta y forma de payload.
  */
+import * as Network from 'expo-network';
 import { getDatabase, ref, push, set } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { withRetry } from '@/hooks/useFirebaseData';
 import { isPermissionDenied } from '@/utils/firebaseErrors';
 import { logger } from '@/utils/logger';
+
+/**
+ * Lanza si no hay red. RTDB NO falla sin conexión: guarda la escritura en
+ * memoria y su promesa no se resuelve hasta que vuelve la red, así que la
+ * pantalla se quedaba en «Enviando…» sin fin, y al cerrar la app se perdía.
+ * Se mira ANTES de escribir para que un reintento a mano no salga dos veces.
+ */
+export async function assertOnline(): Promise<void> {
+  let offline = false;
+  try {
+    const state = await Network.getNetworkStateAsync();
+    offline = !state.isConnected || state.isInternetReachable === false;
+  } catch {
+    // Sin saberlo, se intenta.
+  }
+  // El texto lo reconoce `isOfflineError`: no va a Sentry como si fuera fallo.
+  if (offline) throw new Error('Network request failed (sin conexión)');
+}
 
 /** RTDB rechaza `undefined`; lo quitamos igual que ya hacían los servicios
  *  existentes (`cloudPlaylistService.ts`, `choirSessionService.ts`). No-op
@@ -52,11 +71,13 @@ export async function pushWithRetry(
   return newRef.key;
 }
 
-/** `set` con retry sobre una ruta concreta (sobrescribe lo que hubiera). */
+/** `set` con retry sobre una ruta concreta (sobrescribe lo que hubiera). Sin
+ *  conexión lanza al momento (`assertOnline`). */
 export async function setWithRetry(
   path: string,
   payload: unknown,
 ): Promise<void> {
+  await assertOnline();
   const db = getDatabase(getFirebaseApp());
   const targetRef = ref(db, path);
   const clean = cleanPayload(payload);

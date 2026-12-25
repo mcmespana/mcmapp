@@ -10,6 +10,8 @@
  *   (`songs/ediciones`: pares `…Old`/`…New`).
  */
 
+import { passingChord } from './chordNotation';
+
 export interface EditorChord {
   /** Índice en la letra (sin acordes) donde cae. */
   pos: number;
@@ -181,6 +183,8 @@ function oneChordToEnglish(part: string): string {
   const lower = s.toLowerCase();
   for (const [es, en] of ES_ROOTS) {
     if (!lower.startsWith(es)) continue;
+    // «Fadd9» y «Faug» ya están en inglés: esa «a» no es la de «Fa».
+    if (/^fa(dd|ug)/.test(lower)) break;
     // «la-» también es menor.
     const rest = s.slice(es.length).replace(/^-/, 'm');
     return en + rest;
@@ -199,6 +203,9 @@ function oneChordToEnglish(part: string): string {
  * que es como se guarda. Lo que no se reconoce se deja tal cual.
  */
 export function chordToEnglish(input: string): string {
+  // «(lam)», de paso: se traduce lo de dentro.
+  const passing = passingChord(input);
+  if (passing !== null) return `(${chordToEnglish(passing)})`;
   return input
     .trim()
     .replace(/♯/g, '#')
@@ -231,25 +238,40 @@ export interface SongFields {
 const HEADER_RX =
   /^\s*\{\s*(title|t|artist|author|key|capo|info)\s*:\s*(.*?)\s*\}\s*$/i;
 
-/** Separa las directivas de cabecera (que se editan como campos) del cuerpo. */
+/** Lo que ya es la canción: a partir de aquí no hay cabecera que buscar. */
+const SECTION_RX = /^\s*\{\s*(start_of_|end_of_|so[a-z]\b|eo[a-z]\b|chorus)/i;
+
+/**
+ * Separa las directivas de cabecera (que se editan como campos) del cuerpo.
+ * Puede haber otras cosas antes o en medio —una línea en blanco, `{comment:}`,
+ * una directiva que no se conoce—: esas pasan al cuerpo, en su orden. Antes la
+ * cabecera acababa ahí, y lo que venía detrás salía dos veces al guardar.
+ */
 export function splitSongHeader(content: string): {
   header: string[];
   body: string;
 } {
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
-  const header: string[] = [];
-  let i = 0;
-  for (; i < lines.length; i++) {
-    if (HEADER_RX.test(lines[i])) header.push(lines[i]);
-    else if (lines[i].trim() === '' && header.length && i + 1 < lines.length) {
-      // línea en blanco tras la cabecera: se salta si lo siguiente es cuerpo
-      if (!HEADER_RX.test(lines[i + 1])) {
-        i += 1;
-        break;
-      }
-    } else break;
+  let end = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (HEADER_RX.test(lines[i])) end = i + 1;
+    else if (
+      lines[i].trim() !== '' &&
+      (parseEditorLine(lines[i]).kind === 'lyrics' || SECTION_RX.test(lines[i]))
+    )
+      break;
   }
-  return { header, body: lines.slice(i).join('\n') };
+  const header: string[] = [];
+  const kept: string[] = [];
+  for (const line of lines.slice(0, end)) {
+    if (HEADER_RX.test(line)) header.push(line);
+    else if (line.trim() !== '') kept.push(line);
+  }
+  const rest = lines.slice(end);
+  // La línea en blanco tras la cabecera es suya, no del cuerpo.
+  if (header.length && !kept.length && rest.length > 1 && !rest[0].trim())
+    rest.shift();
+  return { header, body: [...kept, ...rest].join('\n') };
 }
 
 const clean = (v: string) => v.replace(/[{}\n\r]/g, ' ').trim();

@@ -3,10 +3,12 @@
 // Sentry el PRIMERO de todos los imports: se arranca como efecto de cargar el
 // módulo, así que cuanto antes se importe, más crashes de arranque captura.
 // Sin `EXPO_PUBLIC_SENTRY_DSN` no hace absolutamente nada.
+// Con `inlineRequires` un import con nombre no se ejecuta hasta que se usa, así
+// que lo que corre al arrancar va en `@/utils/arranque`, sin nombre.
+import '@/utils/arranque';
 import { wrapRoot } from '@/utils/sentry';
 
-import { registerBackgroundOta } from '@/services/backgroundOta'; // defineTask al cargar el bundle
-import '../notifications/NotificationHandler'; // Inicializa el handler de notificaciones
+import { registerBackgroundOta } from '@/services/backgroundOta';
 import usePushNotifications from '../notifications/usePushNotifications'; // Hook para notificaciones push
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -25,7 +27,10 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useStatusBarTheme } from '@/hooks/useStatusBarTheme';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
-import { useIncomingPlaylist } from '@/hooks/useIncomingPlaylist';
+import {
+  useIncomingPlaylist,
+  type IncomingSong,
+} from '@/hooks/useIncomingPlaylist';
 import { useRegisterServiceWorker } from '@/hooks/useRegisterServiceWorker';
 import { useScreenTracking } from '@/hooks/useScreenTracking';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -143,8 +148,8 @@ function InnerLayout() {
 
   // Handle incoming .mcm files (opened from WhatsApp, Files, etc.)
   const handleIncomingPlaylist = useCallback(
-    (songs: string[]) => {
-      songs.forEach((fn) => addSong(fn));
+    (songs: IncomingSong[]) => {
+      songs.forEach(({ filename, ...opts }) => addSong(filename, opts));
       trackEvent('playlist_usada', {
         accion: 'importada',
         tamano: tramoTamano(songs.length),
@@ -221,7 +226,15 @@ function InnerLayout() {
     segments,
   ]);
 
-  usePushNotifications();
+  // El navegador solo existe cuando se pinta el `<Stack>` de abajo: hasta
+  // entonces, una notificación tocada espera (si no, abría solo Inicio).
+  usePushNotifications(
+    !showAnimation &&
+      !profileLoading &&
+      !firebaseConfigError &&
+      !resolved.maintenanceMode &&
+      !(updateRequired && !updateSkipped),
+  );
 
   // Registra el service worker en web (PWA)
   useRegisterServiceWorker();

@@ -36,6 +36,10 @@ import {
   type AccompaniedWrite,
   AccompanimentMoments,
   AccompanimentOverview,
+  AccompanimentPlanRemoved,
+  AccompanimentPlanResult,
+  AccompanimentPlans,
+  type AccompanimentPlanWrite,
   AssignMonitorsResult,
   type AssignMonitorsWrite,
   CompanionCandidates,
@@ -144,6 +148,7 @@ import {
   type NoteBody,
   type RoomBody,
 } from './contract';
+import { localFilePart } from '@/services/comunica/localFiles';
 import { logger } from '@/utils/logger';
 
 export interface ReadOptions {
@@ -348,6 +353,14 @@ export interface ComunicaApi {
     companionId: string,
     body: AssignMonitorsWrite,
   ): Promise<AssignMonitorsResult>;
+  /** Los acompañamientos programados que siguen sin escribir. */
+  getAccompanimentPlans(opts?: ReadOptions): Promise<AccompanimentPlans>;
+  /** `id`: el UUID del plan, que pone el móvil (repetirla no duplica). */
+  saveAccompanimentPlan(
+    id: string,
+    body: AccompanimentPlanWrite,
+  ): Promise<AccompanimentPlanResult>;
+  removeAccompanimentPlan(id: string): Promise<AccompanimentPlanRemoved>;
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
@@ -939,6 +952,27 @@ export function createHttpClient({
         AssignMonitorsResult,
         body,
       ),
+    getAccompanimentPlans: (opts) =>
+      request(
+        'GET',
+        `/v1/accompaniment/plans${q(opts)}`,
+        AccompanimentPlans,
+        undefined,
+        READ_RETRIES,
+      ),
+    saveAccompanimentPlan: (id, body) =>
+      request(
+        'PUT',
+        `/v1/accompaniment/plans/${enc(id)}`,
+        AccompanimentPlanResult,
+        body,
+      ),
+    removeAccompanimentPlan: (id) =>
+      request(
+        'DELETE',
+        `/v1/accompaniment/plans/${enc(id)}`,
+        AccompanimentPlanRemoved,
+      ),
     createMeeting: (body) =>
       request('POST', '/v1/meetings', MeetingWriteResult, body),
     sendRollReminders: (body) =>
@@ -1416,11 +1450,7 @@ export function documentForm(
     if (file.blob) {
       form.append('file', file.blob, file.name);
     } else {
-      form.append('file', {
-        uri: file.uri,
-        name: file.name,
-        type: file.mimeType,
-      } as unknown as Blob);
+      form.append('file', localFilePart(file));
     }
   }
   return form;
@@ -1437,12 +1467,7 @@ export function uploadForm(
   if (file.blob) {
     form.append('file', file.blob, file.name);
   } else {
-    // React Native sube el archivo desde su ruta con esta forma.
-    form.append('file', {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType,
-    } as unknown as Blob);
+    form.append('file', localFilePart(file));
   }
   return form;
 }

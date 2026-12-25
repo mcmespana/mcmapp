@@ -245,14 +245,34 @@ coordinación y acompañamiento vigentes (`alcance-coord`).
   - `PUT /v1/accompaniment/companions/:id/monitors` `{ clientId, add, remove }` →
     `WriteResult` + `monitorIds`. Por diferencias. 403 `not_companion` y
     `monitor_out_of_scope`; 422 `self`. Va a `comunica_mw.accompanied`, no al CRM.
+  - `GET /v1/accompaniment/plans` → `{ plans: [{ id, companionId, monitorId,
+    date, time, place?, note?, text?, calendar, invite }], email }`: los
+    acompañamientos programados que siguen sin escribir. `note` y `text` (lo poco
+    que ya hay escrito), solo en los propios; nunca los que son sobre quien pide.
+    `email`, el de su ficha (`null`, no tiene). No se guarda en el móvil.
+  - `PUT /v1/accompaniment/plans/:id` `{ clientId, monitorId, date, time, place?,
+    note?, calendar, invite }` → `WriteResult` + `plan` + `mail: { me, monitor }`
+    (`none` | `sent` | `no_email` | `failed`). `:id` es un UUID que pone el
+    móvil: repetir no duplica. El plan se guarda **aunque el correo falle**. 403
+    `monitor_out_of_scope` y `not_my_plan` (también si se cambia de persona);
+    422 `past_day` y `too_far` (más de un año).
+  - `DELETE /v1/accompaniment/plans/:id` → `{ status, mail }`: lo quita y anula la
+    invitación. Si ya no está, `applied`.
+  - En el CRM cada uno es un seguimiento «Programado» (`planned`); al escribir lo
+    hablado pasa a «Realizado» (`done`) y al quitarlo, a «No realizado»
+    (`not_done`). `planned` y `not_done` no salen en `follow-ups` ni en `moments`.
+  - «Escrito» = ese seguimiento con 40 letras o más. Al día siguiente, si no lo
+    está, aviso `accompaniment_due` (uno por plan y día).
 - `GET` y `PUT /v1/me/accompanied` `{ monitorIds }`: la lista propia. **Solo
   para las apps anteriores al 23/12/2026**; escribe en el mismo sitio.
 - `GET /v1/monitors/:id/follow-ups` → `{ readable, writable, items }`. **El
   móvil no lo guarda nunca.** Sobre uno mismo, `readable` y `writable`
   vacíos. Incidencias y valoraciones: las escribe coordinación y las leen
   coordinación y acompañamiento; las de acompañamiento, solo acompañamiento.
-- `POST /v1/monitors/:id/follow-ups` `{ clientId, type, date, text }` →
-  `WriteResult` + `item`. Un tipo que no está en `writable` → 403.
+- `POST /v1/monitors/:id/follow-ups` `{ clientId, type, date, text, planId? }` →
+  `WriteResult` + `item`. Un tipo que no está en `writable` → 403. Con `planId`
+  (un acompañamiento programado propio) completa ese seguimiento en vez de crear
+  otro; sin él, el propio de ese día con esa persona si no tiene nada escrito.
 - `POST /v1/events/:id/sessions/today` `{ clientId }` → `WriteResult` +
   `session`; si ya existe, se reutiliza.
 - `PUT /v1/memberships/:id/group` (el de Grupos y fichas) vincula también a
@@ -336,7 +356,8 @@ Registro del móvil y preferencias. Lo que manda el servidor va como
   móvil (`persist: false`).
 - **El `data` de cada aviso** (`ComunicaPushData`, zod en `contract.ts`):
   `{ source: 'comunica', v: 1, id: 'comunica:<uuid>', type:
-  'rollcall_due' | 'group_changed' | 'outbox_pending', groupId?, sessionId? }`.
+  'rollcall_due' | 'group_changed' | 'outbox_pending' | 'session_plan' |
+  'accompaniment_due', groupId?, sessionId?, planId?, monitorId? }`.
   **Sin texto libre** (lo vigila un test) y **sin rutas**: la app decide a
   dónde va (`utils/comunica/noticeRoutes.ts`). `groupId`/`sessionId` con
   forma `[A-Za-z0-9_-]{1,64}`; otra versión, otro tipo o ids raros → la app

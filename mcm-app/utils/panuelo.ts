@@ -446,6 +446,7 @@ function withTallas(
  *   una pieza repetida queda la fecha más antigua.
  * - **El color y la colocación son de quien los tocó el último** (`layoutAt`):
  *   mezclar dos colocaciones pieza a pieza deja un pañuelo que nadie hizo.
+ *   Las piezas que ese último no tenía se quedan donde las llevaba el otro.
  * - **Lo dado en un intercambio se queda dado** (`gone`), venga de donde
  *   venga: si no, la suma de piezas lo resucitaría.
  * - **Los recuerdos se SUMAN** (`history`): un pañuelo que se dejó no se
@@ -487,6 +488,7 @@ export function mergePanuelo(
   }
   const localWins = local.layoutAt > remote.layoutAt;
   const winner = localWins ? local : remote;
+  const loser = localWins ? remote : local;
   if (localWins) upload = true;
   const layout: Record<string, PanueloPlacement> = {};
   for (const [id, placement] of Object.entries(winner.layout)) {
@@ -496,6 +498,20 @@ export function mergePanuelo(
   for (const [id, talla] of Object.entries(winner.tallas ?? {})) {
     if (items[id]) tallas[id] = talla;
   }
+  // De una pieza que el ganador ni conocía no decidió nada: vale su sitio de
+  // antes. Si no, elegir color en un móvil nuevo descosía el pañuelo entero.
+  let kept = false;
+  for (const [id, placement] of Object.entries(loser.layout)) {
+    if (!items[id] || winner.items[id]) continue;
+    layout[id] = placement;
+    kept = true;
+  }
+  for (const [id, talla] of Object.entries(loser.tallas ?? {})) {
+    if (items[id] && !winner.items[id]) tallas[id] = talla;
+  }
+  // Si a la nube le falta ese sitio, la mezcla es más nueva que ella.
+  const layoutAt = kept && !localWins ? winner.layoutAt + 1 : winner.layoutAt;
+  if (layoutAt > remote.layoutAt) upload = true;
   const history: Record<string, PanueloMemory> = { ...remote.history };
   for (const [key, memory] of Object.entries(local.history ?? {})) {
     if (!history[key]) {
@@ -511,7 +527,7 @@ export function mergePanuelo(
             color: winner.color ?? local.color ?? remote.color,
             items,
             layout,
-            layoutAt: winner.layoutAt,
+            layoutAt,
           },
           tallas,
         ),

@@ -50,6 +50,7 @@ import {
   setOpenSavedPlaylist,
   type SavedPlaylist,
 } from '@/services/savedPlaylists';
+import { assertOnline } from '@/services/firebaseWrites';
 import { playlistSignature } from '@/utils/playlistSync';
 import type { ChoirSheetStep } from '@/components/playlist/ChoirSheet';
 
@@ -59,6 +60,19 @@ export const SHARED_PASSWORD = 'coco';
 /** Qué guardada está puesta; si no se puede apuntar, no pasa nada. */
 const markOpen = (id: string | null) =>
   void setOpenSavedPlaylist(id).catch(() => {});
+
+/**
+ * Sin red, Firebase ni guarda ni falla: la subida se quedaba esperando sin
+ * decir nada (y bloqueaba las siguientes). La causa va dentro para que no
+ * llegue a Sentry como un fallo.
+ */
+async function requireConnection() {
+  try {
+    await assertOnline();
+  } catch (cause) {
+    throw new Error('Sin conexión. Inténtalo cuando vuelva.', { cause });
+  }
+}
 
 /** Ventana para arrepentirse de una importación. Larga a propósito. */
 const UNDO_MS = 10_000;
@@ -335,6 +349,7 @@ export function usePlaylistSharing(opts: {
       if (busy) return;
       setBusy(true);
       try {
+        await requireConnection();
         const code = await allocateFreeCode();
         await publish({ code, name, choir });
       } catch (e: any) {
@@ -361,6 +376,7 @@ export function usePlaylistSharing(opts: {
       const run = async () => {
         setBusy(true);
         try {
+          await requireConnection();
           await publish({
             code: entry.code,
             name: entry.name,
@@ -407,6 +423,7 @@ export function usePlaylistSharing(opts: {
     (choir: MyChoir, existing: ChoirSession | null) => {
       const run = async () => {
         try {
+          await requireConnection();
           await choirSession.startAsMaster(choir.id, selectedSongs, {
             name: identity.name,
             choirId: choir.id,
