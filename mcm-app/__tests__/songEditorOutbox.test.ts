@@ -47,7 +47,9 @@ const save = (title: string) =>
 beforeEach(async () => {
   // Cada test arranca la app de cero: el servicio y su almacén, sin estrenar.
   jest.isolateModules(() => {
-    service = require('@/services/songEditorService');
+    service = jest.requireActual('@/services/songEditorService');
+    // Del mismo registro que el servicio: `requireMock` daría otro almacén.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     AsyncStorage = require('@react-native-async-storage/async-storage').default;
   });
   await AsyncStorage.clear();
@@ -104,4 +106,47 @@ it.each([400, 403, 404])('un %i es un rechazo: se descarta', async (status) => {
   answer = async () => status;
   expect(await service.flushOutbox()).toBe(0);
   expect(await stored()).toEqual([]);
+});
+
+describe('dos cosas a la vez', () => {
+  it('guardar dos canciones a la vez sin red no pierde ninguna', async () => {
+    answer = async () => 503;
+    await Promise.all([save('dos'), save('tres')]);
+    expect(await stored()).toEqual(['uno', 'dos', 'tres']);
+    expect((await service.getOutbox()).map((i) => i.title)).toEqual([
+      'uno',
+      'dos',
+      'tres',
+    ]);
+  });
+
+  it('recién abierta la app y con la cola vacía, tampoco', async () => {
+    await AsyncStorage.clear();
+    answer = async () => 503;
+    await Promise.all([save('dos'), save('tres')]);
+    expect(await stored()).toEqual(['dos', 'tres']);
+  });
+
+  it('lo que se encola mientras se envía otra cosa no se borra al acabar', async () => {
+    await AsyncStorage.clear();
+    const waiting: Record<string, (status: number) => void> = {};
+    const hang = (title: string) =>
+      new Promise<number>((resolve) => (waiting[title] = resolve));
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+
+    // «tres» sale directa y tarda; «dos» falla y se queda en la cola.
+    answer = (title) => (title === 'tres' ? hang(title) : Promise.resolve(503));
+    const third = save('tres');
+    await save('dos');
+    // Al volver a la app se reintenta «dos», y «tres» falla entre medias.
+    answer = hang;
+    const flushing = service.flushOutbox();
+    await tick();
+    waiting.tres(503);
+    expect((await third).where).toBe('queued');
+    answer = async () => 503;
+    waiting.dos(200);
+    expect(await flushing).toBe(1);
+    expect(await stored()).toEqual(['tres']);
+  });
 });

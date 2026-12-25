@@ -171,15 +171,24 @@ let outbox: OutboxItem[] | null = null;
 
 async function loadOutbox(): Promise<OutboxItem[]> {
   if (outbox) return outbox;
+  let saved: OutboxItem[];
   try {
-    outbox = JSON.parse((await AsyncStorage.getItem(OUTBOX_KEY)) ?? '[]');
+    saved = JSON.parse((await AsyncStorage.getItem(OUTBOX_KEY)) ?? '[]');
   } catch {
-    outbox = [];
+    saved = [];
   }
-  return outbox as OutboxItem[];
+  // Otro que la leía a la vez puede haberla cargado ya, y hasta cambiado.
+  outbox ??= saved;
+  return outbox;
 }
 
-async function storeOutbox(next: OutboxItem[]) {
+/**
+ * Cambia la cola sobre lo que hay AHORA, no sobre una copia de antes de
+ * esperar: dos guardados a la vez se pisaban y se perdía uno.
+ */
+async function changeOutbox(change: (items: OutboxItem[]) => OutboxItem[]) {
+  await loadOutbox();
+  const next = change(outbox ?? []);
   outbox = next;
   await AsyncStorage.setItem(OUTBOX_KEY, JSON.stringify(next)).catch(() => {});
   outboxListeners.forEach((l) => l());
@@ -207,19 +216,18 @@ let flushing: Promise<number> | null = null;
 export function flushOutbox(): Promise<number> {
   if (flushing) return flushing;
   flushing = (async () => {
-    let items = await loadOutbox();
-    while (items.length) {
-      const item = items[0];
+    for (;;) {
+      const [item] = await loadOutbox();
+      if (!item) return 0;
       try {
         await call(PATHS[item.kind], { json: item.body });
       } catch (e) {
         if (!(e instanceof EditorApiError) || e.retryable) break;
         logger.warn('songEditor: descartado de la cola', item.title, e);
       }
-      items = items.slice(1);
-      await storeOutbox(items);
+      await changeOutbox((items) => items.filter((i) => i !== item));
     }
-    return items.length;
+    return (await loadOutbox()).length;
   })().finally(() => {
     flushing = null;
   });
@@ -244,8 +252,7 @@ async function sendOrQueue(
       if (!(e instanceof EditorApiError) || !e.unreachable) throw e;
     }
   }
-  const items = await loadOutbox();
-  await storeOutbox([
+  await changeOutbox((items) => [
     ...items,
     { id: `${Date.now()}-${items.length}`, at: Date.now(), kind, title, body },
   ]);
