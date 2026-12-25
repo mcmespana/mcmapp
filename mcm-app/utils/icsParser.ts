@@ -271,6 +271,12 @@ export function localizeEvents(events: PortableEvent[]): ParsedEvent[] {
       ev.endTime = time;
     }
 
+    // Un evento con hora que acaba a las 00:00 termina con el día anterior:
+    // sin esto la velada de 21:30 a 00:00 salía también al día siguiente.
+    if (ev.endTime === '00:00' && ev.endDate && ev.endDate > ev.startDate) {
+      ev.endDate = addDaysISO(ev.endDate, -1);
+    }
+
     // Post-process to handle all-day events correctly
     if (ev.isAllDay && ev.endDate) {
       // For all-day events, DTEND is exclusive (next day)
@@ -278,8 +284,10 @@ export function localizeEvents(events: PortableEvent[]): ParsedEvent[] {
       const adjustedEndDate = addDaysISO(ev.endDate, -1);
 
       // If after adjustment the end date equals start date,
-      // it's a single-day event, remove endDate completely
-      if (adjustedEndDate === ev.startDate) {
+      // it's a single-day event, remove endDate completely. `<` también: hay
+      // calendarios que ponen el DTEND igual al DTSTART, y el evento
+      // desaparecía por acabar antes de empezar.
+      if (adjustedEndDate <= ev.startDate) {
         ev.endDate = undefined;
         ev.isSingleDay = true;
       } else {

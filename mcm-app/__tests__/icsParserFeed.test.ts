@@ -233,6 +233,41 @@ describe('localizeEvents + buildEventsByDate — días completos', () => {
   });
 });
 
+describe('localizeEvents + buildEventsByDate — finales de evento', () => {
+  const dias = (...lines: string[]) =>
+    Object.keys(buildEventsByDate([parseICS(vevent(...lines))])).sort();
+
+  it('una velada que acaba a las 00:00 no sale también al día siguiente', () => {
+    expect(
+      dias(
+        'SUMMARY:Vigilia',
+        'DTSTART:20261010T213000',
+        'DTEND:20261011T000000',
+      ),
+    ).toEqual(['2026-10-10']);
+  });
+
+  it('si acaba pasada la medianoche, sí ocupa los dos días', () => {
+    expect(
+      dias(
+        'SUMMARY:Vigilia',
+        'DTSTART:20261010T213000',
+        'DTEND:20261011T013000',
+      ),
+    ).toEqual(['2026-10-10', '2026-10-11']);
+  });
+
+  it('un día completo con DTEND igual a DTSTART no desaparece', () => {
+    expect(
+      dias(
+        'SUMMARY:Santa',
+        'DTSTART;VALUE=DATE:20261010',
+        'DTEND;VALUE=DATE:20261010',
+      ),
+    ).toEqual(['2026-10-10']);
+  });
+});
+
 describe('addDaysISO', () => {
   it('cruza año bisiesto correctamente (28 feb 2028 + 1 = 29 feb)', () => {
     expect(addDaysISO('2028-02-28', 1)).toBe('2028-02-29');
