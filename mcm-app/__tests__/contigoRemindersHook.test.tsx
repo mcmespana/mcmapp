@@ -141,12 +141,18 @@ describe('encender y apagar', () => {
 
   it('al encender el primero se pide permiso y, si se da, queda programado', async () => {
     permission.mockResolvedValue(UNDECIDED);
+    // La persona tarda unos segundos en contestar al sistema.
     askPermission.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
       permission.mockResolvedValue(GRANTED);
       return GRANTED;
     });
     const r = await open({ enabled: false });
-    await change(() => r.current.setEnabled('oracion', true));
+    await change(async () => {
+      const asking = r.current.setEnabled('oracion', true);
+      await jest.advanceTimersByTimeAsync(5000);
+      await asking;
+    });
     expect(askPermission).toHaveBeenCalledTimes(1);
     expect(r.current.permission).toBe('granted');
     expect(clockTimes()).toEqual(['21:00']);
