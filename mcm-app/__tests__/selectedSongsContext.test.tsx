@@ -123,6 +123,17 @@ describe('añadir y quitar', () => {
     expect(result.current.getSelectedSong('b.txt')?.order).toBe(1);
   });
 
+  it('addSong respeta el tono y la cejilla con que llega', async () => {
+    const { result } = await mountHydrated();
+    await act(async () =>
+      result.current.addSong('a.txt', { transpose: -2, capoOverride: 0 }),
+    );
+    expect(result.current.getSelectedSong('a.txt')).toMatchObject({
+      transpose: -2,
+      capoOverride: 0,
+    });
+  });
+
   it('addSong es idempotente: no duplica', async () => {
     const { result } = await mountHydrated();
     await act(async () => result.current.addSong('a.txt'));

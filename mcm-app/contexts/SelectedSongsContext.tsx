@@ -60,7 +60,11 @@ interface SelectedSongsContextType {
 
   addSong: (
     filename: string,
-    opts?: { transpose?: number; categoryHint?: string },
+    opts?: {
+      transpose?: number;
+      capoOverride?: number | null;
+      categoryHint?: string;
+    },
   ) => void;
   removeSong: (filename: string) => void;
   clearSelection: () => void;
@@ -202,6 +206,9 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
         const next: SelectedSong = {
           filename,
           transpose: opts?.transpose ?? 0,
+          ...(opts?.capoOverride != null
+            ? { capoOverride: opts.capoOverride }
+            : {}),
           order: prev.length,
           categoryHint: opts?.categoryHint,
           addedAt: Date.now(),

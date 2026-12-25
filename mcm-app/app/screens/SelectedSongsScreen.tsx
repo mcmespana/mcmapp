@@ -703,6 +703,7 @@ const SelectedSongsScreen: React.FC = () => {
                 if (!existing.has(s.filename)) {
                   addSong(s.filename, {
                     transpose: s.transpose,
+                    capoOverride: s.capoOverride,
                     categoryHint: s.categoryHint,
                   });
                 }
