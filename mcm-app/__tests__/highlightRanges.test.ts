@@ -96,6 +96,33 @@ describe('normalizeHighlights', () => {
     expect(out[0].text).toBe(TEXT.slice(0, 5));
   });
 
+  it('si el texto del día cambia de fuente, el subrayado sigue a su frase', () => {
+    // El evangelio de un día futuro viene de una web y, ese día, de otra: lo
+    // subrayado la víspera caía sobre otras palabras.
+    const frase = 'la Palabra estaba junto a Dios';
+    const at = TEXT.indexOf(frase);
+    const nuevo = `Comienzo del evangelio.\n${TEXT}`;
+    const [out] = normalizeHighlights(nuevo, [
+      { start: at, end: at + frase.length, color: 'mint', text: frase },
+    ]);
+    expect(nuevo.slice(out.start, out.end)).toBe(frase);
+    expect(out).toMatchObject({ color: 'mint', text: frase });
+  });
+
+  it('con la frase repetida, se queda con la más cercana a donde estaba', () => {
+    const [out] = normalizeHighlights('— Dios mío. Dios mío. Dios mío.', [
+      { start: 10, end: 18, color: 'sun', text: 'Dios mío' },
+    ]);
+    expect(out.start).toBe(12);
+  });
+
+  it('un salto de párrafo distinto no impide encontrar la frase', () => {
+    const [out] = normalizeHighlights('Dijo Jesús: «Venid.\nYo os aliviaré».', [
+      { start: 0, end: 22, color: 'sun', text: 'Venid. Yo os aliviaré' },
+    ]);
+    expect(out.text).toBe('Venid.\nYo os aliviaré');
+  });
+
   it('devuelve vacío sin datos', () => {
     expect(normalizeHighlights(TEXT, undefined)).toEqual([]);
     expect(normalizeHighlights(TEXT, [])).toEqual([]);
