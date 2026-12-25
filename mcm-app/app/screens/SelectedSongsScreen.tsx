@@ -99,6 +99,7 @@ import {
   fetchCloudPlaylist,
   uploadCloudPlaylist,
   changeCloudPlaylistCode,
+  codeReused,
   deleteCloudPlaylist,
 } from '@/services/cloudPlaylistService';
 import {
@@ -999,8 +1000,13 @@ const SelectedSongsScreen: React.FC = () => {
           onPress: async () => {
             setConfirmDialog(null);
             try {
-              await deleteCloudPlaylist(code);
-              if (choirId) await removeChoirPlaylist(choirId, code);
+              const remote = await fetchCloudPlaylist(code);
+              // Si el código es ya de otra lista, esa no se toca.
+              const taken =
+                !!remote && codeReused(link, remote, sharing.identity.deviceId);
+              if (!taken) await deleteCloudPlaylist(code);
+              if (choirId && !(taken && remote.choirId === choirId))
+                await removeChoirPlaylist(choirId, code);
               sharing.setLink(null);
               toast.show({ label: 'Borrada de la nube' });
             } catch (e: any) {

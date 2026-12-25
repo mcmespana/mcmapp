@@ -223,6 +223,24 @@ export interface StoredContigoRevision {
   };
 }
 
+/** Las revisiones de la nube. LANZA si no se han podido leer: para quien tiene
+ *  que distinguir «no hay» de «no se sabe» (la exportación). */
+export async function readContigoRevisions(
+  uid: string,
+): Promise<Record<string, StoredContigoRevision>> {
+  const revisionsRef = ref(db(), `users/${uid}/contigo/revisions`);
+  const snap = await get(revisionsRef);
+  if (!snap.exists()) return {};
+  const val = snap.val() as Record<string, StoredContigoRevision>;
+  const out: Record<string, StoredContigoRevision> = {};
+  for (const [date, record] of Object.entries(val)) {
+    if (record && typeof record === 'object' && record.grateful) {
+      out[date] = record;
+    }
+  }
+  return out;
+}
+
 /** Descarga todas las revisiones diarias de CONTIGO del usuario desde RTDB.
  *  Se usa para hidratar el texto guardado localmente tras iniciar sesión o
  *  cambiar de dispositivo. */
@@ -230,17 +248,7 @@ export async function fetchContigoRevisions(
   uid: string,
 ): Promise<Record<string, StoredContigoRevision>> {
   try {
-    const revisionsRef = ref(db(), `users/${uid}/contigo/revisions`);
-    const snap = await get(revisionsRef);
-    if (!snap.exists()) return {};
-    const val = snap.val() as Record<string, StoredContigoRevision>;
-    const out: Record<string, StoredContigoRevision> = {};
-    for (const [date, record] of Object.entries(val)) {
-      if (record && typeof record === 'object' && record.grateful) {
-        out[date] = record;
-      }
-    }
-    return out;
+    return await readContigoRevisions(uid);
   } catch (err) {
     logger.error('[authHelpers] fetchContigoRevisions:', err);
     return {};

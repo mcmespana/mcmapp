@@ -129,6 +129,21 @@ export async function deleteCloudPlaylist(code: string): Promise<void> {
 }
 
 /**
+ * ¿Vive ya OTRA playlist en el código de esta? Los códigos caducan y se vuelven
+ * a dar: será de otro coro, o estrenada después de la última vez que se guardó
+ * o importó la mía (volver a subir una conserva su `createdAt`).
+ */
+export function codeReused(
+  link: { choirId?: string; syncedAt: number },
+  remote: Pick<CloudPlaylist, 'createdAt' | 'choirId' | 'ownerDeviceId'>,
+  deviceId?: string,
+): boolean {
+  if (deviceId && remote.ownerDeviceId === deviceId) return false;
+  if (remote.choirId && remote.choirId !== link.choirId) return true;
+  return (remote.createdAt ?? 0) > link.syncedAt;
+}
+
+/**
  * Mueve la playlist de `oldCode` a `newCode`. Preserva createdAt.
  * Si `newCode` ya existe, lanza error (el caller decide qué hacer).
  */

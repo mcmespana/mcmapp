@@ -233,7 +233,7 @@ function PayFlow({
   };
 
   /** A dónde se vuelve: la inscripción de la que venía (con «Pago hecho…» o «esperando al banco») o Pagos. */
-  const toDestination = (kind: 'paid' | 'confirming') => {
+  const toDestination = (kind: 'paid' | 'confirming' | 'waiting') => {
     const registrationId =
       (phase.kind === 'result' && phase.registrationId) ||
       (typeof checkout.returnTo === 'object'
@@ -250,7 +250,8 @@ function PayFlow({
     else
       router.replace({
         pathname: '/comunica/pagos',
-        params: kind === 'paid' ? {} : { nota: 'pagado' },
+        // `waiting`: no se sabe si se cobró; Pagos lo comprueba al abrir y lo dice.
+        params: kind === 'confirming' ? { nota: 'pagado' } : {},
       } as never);
   };
 
@@ -272,7 +273,7 @@ function PayFlow({
           onPrimary={() =>
             isRetry
               ? void card.retry()
-              : toDestination(phase.result === 'paid' ? 'paid' : 'confirming')
+              : toDestination(phase.result as 'paid' | 'confirming' | 'waiting')
           }
           onSecondary={() => router.back()}
         />

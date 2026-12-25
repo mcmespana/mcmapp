@@ -82,7 +82,7 @@ class BaseScraper(ABC):
         Fields for the evangelio/ node.
 
         Uses two granular selectors instead of a single 'activo':
-          activoTexto     → which source provided cita + EvangelioTexto + URL
+          activoTexto     → which source provided EvangelioTexto (+ cita + URL)
           activoComentario → which source provided Comentario + Comentarista
 
         Each scraper only writes the selectors it has data for.
@@ -105,7 +105,9 @@ class BaseScraper(ABC):
             payload[f"{k}Error"] = data.error
 
         # Only write activo selectors when we actually have the relevant data
-        if data.cita or data.evangelio_texto:
+        # (activoTexto elige el TEXTO: con solo la cita taparía el evangelio
+        # que ya hubiera dejado otra fuente ese día, p. ej. Dominicos)
+        if data.evangelio_texto:
             payload["activoTexto"] = k
         if data.comentario:
             payload["activoComentario"] = k

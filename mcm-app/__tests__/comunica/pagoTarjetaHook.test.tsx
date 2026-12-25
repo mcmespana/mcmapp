@@ -82,7 +82,8 @@ describe('pagar con tarjeta', () => {
     await act(async () => result.current.onGateway('ok'));
     expect(result.current.phase).toMatchObject({
       kind: 'result',
-      result: 'confirming',
+      // No `confirming`: su pantalla dice «Pago hecho», y aún no se sabe.
+      result: 'waiting',
     });
     expect(await savedAttempt()).toMatchObject({ attemptId: 'intento-1' });
 
