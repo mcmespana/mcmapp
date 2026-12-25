@@ -33,6 +33,7 @@ import {
   upsertChoirPlaylist,
 } from '@/services/choirDirectoryService';
 import { isSameLeader } from '@/services/choirSessionService';
+import { __setNetworkState } from '@/__mocks__/expo-network';
 import { usePlaylistSharing } from '@/hooks/usePlaylistSharing';
 
 jest.mock('@/contexts/AppToastContext', () => ({
@@ -451,5 +452,46 @@ describe('dismissPassword', () => {
     expect(result.current.passwordRequest).not.toBeNull();
     await act(async () => result.current.dismissPassword());
     expect(result.current.passwordRequest).toBeNull();
+  });
+});
+
+describe('sin red', () => {
+  beforeEach(() => __setNetworkState({ isConnected: false }));
+  afterEach(() => __setNetworkState({ isConnected: true }));
+  const choir = { id: 'coro-1', name: 'Coro 1' };
+  const entry = {
+    code: '1234',
+    name: 'Domingo',
+    createdAt: 1,
+    updatedAt: 1,
+    songCount: 1,
+    ownerDeviceId: 'device-1',
+  };
+
+  it.each([
+    [
+      'actualizar',
+      (r: ReturnType<typeof usePlaylistSharing>) => r.saveUpdate(entry, choir),
+    ],
+    [
+      'subir una nueva',
+      (r: ReturnType<typeof usePlaylistSharing>) => r.saveNew('Hoy', choir),
+    ],
+    [
+      'dirigir',
+      (r: ReturnType<typeof usePlaylistSharing>) => r.lead(choir, null),
+    ],
+  ])('%s lo dice y no se queda esperando', async (_n, action) => {
+    // Firebase sin conexión: la escritura no termina nunca.
+    const never = () => new Promise(() => {});
+    (uploadCloudPlaylist as jest.Mock).mockImplementationOnce(never);
+    mockStartAsMaster.mockImplementationOnce(never);
+    const { result } = await mount();
+    await act(async () => void action(result.current));
+    expect(mockToastShow).toHaveBeenCalledWith({
+      variant: 'danger',
+      label: 'Sin conexión. Inténtalo cuando vuelva.',
+    });
+    expect(result.current.busy).toBe(false);
   });
 });
