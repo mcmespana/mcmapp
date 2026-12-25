@@ -131,16 +131,25 @@ export function dateForMode(
   return date > today ? today : date;
 }
 
-/** Lo que se dice al programar: el plan siempre queda; el correo, a veces no. */
+/**
+ * Lo que se dice al programar: el plan siempre queda; el correo, a veces no.
+ * Con el interruptor apagado, el correo que sale es la ANULACIÓN de la
+ * invitación de antes: no se llama «invitación enviada».
+ */
 export function planSavedNotice(
   r: Pick<AccompanimentPlanResult, 'mail' | 'plan'>,
   name: string,
 ): { text: string; ok: boolean } {
   const done = `Programado con ${name}, ${shortDayMonth(r.plan.date)} a las ${r.plan.time}.`;
   const bad = [r.mail.me, r.mail.monitor];
+  const mails = [
+    { state: r.mail.me, on: r.plan.calendar, to: 'a tu correo' },
+    { state: r.mail.monitor, on: r.plan.invite, to: `al de ${name}` },
+  ];
   if (bad.includes('failed')) {
+    const invitation = mails.some((m) => m.state === 'failed' && m.on);
     return {
-      text: `${done} La invitación no ha salido: guárdalo otra vez para reintentarlo.`,
+      text: `${done} La ${invitation ? 'invitación' : 'anulación'} no ha salido: guárdalo otra vez para reintentarlo.`,
       ok: false,
     };
   }
@@ -150,12 +159,19 @@ export function planSavedNotice(
       ok: false,
     };
   }
-  const to = [
-    r.mail.me === 'sent' ? 'a tu correo' : null,
-    r.mail.monitor === 'sent' ? `al de ${name}` : null,
-  ].filter(Boolean);
+  const sent = (on: boolean) =>
+    mails
+      .filter((m) => m.state === 'sent' && m.on === on)
+      .map((m) => m.to)
+      .join(' y ');
   return {
-    text: to.length ? `${done} Invitación enviada ${to.join(' y ')}.` : done,
+    text: [
+      done,
+      sent(true) ? `Invitación enviada ${sent(true)}.` : null,
+      sent(false) ? `Anulación enviada ${sent(false)}.` : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
     ok: true,
   };
 }
