@@ -385,3 +385,55 @@ describe('fuera del provider (SSG)', () => {
     await expect(result.current.leave()).resolves.toBeUndefined();
   });
 });
+
+describe('latidos de quien sigue', () => {
+  const session = (over: object = {}) => ({
+    v: 1,
+    master: { deviceId: 'lider', lastSeen: 1 },
+    current: { filename: 'a.cho', transpose: 0 },
+    presence: { m1: { at: 1000 }, m2: { at: 1000 } },
+    ...over,
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('un latido no repinta; lo demás entra al momento', async () => {
+    const { result } = await mount();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await act(async () => result.current.joinAsSlave('1234'));
+    await act(async () => lastOnChange!(session()));
+    const first = result.current.session;
+
+    const beat = { m1: { at: 9000 }, m2: { at: 1000 } };
+    await act(async () => lastOnChange!(session({ presence: beat })));
+    expect(result.current.session).toBe(first);
+
+    // Entra alguien: se ve ya.
+    const joined = { ...beat, m3: { at: 9500 } };
+    await act(async () => lastOnChange!(session({ presence: joined })));
+    expect(result.current.session).toMatchObject({ presence: joined });
+
+    // Cambia la canción: se ve ya.
+    const current = { filename: 'b.cho', transpose: 0 };
+    await act(async () =>
+      lastOnChange!(session({ presence: joined, current })),
+    );
+    expect(result.current.session).toMatchObject({ current });
+
+    // Pasado el margen, las horas se ponen al día (si no, se dejaría de
+    // contar a quien sigue ahí).
+    clock.mockReturnValue(1_000_000 + 15_000);
+    const later = { ...joined, m1: { at: 39_000 } };
+    await act(async () => lastOnChange!(session({ presence: later, current })));
+    expect(result.current.session).toMatchObject({ presence: later });
+  });
+
+  it('si cierran el directo entre dos latidos, se sale', async () => {
+    const { result } = await mount();
+    await act(async () => result.current.joinAsSlave('1234'));
+    await act(async () => lastOnChange!(session()));
+    await act(async () => lastOnChange!(null));
+    expect(result.current.mode).toBe('off');
+    expect(result.current.session).toBeNull();
+  });
+});
