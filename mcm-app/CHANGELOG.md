@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 02:20 — Cantoral, canción nueva: la foto vuelve a llegar a la IA, y también un PDF
+
+- **La foto no llegaba a salir del móvil**: desde Expo 58 el `fetch` de la app es el de Expo, que no admite la forma `{ uri, name, type }`
+  de React Native. Lanzaba antes de enviar nada y se leía «El cantoral no contesta». Ahora se manda el archivo de `expo-file-system`
+  (`services/songEditorService.ts`), y el motivo de verdad de un fallo queda en el registro. Guardarraíl: `__tests__/songEditorUpload.test.ts`.
+- **«Elegir un PDF»** en «Canción nueva» (el servidor ya los leía; la app no dejaba elegirlos). Se espera a la IA hasta 8 minutos.
+- Solo JS.
+
 ## 2026-12-24 22:30 — Cantoral: lo que le faltaba de MCM Cantoral (hoja, coro, sin conexión, playlists)
 
 - **Coro en vivo**: empezar, cerrar o caducar una sesión **ya no borra los apuntes** que quien dirige dejó en el coro desde MCM

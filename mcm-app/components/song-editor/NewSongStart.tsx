@@ -1,6 +1,6 @@
 /**
- * Canción nueva: de dónde sale la letra. Una foto (la lee la IA del admin del
- * cantoral), un texto pegado (lo convierte el mismo admin) o en blanco.
+ * Canción nueva: de dónde sale la letra. Una foto o un PDF (los lee la IA del
+ * admin del cantoral), un texto pegado (lo convierte el mismo admin) o en blanco.
  */
 import React, { useState } from 'react';
 import {
@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { PressableFeedback } from 'heroui-native';
@@ -103,6 +104,18 @@ export default function NewSongStart({
     });
   };
 
+  const readFiles = async (
+    files: Parameters<typeof readSongPhotos>[0],
+    where: string,
+  ) => {
+    const song = (await readSongPhotos(files))[0];
+    if (!song?.cho) throw new Error(`No he encontrado una canción en ${where}`);
+    if (song.doubts?.length) {
+      toast.show({ label: `Revisa: ${song.doubts.slice(0, 2).join('; ')}` });
+    }
+    onReady(song.title, song.cho, song.category);
+  };
+
   const fromPhoto = async (camera: boolean) => {
     try {
       if (camera && Platform.OS !== 'web') {
@@ -120,16 +133,29 @@ export default function NewSongStart({
         : await ImagePicker.launchImageLibraryAsync(opts);
       if (res.canceled || !res.assets.length) return;
       setBusy('Leyendo la foto con la IA… (puede tardar un minuto)');
-      const songs = await readSongPhotos(
+      await readFiles(
         await Promise.all(res.assets.map((a, i) => toUpload(a, i))),
+        'la foto',
       );
-      const song = songs[0];
-      if (!song?.cho)
-        throw new Error('No he encontrado una canción en la foto');
-      if (song.doubts?.length) {
-        toast.show({ label: `Revisa: ${song.doubts.slice(0, 2).join(' · ')}` });
-      }
-      onReady(song.title, song.cho, song.category);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const fromPdf = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: 'application/pdf',
+      });
+      const a = res.canceled ? undefined : res.assets[0];
+      if (!a) return;
+      setBusy('Leyendo el PDF… Puede tardar unos minutos.');
+      await readFiles(
+        [{ uri: a.uri, name: a.name, type: 'application/pdf', file: a.file }],
+        'el PDF',
+      );
     } catch (e) {
       fail(e);
     } finally {
@@ -239,6 +265,13 @@ export default function NewSongStart({
       sub: photoBlock ?? 'Hasta cuatro páginas seguidas.',
       disabled: !!photoBlock,
       onPress: () => void fromPhoto(false),
+    },
+    {
+      icon: 'picture-as-pdf' as const,
+      title: 'Elegir un PDF',
+      sub: photoBlock ?? 'Solo las páginas de la canción, hasta doce.',
+      disabled: !!photoBlock,
+      onPress: () => void fromPdf(),
     },
     {
       icon: 'content-paste' as const,
