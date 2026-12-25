@@ -98,3 +98,13 @@ it('el transporte se queda entre −5 y +6', () => {
   expect(shiftAfterRetune(-5, 3)).toBe(4);
   expect(shiftAfterRetune(6, -1)).toBe(-5);
 });
+
+describe('retuneContent con acordes de paso', () => {
+  it('los transporta como a los demás, con sus paréntesis', () => {
+    const out = retuneContent('{key: C}\n[C]Hola [(Em)]que [(D/F#)]tal', 2);
+    expect(out).toMatchObject({
+      ok: true,
+      content: '{key: D}\n[D]Hola [(F#m)]que [(E/G#)]tal',
+    });
+  });
+});
