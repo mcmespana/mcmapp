@@ -14,6 +14,7 @@
  */
 import React from 'react';
 import { render, act } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/contexts/AuthContext';
 import { syncContigoHabit, fetchContigoHabits } from '@/utils/authHelpers';
@@ -412,5 +413,47 @@ describe('respuestas que llegan tarde', () => {
       await new Promise((r) => setTimeout(r, 10));
     });
     expect(boxA.value!.getRecord(TODAY)?.prayerDone).toBe(true);
+  });
+});
+
+describe('cambio de día con la app abierta', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('al volver a la app a la mañana siguiente, «hoy» es el día nuevo', async () => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 31, 22, 0),
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    const oyentes: ((s: string) => void)[] = [];
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_tipo, fn) => {
+        oyentes.push(fn as (s: string) => void);
+        return { remove: jest.fn() } as never;
+      });
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+    expect(boxA.value!.todayStr).toBe('2026-12-31');
+
+    jest.setSystemTime(new Date(2027, 0, 1, 8, 0));
+    await act(async () => {
+      oyentes.forEach((fn) => fn('active'));
+    });
+    expect(boxA.value!.todayStr).toBe('2027-01-01');
+    expect(boxA.value!.todayRecord).toBeNull();
+  });
+
+  it('a medianoche, con la app delante, también cambia', async () => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 31, 23, 59, 30),
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(boxA.value!.todayStr).toBe('2027-01-01');
   });
 });

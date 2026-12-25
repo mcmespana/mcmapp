@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/contexts/AuthContext';
 import { syncContigoHabit, fetchContigoHabits } from '@/utils/authHelpers';
@@ -96,6 +97,32 @@ export function ContigoHabitsProvider({
   const [records, setRecords] = useState<Record<string, DayRecord>>({});
   const [isLoading, setIsLoading] = useState(true);
   const { user: authUser } = useAuth();
+
+  // «Hoy» es estado, no un cálculo del render: con la app abierta de un día
+  // para otro nada volvía a pintar, y por la mañana Contigo seguía en ayer
+  // (con el evangelio y los hábitos de ayer). Se mira a medianoche y al volver
+  // a primer plano, que en el fondo los temporizadores no corren.
+  const [todayStr, setTodayStr] = useState(() => localISO());
+  useEffect(() => {
+    const check = () => setTodayStr(localISO());
+    const now = new Date();
+    const midnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      1,
+    );
+    const timer = setTimeout(check, midnight.getTime() - now.getTime());
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, [todayStr]);
 
   // Fuente de verdad síncrona para las mutaciones: usar SIEMPRE
   // `recordsRef.current`, nunca el `records` cerrado en un closure de
@@ -289,7 +316,6 @@ export function ContigoHabitsProvider({
   const getStreak = (habit: 'reading' | 'prayer' | 'revision'): number =>
     computeStreak(records, habit, localISO());
 
-  const todayStr = localISO();
   const todayRecord = getRecord(todayStr);
 
   const value: ContigoHabitsContextValue = {
