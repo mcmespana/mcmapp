@@ -13,6 +13,8 @@
  *   canción traía partitura (Feliz Navidad, 7/12/2026).
  */
 
+import { passingChord } from './chordNotation';
+
 export type TokenKind =
   | 'text'
   | 'chord'
@@ -39,7 +41,8 @@ const ES_NOTE_LEAK = /^(Do|Fa)[#b]?m?[0-9]*$/;
 
 /** ¿Parece un acorde? (misma regla que el admin del cantoral). */
 export function isKnownChord(raw: string): boolean {
-  const t = raw.trim();
+  // `(Em)`, de paso: vale si lo de dentro es un acorde.
+  const t = passingChord(raw) ?? raw.trim();
   if (!t || ES_NOTE_LEAK.test(t)) return false;
   const parts = t.split('/');
   if (parts.length > 2) return false;
