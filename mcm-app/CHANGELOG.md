@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 20:15 — Comunica: los documentos y las fotos vuelven a subir desde el móvil
+
+- Documentos, certificados y foto de perfil no llegaban a salir del móvil: desde Expo 58 el `fetch` de la app no admite la forma
+  `{ uri, name, type }` de React Native, y se leía «Sin conexión con el servidor». Ahora se manda el contenido del archivo con su nombre
+  (`localFilePart`, `services/comunica/localFiles.ts`). En web no cambia nada. Guardarraíl: `__tests__/comunica/fileUploadBody.test.ts`.
+- Solo JS.
+
 ## 2026-12-25 17:45 — Cantoral: acordes de paso, `[(Em)]`
 
 - Un acorde entre paréntesis es un acorde de paso (la forma de ChordPro): en Do Re Mi se lee «(mim)» y «(FA)», cuando antes salía «(em)» y «(F)»
