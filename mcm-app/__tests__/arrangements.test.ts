@@ -6,14 +6,12 @@
  *   filas: lo pone la hoja (`utils/songSheet.ts`) con el número que da el
  *   parser. Su test está en `songSheet.test.ts`.
  * - `insertArrangementAtLine`: inserción de `{arr:}` encima de una línea.
- * - `postProcessArrangementsHtml`: prefijo "| " sin duplicar.
  */
 import { ChordProParser } from 'chordsheetjs';
 import {
   arrangementAtLine,
   cleanArrangementText,
   insertArrangementAtLine,
-  postProcessArrangementsHtml,
   hasArrangements,
   preprocessArrangements,
   setArrangementAtLine,
@@ -45,22 +43,6 @@ describe('insertArrangementAtLine', () => {
   it('ignora texto vacío', () => {
     const cho = '[G]uno';
     expect(insertArrangementAtLine(cho, 0, '   ')).toBe(cho);
-  });
-});
-
-describe('postProcessArrangementsHtml', () => {
-  it('reetiqueta comentarios-centinela y antepone "| "', () => {
-    const html = '<div class="comment">@@ARR@@Intro guitarra</div>';
-    expect(postProcessArrangementsHtml(html)).toBe(
-      '<div class="arrangement">| Intro guitarra</div>',
-    );
-  });
-
-  it('no duplica el prefijo si ya empieza por |', () => {
-    const html = '<div class="comment">@@ARR@@| ya tiene barra</div>';
-    expect(postProcessArrangementsHtml(html)).toBe(
-      '<div class="arrangement">| ya tiene barra</div>',
-    );
   });
 });
 

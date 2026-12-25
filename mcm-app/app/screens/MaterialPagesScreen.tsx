@@ -199,7 +199,6 @@ const createStyles = (
   introColor: string,
   scale: number,
 ) => {
-  const theme = Colors[scheme === 'dark' ? 'dark' : 'light'];
   return StyleSheet.create({
     container: { flex: 1 },
     introPage: {
@@ -252,10 +251,6 @@ const createStyles = (
       flexGrow: 1,
       minHeight: '100%',
     },
-    pageText: {
-      color: theme.text,
-      fontSize: 16 * scale,
-    },
     dotsContainer: {
       flexDirection: 'row',
       justifyContent: 'center',
@@ -272,28 +267,6 @@ const createStyles = (
     // pantalla), no del rojo MIC.
     dotActive: {
       backgroundColor: introColor,
-    },
-    arrowButton: {
-      position: 'absolute',
-      top: '50%',
-      transform: [{ translateY: -25 }], // Adjust based on arrow size
-      backgroundColor: 'rgba(0,0,0,0.4)',
-      paddingHorizontal: 15,
-      paddingVertical: 10,
-      borderRadius: 30,
-      zIndex: 1,
-    },
-    leftArrow: {
-      left: 20,
-    },
-    rightArrow: {
-      right: 20,
-    },
-    arrowText: {
-      color: colors.white,
-      fontSize: 28 * scale,
-      fontWeight: 'bold',
-      lineHeight: 28,
     },
   });
 };

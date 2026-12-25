@@ -31,29 +31,6 @@ export const styles = StyleSheet.create({
   nativeHeaderBtn: {
     padding: 6,
   },
-  floatingHeader: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    zIndex: 50,
-  },
-  floatingActions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  frostedBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   scrollContent: {},
   // Custom Segmented Control
   segmentedContainer: {
@@ -63,22 +40,6 @@ export const styles = StyleSheet.create({
     marginTop: 16,
     padding: 4,
     borderRadius: radii.lg,
-  },
-  segmentButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: radii.md,
-  },
-  segmentActive: {
-    borderWidth: 1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
   },
   segmentText: {
     fontSize: 15,
@@ -117,10 +78,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 10,
     borderRadius: radii.pillFull,
-  },
-  todayBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
   },
   // Main content
   mainContent: {
@@ -239,19 +196,5 @@ export const styles = StyleSheet.create({
     letterSpacing: -0.3,
     marginBottom: 16,
     textAlign: 'center',
-  },
-  // Checkmark overlay
-  checkOverlay: {
-    ...StyleSheet.absoluteFill,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 100,
-  },
-  checkCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: radii.pillFull,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });

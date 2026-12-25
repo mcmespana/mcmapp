@@ -21,7 +21,6 @@ import {
   composeSongContent,
   moveChord,
   parseEditorLine,
-  replaceLyrics,
   serializeEditorLine,
   splitSongHeader,
   wrapRows,
@@ -70,31 +69,6 @@ describe('la línea en la que se tocan los acordes', () => {
     const line = lyrics('Noche [G]de paz');
     expect(text(moveChord(line, 0, -4))).toBe('[G]Noche de paz');
     expect(text(moveChord(line, 0, 400))).toBe('Noche de paz[G]');
-  });
-
-  it('reescribir la letra no pierde ni desordena ningún acorde', () => {
-    const line = lyrics('[C]Noche de [G]paz y a[Am]mor[F]');
-    for (const next of [
-      '',
-      'Noche',
-      'Noche de paz y amor eterno',
-      'paz',
-      'X',
-    ]) {
-      const out = replaceLyrics(line, next);
-      expect(out.lyrics).toBe(next);
-      const again = lyrics(text(out));
-      expect(again.lyrics).toBe(next);
-      expect(again.chords.map((c) => c.name)).toEqual(['C', 'G', 'Am', 'F']);
-    }
-  });
-
-  it('al añadir una palabra, cada acorde sigue sobre su sílaba', () => {
-    const line = lyrics('[C]Noche de [G]paz y a[Am]mor');
-    expect(text(replaceLyrics(line, 'Noche santa de paz y amor'))).toBe(
-      '[C]Noche santa de [G]paz y a[Am]mor',
-    );
-    expect(text(replaceLyrics(line, 'Noche de amor'))).toMatch(/a\[Am\]mor$/);
   });
 
   it('partir una línea larga en filas no se come letras', () => {

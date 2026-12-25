@@ -46,30 +46,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Close X is pulled out of the flow and pinned to the left edge so the
-  // date-stepper can sit centered as a single, breathable unit.
-  headerBtnAbs: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-  },
-  dateStepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    maxWidth: '70%',
-  },
-  dateCenter: {
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    minWidth: 160,
-  },
-  dateTitle: {
-    ...typography.subhead,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  dateSub: { fontSize: 10, marginTop: 1 },
   pillRow: { alignItems: 'center', paddingTop: 10 },
   // Kicker: el token `overline` (el uppercase lo pone él, no el texto).
   pillText: { ...typography.overline },

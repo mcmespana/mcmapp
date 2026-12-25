@@ -10,7 +10,6 @@ import {
   readSubcategories,
   songsForCategory,
   sortCategoryKeys,
-  sumDurations,
 } from '@/utils/songCategories';
 
 const DATA = {
@@ -140,13 +139,8 @@ describe('duración', () => {
     expect(parseDuration('tres')).toBeNull();
     expect(parseDuration(undefined)).toBeNull();
   });
-  it('formatea y suma lo que se sabe', () => {
+  it('formatea los segundos', () => {
     expect(formatDuration(200)).toBe('3:20');
     expect(formatDuration(3725)).toBe('1:02:05');
-    expect(sumDurations(['3:20', undefined, '1:40'])).toEqual({
-      seconds: 300,
-      known: 2,
-      unknown: 1,
-    });
   });
 });

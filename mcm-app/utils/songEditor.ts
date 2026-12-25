@@ -106,45 +106,6 @@ export function renameChord(
   };
 }
 
-/**
- * Cambiar la letra de una línea sin descolocar los acordes: los de antes del
- * cambio se quedan, los de después se corren lo que haya crecido o encogido.
- */
-export function replaceLyrics(line: LyricsLine, next: string): LyricsLine {
-  const prev = line.lyrics;
-  let start = 0;
-  while (
-    start < prev.length &&
-    start < next.length &&
-    prev[start] === next[start]
-  )
-    start += 1;
-  let endPrev = prev.length;
-  let endNext = next.length;
-  while (
-    endPrev > start &&
-    endNext > start &&
-    prev[endPrev - 1] === next[endNext - 1]
-  ) {
-    endPrev -= 1;
-    endNext -= 1;
-  }
-  const delta = next.length - prev.length;
-  return {
-    kind: 'lyrics',
-    lyrics: next,
-    chords: line.chords.map((c) => ({
-      ...c,
-      pos:
-        c.pos < start
-          ? c.pos
-          : c.pos >= endPrev
-            ? Math.max(0, Math.min(next.length, c.pos + delta))
-            : Math.min(next.length, endNext),
-    })),
-  };
-}
-
 /** Parte la letra en filas de como mucho `cols` caracteres, por palabras. */
 export function wrapRows(
   lyrics: string,

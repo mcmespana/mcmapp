@@ -70,11 +70,9 @@ los violines", "intro solo guitarra", dinámicas, entradas de voces, etc.).
   - En la canción, la hoja (`utils/songSheet.ts`) reconoce el centinela y pinta
     `<div class="arrangement">` con el prefijo `"| "` (sin duplicarlo), alineado a la
     derecha.
-  - `postProcessArrangementsHtml(html)` hace lo mismo sobre el HTML de `HtmlDivFormatter`,
-    que solo sigue usando el PDF de la playlist.
 - El toggle de visibilidad usa la clase `arr-hidden` en `<body>` (igual que `chords-hidden`),
   por lo que es un cambio **en vivo** sin reconstruir el HTML (`hooks/useSongProcessor.ts`).
-- `utils/playlistPdfHtml.ts` aplica el mismo pre/post-proceso para el PDF.
+- `utils/playlistPdfHtml.ts` pinta el PDF con la misma hoja.
 
 ---
 

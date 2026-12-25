@@ -7,11 +7,7 @@
  * - Que los acordes compuestos (G/B) se conviertan bien
  * - Que los acordes en HTML se conviertan correctamente
  */
-import {
-  convertChord,
-  convertHtmlChords,
-  passingChord,
-} from '@/utils/chordNotation';
+import { convertChord, passingChord } from '@/utils/chordNotation';
 
 describe('convertChord', () => {
   it('no modifica el acorde si la notación es EN', () => {
@@ -78,24 +74,5 @@ describe('acorde de paso: (Em)', () => {
     expect(passingChord('(C')).toBeNull();
     expect(passingChord('(C)(D)')).toBeNull();
     expect(convertChord('C(add9)', 'ES')).toBe('DO(add9)');
-  });
-});
-
-describe('convertHtmlChords', () => {
-  it('no modifica el HTML si la notación es EN', () => {
-    const html = '<div class="chord">Am</div>';
-    expect(convertHtmlChords(html, 'EN')).toBe(html);
-  });
-
-  it('convierte acordes dentro de divs HTML a español', () => {
-    const html = '<div class="chord">C</div>';
-    expect(convertHtmlChords(html, 'ES')).toBe('<div class="chord">DO</div>');
-  });
-
-  it('convierte múltiples acordes en el mismo HTML', () => {
-    const html = '<div class="chord">C</div> texto <div class="chord">G</div>';
-    const expected =
-      '<div class="chord">DO</div> texto <div class="chord">SOL</div>';
-    expect(convertHtmlChords(html, 'ES')).toBe(expected);
   });
 });

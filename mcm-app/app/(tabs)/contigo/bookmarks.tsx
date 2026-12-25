@@ -274,28 +274,6 @@ export default function BookmarksScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    gap: 12,
-    borderBottomWidth: 1,
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
-  subtitle: { fontSize: 12, marginTop: 2 },
-  headerCount: {
-    ...typography.subhead,
-    fontWeight: '600',
-    paddingHorizontal: 8,
-  },
 
   center: {
     flex: 1,

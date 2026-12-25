@@ -9,9 +9,9 @@
  *  1. `preprocessArrangements` convierte `{arr: TEXTO}` en un comentario con un
  *     centinela `{comment: @@ARR@@TEXTO}` ANTES de parsear con ChordSheetJS, de
  *     modo que llega en su sitio dentro del flujo.
- *  2. En la canción, la hoja (`utils/songSheet.ts`) reconoce el centinela y
- *     pinta `<div class="arrangement">`. En el PDF de la playlist, que sigue
- *     con `HtmlDivFormatter`, lo hace `postProcessArrangementsHtml`.
+ *  2. La hoja (`utils/songSheet.ts`) reconoce el centinela y pinta
+ *     `<div class="arrangement">`, igual en la canción que en el PDF de la
+ *     playlist.
  *
  * La visibilidad se controla con la clase `arr-hidden` en `<body>` (igual que
  * `chords-hidden`), permitiendo un toggle en vivo sin reconstruir el HTML.
@@ -35,26 +35,6 @@ export function preprocessArrangements(chordPro: string): string {
     /\{\s*arr\s*:\s*([^}]*)\}/gi,
     (_m, text: string) => `{comment: ${ARR_SENTINEL}${text.trim()}}`,
   );
-}
-
-/**
- * Reetiqueta los comentarios-centinela generados por `HtmlDivFormatter` como
- * `<div class="arrangement">…</div>`, eliminando el centinela. Tolera la clase
- * `comment` o `c` y atributos extra en el div.
- */
-export function postProcessArrangementsHtml(html: string): string {
-  // Escapamos el centinela para usarlo dentro de la RegExp.
-  const sentinel = ARR_SENTINEL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(
-    `<div([^>]*\\bclass="(?:comment|c)"[^>]*)>${sentinel}([\\s\\S]*?)<\\/div>`,
-    'gi',
-  );
-  return html.replace(re, (_m, _attrs: string, inner: string) => {
-    // Prefijo "| " como rasgo visual del arreglo. Evitamos duplicarlo si el
-    // texto del arreglo ya empieza por una barra vertical.
-    const prefixed = /^\s*\|/.test(inner) ? inner : `| ${inner}`;
-    return `<div class="arrangement">${prefixed}</div>`;
-  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
