@@ -78,7 +78,7 @@ app ──► admin del cantoral (NAS) ──► GitHub (commit + push) ──�
 | ------ | ----- | ------- |
 | Editar letra, acordes y datos | Menú de la canción → Editar canción | Se queda en el móvil y se envía luego |
 | Enlaces y ficha: vídeo, más vídeos, audios, Spotify, Drive, otros enlaces, álbum, ritmo, tiempo litúrgico, fuente, etiquetas | Pestaña Datos | Igual |
-| Canción nueva (foto con IA, texto pegado o en blanco) | Cantoral → ⋯ → Nueva canción | La foto y el texto pegado necesitan el NAS; en blanco se queda en el móvil |
+| Canción nueva (foto o PDF con IA, texto pegado o en blanco) | Cantoral → ⋯ → Nueva canción | La foto, el PDF y el texto pegado necesitan el NAS; en blanco se queda en el móvil |
 | Guardar el tono en el cantoral (mueve solo los acordes; se niega si cambiaría la letra o hay partituras) | Canción → Tono (`utils/songRetune.ts`) | Se queda en el móvil y se envía luego |
 | Poner, cambiar o quitar un arreglo | Mantener pulsada la línea (`ARREGLOS.md`) | Igual |
 | **Ordenar las canciones de una categoría** | Cantoral → ⋯ → Ordenar canciones (`SongReorderScreen`) | No: necesita el NAS |
