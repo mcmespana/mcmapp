@@ -201,6 +201,16 @@ export function messageText(draft: PlanDraft, today: string): string {
   );
 }
 
+/**
+ * Lo que enseña el campo del texto. En cuanto se toca va tal cual: limpiarlo a
+ * cada letra se comía el espacio del final y las palabras salían pegadas.
+ */
+export function messageInput(draft: PlanDraft, today: string): string {
+  return /\{[td]\}/.test(draft.message)
+    ? messageText(draft, today)
+    : draft.message;
+}
+
 /** El día en que sale el aviso, o `null` si sale al guardar. */
 export function noticeDay(
   draft: Pick<PlanDraft, 'when' | 'date'>,

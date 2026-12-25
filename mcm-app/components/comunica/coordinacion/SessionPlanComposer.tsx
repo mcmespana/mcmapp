@@ -53,7 +53,7 @@ import {
   draftFromDetail,
   draftProblems,
   emptyPart,
-  messageText,
+  messageInput,
   newDraft,
   pickText,
   sendsNow,
@@ -519,7 +519,7 @@ function Composer({
         <View style={[styles.pad, styles.gap]}>
           <Text style={[styles.label, { color: t.text }]}>Texto del aviso</Text>
           <AppTextField
-            value={messageText(draft, today)}
+            value={messageInput(draft, today)}
             onChangeText={(v) => set({ message: v })}
             multiline
             maxLength={PLAN_MESSAGE_MAX}
@@ -548,7 +548,7 @@ function Composer({
               </Text>
             </PressableFeedback>
             <Text style={[styles.hint, { color: t.textSecondary }]}>
-              {messageText(draft, today).length}/{PLAN_MESSAGE_MAX}
+              {messageInput(draft, today).length}/{PLAN_MESSAGE_MAX}
             </Text>
           </View>
         </View>

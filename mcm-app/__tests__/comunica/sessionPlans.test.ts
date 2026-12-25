@@ -17,6 +17,7 @@ import {
 import {
   draftFromDetail,
   draftProblems,
+  messageInput,
   messageText,
   newDraft,
   noticeDay,
@@ -304,6 +305,14 @@ describe('el texto del aviso', () => {
     expect(messageText({ ...draft(), when: 'now' }, friday)).toContain(
       'sesión de mañana',
     );
+  });
+
+  it('al escribirlo, el campo no se come el espacio del final', () => {
+    const d = { ...draft(), message: 'Hola ' };
+    expect(messageInput(d, '2026-12-10')).toBe('Hola ');
+    expect(messageInput(draft(), '2026-12-10')).toContain('el sábado 12');
+    // Lo que se manda sí va limpio.
+    expect(messageText(d, '2026-12-10')).toBe('Hola');
   });
 });
 
