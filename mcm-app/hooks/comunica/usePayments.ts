@@ -9,7 +9,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { comunicaNow, getComunicaApi } from '@/services/comunica';
-import { isComunicaApiError } from '@/services/comunica/client';
 import type {
   CardAttemptResult,
   CardAttemptStatus,
@@ -27,6 +26,7 @@ import {
   type Phase,
 } from '@/utils/comunica/cardAttempt';
 import { uuidV4 } from '@/utils/comunica/uuid';
+import { useClientId } from './useClientId';
 import { useMe } from './useMe';
 import { areaKey, useAreaQuery } from './useAreaQuery';
 import { invalidateAfterRegistration } from './useRegistrations';
@@ -371,23 +371,22 @@ export function usePayAccount(pid: string | null | undefined) {
   });
 }
 
-/** Guarda directo y con conexión. Un `clientId` por «Guardar», el mismo en los reintentos tras un fallo de red o del CRM. */
+/** Guarda directo y con conexión. Un `clientId` por «Guardar», el mismo al reintentar lo mismo tras un fallo de red o del CRM y otro si se corrige algo. */
 export function useSavePayAccount(pid: string) {
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
-  const id = useRef<string | null>(null);
+  const id = useClientId();
   const save = useCallback(
     async (
       body: Omit<PayAccountWrite, 'clientId'>,
     ): Promise<PayAccountSaved> => {
       setSaving(true);
       try {
-        id.current ??= uuidV4();
         const r = await getComunicaApi().updateProfilePayAccount(pid, {
           ...body,
-          clientId: id.current,
+          clientId: id.get([pid, body]),
         });
-        id.current = null;
+        id.done();
         qc.setQueryData<PayAccountRead>(areaKey(payAccountKey(pid)), {
           ...r.current,
           generatedAt: comunicaNow().toISOString(),
@@ -397,13 +396,13 @@ export function useSavePayAccount(pid: string) {
         void qc.invalidateQueries({ queryKey: areaKey(['signup']) });
         return r;
       } catch (e) {
-        if (!(isComunicaApiError(e) && e.retryable)) id.current = null;
+        id.after(e);
         throw e;
       } finally {
         setSaving(false);
       }
     },
-    [pid, qc],
+    [pid, qc, id],
   );
   return { save, saving };
 }

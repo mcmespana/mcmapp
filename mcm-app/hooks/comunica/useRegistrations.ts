@@ -7,7 +7,7 @@
 //   · Al aplicarse se invalidan las actividades (13), las inscripciones, los pagos (15) y el calendario (16).
 //   · La URL del formulario avanzado lleva datos personales: ni se guarda ni se registra.
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
@@ -18,8 +18,8 @@ import type {
   SignupResult,
   SignupWrite,
 } from '@/services/comunica/contract';
-import { uuidV4 } from '@/utils/comunica/uuid';
 import { areaKey, useAreaQuery } from './useAreaQuery';
+import { useClientId } from './useClientId';
 
 const FRESH = 2 * 60_000;
 
@@ -68,22 +68,6 @@ export function invalidateAfterRegistration(qc: QueryClient, pid: string) {
   }
 }
 
-/** ¿Vale la pena reintentar con el MISMO `clientId`? Red y CRM caído sí; lo demás es otra petición. */
-const retryable = (e: unknown) => isComunicaApiError(e) && e.retryable;
-
-function useClientId() {
-  const ref = useRef<string | null>(null);
-  return {
-    get: () => (ref.current ??= uuidV4()),
-    done: () => {
-      ref.current = null;
-    },
-    after: (e: unknown) => {
-      if (!retryable(e)) ref.current = null;
-    },
-  };
-}
-
 /** Apuntarse: directo, con conexión. Lanza el error; quien llama decide qué decir. */
 export function useSignUp(pid: string) {
   const qc = useQueryClient();
@@ -93,7 +77,10 @@ export function useSignUp(pid: string) {
     async (build: (clientId: string) => SignupWrite): Promise<SignupResult> => {
       setSending(true);
       try {
-        const r = await getComunicaApi().signUp(pid, build(id.get()));
+        const r = await getComunicaApi().signUp(
+          pid,
+          build(id.get([pid, build('')])),
+        );
         id.done();
         invalidateAfterRegistration(qc, pid);
         return r;
@@ -104,9 +91,7 @@ export function useSignUp(pid: string) {
         setSending(false);
       }
     },
-    // `id` es estable (un ref).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pid, qc],
+    [pid, qc, id],
   );
   return { submit, sending };
 }
@@ -116,26 +101,22 @@ export function useDeclineEvent(pid: string, eventId: string) {
   const qc = useQueryClient();
   const id = useClientId();
   const [declining, setDeclining] = useState(false);
-  const decline = useCallback(
-    async () => {
-      setDeclining(true);
-      try {
-        await getComunicaApi().declineEvent(pid, eventId, {
-          clientId: id.get(),
-        });
-        id.done();
-        invalidateAfterRegistration(qc, pid);
-        void qc.invalidateQueries({ queryKey: areaKey(['signup', pid]) });
-      } catch (e) {
-        id.after(e);
-        throw e;
-      } finally {
-        setDeclining(false);
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pid, eventId, qc],
-  );
+  const decline = useCallback(async () => {
+    setDeclining(true);
+    try {
+      await getComunicaApi().declineEvent(pid, eventId, {
+        clientId: id.get([pid, eventId]),
+      });
+      id.done();
+      invalidateAfterRegistration(qc, pid);
+      void qc.invalidateQueries({ queryKey: areaKey(['signup', pid]) });
+    } catch (e) {
+      id.after(e);
+      throw e;
+    } finally {
+      setDeclining(false);
+    }
+  }, [pid, eventId, qc, id]);
   return { decline, declining };
 }
 
@@ -151,7 +132,7 @@ export function useRegistrationWrites(pid: string, rid: string) {
       try {
         await getComunicaApi().updateRegistration(pid, rid, {
           ...body,
-          clientId: editId.get(),
+          clientId: editId.get([pid, rid, body]),
         });
         editId.done();
         invalidateAfterRegistration(qc, pid);
@@ -162,14 +143,13 @@ export function useRegistrationWrites(pid: string, rid: string) {
         setBusy(null);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pid, rid, qc],
+    [pid, rid, qc, editId],
   );
   const cancel = useCallback(async () => {
     setBusy('cancel');
     try {
       await getComunicaApi().cancelRegistration(pid, rid, {
-        clientId: cancelId.get(),
+        clientId: cancelId.get([pid, rid]),
       });
       cancelId.done();
       invalidateAfterRegistration(qc, pid);
@@ -179,8 +159,7 @@ export function useRegistrationWrites(pid: string, rid: string) {
     } finally {
       setBusy(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pid, rid, qc]);
+  }, [pid, rid, qc, cancelId]);
   return { edit, cancel, busy };
 }
 
