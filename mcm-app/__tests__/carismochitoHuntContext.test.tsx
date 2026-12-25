@@ -193,6 +193,57 @@ describe('sincronización con la nube', () => {
     });
   });
 
+  it('si la nube no contesta, no se le sube encima un contador más bajo', async () => {
+    // Móvil nuevo de alguien que ya lleva 10: la lectura falla al arrancar.
+    helpers.fetchCarismochitos.mockResolvedValueOnce(null);
+    helpers.fetchCarismochitos.mockResolvedValueOnce({
+      rojo: { count: 10, firstAt: 10 },
+    });
+    mockUser.current = { uid: 'u1' };
+    const hook = await mount();
+    await act(async () => {
+      hook.result.current.catchCarismochito('rojo');
+    });
+    // Al atrapar se vuelve a preguntar: ya se sabe que lleva más.
+    expect(hook.result.current.collection.rojo.count).toBe(10);
+    expect(helpers.syncCarismochitoEntry).not.toHaveBeenCalled();
+  });
+
+  it('una captura antes de que conteste la nube tampoco la pisa', async () => {
+    let reply = (_: unknown) => {};
+    helpers.fetchCarismochitos.mockReturnValueOnce(
+      new Promise((resolve) => {
+        reply = resolve;
+      }),
+    );
+    helpers.fetchCarismochitos.mockResolvedValueOnce(null);
+    mockUser.current = { uid: 'u1' };
+    const hook = await mount();
+    await act(async () => {
+      hook.result.current.catchCarismochito('rojo');
+    });
+    expect(helpers.syncCarismochitoEntry).not.toHaveBeenCalled();
+    await act(async () => reply({ rojo: { count: 10, firstAt: 10 } }));
+    expect(hook.result.current.collection.rojo.count).toBe(10);
+    expect(helpers.syncCarismochitoEntry).not.toHaveBeenCalled();
+  });
+
+  it('lo atrapado sin sesión pasa a la cuenta con la que se entra', async () => {
+    const hook = await mount();
+    await act(async () => {
+      hook.result.current.catchCarismochito('rojo');
+    });
+    mockUser.current = { uid: 'u1' };
+    await hook.rerender({});
+    await act(async () => {});
+    expect(hook.result.current.collection.rojo.count).toBe(1);
+    expect(helpers.syncCarismochitoEntry).toHaveBeenCalledWith(
+      'u1',
+      'rojo',
+      expect.objectContaining({ count: 1 }),
+    );
+  });
+
   it('una colección local corrupta no tumba el provider', async () => {
     await AsyncStorage.setItem(COLLECTION_KEY, '{esto no es json');
     const hook = await mount();

@@ -158,24 +158,50 @@ export function CarismochitoHuntProvider({
     };
   }, []);
 
-  // Con sesión: hidratar desde la nube y subir lo que el móvil lleve de más.
+  /** Con qué cuenta se está sincronizando, y si ya se juntó con su nube. */
+  const cloudRef = useRef<{ uid: string; merged: boolean } | null>(null);
+  /** Hidrata desde la nube y sube lo que el móvil lleve de más. */
+  const mergeWithCloud = useCallback(async () => {
+    const cloud = cloudRef.current;
+    if (!cloud) return;
+    const remote = await fetchCarismochitos(cloud.uid);
+    // Si la lectura falla no se sabe cuántos hay arriba: no se sube nada.
+    if (!remote || cloudRef.current !== cloud) return;
+    cloud.merged = true;
+    const { merged, toUpload } = mergeCollections(
+      collectionRef.current,
+      remote,
+    );
+    commit(merged);
+    for (const id of toUpload) syncCarismochitoEntry(cloud.uid, id, merged[id]);
+  }, [commit]);
   useEffect(() => {
     if (!uid || !localLoaded) return;
-    let mounted = true;
-    (async () => {
-      const remote = await fetchCarismochitos(uid);
-      if (!mounted) return;
-      const { merged, toUpload } = mergeCollections(
-        collectionRef.current,
-        remote,
-      );
-      commit(merged);
-      for (const id of toUpload) syncCarismochitoEntry(uid, id, merged[id]);
-    })();
+    cloudRef.current = { uid, merged: false };
+    void mergeWithCloud();
     return () => {
-      mounted = false;
+      cloudRef.current = null;
     };
-  }, [uid, localLoaded, commit]);
+  }, [uid, localLoaded, mergeWithCloud]);
+
+  /**
+   * Sube unas variantes. Sin haber visto aún la nube, primero se junta con
+   * ella: subir «1» a ciegas borraría los que llevara desde otro móvil.
+   */
+  const upload = useCallback(
+    (ids: string[]) => {
+      const cloud = cloudRef.current;
+      if (!cloud) return;
+      if (!cloud.merged) {
+        void mergeWithCloud();
+        return;
+      }
+      for (const id of ids) {
+        syncCarismochitoEntry(cloud.uid, id, collectionRef.current[id]);
+      }
+    },
+    [mergeWithCloud],
+  );
 
   const catchCarismochito = useCallback(
     (variantId: string): CatchResult | null => {
@@ -184,14 +210,14 @@ export function CarismochitoHuntProvider({
       const isNew = !collectionRef.current[variantId];
       const next = addCatch(collectionRef.current, variantId, Date.now());
       commit(next);
-      if (uid) syncCarismochitoEntry(uid, variantId, next[variantId]);
+      upload([variantId]);
       trackEvent('carismochito_atrapado', {
         rareza: variant.rarity,
         nuevo: isNew,
       });
       return { variant, count: next[variantId].count, isNew };
     },
-    [commit, uid],
+    [commit, upload],
   );
 
   const resetCollection = useCallback(async () => {
@@ -210,8 +236,8 @@ export function CarismochitoHuntProvider({
     }
     if (added.length === 0) return;
     commit(next);
-    if (uid) for (const id of added) syncCarismochitoEntry(uid, id, next[id]);
-  }, [commit, uid]);
+    upload(added);
+  }, [commit, upload]);
 
   const summon = useCallback(() => setSummonToken((t) => t + 1), []);
 
