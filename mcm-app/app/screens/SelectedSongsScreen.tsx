@@ -122,10 +122,9 @@ import { convertChord } from '@/utils/chordNotation';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
-  encodeOfflinePlaylist,
+  catalogResolvers,
   decodeOfflinePlaylist,
-  parseSongNumber,
-  type FilenameResolver,
+  encodeOfflinePlaylist,
 } from '@/utils/offlinePlaylist';
 import { themeColors } from '@/constants/colors';
 
@@ -276,40 +275,10 @@ const SelectedSongsScreen: React.FC = () => {
   }, [allSongsData]);
 
   // --- QR offline -----------------------------------------------------------
-  // Resuelve filename → (categoría, número) para CODIFICAR la playlist offline.
-  const resolveSongInfo = useCallback(
-    (filename: string) => {
-      const meta = allSongsMap.get(filename);
-      if (!meta) return null;
-      return {
-        categoryKey: meta.originalCategoryKey,
-        number: parseSongNumber(meta.title, filename),
-      };
-    },
-    [allSongsMap],
-  );
-
-  // Resuelve (categoría, número) → filename para DECODIFICAR un QR offline
-  // contra el catálogo cacheado del dispositivo.
-  const offlineFilenameResolver = useMemo<FilenameResolver>(() => {
-    const byCatNum = new Map<string, string>();
-    if (allSongsData) {
-      for (const [categoryKey, cat] of Object.entries(allSongsData)) {
-        cat.songs.forEach((song) => {
-          const n = parseSongNumber(song.title, song.filename);
-          if (n != null) {
-            const key = `${categoryKey}:${n}`;
-            if (!byCatNum.has(key)) byCatNum.set(key, song.filename);
-          }
-        });
-      }
-    }
-    return {
-      resolveCategory: (categoryKey, number) =>
-        byCatNum.get(`${categoryKey}:${number}`) ?? null,
-      hasFilename: (filename) => allSongsMap.has(filename),
-    };
-  }, [allSongsData, allSongsMap]);
+  // Para CODIFICAR (filename → categoría y número) y DECODIFICAR (al revés,
+  // contra el catálogo cacheado de este móvil).
+  const { resolveSongInfo, filenameResolver: offlineFilenameResolver } =
+    useMemo(() => catalogResolvers(allSongsData), [allSongsData]);
 
   // URL del QR offline con la playlist entera embebida.
   const offlineUrl = useMemo(() => {
@@ -734,6 +703,7 @@ const SelectedSongsScreen: React.FC = () => {
                 if (!existing.has(s.filename)) {
                   addSong(s.filename, {
                     transpose: s.transpose,
+                    capoOverride: s.capoOverride,
                     categoryHint: s.categoryHint,
                   });
                 }
@@ -1187,7 +1157,12 @@ const SelectedSongsScreen: React.FC = () => {
       });
     } else if (typeof liveKey === 'string' && liveKey) {
       autoImportAttempted.current = autoImportKey;
-      void handleJoinChoir(liveKey);
+      void handleJoinChoir(liveKey).catch((e: any) => {
+        toast.show({
+          variant: 'danger',
+          label: e?.message ?? 'No se ha podido entrar',
+        });
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoImportKey]);
@@ -1223,24 +1198,27 @@ const SelectedSongsScreen: React.FC = () => {
   // Desde la cabecera del cantoral: «?hoja=coro» abre la hoja del coro (por
   // su inicio, en cuanto se haya leído el coro guardado) y «?hoja=elegir-coro»
   // directamente en «elige tu coro», para quien aún no tiene ninguno.
-  const sheetParamHandled = useRef(false);
+  // Pestillo por enlace, como los de arriba: «Subir a mi coro» desde los cantos
+  // del domingo vuelve a ESTA pantalla, ya montada, con la hoja en los params.
+  const sheetKey = `${routeParams.hoja ?? ''}|${routeParams.t ?? ''}`;
+  const sheetParamHandled = useRef<string | null>(null);
   useEffect(() => {
-    if (sheetParamHandled.current) return;
+    if (sheetParamHandled.current === sheetKey) return;
     const params: any = (route?.params as any) || {};
     if (params.hoja === 'elegir-coro') {
-      sheetParamHandled.current = true;
+      sheetParamHandled.current = sheetKey;
       sharing.openSheet('choose');
     } else if (params.hoja === 'coro' && sharing.myChoir) {
-      sheetParamHandled.current = true;
+      sheetParamHandled.current = sheetKey;
       sharing.openSheet('home');
     } else if (params.hoja === 'guardar-coro' && sharing.myChoir) {
       // «Subir a mi coro» desde «Cantos para el domingo»: directo al paso de
       // guardar, con la misa ya puesta como selección.
-      sheetParamHandled.current = true;
+      sheetParamHandled.current = sheetKey;
       sharing.openSheet('save');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sharing.myChoir]);
+  }, [sharing.myChoir, sheetKey]);
 
   // Auto-import de un QR offline (?d=<payload>). Esperamos a que el catálogo
   // esté cargado para poder resolver categoría+número → filename.

@@ -75,3 +75,11 @@ it('si no se pueden leer, no se pisa lo que haya', async () => {
   ).rejects.toThrow();
   expect(await AsyncStorage.getItem(SAVED_PLAYLISTS_KEY)).toBe('{roto');
 });
+
+it('traer una lista nada más abrir la app también suelta la que estaba puesta', async () => {
+  await saveCurrentPlaylist('Uno', [song('a.cho')], null);
+  reset(); // abrir la app: aún no se han leído
+  await setOpenSavedPlaylist(null);
+  await loadSavedPlaylists();
+  expect(getSavedPlaylists().openId).toBeNull();
+});
