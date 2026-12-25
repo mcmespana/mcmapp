@@ -186,3 +186,52 @@ describe('errores y casos límite', () => {
     expect(result.current.isLoading).toBe(true);
   });
 });
+
+describe('cambiar de día', () => {
+  const evangelio = (texto: string) => ({
+    evangelio: { vidaNuevaEvangelioTexto: texto, vidaNuevaCita: 'Lc 2' },
+  });
+
+  it('mientras llega el día nuevo no se enseñan las lecturas del anterior', async () => {
+    (get as jest.Mock).mockResolvedValueOnce(snapshot(evangelio('de hoy')));
+    // Sin red, `get` no rechaza: se queda esperando a tener conexión.
+    (get as jest.Mock).mockReturnValueOnce(new Promise(() => {}));
+    const { result, rerender } = await renderHook(
+      ({ d }: { d: string }) => useDailyReadings(d),
+      { initialProps: { d: '2026-12-25' } },
+    );
+    await waitFor(() =>
+      expect(result.current.readings?.evangelio?.texto).toBe('de hoy'),
+    );
+    await rerender({ d: '2026-12-26' });
+    expect(result.current.readings).toBeNull();
+    expect(result.current.isLoading).toBe(true);
+  });
+});
+
+describe('fallos con las lecturas ya en pantalla', () => {
+  it('si hay copia guardada, un fallo de Firebase no la tapa con un error', async () => {
+    await AsyncStorage.setItem(
+      '@daily_readings_2026-12-25',
+      JSON.stringify({ info: { diaLiturgico: 'Navidad', titulo: '' } }),
+    );
+    (get as jest.Mock).mockRejectedValueOnce(new Error('sin red'));
+    const { result } = await renderHook(() => useDailyReadings('2026-12-25'));
+    await waitFor(() =>
+      expect(result.current.readings?.info?.diaLiturgico).toBe('Navidad'),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBeNull();
+  });
+
+  it('una copia guardada ilegible no impide bajar las lecturas', async () => {
+    await AsyncStorage.setItem('@daily_readings_2026-12-25', '{"evangelio":');
+    (get as jest.Mock).mockResolvedValueOnce(
+      snapshot({ info: { vidaNuevaDiaLiturgico: 'Navidad' } }),
+    );
+    const { result } = await renderHook(() => useDailyReadings('2026-12-25'));
+    await waitFor(() =>
+      expect(result.current.readings?.info?.diaLiturgico).toBe('Navidad'),
+    );
+  });
+});
