@@ -233,6 +233,25 @@ describe('localizeEvents + buildEventsByDate — días completos', () => {
   });
 });
 
+describe('parseICSPortable — ficheros de Outlook y Apple', () => {
+  it('un título con parámetros (SUMMARY;LANGUAGE=es) no hace desaparecer el evento', () => {
+    const [ev] = parseICSPortable(
+      vevent(
+        'SUMMARY;LANGUAGE=es-ES:Reunión: monitores',
+        'LOCATION;ALTREP="https://example.test/a:b";LANGUAGE=es:Colegio',
+        'DESCRIPTION;LANGUAGE=es:Traed',
+        '\t la guitarra',
+        'DTSTART;VALUE=DATE:20261010',
+      ),
+    );
+    expect(ev).toMatchObject({
+      title: 'Reunión: monitores',
+      location: 'Colegio',
+      description: 'Traed la guitarra',
+    });
+  });
+});
+
 describe('localizeEvents + buildEventsByDate — finales de evento', () => {
   const dias = (...lines: string[]) =>
     Object.keys(buildEventsByDate([parseICS(vevent(...lines))])).sort();

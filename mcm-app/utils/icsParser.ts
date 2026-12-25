@@ -108,12 +108,16 @@ function utcToLocal(
 const CONFERENCE_URL_REGEX =
   /https?:\/\/(?:[\w-]+\.)*(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com|webex\.com|gotomeeting\.com|whereby\.com|jit\.si|meet\.jit\.si)\/[^\s<>"')]+/i;
 
+/** Parámetros de una propiedad de texto; un valor entre comillas puede llevar `:`. */
+const TEXT_PARAMS_REGEX =
+  /^(SUMMARY|DESCRIPTION|LOCATION|URL);(?:[^:"]|"[^"]*")*:/;
+
 /** Fase 1: ICS → eventos crudos, independientes de zona horaria. */
 export function parseICSPortable(text: string): PortableEvent[] {
-  // Unfold lines that start with a space as specified in RFC 5545
+  // Unfold lines that start with a space (or tab) as specified in RFC 5545
   const unfolded: string[] = [];
   for (const rawLine of text.split(/\r?\n/)) {
-    if (rawLine.startsWith(' ')) {
+    if (rawLine.startsWith(' ') || rawLine.startsWith('\t')) {
       if (unfolded.length) {
         unfolded[unfolded.length - 1] += rawLine.slice(1);
       }
@@ -129,7 +133,11 @@ export function parseICSPortable(text: string): PortableEvent[] {
   // de la alarma de Google pisaba la descripción real.
   let nested = 0;
 
-  for (const line of unfolded) {
+  for (const rawLine of unfolded) {
+    // `SUMMARY;LANGUAGE=es:Reunión` (Outlook, Apple) es un título como otro
+    // cualquiera; sin quitar los parámetros, el evento se quedaba sin título
+    // y se descartaba.
+    const line = rawLine.replace(TEXT_PARAMS_REGEX, '$1:');
     if (line.startsWith('BEGIN:VEVENT')) {
       current = {};
       nested = 0;
