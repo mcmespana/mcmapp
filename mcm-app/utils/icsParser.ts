@@ -108,6 +108,213 @@ function utcToLocal(
 const CONFERENCE_URL_REGEX =
   /https?:\/\/(?:[\w-]+\.)*(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com|webex\.com|gotomeeting\.com|whereby\.com|jit\.si|meet\.jit\.si)\/[^\s<>"')]+/i;
 
+/** Lo que hace falta mientras se parsea y NO sale en el evento portable. */
+interface RawEvent extends PortableEvent {
+  uid?: string;
+  rrule?: string;
+  /** Valores tal cual: `YYYYMMDD`, `YYYYMMDDTHHMMSS` o con `Z`. */
+  exdates?: string[];
+  recurrenceId?: string;
+  cancelled?: boolean;
+}
+
+/**
+ * Tope de repeticiones de UN evento (las más recientes). Una regla sin fin se
+ * corta al acabar el año que viene.
+ */
+const MAX_OCCURRENCES = 750;
+const WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+const DAY_MS = 86_400_000;
+const toUtcMs = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+const weekdayOf = (iso: string) => new Date(toUtcMs(iso)).getUTCDay();
+
+/**
+ * Fechas de una `RRULE` contando desde `start`, o solo `start` si la regla usa
+ * algo que no se entiende (mejor un día que varios inventados). Entiende lo que
+ * escriben Google, Apple y Outlook: DAILY/WEEKLY/MONTHLY/YEARLY con INTERVAL,
+ * COUNT, UNTIL, BYDAY (`TU`, `1SU`, `-1FR`), BYMONTHDAY, BYMONTH y BYSETPOS.
+ */
+function recurrenceDates(start: string, rrule: string): string[] {
+  const rule: Record<string, string> = {};
+  for (const part of rrule.split(';')) {
+    const [key, value] = part.split('=');
+    if (key && value) rule[key.toUpperCase()] = value.toUpperCase();
+  }
+  const freq = rule.FREQ;
+  const known =
+    ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(freq) &&
+    !rule.BYWEEKNO &&
+    !rule.BYYEARDAY &&
+    !(freq === 'YEARLY' && rule.BYDAY && !rule.BYMONTH);
+  if (!known) return [start];
+
+  const numbers = (value?: string) =>
+    value ? value.split(',').map(Number).filter(Number.isFinite) : [];
+  const interval = Math.max(1, Number(rule.INTERVAL) || 1);
+  const count = Number(rule.COUNT) || Infinity;
+  const byMonth = numbers(rule.BYMONTH);
+  const byMonthDay = numbers(rule.BYMONTHDAY);
+  const bySetPos = numbers(rule.BYSETPOS);
+  const byDay = (rule.BYDAY ? rule.BYDAY.split(',') : []).map((d) => ({
+    nth: parseInt(d, 10) || 0,
+    weekday: WEEKDAYS.indexOf(d.slice(-2)),
+  }));
+
+  // UNTIL se compara por DÍA: viene en UTC y la sesión en hora local, así que
+  // por hora se perdía la última (19:00 en Madrid = `T170000Z`).
+  const until = /^(\d{4})(\d{2})(\d{2})/.exec(rule.UNTIL ?? '');
+  const horizon = `${new Date().getFullYear() + 1}-12-31`;
+  const untilDate = until ? `${until[1]}-${until[2]}-${until[3]}` : horizon;
+  const last = untilDate < horizon ? untilDate : horizon;
+
+  const [y0, m0, d0] = start.split('-').map(Number);
+
+  /** Días de un mes que cumplen BYDAY/BYMONTHDAY, en orden. */
+  const daysOfMonth = (year: number, month: number): string[] => {
+    const first = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+    const total = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const out: string[] = [];
+    for (let day = 1; day <= total; day++) {
+      const iso = addDaysISO(first, day - 1);
+      if (byMonth.length && !byMonth.includes(Number(iso.slice(5, 7)))) break;
+      const monthDayOk = byMonthDay.length
+        ? byMonthDay.includes(day) || byMonthDay.includes(day - total - 1)
+        : byDay.length > 0 || day === d0;
+      const dayOk =
+        !byDay.length ||
+        byDay.some(
+          ({ nth, weekday }) =>
+            weekday === weekdayOf(iso) &&
+            (nth === 0 ||
+              nth === Math.ceil(day / 7) ||
+              nth === -Math.ceil((total - day + 1) / 7)),
+        );
+      if (monthDayOk && dayOk) out.push(iso);
+    }
+    return out;
+  };
+
+  /** Fechas candidatas de la vuelta `k`, y desde qué día empieza esa vuelta. */
+  const period = (k: number): { from: string; dates: string[] } => {
+    if (freq === 'DAILY') {
+      const date = addDaysISO(start, k * interval);
+      const day = Number(date.slice(8));
+      const ok =
+        (!byDay.length || byDay.some((d) => d.weekday === weekdayOf(date))) &&
+        (!byMonth.length || byMonth.includes(Number(date.slice(5, 7)))) &&
+        (!byMonthDay.length || byMonthDay.includes(day));
+      return { from: date, dates: ok ? [date] : [] };
+    }
+    if (freq === 'WEEKLY') {
+      const weekStart = Math.max(0, WEEKDAYS.indexOf(rule.WKST ?? 'MO'));
+      const back = (weekdayOf(start) - weekStart + 7) % 7;
+      const from = addDaysISO(start, k * interval * 7 - back);
+      const wanted = byDay.length
+        ? byDay.map((d) => d.weekday)
+        : [weekdayOf(start)];
+      const dates = [0, 1, 2, 3, 4, 5, 6]
+        .map((i) => addDaysISO(from, i))
+        .filter(
+          (iso) =>
+            wanted.includes(weekdayOf(iso)) &&
+            (!byMonth.length || byMonth.includes(Number(iso.slice(5, 7)))),
+        );
+      return { from, dates };
+    }
+    if (freq === 'MONTHLY') {
+      const t = new Date(Date.UTC(y0, m0 - 1 + k * interval, 1));
+      return {
+        from: t.toISOString().slice(0, 10),
+        dates: daysOfMonth(t.getUTCFullYear(), t.getUTCMonth()),
+      };
+    }
+    const year = y0 + k * interval;
+    const months = byMonth.length ? [...byMonth].sort((a, b) => a - b) : [m0];
+    return {
+      from: `${year}-01-01`,
+      dates: months.flatMap((m) => daysOfMonth(year, m - 1)),
+    };
+  };
+
+  // El DTSTART cuenta siempre como la primera, cumpla o no la regla.
+  const out = [start];
+  for (let k = 0; out.length < count; k++) {
+    const { from, dates } = period(k);
+    if (from > last) break;
+    const chosen = bySetPos.length
+      ? dates.filter(
+          (_, i) =>
+            bySetPos.includes(i + 1) || bySetPos.includes(i - dates.length),
+        )
+      : dates;
+    for (const date of chosen) {
+      if (date > start && date <= last && out.length < count) out.push(date);
+    }
+  }
+  return out;
+}
+
+/** ¿El `EXDATE`/`RECURRENCE-ID` habla de la sesión de este día? */
+function isSameOccurrence(stamp: string, date: string, ev: RawEvent): boolean {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{2}(Z?))?/.exec(
+    stamp.trim(),
+  );
+  if (!m) return false;
+  const day = `${m[1]}-${m[2]}-${m[3]}`;
+  if (m[6] !== 'Z' || ev.utcStart || !ev.startTime) return day === date;
+  // Sello en UTC y serie en hora local: misma sesión si distan menos de medio
+  // día (cerca de medianoche la fecha UTC es la de al lado).
+  const [hh, mm] = ev.startTime.split(':').map(Number);
+  const stampMin = Number(m[4]) * 60 + Number(m[5]);
+  const diff =
+    toUtcMs(day) - toUtcMs(date) + (stampMin - hh * 60 - mm) * 60_000;
+  return Math.abs(diff) <= DAY_MS / 2;
+}
+
+/**
+ * Convierte cada evento que se repite en uno por sesión. Va en la fase 1, así
+ * que el nodo de Firebase ya trae las sesiones sueltas: no cambia de forma y
+ * las apps sin actualizar también las ven.
+ */
+function expandRecurrences(raws: RawEvent[]): PortableEvent[] {
+  // Sesiones cambiadas a mano (movidas o canceladas): llegan como un VEVENT
+  // aparte con el mismo UID, y sustituyen a la de la serie.
+  const replaced = new Map<string, string[]>();
+  for (const { uid, recurrenceId } of raws) {
+    if (!uid || !recurrenceId) continue;
+    replaced.set(uid, [...(replaced.get(uid) ?? []), recurrenceId]);
+  }
+
+  const out: PortableEvent[] = [];
+  for (const raw of raws) {
+    const { uid, rrule, exdates, recurrenceId, cancelled, ...event } = raw;
+    if (cancelled) continue;
+    if (!rrule || recurrenceId) {
+      out.push(event);
+      continue;
+    }
+    const skip = [...(exdates ?? []), ...(replaced.get(uid ?? '') ?? [])];
+    const span = event.endDate
+      ? Math.round((toUtcMs(event.endDate) - toUtcMs(event.startDate)) / DAY_MS)
+      : 0;
+    for (const date of recurrenceDates(event.startDate, rrule).slice(
+      -MAX_OCCURRENCES,
+    )) {
+      if (skip.some((stamp) => isSameOccurrence(stamp, date, raw))) continue;
+      out.push({
+        ...event,
+        startDate: date,
+        ...(event.endDate ? { endDate: addDaysISO(date, span) } : {}),
+      });
+    }
+  }
+  return out;
+}
+
 /** Parámetros de una propiedad de texto; un valor entre comillas puede llevar `:`. */
 const TEXT_PARAMS_REGEX =
   /^(SUMMARY|DESCRIPTION|LOCATION|URL);(?:[^:"]|"[^"]*")*:/;
@@ -126,8 +333,8 @@ export function parseICSPortable(text: string): PortableEvent[] {
     }
   }
 
-  const events: PortableEvent[] = [];
-  let current: Partial<PortableEvent> = {};
+  const events: RawEvent[] = [];
+  let current: Partial<RawEvent> = {};
   // Profundidad de subcomponentes dentro del VEVENT (p. ej. `VALARM`). Sus
   // propiedades no son del evento: la `DESCRIPTION:This is an event reminder`
   // de la alarma de Google pisaba la descripción real.
@@ -143,7 +350,7 @@ export function parseICSPortable(text: string): PortableEvent[] {
       nested = 0;
     } else if (line.startsWith('END:VEVENT')) {
       if (current.startDate && current.title) {
-        events.push(current as PortableEvent);
+        events.push(current as RawEvent);
       }
       current = {};
     } else if (line.startsWith('BEGIN:')) {
@@ -190,6 +397,17 @@ export function parseICSPortable(text: string): PortableEvent[] {
           .trim() || undefined;
     } else if (line.startsWith('URL:')) {
       current.url = line.slice('URL:'.length).trim();
+    } else if (line.startsWith('UID:')) {
+      current.uid = line.slice('UID:'.length).trim();
+    } else if (line.startsWith('STATUS:')) {
+      current.cancelled = line.slice('STATUS:'.length).trim() === 'CANCELLED';
+    } else if (line.startsWith('RRULE:')) {
+      current.rrule = line.slice('RRULE:'.length).trim();
+    } else if (line.startsWith('EXDATE')) {
+      const values = line.slice(line.indexOf(':') + 1).split(',');
+      current.exdates = [...(current.exdates ?? []), ...values];
+    } else if (line.startsWith('RECURRENCE-ID')) {
+      current.recurrenceId = line.slice(line.indexOf(':') + 1).trim();
     } else if (line.startsWith('DTSTART')) {
       // Soporta DTSTART:YYYYMMDD y DTSTART;VALUE=DATE:YYYYMMDD y variantes
       const idx = line.indexOf(':');
@@ -251,7 +469,7 @@ export function parseICSPortable(text: string): PortableEvent[] {
       }
     }
   }
-  return events;
+  return expandRecurrences(events);
 }
 
 /**
