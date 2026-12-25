@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 15:01 — Cantoral: editar una canción en la web
+
+- **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
+  (administradores): abre esa canción en el editor web del cantoral. En el
+  móvil y el iPad, en el navegador del sistema dentro de la app, no en un
+  `WebView`, porque Google no deja iniciar sesión ahí; en web, en otra
+  pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
+- Solo JS.
+
 ## 2026-12-25 10:56 — Cantoral: cambiar el tono de una canción con `{key: Aadd9}`
 
 - **Una canción con un acorde en `{key:}`** («Aadd9») daba la hoja de error al cambiarle el tono (Sentry MCMAPP-4C). `parseChordPro` se queda

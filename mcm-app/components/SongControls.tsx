@@ -35,6 +35,8 @@ import SongFontBottomSheet, {
 import TransposeBottomSheet from './TransposeBottomSheet';
 import ReportBugsModal from './ReportBugsModal';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
+import { openSongInWebEditor } from '@/utils/webEditor';
+import { logger } from '@/utils/logger';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
@@ -204,6 +206,11 @@ const SongControls: React.FC<SongControlsProps> = ({
   const [showFontPanel, setShowFontPanel] = useState(false);
   const [showReportBugsModal, setShowReportBugsModal] = useState(false);
   const { isAdmin } = useAdminStatus();
+  const openWebEditor = (category: string, filename: string) =>
+    openSongInWebEditor(category, filename).catch((e) => {
+      logger.warn('editor web: no se abre', e);
+      toast.show({ variant: 'danger', label: 'No se ha podido abrir la web' });
+    });
   const scheme = useColorScheme();
   const { toast } = useToast();
   const isDark = scheme === 'dark';
@@ -546,6 +553,17 @@ const SongControls: React.FC<SongControlsProps> = ({
                     filename: songFilename,
                     firebaseCategory,
                   });
+                }}
+              />
+            )}
+            {isAdmin && !!songFilename && !!firebaseCategory && (
+              <ActionButton
+                isDark={isDark}
+                icon="open-in-new"
+                label="Editar en la web"
+                onPress={() => {
+                  setMenuOpen(false);
+                  void openWebEditor(firebaseCategory, songFilename);
                 }}
               />
             )}
