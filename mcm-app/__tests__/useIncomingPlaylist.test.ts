@@ -14,7 +14,10 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
-import { useIncomingPlaylist } from '@/hooks/useIncomingPlaylist';
+import {
+  useIncomingPlaylist,
+  type IncomingSong,
+} from '@/hooks/useIncomingPlaylist';
 
 jest.mock('expo-linking', () => ({
   getInitialURL: jest.fn(() => Promise.resolve(null)),
@@ -188,7 +191,8 @@ describe('warm start (evento "url" en caliente)', () => {
     const onImportA = jest.fn();
     const onImportB = jest.fn();
     const { rerender } = await renderHook(
-      ({ cb }: { cb: (songs: string[]) => void }) => useIncomingPlaylist(cb),
+      ({ cb }: { cb: (songs: IncomingSong[]) => void }) =>
+        useIncomingPlaylist(cb),
       { initialProps: { cb: onImportA } },
     );
     await rerender({ cb: onImportB });
