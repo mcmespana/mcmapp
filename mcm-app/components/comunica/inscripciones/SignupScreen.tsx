@@ -14,7 +14,6 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
-import EmptyState from '@/components/ui/EmptyState';
 import type { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { useToast } from '@/contexts/AppToastContext';
@@ -47,12 +46,13 @@ import { SIGNUP_ERROR } from '@/utils/comunica/registrationNotes';
 import { h } from '@/utils/haptics';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
-import { AreaSkeleton, isNetwork } from '../comun/AreaState';
+import { isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
 import { confirmAction } from '../comun/confirm';
 import DateCapsule from '../comun/DateCapsule';
 import NavRow from '../comun/NavRow';
 import Section from '../comun/Section';
+import RecordFallback, { isGone } from '../comun/record/RecordFallback';
 import RecordNote from '../comun/record/RecordNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { TextFormField } from '../comun/form/FormField';
@@ -71,53 +71,21 @@ const METHOD_ICONS: Partial<Record<string, IconName>> = {
 export const SIGNUP_NEEDS_CONNECTION = 'Necesitas conexión para apuntarte';
 
 export default function SignupScreen({ eventId }: { eventId: string }) {
-  const t = useComunicaTheme();
   const router = useRouter();
   const { active, isSelf } = useActiveProfile();
   const q = useSignupForm(active?.id, eventId);
-  const colors = {
-    accentColor: t.accentText,
-    titleColor: t.text,
-    subtitleColor: t.textSecondary,
-  };
-  if (
-    isComunicaApiError(q.error) &&
-    ['forbidden', 'not_found'].includes(q.error.code)
-  ) {
+  if (!q.data || isGone(q.error)) {
     return (
-      <AreaScreen>
-        <EmptyState
-          icon="lock"
-          title="Esta actividad ya no está disponible"
-          actionLabel="Ver eventos"
-          onAction={() => router.replace('/comunica/actividades' as never)}
-          {...colors}
-        />
-      </AreaScreen>
-    );
-  }
-  if (!q.data) {
-    return (
-      <AreaScreen
+      <RecordFallback
+        query={q}
+        gone={{
+          title: 'Esta actividad ya no está disponible',
+          actionLabel: 'Ver eventos',
+          onAction: () => router.replace('/comunica/actividades' as never),
+        }}
+        needsConnection={SIGNUP_NEEDS_CONNECTION}
         profileBar={{ scope: 'shared', section: 'events' }}
-        onRefresh={() => q.refetch()}
-      >
-        {q.error ? (
-          <EmptyState
-            icon={isNetwork(q.error) ? 'wifi-off' : 'error-outline'}
-            title={
-              isNetwork(q.error)
-                ? SIGNUP_NEEDS_CONNECTION
-                : 'No se ha podido cargar'
-            }
-            actionLabel="Reintentar"
-            onAction={() => void q.refetch()}
-            {...colors}
-          />
-        ) : (
-          <AreaSkeleton kind="cards" />
-        )}
-      </AreaScreen>
+      />
     );
   }
   const childName =

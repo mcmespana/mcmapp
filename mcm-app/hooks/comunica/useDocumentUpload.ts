@@ -6,10 +6,8 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type {
-  FileFieldUpload,
-  FileSource,
-} from '@/components/comunica/comun/form/FileField';
+import type { FileFieldUpload } from '@/components/comunica/comun/form/FileField';
+import type { FileSource } from '@/components/comunica/comun/form/SourceSheet';
 import type {
   DocumentKind,
   MonitorProfile,

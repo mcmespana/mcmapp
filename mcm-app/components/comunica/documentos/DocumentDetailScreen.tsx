@@ -11,7 +11,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { PressableFeedback } from 'heroui-native';
-import EmptyState from '@/components/ui/EmptyState';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useToast } from '@/contexts/AppToastContext';
@@ -38,10 +37,11 @@ import { SAVE_ERROR } from '@/utils/comunica/registrationNotes';
 import { h } from '@/utils/haptics';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
-import { AreaSkeleton, isNetwork } from '../comun/AreaState';
+import { isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
 import { confirmAction } from '../comun/confirm';
 import FactList, { type Fact } from '../comun/record/FactList';
+import RecordFallback, { isGone } from '../comun/record/RecordFallback';
 import RecordNote from '../comun/record/RecordNote';
 import { TextFormField } from '../comun/form/FormField';
 import FormSection from '../comun/form/FormSection';
@@ -49,52 +49,21 @@ import { useComunicaTheme } from '../comun/useComunicaTheme';
 import FilePickerRows from './FilePickerRows';
 
 export default function DocumentDetailScreen({ id }: { id: string }) {
-  const t = useComunicaTheme();
   const router = useRouter();
   const { active } = useActiveProfile();
   const q = useDocument(active?.id, id);
-  const toList = () => router.replace('/comunica/documentos' as never);
-  const colors = {
-    accentColor: t.accentText,
-    titleColor: t.text,
-    subtitleColor: t.textSecondary,
-  };
-  if (
-    isComunicaApiError(q.error) &&
-    ['forbidden', 'not_found'].includes(q.error.code)
-  ) {
+  if (!q.data || isGone(q.error)) {
     return (
-      <AreaScreen>
-        <EmptyState
-          icon="lock"
-          title={TXT.unavailable}
-          subtitle={TXT.unavailableBody}
-          actionLabel={TXT.back}
-          onAction={toList}
-          {...colors}
-        />
-      </AreaScreen>
-    );
-  }
-  if (!q.data) {
-    return (
-      <AreaScreen onRefresh={() => q.refetch()}>
-        {q.error ? (
-          <EmptyState
-            icon={isNetwork(q.error) ? 'wifi-off' : 'error-outline'}
-            title={
-              isNetwork(q.error)
-                ? TXT.needsConnection
-                : 'No se ha podido cargar'
-            }
-            actionLabel="Reintentar"
-            onAction={() => void q.refetch()}
-            {...colors}
-          />
-        ) : (
-          <AreaSkeleton kind="cards" />
-        )}
-      </AreaScreen>
+      <RecordFallback
+        query={q}
+        gone={{
+          title: TXT.unavailable,
+          subtitle: TXT.unavailableBody,
+          actionLabel: TXT.back,
+          onAction: () => router.replace('/comunica/documentos' as never),
+        }}
+        needsConnection={TXT.needsConnection}
+      />
     );
   }
   return (

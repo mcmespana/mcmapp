@@ -5,9 +5,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import EmptyState from '@/components/ui/EmptyState';
 import typography from '@/constants/typography';
-import { isComunicaApiError } from '@/services/comunica/client';
 import { useActiveProfile } from '@/hooks/comunica/useActiveProfile';
 import { usePayment } from '@/hooks/comunica/usePayments';
 import { fullDay } from '@/utils/comunica/dates';
@@ -25,9 +23,10 @@ import {
 } from '@/utils/comunica/payments';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
-import { AreaSkeleton, isNetwork } from '../comun/AreaState';
+import { isNetwork } from '../comun/AreaState';
 import BottomActionBar from '../comun/BottomActionBar';
 import FactList, { type Fact } from '../comun/record/FactList';
+import RecordFallback, { isGone } from '../comun/record/RecordFallback';
 import RecordNote from '../comun/record/RecordNote';
 import StatusChip from '../comun/StatusChip';
 import SyncBadge from '../comun/SyncBadge';
@@ -51,52 +50,19 @@ export default function PaymentDetailScreen({ id }: { id: string }) {
   const router = useRouter();
   const { active } = useActiveProfile();
   const q = usePayment(active?.id, id);
-  const toList = () => router.replace('/comunica/pagos' as never);
-  const colors = {
-    accentColor: t.accentText,
-    titleColor: t.text,
-    subtitleColor: t.textSecondary,
-  };
-
-  if (
-    isComunicaApiError(q.error) &&
-    ['forbidden', 'not_found'].includes(q.error.code)
-  ) {
+  if (!q.data || isGone(q.error)) {
     return (
-      <AreaScreen>
-        <EmptyState
-          icon="lock"
-          title={TXT.unavailable}
-          subtitle={TXT.unavailableBody}
-          actionLabel={TXT.seeAll}
-          onAction={toList}
-          {...colors}
-        />
-      </AreaScreen>
-    );
-  }
-  if (!q.data) {
-    return (
-      <AreaScreen
+      <RecordFallback
+        query={q}
+        gone={{
+          title: TXT.unavailable,
+          subtitle: TXT.unavailableBody,
+          actionLabel: TXT.seeAll,
+          onAction: () => router.replace('/comunica/pagos' as never),
+        }}
+        needsConnection={TXT.needsConnection}
         profileBar={{ scope: 'shared', section: 'payments' }}
-        onRefresh={() => q.refetch()}
-      >
-        {q.error ? (
-          <EmptyState
-            icon={isNetwork(q.error) ? 'wifi-off' : 'error-outline'}
-            title={
-              isNetwork(q.error)
-                ? TXT.needsConnection
-                : 'No se ha podido cargar'
-            }
-            actionLabel="Reintentar"
-            onAction={() => void q.refetch()}
-            {...colors}
-          />
-        ) : (
-          <AreaSkeleton kind="cards" />
-        )}
-      </AreaScreen>
+      />
     );
   }
   const d = q.data;

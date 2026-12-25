@@ -29,6 +29,12 @@ export function isDirty(roll: RollDetail, draft: RollDraft): boolean {
   );
 }
 
+/** Pone una marca; quitarla se lleva el motivo. */
+export const withMark = (d: RollDraft, id: string, mark: Mark): RollDraft => ({
+  marks: { ...d.marks, [id]: mark },
+  notes: mark ? d.notes : { ...d.notes, [id]: '' },
+});
+
 /** «Han venido todos»: los que están sin marcar pasan a «Vino». */
 export function markAllUnmarked(draft: RollDraft): RollDraft {
   const marks = { ...draft.marks };
