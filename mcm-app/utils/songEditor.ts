@@ -10,7 +10,9 @@
  *   (`songs/ediciones`: pares `…Old`/`…New`).
  */
 
+import type { SongEntry } from '@/utils/filterSongsData';
 import { passingChord } from './chordNotation';
+import { stripSongNumber } from './songUtils';
 
 export interface EditorChord {
   /** Índice en la letra (sin acordes) donde cae. */
@@ -388,4 +390,34 @@ export function applyEditToCatalog<
   const nextSongs = songs.slice();
   nextSongs[index] = next;
   return { ...data, [category]: { ...cat, songs: nextSongs } };
+}
+
+/** Una canción del catálogo tal como la edita el editor: sin huecos. */
+export function snapshotOf(song: SongEntry): SongSnapshot {
+  const raw = song as SongEntry & {
+    spotifyLinks?: MediaLink[];
+    driveLinks?: MediaLink[];
+    otherLinks?: MediaLink[];
+  };
+  return {
+    // En el catálogo el título lleva delante el número del fichero («03.
+    // Parenostre»): lo pone el generador del cantoral, no es parte del título.
+    title: stripSongNumber(song.title ?? ''),
+    author: song.author ?? '',
+    key: song.key ?? '',
+    capo: Number(song.capo) || 0,
+    info: song.info ?? '',
+    content: song.content ?? '',
+    album: song.album ?? '',
+    source: song.source ?? '',
+    rhythm: song.rhythm ?? '',
+    liturgicalTime: song.liturgicalTime ?? '',
+    videoEmbed: song.videoEmbed ?? '',
+    youtubeLinks: cleanLinks(song.youtubeLinks),
+    audioLinks: cleanLinks(song.audioLinks),
+    spotifyLinks: cleanLinks(raw.spotifyLinks),
+    driveLinks: cleanLinks(raw.driveLinks),
+    otherLinks: cleanLinks(raw.otherLinks),
+    tags: normalizeTags(song.tags),
+  };
 }
