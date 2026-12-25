@@ -29,7 +29,6 @@ import { useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import typography from '@/constants/typography';
-import { radii } from '@/constants/uiStyles';
 import {
   comunicaNow,
   getComunicaApi,
@@ -728,7 +727,6 @@ const styles = StyleSheet.create({
   rowTitle: { ...typography.body, fontWeight: '600' },
   rowSub: { ...typography.caption },
   action: { ...typography.button },
-  dot: { width: 10, height: 10, borderRadius: radii.pillFull },
   footer: { alignItems: 'center', gap: 8, paddingTop: 8 },
   sampler: { ...typography.caption, fontWeight: '600' },
   samplerLink: { minHeight: 44, justifyContent: 'center' },

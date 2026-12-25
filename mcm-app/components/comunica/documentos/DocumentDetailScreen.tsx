@@ -60,7 +60,7 @@ export default function DocumentDetailScreen({ id }: { id: string }) {
           title: TXT.unavailable,
           subtitle: TXT.unavailableBody,
           actionLabel: TXT.back,
-          onAction: () => router.replace('/comunica/documentos' as never),
+          onAction: () => router.replace('/comunica/documentos'),
         }}
         needsConnection={TXT.needsConnection}
       />
@@ -162,7 +162,7 @@ function Detail({
       await writes.remove(doc.id);
       h.remove();
       toast.show({ variant: 'success', label: TXT.deleted });
-      router.replace('/comunica/documentos' as never);
+      router.replace('/comunica/documentos');
     } catch {
       h.error();
       setError(SAVE_ERROR);

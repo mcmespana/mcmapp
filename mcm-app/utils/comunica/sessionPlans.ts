@@ -91,13 +91,6 @@ export function scheduleProblem(
     : 'No se entiende desde qué hora sale en la pantalla de bloqueo.';
 }
 
-/** Quince minutos antes de una hora («16:00» → «15:45»). */
-export function minutesBefore(clock: string, minutes: number): string {
-  const [h, m] = clock.split(':').map(Number);
-  const t = Math.max(0, h * 60 + m - minutes);
-  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-}
-
 // ── Días ────────────────────────────────────────────────────────────────────
 
 const WEEKDAYS = [

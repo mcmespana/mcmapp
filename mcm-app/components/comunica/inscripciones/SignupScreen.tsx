@@ -81,7 +81,7 @@ export default function SignupScreen({ eventId }: { eventId: string }) {
         gone={{
           title: 'Esta actividad ya no está disponible',
           actionLabel: 'Ver eventos',
-          onAction: () => router.replace('/comunica/actividades' as never),
+          onAction: () => router.replace('/comunica/actividades'),
         }}
         needsConnection={SIGNUP_NEEDS_CONNECTION}
         profileBar={{ scope: 'shared', section: 'events' }}
@@ -186,7 +186,7 @@ function Form({
     router.push({
       pathname: '/comunica/actividades/[eventId]',
       params: { eventId },
-    } as never);
+    });
   const set = (patch: Partial<SignupDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setFailed(null);
@@ -291,7 +291,7 @@ function Form({
           registrationId: r.registrationId,
           note: r.payment === 'error' ? 'payment_error' : 'signed',
         },
-      } as never);
+      });
       // Con tarjeta, además el pago (plan 15): al volver atrás se cae en la inscripción.
       if (draft.method === 'card' && r.payment === 'noted')
         pay({ paymentId: r.cardPaymentId, registrationId: r.registrationId });
@@ -455,7 +455,7 @@ function Form({
           {saved && draft.method === 'direct_debit' ? (
             <Text
               accessibilityRole="button"
-              onPress={() => router.push('/comunica/pagos/forma' as never)}
+              onPress={() => router.push('/comunica/pagos/forma')}
               style={[styles.link, { color: t.accentText }]}
             >
               Cambiar la cuenta
@@ -553,7 +553,7 @@ function BackLink({ registrationId }: { registrationId: string | null }) {
             router.replace({
               pathname: '/comunica/inscripciones/[registrationId]',
               params: { registrationId },
-            } as never)
+            })
           }
           style={[styles.link, { color: t.accentText }]}
         >

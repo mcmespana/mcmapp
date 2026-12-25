@@ -58,7 +58,7 @@ export default function PaymentDetailScreen({ id }: { id: string }) {
           title: TXT.unavailable,
           subtitle: TXT.unavailableBody,
           actionLabel: TXT.seeAll,
-          onAction: () => router.replace('/comunica/pagos' as never),
+          onAction: () => router.replace('/comunica/pagos'),
         }}
         needsConnection={TXT.needsConnection}
         profileBar={{ scope: 'shared', section: 'payments' }}
@@ -91,7 +91,7 @@ export default function PaymentDetailScreen({ id }: { id: string }) {
                 router.push({
                   pathname: '/comunica/pagos/pagar',
                   params: { pago: d.id },
-                } as never)
+                })
               }
               disabled={isNetwork(q.error)}
               haptic

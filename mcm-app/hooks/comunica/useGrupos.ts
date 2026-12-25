@@ -29,7 +29,6 @@ import type {
 import { prefetchPhotos } from '@/services/comunica/photos';
 import { readDrawer, writeDrawer } from '@/services/comunica/storage';
 import { useArea } from '@/components/comunica/comun/ComunicaAreaProvider';
-import { madridDay } from '@/utils/comunica/madrid';
 import { uuidV4 } from '@/utils/comunica/uuid';
 import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
 
@@ -180,9 +179,6 @@ export function useGruposWrites() {
   );
   return { assignGroup, setScarf, createNotice };
 }
-
-/** Hoy en Madrid, el tope de «Cuándo» de un aviso. */
-export const todayMadrid = (now: Date) => madridDay(now);
 
 // ── Precarga ────────────────────────────────────────────────────────────────
 
