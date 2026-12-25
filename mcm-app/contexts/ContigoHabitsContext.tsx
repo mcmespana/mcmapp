@@ -125,8 +125,12 @@ export function ContigoHabitsProvider({
   // Reload local-only (usado al enfocar la pantalla de Contigo, para
   // recoger cambios que otra pantalla haya escrito en AsyncStorage).
   const load = async () => {
+    // Con un guardado a medias, lo del disco va por detrás de la memoria:
+    // leerlo ya desmarcaba en pantalla lo que se acababa de hacer.
+    await writeQueueRef.current;
+    const before = recordsRef.current;
     const stored = await readLocalRecords();
-    commitRecords(stored);
+    if (recordsRef.current === before) commitRecords(stored);
     setIsLoading(false);
   };
 
@@ -145,17 +149,20 @@ export function ContigoHabitsProvider({
       }
       if (!authUser) return;
       const remoteRecords = await fetchContigoHabits(authUser.uid);
-      if (Object.keys(remoteRecords).length === 0) return;
+      if (!mounted || Object.keys(remoteRecords).length === 0) return;
+      // Se funde con lo que hay AHORA, no con lo leído antes de la descarga:
+      // con mala red pasan segundos y lo marcado entretanto se perdía.
       const { merged, datesToResync } = mergeContigoHabits(
-        localRecords,
+        recordsRef.current,
         remoteRecords,
       );
-      if (mounted) commitRecords(merged);
-      try {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      } catch (err) {
-        logger.error('Failed to persist merged contigo habits:', err);
-      }
+      commitRecords(merged);
+      writeQueueRef.current = writeQueueRef.current
+        .then(() => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(merged)))
+        .catch((err) => {
+          logger.error('Failed to persist merged contigo habits:', err);
+        });
+      await writeQueueRef.current;
       for (const date of datesToResync) {
         syncContigoHabit(authUser.uid, date, merged[date]);
       }
@@ -191,8 +198,10 @@ export function ContigoHabitsProvider({
             syncContigoHabit(authUser.uid, date, next[date]);
           }
           // Recordatorios: si el hábito de hoy ya está hecho, no le quedan
-          // avisos hoy. Va DESPUÉS del setItem: el servicio lee de ahí.
-          await syncContigoReminders();
+          // avisos hoy. Va DESPUÉS del setItem: el servicio lee de ahí. Sin
+          // esperarlo: sin red busca las frases hasta 6 s, y mientras tanto ni
+          // salía la celebración ni se guardaba lo siguiente que se marcara.
+          void syncContigoReminders();
         })
         .catch((err) => {
           logger.error('Failed to save contigo habits:', err);
