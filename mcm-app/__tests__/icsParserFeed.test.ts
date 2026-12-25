@@ -233,6 +233,190 @@ describe('localizeEvents + buildEventsByDate — días completos', () => {
   });
 });
 
+describe('parseICSPortable — ficheros de Outlook y Apple', () => {
+  it('un título con parámetros (SUMMARY;LANGUAGE=es) no hace desaparecer el evento', () => {
+    const [ev] = parseICSPortable(
+      vevent(
+        'SUMMARY;LANGUAGE=es-ES:Reunión: monitores',
+        'LOCATION;ALTREP="https://example.test/a:b";LANGUAGE=es:Colegio',
+        'DESCRIPTION;LANGUAGE=es:Traed',
+        '\t la guitarra',
+        'DTSTART;VALUE=DATE:20261010',
+      ),
+    );
+    expect(ev).toMatchObject({
+      title: 'Reunión: monitores',
+      location: 'Colegio',
+      description: 'Traed la guitarra',
+    });
+  });
+});
+
+describe('parseICSPortable — eventos que se repiten', () => {
+  beforeAll(() => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 1, 12) });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
+  const fechas = (...lines: string[]) =>
+    parseICSPortable(vevent('SUMMARY:X', ...lines)).map((e) => e.startDate);
+
+  it('semanal con BYDAY y COUNT: sale cada martes y jueves, no solo el primero', () => {
+    expect(
+      fechas(
+        'DTSTART;TZID=Europe/Madrid:20261020T190000',
+        'DTEND;TZID=Europe/Madrid:20261020T203000',
+        'RRULE:FREQ=WEEKLY;COUNT=4;BYDAY=TU,TH',
+      ),
+    ).toEqual(['2026-10-20', '2026-10-22', '2026-10-27', '2026-10-29']);
+  });
+
+  it('cruzar el cambio de hora no mueve ni la hora ni el día', () => {
+    const evs = parseICSPortable(
+      vevent(
+        'SUMMARY:Grupo',
+        'DTSTART;TZID=Europe/Madrid:20261018T190000',
+        'DTEND;TZID=Europe/Madrid:20261018T203000',
+        'RRULE:FREQ=WEEKLY;COUNT=3',
+      ),
+    );
+    expect(evs.map((e) => [e.startDate, e.startTime, e.endDate])).toEqual([
+      ['2026-10-18', '19:00', '2026-10-18'],
+      ['2026-10-25', '19:00', '2026-10-25'],
+      ['2026-11-01', '19:00', '2026-11-01'],
+    ]);
+  });
+
+  it('UNTIL en UTC incluye la última sesión aunque su hora local sea mayor', () => {
+    expect(
+      fechas(
+        'DTSTART;TZID=Europe/Madrid:20261002T190000',
+        'RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20261016T170000Z',
+      ),
+    ).toEqual(['2026-10-02', '2026-10-16']);
+  });
+
+  it('primer domingo y último viernes de cada mes', () => {
+    expect(
+      fechas(
+        'DTSTART;VALUE=DATE:20261004',
+        'RRULE:FREQ=MONTHLY;COUNT=3;BYDAY=1SU',
+      ),
+    ).toEqual(['2026-10-04', '2026-11-01', '2026-12-06']);
+    expect(
+      fechas(
+        'DTSTART;VALUE=DATE:20261030',
+        'RRULE:FREQ=MONTHLY;COUNT=3;BYDAY=FR;BYSETPOS=-1',
+      ),
+    ).toEqual(['2026-10-30', '2026-11-27', '2026-12-25']);
+  });
+
+  it('el día 31 de cada mes se salta los meses que no lo tienen', () => {
+    expect(
+      fechas('DTSTART;VALUE=DATE:20261031', 'RRULE:FREQ=MONTHLY;COUNT=3'),
+    ).toEqual(['2026-10-31', '2026-12-31', '2027-01-31']);
+  });
+
+  it('una fiesta anual sin fin llega hasta el año que viene y se para', () => {
+    expect(
+      fechas('DTSTART;VALUE=DATE:20240611', 'RRULE:FREQ=YEARLY'),
+    ).toEqual(['2024-06-11', '2025-06-11', '2026-06-11', '2027-06-11']);
+  });
+
+  it('las sesiones quitadas (EXDATE) no salen, también si vienen en UTC', () => {
+    expect(
+      fechas(
+        'DTSTART;TZID=Europe/Madrid:20261002T190000',
+        'RRULE:FREQ=WEEKLY;COUNT=4',
+        'EXDATE;TZID=Europe/Madrid:20261009T190000',
+        'EXDATE:20261016T170000Z',
+      ),
+    ).toEqual(['2026-10-02', '2026-10-23']);
+  });
+
+  it('una sesión movida (RECURRENCE-ID) sustituye a la suya; una cancelada desaparece', () => {
+    const evs = parseICSPortable(
+      [
+        'BEGIN:VEVENT',
+        'UID:grupo@example.test',
+        'SUMMARY:Grupo',
+        'DTSTART;TZID=Europe/Madrid:20261002T190000',
+        'RRULE:FREQ=WEEKLY;COUNT=3',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:grupo@example.test',
+        'SUMMARY:Grupo (cambia de día)',
+        'DTSTART;TZID=Europe/Madrid:20261010T170000',
+        'RECURRENCE-ID;TZID=Europe/Madrid:20261009T190000',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:grupo@example.test',
+        'SUMMARY:Grupo',
+        'DTSTART;TZID=Europe/Madrid:20261016T190000',
+        'RECURRENCE-ID;TZID=Europe/Madrid:20261016T190000',
+        'STATUS:CANCELLED',
+        'END:VEVENT',
+      ].join('\r\n'),
+    );
+    expect(evs.map((e) => [e.startDate, e.title])).toEqual([
+      ['2026-10-02', 'Grupo'],
+      ['2026-10-10', 'Grupo (cambia de día)'],
+    ]);
+    // Lo interno del parser no viaja al nodo de Firebase.
+    expect(Object.keys(evs[0]).sort()).toEqual([
+      'startDate',
+      'startTime',
+      'title',
+    ]);
+  });
+
+  it('una regla que no se entiende deja el evento en su primer día', () => {
+    expect(
+      fechas('DTSTART;VALUE=DATE:20261010', 'RRULE:FREQ=YEARLY;BYWEEKNO=20'),
+    ).toEqual(['2026-10-10']);
+    expect(fechas('DTSTART;VALUE=DATE:20261010', 'RRULE:basura')).toEqual([
+      '2026-10-10',
+    ]);
+  });
+});
+
+describe('localizeEvents + buildEventsByDate — finales de evento', () => {
+  const dias = (...lines: string[]) =>
+    Object.keys(buildEventsByDate([parseICS(vevent(...lines))])).sort();
+
+  it('una velada que acaba a las 00:00 no sale también al día siguiente', () => {
+    expect(
+      dias(
+        'SUMMARY:Vigilia',
+        'DTSTART:20261010T213000',
+        'DTEND:20261011T000000',
+      ),
+    ).toEqual(['2026-10-10']);
+  });
+
+  it('si acaba pasada la medianoche, sí ocupa los dos días', () => {
+    expect(
+      dias(
+        'SUMMARY:Vigilia',
+        'DTSTART:20261010T213000',
+        'DTEND:20261011T013000',
+      ),
+    ).toEqual(['2026-10-10', '2026-10-11']);
+  });
+
+  it('un día completo con DTEND igual a DTSTART no desaparece', () => {
+    expect(
+      dias(
+        'SUMMARY:Santa',
+        'DTSTART;VALUE=DATE:20261010',
+        'DTEND;VALUE=DATE:20261010',
+      ),
+    ).toEqual(['2026-10-10']);
+  });
+});
+
 describe('addDaysISO', () => {
   it('cruza año bisiesto correctamente (28 feb 2028 + 1 = 29 feb)', () => {
     expect(addDaysISO('2028-02-28', 1)).toBe('2028-02-29');

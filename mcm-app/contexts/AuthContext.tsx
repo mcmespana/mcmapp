@@ -22,6 +22,16 @@ import {
 import { deleteUserData } from '@/utils/authHelpers';
 import { isCancelledAuthError } from '@/utils/authErrors';
 
+/** Firebase pide un login de hace menos de 5 min para borrar una cuenta; con
+ *  un minuto de margen para no quedarnos a medias. */
+const RECENT_LOGIN_MS = 4 * 60 * 1000;
+
+/** ¿Va a pedir Firebase que se vuelva a entrar antes de borrar la cuenta? */
+function needsReauth(u: { metadata?: { lastSignInTime?: string } }): boolean {
+  const last = Date.parse(u.metadata?.lastSignInTime ?? '');
+  return Number.isFinite(last) && Date.now() - last > RECENT_LOGIN_MS;
+}
+
 /** Resultado de un intento de eliminación de cuenta. */
 export type DeleteAccountResult = 'success' | 'cancelled' | 'error';
 
@@ -182,29 +192,42 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const provider = user?.provider ?? providerFromFirebase(current);
 
     // Borra primero el nodo RTDB (mientras la sesión sigue activa y con
-    // permisos) y después la cuenta de Authentication.
+    // permisos) y después la cuenta de Authentication. Solo la cuenta que se
+    // pidió borrar: al reautenticar se puede elegir otra en el selector.
     const runDelete = async () => {
       const u = auth.currentUser;
-      if (!u) throw new Error('No current user');
+      if (!u || u.uid !== current.uid) throw new Error('No current user');
       await deleteUserData(u.uid);
       await deleteUser(u);
     };
 
+    const reauthenticate = async (): Promise<'ok' | 'cancelled' | 'error'> => {
+      try {
+        if (provider === 'apple') {
+          await doAppleSignIn(auth);
+        } else {
+          await doGoogleSignIn(auth);
+        }
+        return 'ok';
+      } catch (reauthErr: any) {
+        return isCancelledAuthError(reauthErr) ? 'cancelled' : 'error';
+      }
+    };
+
+    // Se reautentica ANTES de borrar nada: si no, al cancelar el selector los
+    // datos de la nube ya no estaban y la cuenta sí.
+    if (needsReauth(current)) {
+      const outcome = await reauthenticate();
+      if (outcome !== 'ok') return outcome;
+    }
+
     try {
       await runDelete();
     } catch (err: any) {
-      // Firebase exige un login reciente para borrar la cuenta. Si lo pide,
-      // reautenticamos repitiendo el flujo del proveedor y reintentamos.
+      // Por si Firebase lo pide igualmente (reloj del móvil cambiado…).
       if (err?.code === 'auth/requires-recent-login') {
-        try {
-          if (provider === 'apple') {
-            await doAppleSignIn(auth);
-          } else {
-            await doGoogleSignIn(auth);
-          }
-        } catch (reauthErr: any) {
-          return isCancelledAuthError(reauthErr) ? 'cancelled' : 'error';
-        }
+        const outcome = await reauthenticate();
+        if (outcome !== 'ok') return outcome;
         try {
           await runDelete();
         } catch (retryErr) {
