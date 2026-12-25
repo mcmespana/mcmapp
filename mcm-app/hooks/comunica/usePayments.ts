@@ -19,6 +19,7 @@ import type {
 import { readDrawer, writeDrawer } from '@/services/comunica/storage';
 import {
   CANCELLED_CHECKS_MS,
+  CONFIRM_GIVE_UP_MS,
   confirmDelay,
   INITIAL,
   reduce,
@@ -185,12 +186,13 @@ export function useCardPayment(opts: { pid: string; source: PaySource }) {
         if (status.state !== 'confirming' && personId)
           void clearAttempt(personId);
       } catch {
-        // Sin saber qué pasó: no se dice «pagado» ni «no se cobró»; «esperando al banco» y se sigue preguntando.
+        // Sin saber qué pasó: no se dice «pagado» ni «no se cobró»; «esperando al banco» (`waiting`, no el «Pago hecho» de `confirming`, que es del servidor) y
+        // se sigue preguntando.
         dispatch({
           type: 'status',
           status: { attemptId, state: 'confirming' },
           returned,
-          elapsedMs: 0,
+          elapsedMs: CONFIRM_GIVE_UP_MS,
         });
       }
     },
@@ -252,7 +254,7 @@ export function useCardPayment(opts: { pid: string; source: PaySource }) {
       : null;
   const resultKind = phase.kind === 'result' ? phase.result : null;
   useEffect(() => {
-    if (!attemptId || resultKind !== 'confirming') return;
+    if (!attemptId) return;
     let n = 0;
     let stopped = false;
     const tick = () => {
@@ -312,14 +314,30 @@ export function useCardPayment(opts: { pid: string; source: PaySource }) {
   };
 }
 
+/** La inscripción que se está viendo y su pago: para saber si el intento guardado es SUYO. */
+export interface ResumedFor {
+  registrationId: string;
+  paymentId: string | null;
+}
+
 /**
  * Si la app se cerró a mitad de pago: al volver a Pagos o a la inscripción con un intento en curso de menos de 24 h, se comprueba y se enseña el resultado UNA
- * vez; el registro local se borra. `null` mientras no hay nada que decir.
+ * vez; el registro local se borra. `null` mientras no hay nada que decir. Lo que se dice es del perfil `pid` y, en la ficha de una inscripción (`only`), solo si
+ * se pagaba ESA: el intento de otra se deja guardado, que lo diga su ficha o Pagos.
  */
-export function useResumedAttempt(pid: string | null | undefined) {
+export function useResumedAttempt(
+  pid: string | null | undefined,
+  only?: ResumedFor,
+) {
   const qc = useQueryClient();
   const personId = useMe().me?.personId ?? null;
-  const [state, setState] = useState<CardAttemptStatus | null>(null);
+  const registrationId = only?.registrationId ?? null;
+  const paymentId = only?.paymentId ?? null;
+  const scope = `${pid ?? ''}|${registrationId ?? ''}`;
+  const [state, setState] = useState<{
+    scope: string;
+    status: CardAttemptStatus;
+  } | null>(null);
   useEffect(() => {
     if (!personId || !pid) return;
     let cancelled = false;
@@ -330,16 +348,23 @@ export function useResumedAttempt(pid: string | null | undefined) {
         await clearAttempt(personId);
         return;
       }
+      const mine =
+        !registrationId ||
+        ('payment' in saved.source
+          ? saved.source.payment === paymentId
+          : saved.source.registration === registrationId);
+      // Otra inscripción seguro; un pago suelto puede ser de esta sin saberlo aún (lo dice la comprobación).
+      if (!mine && 'registration' in saved.source) return;
       try {
         const s = await getComunicaApi().checkCardAttempt(
           pid,
           saved.attemptId,
           {},
         );
-        if (cancelled) return;
+        if (cancelled || (!mine && s.registrationId !== registrationId)) return;
         if (s.state === 'paid' || s.state === 'confirming')
           invalidateAfterRegistration(qc, pid);
-        setState(s);
+        setState({ scope, status: s });
         if (s.state !== 'confirming') await clearAttempt(personId);
       } catch {
         // Sin red: se queda guardado para la próxima.
@@ -348,8 +373,8 @@ export function useResumedAttempt(pid: string | null | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [personId, pid, qc]);
-  return state;
+  }, [personId, pid, registrationId, paymentId, scope, qc]);
+  return state?.scope === scope ? state.status : null;
 }
 
 // ── La forma de pago (12/12/2026) ───────────────────────────────────────────
