@@ -1,12 +1,13 @@
 /**
- * Piezas del pañuelo que se perdían. Se monta lo de verdad —colección, intercambio, servicio y subida—
+ * Piezas del pañuelo que se perdían (o acababan en el pañuelo de otra
+ * persona). Se monta lo de verdad —colección, intercambio, servicio y subida—
  * contra una base de datos en memoria. Cada MÓVIL tiene su almacenamiento, y
  * en un mismo móvil pueden entrar varias cuentas.
  */
 import { act, renderHook } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { usePanuelo } from '@/hooks/usePanuelo';
+import { PANUELO_STATE_KEY, usePanuelo } from '@/hooks/usePanuelo';
 import { TRADE_PENDING_KEY, usePanueloTrade } from '@/hooks/usePanueloTrade';
 import { TRADE_TIMEOUT_MS } from '@/services/panueloTradeService';
 import { sanitizeCatalog } from '@/utils/panuelo';
@@ -57,8 +58,10 @@ async function openApp(who: Who | null, phone: string = who ?? 'nadie') {
   await AsyncStorage.clear();
   await AsyncStorage.multiSet(phones[phone] ?? []);
   login(who);
+  const ready: boolean[] = [];
   const hook = await renderHook(() => {
     const panuelo = usePanuelo();
+    ready.push(panuelo.ready);
     const trade = usePanueloTrade({
       ready: panuelo.ready,
       catalog: panuelo.catalog,
@@ -72,6 +75,8 @@ async function openApp(who: Who | null, phone: string = who ?? 'nadie') {
     get trade() {
       return hook.result.current.trade;
     },
+    /** Cada valor de `ready`: con `false` la pantalla se desmonta. */
+    ready,
     get panuelo() {
       return hook.result.current.panuelo;
     },
@@ -240,6 +245,12 @@ describe('un intercambio aceptado que aún no se ha recogido', () => {
     await luis.close();
   });
 
+  it('no se pierde porque otra persona entre con su cuenta en el mismo móvil', async () => {
+    await owedToLuis('compartido');
+    expect(await piecesOnReopen('eva', 'compartido')).toEqual(['verde']);
+    expect(await piecesOnReopen('luis', 'compartido')).toEqual(['roja']);
+  });
+
   it('Ana acepta y la respuesta se pierde; cierra ya caducado: al volver, recibe la suya', async () => {
     const code = await offers('ana', 'roja');
     const luis = await openApp('luis');
@@ -254,5 +265,97 @@ describe('un intercambio aceptado que aún no se ha recogido', () => {
     await ana.close();
     expect(await piecesOnReopen('luis')).toEqual(['roja']);
     expect(await piecesOnReopen('ana')).toEqual(['azul']);
+  });
+});
+
+describe('dos cuentas en el mismo móvil', () => {
+  it('las piezas de Luis no acaban en el pañuelo de Eva, y cada una encuentra las suyas', async () => {
+    expect(await piecesOnReopen('luis', 'compartido')).toEqual(['azul']);
+    expect(await piecesOnReopen('eva', 'compartido')).toEqual(['verde']);
+    expect(cloudPieces('eva')).toEqual(['verde']);
+    expect(await piecesOnReopen('luis', 'compartido')).toEqual(['azul']);
+    expect(cloudPieces('luis')).toEqual(['azul']);
+  });
+
+  it('lo que Luis consiguió sin red sigue esperándole aunque entre Eva por medio', async () => {
+    server.cut();
+    const luis = await openApp('luis', 'compartido');
+    await act(async () => luis.panuelo.grantDemo(['roja']));
+    await luis.close();
+    server.restore();
+    server.put('users/luis/panuelo', piece('azul'));
+    expect(await piecesOnReopen('eva', 'compartido')).toEqual(['verde']);
+    expect(await piecesOnReopen('luis', 'compartido')).toEqual([
+      'azul',
+      'roja',
+    ]);
+    expect(cloudPieces('eva')).toEqual(['verde']);
+    expect(cloudPieces('luis')).toEqual(['azul', 'roja']);
+  });
+
+  it('con el pañuelo abierto, al cambiar de cuenta tampoco se mezclan', async () => {
+    const app = await openApp('luis', 'compartido');
+    await act(async () => app.panuelo.setColor('red'));
+    login('eva');
+    await app.rerender();
+    await settle(5000);
+    expect(app.pieces()).toEqual(['verde']);
+    expect(app.panuelo.state.color).toBeNull();
+    expect(server.at('users/eva/panuelo/color')).toBeUndefined();
+    await app.close();
+    const luis = await openApp('luis', 'compartido');
+    expect(luis.panuelo.state.color).toBe('red');
+    await luis.close();
+  });
+
+  it('lo de la nube de Eva no se le presenta como recién conseguido', async () => {
+    await piecesOnReopen('luis', 'compartido');
+    const eva = await openApp('eva', 'compartido');
+    expect(eva.panuelo.unseen).toEqual([]);
+    await eva.close();
+  });
+
+  it('…tampoco si la primera vez abrió sin red', async () => {
+    await piecesOnReopen('luis', 'compartido');
+    server.cut();
+    await piecesOnReopen('eva', 'compartido');
+    server.restore();
+    const eva = await openApp('eva', 'compartido');
+    expect(eva.pieces()).toEqual(['verde']);
+    expect(eva.panuelo.unseen).toEqual([]);
+    await eva.close();
+  });
+
+  it('al salir de la cuenta el pañuelo sigue en el móvil, y al volver a entrar también', async () => {
+    await piecesOnReopen('luis', 'compartido');
+    const out = await openApp(null, 'compartido');
+    expect(out.pieces()).toEqual(['azul']);
+    await out.close();
+    expect(await piecesOnReopen('luis', 'compartido')).toEqual(['azul']);
+  });
+});
+
+describe('quien ya tenía su pañuelo guardado sin cuenta', () => {
+  const old = (id: string): [string, string][] => [
+    [PANUELO_STATE_KEY, JSON.stringify(piece(id))],
+  ];
+
+  it('con la sesión iniciada: al actualizar lo conserva y se sube', async () => {
+    phones.luis = old('roja');
+    expect(await piecesOnReopen('luis')).toEqual(['azul', 'roja']);
+    expect(cloudPieces('luis')).toEqual(['azul', 'roja']);
+  });
+
+  it('sin sesión: lo conserva, y al entrar pasa a su cuenta', async () => {
+    phones.nadie = old('roja');
+    const app = await openApp(null);
+    expect(app.pieces()).toEqual(['roja']);
+    app.ready.length = 0;
+    login('luis');
+    await app.rerender();
+    expect(app.ready).not.toContain(false);
+    expect(app.pieces()).toEqual(['azul', 'roja']);
+    await app.close();
+    expect(cloudPieces('luis')).toEqual(['azul', 'roja']);
   });
 });

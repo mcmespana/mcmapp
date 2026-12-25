@@ -11,6 +11,11 @@
 // el móvil y la nube; el color y la colocación son del último que los tocó
 // (`mergePanuelo`).
 //
+// Lo guardado en el móvil lleva de quién es (`owner`). Si entra otra cuenta, lo
+// de la anterior se aparta en su propia clave hasta que vuelva: nunca se
+// mezclan. Sin `owner` (lo de antes de existir, o lo juntado sin sesión) es de
+// la primera cuenta que entre; al salir de la cuenta se sigue viendo.
+//
 // Documentación: `docs/funcionalidades/PANUELO.md`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -63,6 +68,9 @@ import { applyTrade, tradeHalf, type PanueloTrade } from '@/utils/panueloTrade';
 export const PANUELO_STATE_KEY = '@panuelo_state';
 /** Las piezas que ya se le han presentado a la persona en ESTE móvil. */
 export const PANUELO_SEEN_KEY = '@panuelo_seen';
+
+/** Donde espera lo de una cuenta mientras hay otra en este móvil. */
+const parkedKey = (key: string, uid: string) => `${key}:${uid}`;
 
 /** Cuánto se espera antes de subir la colocación: arrastrar no es escribir. */
 const LAYOUT_SYNC_DELAY_MS = 1200;
@@ -134,7 +142,13 @@ export function usePanuelo(): PanueloValue {
 
   const [state, setState] = useState<PanueloUserState>(EMPTY_PANUELO);
   const [seen, setSeen] = useState<Record<string, true>>({});
-  const [localLoaded, setLocalLoaded] = useState(false);
+  /** De quién es lo del móvil (`null`: de nadie; `undefined`: sin leer). */
+  const [owner, setOwner] = useState<string | null | undefined>(undefined);
+  // Al iniciar sesión NO deja de estar listo (la pantalla se desmontaría),
+  // salvo que haya que cambiar lo de otra cuenta por lo de esta.
+  const localLoaded =
+    owner !== undefined && (!uid || owner === null || owner === uid);
+  const isMine = uid !== null && owner === uid;
 
   // Fuente de verdad síncrona: dos gestos seguidos parten cada uno del
   // resultado del anterior, no de un `state` cerrado en un render viejo.
@@ -144,14 +158,22 @@ export function usePanuelo(): PanueloValue {
   useEffect(() => {
     uidRef.current = uid;
   }, [uid]);
+  /** De quién es lo que hay en `stateRef` (`null`: de nadie todavía). */
+  const ownerRef = useRef<string | null>(null);
+  /** A qué cuenta se sube: ninguna mientras lo que hay sea de otra. */
+  const cloudUid = useCallback(
+    () => (uidRef.current === ownerRef.current ? uidRef.current : null),
+    [],
+  );
   const layoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const persist = useCallback((next: PanueloUserState) => {
     stateRef.current = next;
     setState(next);
-    AsyncStorage.setItem(PANUELO_STATE_KEY, JSON.stringify(next)).catch((err) =>
-      logger.warn('[Pañuelo] no se pudo guardar:', err),
-    );
+    AsyncStorage.setItem(
+      PANUELO_STATE_KEY,
+      JSON.stringify({ ...next, owner: ownerRef.current ?? undefined }),
+    ).catch((err) => logger.warn('[Pañuelo] no se pudo guardar:', err));
   }, []);
 
   const persistSeen = useCallback((next: Record<string, true>) => {
@@ -167,20 +189,20 @@ export function usePanuelo(): PanueloValue {
     if (layoutTimer.current) clearTimeout(layoutTimer.current);
     layoutTimer.current = setTimeout(() => {
       layoutTimer.current = null;
-      const current = uidRef.current;
+      const current = cloudUid();
       if (current) syncPanueloLayout(current, stateRef.current);
     }, LAYOUT_SYNC_DELAY_MS);
-  }, []);
+  }, [cloudUid]);
 
   // Al salir de la pantalla, lo pendiente se sube ya.
   useEffect(
     () => () => {
       if (!layoutTimer.current) return;
       clearTimeout(layoutTimer.current);
-      const current = uidRef.current;
+      const current = cloudUid();
       if (current) syncPanueloLayout(current, stateRef.current);
     },
-    [],
+    [cloudUid],
   );
 
   /** Aplica un cambio de colocación o de color y lo guarda (móvil y nube). */
@@ -213,56 +235,109 @@ export function usePanuelo(): PanueloValue {
       }
       if (fresh.length === 0) return fresh;
       persist(next);
-      const current = uidRef.current;
+      const current = cloudUid();
       if (current) {
         for (const id of fresh) syncPanueloItem(current, id, next.items[id]);
         scheduleLayoutSync();
       }
       return fresh;
     },
-    [persist, scheduleLayoutSync, catalog],
+    [cloudUid, persist, scheduleLayoutSync, catalog],
   );
 
   /** El móvil no tenía nada guardado al abrir: es un móvil nuevo. */
   const freshInstallRef = useRef(false);
 
-  // Local al montar.
+  /** Deja en memoria un estado y unas piezas vistas leídos del móvil. */
+  const adopt = useCallback(
+    (storedState: string | null, storedSeen: string | null) => {
+      const raw = storedState ? JSON.parse(storedState) : null;
+      const local = sanitizeUserState(raw);
+      ownerRef.current = typeof raw?.owner === 'string' ? raw.owner : null;
+      stateRef.current = local;
+      setState(local);
+      freshInstallRef.current =
+        Object.keys(local.items).length === 0 && !storedSeen;
+      const ids: unknown = storedSeen ? JSON.parse(storedSeen) : [];
+      const seenMap: Record<string, true> = {};
+      if (Array.isArray(ids)) {
+        for (const id of ids) if (typeof id === 'string') seenMap[id] = true;
+      }
+      seenRef.current = seenMap;
+      setSeen(seenMap);
+    },
+    [],
+  );
+
+  // Local al montar, y lo de cada cuenta al cambiar de sesión.
+  const diskRead = useRef(false);
   useEffect(() => {
     let mounted = true;
-    (async () => {
+    const read = async (stateKey: string, seenKey: string) => {
       try {
-        const [storedState, storedSeen] = await Promise.all([
-          AsyncStorage.getItem(PANUELO_STATE_KEY),
-          AsyncStorage.getItem(PANUELO_SEEN_KEY),
+        const stored = await Promise.all([
+          AsyncStorage.getItem(stateKey),
+          AsyncStorage.getItem(seenKey),
         ]);
-        if (!mounted) return;
-        const local = sanitizeUserState(
-          storedState ? JSON.parse(storedState) : null,
-        );
-        stateRef.current = local;
-        setState(local);
-        freshInstallRef.current =
-          Object.keys(local.items).length === 0 && !storedSeen;
-        const ids: unknown = storedSeen ? JSON.parse(storedSeen) : [];
-        const seenMap: Record<string, true> = {};
-        if (Array.isArray(ids)) {
-          for (const id of ids) if (typeof id === 'string') seenMap[id] = true;
-        }
-        seenRef.current = seenMap;
-        setSeen(seenMap);
+        if (mounted) adopt(...stored);
       } catch (err) {
         logger.warn('[Pañuelo] lo guardado en el móvil no se pudo leer:', err);
       }
-      if (mounted) setLocalLoaded(true);
+    };
+    (async () => {
+      if (!diskRead.current) {
+        await read(PANUELO_STATE_KEY, PANUELO_SEEN_KEY);
+        if (!mounted) return;
+        diskRead.current = true;
+      }
+      const previous = ownerRef.current;
+      if (uid && previous !== uid) {
+        if (previous) {
+          // Entra otra cuenta: lo de la anterior se aparta (también lo que no
+          // haya llegado a la nube) y se saca lo de esta, si lo hay.
+          if (layoutTimer.current) clearTimeout(layoutTimer.current);
+          layoutTimer.current = null;
+          try {
+            await AsyncStorage.multiSet([
+              [
+                parkedKey(PANUELO_STATE_KEY, previous),
+                JSON.stringify({ ...stateRef.current, owner: previous }),
+              ],
+              [
+                parkedKey(PANUELO_SEEN_KEY, previous),
+                JSON.stringify(Object.keys(seenRef.current)),
+              ],
+            ]);
+          } catch (err) {
+            logger.warn('[Pañuelo] no se pudo apartar el pañuelo:', err);
+          }
+          if (!mounted) return;
+          adopt(null, null);
+          await read(
+            parkedKey(PANUELO_STATE_KEY, uid),
+            parkedKey(PANUELO_SEEN_KEY, uid),
+          );
+          if (!mounted) return;
+        }
+        ownerRef.current = uid;
+        persist(stateRef.current);
+        if (previous && Object.keys(seenRef.current).length > 0) {
+          persistSeen(seenRef.current);
+        } else if (previous) {
+          // Sin nada visto es como un móvil nuevo: lo de la nube no se presenta.
+          AsyncStorage.removeItem(PANUELO_SEEN_KEY).catch(() => {});
+        }
+      }
+      setOwner(ownerRef.current);
     })();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [uid, adopt, persist, persistSeen]);
 
   // Con sesión: mezclar con la nube y subir lo que el móvil lleve de más.
   useEffect(() => {
-    if (!uid || !localLoaded) return;
+    if (!uid || !isMine) return;
     let mounted = true;
     (async () => {
       const remote = await fetchPanuelo(uid);
@@ -297,7 +372,7 @@ export function usePanuelo(): PanueloValue {
     return () => {
       mounted = false;
     };
-  }, [uid, localLoaded, persist, persistSeen]);
+  }, [uid, isMine, persist, persistSeen]);
 
   // Las piezas «para todo el mundo» se consiguen solas al abrir el pañuelo.
   useEffect(() => {
@@ -347,7 +422,7 @@ export function usePanuelo(): PanueloValue {
       const next = changeStageOf(before, color, keepPieces, Date.now());
       if (next === before) return;
       persist(next);
-      const current = uidRef.current;
+      const current = cloudUid();
       // El recuerdo sube ya (una escritura suelta); el color y la colocación,
       // con el retardo de siempre.
       if (current) {
@@ -357,7 +432,7 @@ export function usePanuelo(): PanueloValue {
       }
       scheduleLayoutSync();
     },
-    [persist, scheduleLayoutSync],
+    [cloudUid, persist, scheduleLayoutSync],
   );
   const arrange = useCallback(
     () => applyLayout((s, now) => autoArrange(s, catalog, now)),
@@ -401,7 +476,7 @@ export function usePanuelo(): PanueloValue {
 
   const applyTradeHalf = useCallback(
     (trade: PanueloTrade): boolean => {
-      const current = uidRef.current;
+      const current = cloudUid();
       if (!current) return false;
       const half = tradeHalf(trade, current);
       if (!half) return false;
@@ -428,7 +503,7 @@ export function usePanuelo(): PanueloValue {
       syncPanueloTradeHalf(current, next, half);
       return true;
     },
-    [persist, persistSeen, catalog],
+    [cloudUid, persist, persistSeen, catalog],
   );
 
   const grantDemo = useCallback(
@@ -452,9 +527,9 @@ export function usePanuelo(): PanueloValue {
     layoutTimer.current = null;
     persist(EMPTY_PANUELO);
     persistSeen({});
-    const current = uidRef.current;
+    const current = cloudUid();
     if (current) await clearPanuelo(current);
-  }, [persist, persistSeen]);
+  }, [cloudUid, persist, persistSeen]);
 
   return {
     ready: localLoaded,

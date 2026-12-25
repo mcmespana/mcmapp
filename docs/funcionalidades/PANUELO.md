@@ -267,7 +267,8 @@ con el commiteado. `three` es solo una herramienta de build
 RTDB  /panuelo                          { updatedAt, data: { items: { <id>: pieza } } }
 RTDB  /users/{uid}/panuelo              { color, items, layout, layoutAt, gone?, history? }
 RTDB  /panueloTrades/{code}             Un intercambio en curso (contrato §4)
-AsyncStorage  @panuelo_state            Lo mismo que el nodo del usuario
+AsyncStorage  @panuelo_state            Lo mismo que el nodo del usuario, y `owner`: de qué cuenta es
+AsyncStorage  @panuelo_state:{uid}      Lo de otra cuenta de este móvil, aparcado (y @panuelo_seen:{uid})
 AsyncStorage  @panuelo_trade_pending    { code, role }: el intercambio a medias, para recuperarlo
 AsyncStorage  @panuelo_trade_later      Los de antes de ese, aún sin saber cómo acabaron
 AsyncStorage  @panuelo_trade_mine       Los códigos que abrió este móvil, para borrarlos al caducar
@@ -280,6 +281,10 @@ AsyncStorage  panuelo_catalog           Caché del catálogo (useFirebaseData)
   de muestra, `firebase-seed/panuelo.json`. Mientras el Panel no tenga su
   editor de piezas, ese ES el catálogo.
 - **Sin sesión** el pañuelo se guarda solo en el móvil (la pantalla lo avisa).
+- **Varias cuentas en un móvil** no se mezclan: al entrar otra, lo de la
+  anterior se aparca en su clave hasta que vuelva (también lo que no llegó a la
+  nube). Lo guardado sin `owner` es de la primera cuenta que entre. Al salir de
+  la cuenta el pañuelo se sigue viendo en el móvil.
 - **Con sesión** se junta con la nube (`mergePanuelo`): las piezas se **suman**
   (lo conseguido no se pierde nunca), y el color y la colocación son **de quien
   los tocó el último** (`layoutAt`). Mezclar dos colocaciones pieza a pieza
