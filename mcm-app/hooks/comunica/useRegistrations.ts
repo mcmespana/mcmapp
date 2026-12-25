@@ -63,7 +63,7 @@ export function useSignupForm(pid: string | null | undefined, eventId: string) {
 
 /** Lo que cambia al apuntarse, modificar o cancelar: eventos, inscripciones, pagos y calendario del perfil. */
 export function invalidateAfterRegistration(qc: QueryClient, pid: string) {
-  for (const head of ['activities', 'registrations', 'pagos', 'calendario']) {
+  for (const head of ['activities', 'registrations', 'pagos', 'calendar']) {
     void qc.invalidateQueries({ queryKey: areaKey([head, pid]) });
   }
 }
