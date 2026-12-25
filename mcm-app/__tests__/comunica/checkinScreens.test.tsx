@@ -531,6 +531,31 @@ describe('la ficha', () => {
     expect(t2.indexOf('Contacto')).toBeLessThan(t2.indexOf('Autorizaciones'));
   });
 
+  it('corregir la forma de pago conserva lo que se cobró, no lo que debía', async () => {
+    const { tree, fake } = await setup(
+      'coordination',
+      <ManagedPersonScreen eventId={MANAGED_NOW} personId="f-ge-per-enc-02" />,
+    );
+    const id = serverRows(fake).people.find(
+      (p) => p.reg.personId === 'f-ge-per-enc-02',
+    )!.reg.registrationId;
+    const ev = serverRows(fake);
+    // Debía 15 y en la puerta dio 10 por Bizum.
+    ev.doorPrice = 15;
+    ev.checkins.set(id, {
+      ...ev.checkins.get(id),
+      registrationId: id,
+      door: { pay: 'bizum', amount: 10 },
+      updatedAt: new Date().toISOString(),
+    });
+    await until(() => labelled(tree, /^Cambiar el cobro$/).length > 0);
+    await press(tree, /^Cambiar el cobro$/);
+    expect(texts(tree)).not.toMatch(/Debe 15/);
+    await press(tree, /^Efectivo/);
+    await until(() => ev.checkins.get(id)?.door?.pay === 'cash');
+    expect(ev.checkins.get(id)?.door?.amount).toBe(10);
+  });
+
   it('una persona que no es del evento: sin acceso', async () => {
     const { tree } = await setup(
       'coordination',
