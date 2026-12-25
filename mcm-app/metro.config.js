@@ -14,6 +14,17 @@ module.exports = (() => {
   // Añadimos 'cho' al listado de asset extensions
   config.resolver.assetExts.push('cho');
 
+  // `inlineRequires`: cada módulo se ejecuta la primera vez que se USA, no al
+  // cargar el bundle (así viene de serie en React Native; en Expo, apagado).
+  // Lo que tenga que correr al arrancar se importa sin nombre
+  // (`import '@/utils/sentry'`): esos no se retrasan. Lo vigila
+  // `__tests__/arranqueImports.test.ts`.
+  const baseTransformOptions = config.transformer.getTransformOptions;
+  config.transformer.getTransformOptions = async (...args) => {
+    const base = await baseTransformOptions(...args);
+    return { ...base, transform: { ...base.transform, inlineRequires: true } };
+  };
+
   // Interceptar jspdf y html2canvas para que resuelvan a nuestro mock y no rompan Expo
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (moduleName === 'jspdf' || moduleName === 'html2canvas') {
