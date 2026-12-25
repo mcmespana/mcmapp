@@ -23,14 +23,16 @@ import { CelebrationAnimation } from '@/components/contigo/CelebrationAnimation'
 import { DateNavigator } from '@/components/contigo/DateNavigator';
 import TimerEntryCard from '@/components/contigo/prayer-timer/TimerEntryCard';
 import EmotionWheel from '@/components/contigo/emotion-wheel/EmotionWheel';
-import { feelingsFromRecord, principalFamily } from '@/utils/emotionWheel';
+import { principalFamily } from '@/utils/emotionWheel';
 import { styles } from '@/components/contigo/oracionStyles';
 import {
   HABITS,
   PRAYER_EMOTIONS,
   WARM_DARK,
   WARM_LIGHT,
+  buildCalendar,
 } from '@/components/contigo/theme';
+import { prayerFormFor } from '@/utils/prayerForm';
 import {
   contigoHeaderChrome,
   useContigoHeaderInset,
@@ -129,57 +131,6 @@ const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 // ── Helpers ──
 /** Returns calendar cells for the month of selectedDate.
  *  null = empty offset slot, number = day of month */
-function buildCalendar(selectedDate: string): {
-  cells: (number | null)[];
-  year: number;
-  month: number;
-  daysInMonth: number;
-} {
-  const [y, m] = selectedDate.split('-').map(Number);
-  const daysInMonth = new Date(y, m, 0).getDate();
-  const firstDay = new Date(y, m - 1, 1).getDay();
-  const offset = (firstDay + 6) % 7; // Monday-first
-
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < offset; i++) cells.push(null);
-  for (let day = 1; day <= daysInMonth; day++) cells.push(day);
-  return { cells, year: y, month: m, daysInMonth };
-}
-
-/** Duraciones que tienen botón propio; cualquier otra es "personalizada". */
-const PRESET_MINUTES = [1, 3, 8, 13, 16];
-
-/**
- * Cómo debe arrancar el formulario para lo que ya hubiera guardado ese día.
- * Se usa tanto al montar la pantalla como al cambiar de día, para que las dos
- * situaciones no puedan separarse.
- */
-function prayerFormFor(
-  rec:
-    | {
-        prayerEmotion?: string;
-        prayerFeelings?: string[];
-        prayerDone?: boolean;
-        prayerDurationMinutes?: number;
-      }
-    | null
-    | undefined,
-): {
-  feelings: string[];
-  duration: number | null;
-  isCustom: boolean;
-} {
-  const minutes =
-    rec?.prayerDone && rec?.prayerDurationMinutes
-      ? rec.prayerDurationMinutes
-      : null;
-  return {
-    feelings: feelingsFromRecord(rec),
-    duration: minutes,
-    isCustom: minutes !== null && !PRESET_MINUTES.includes(minutes),
-  };
-}
-
 /**
  * Botón de más/menos del paso a paso de minutos: un toque da un paso de cinco y
  * mantenerlo pulsado repite hasta soltar o llegar al tope.
@@ -351,7 +302,7 @@ export default function OracionScreen() {
 
   // Calendar data
   const calData = useMemo(() => buildCalendar(`${calMonth}-01`), [calMonth]);
-  const { cells, year, month, daysInMonth } = calData;
+  const { cells, year, month, dim: daysInMonth } = calData;
 
   // Count days prayed this month (fast, no memo needed)
   let prayedThisMonth = 0;
