@@ -321,7 +321,7 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       borderRadius: radii.lg,
       marginBottom: spacing.sm,
       ...shadows.card,
-    } as any,
+    },
     iconContainer: {
       justifyContent: 'center',
       alignItems: 'center',

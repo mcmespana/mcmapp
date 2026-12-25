@@ -276,13 +276,13 @@ function TranslucentBg({ isDark, style }: { isDark: boolean; style?: object }) {
       style={[
         StyleSheet.absoluteFill,
         isWeb
-          ? ({
+          ? {
               backgroundColor: isDark
                 ? 'rgba(28,28,30,0.55)'
                 : 'rgba(0,0,0,0.42)',
               backdropFilter: 'blur(18px)',
               WebkitBackdropFilter: 'blur(18px)',
-            } as any)
+            }
           : {
               backgroundColor: isDark
                 ? 'rgba(40,40,42,0.82)'
@@ -310,7 +310,7 @@ export default function SongFullscreenScreen() {
   useEffect(() => {
     if (!missing) return;
     if (navigation.canGoBack()) navigation.goBack();
-    else router.replace(cantoralHref('Categories') as never);
+    else router.replace(cantoralHref('Categories'));
   }, [missing, navigation]);
   if (!song) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
   const capoOverride = Number(params.capoOverride);
@@ -435,7 +435,7 @@ function SongFullscreenBody({
               ? remote?.firebaseCategory
               : params.firebaseCategory,
           }),
-        ) as never,
+        ),
       );
       return;
     }
@@ -925,7 +925,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.22)',
     ...Platform.select({
-      web: { boxShadow: '0 2px 10px rgba(0,0,0,0.25)' } as any,
+      web: { boxShadow: '0 2px 10px rgba(0,0,0,0.25)' },
       default: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
@@ -1005,7 +1005,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
     gap: 10,
     ...Platform.select({
-      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' } as any,
+      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' },
       default: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
@@ -1065,7 +1065,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.22)',
     ...Platform.select({
-      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' } as any,
+      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' },
       default: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },

@@ -302,7 +302,7 @@ export default function FormattedContent({
         contentWidth={width}
         source={{ html }}
         defaultTextProps={{ selectable: true }}
-        tagsStyles={dynamicTagsStyles as any}
+        tagsStyles={dynamicTagsStyles}
         classesStyles={dynamicClassesStyles as any}
         renderersProps={renderersProps}
         renderers={{

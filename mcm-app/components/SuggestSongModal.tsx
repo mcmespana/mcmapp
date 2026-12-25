@@ -24,7 +24,7 @@ interface SuggestSongModalProps {
   visible: boolean;
   onClose: () => void;
   availableCategories: string[];
-  songsData: Record<string, { categoryTitle: string; songs: any[] }> | null;
+  songsData: Record<string, { categoryTitle: string; songs: unknown[] }> | null;
   onSuccess: () => void;
 }
 

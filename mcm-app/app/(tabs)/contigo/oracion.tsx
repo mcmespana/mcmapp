@@ -434,9 +434,7 @@ export default function OracionScreen() {
             <TimerEntryCard
               isDark={isDark}
               subtitle="O apunta abajo un rato que ya has hecho"
-              onPress={() =>
-                router.push('/(tabs)/contigo/temporizador' as never)
-              }
+              onPress={() => router.push('/(tabs)/contigo/temporizador')}
             />
           </View>
         ) : null}

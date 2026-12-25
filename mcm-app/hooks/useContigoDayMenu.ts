@@ -24,7 +24,7 @@ export function useContigoDayMenu() {
     (action: DayAction, date: string) => {
       setDayMenu(null);
       router.push({
-        pathname: `/(tabs)/contigo/${action}` as never,
+        pathname: `/(tabs)/contigo/${action}`,
         params: { date },
       });
     },

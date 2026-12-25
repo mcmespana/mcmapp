@@ -78,7 +78,7 @@ export default function ContigoScreen() {
   const refreshRecap = recap.refresh;
   useFocusEffect(useCallback(() => refreshRecap(), [refreshRecap]));
   const openRecap = useCallback(
-    () => router.push('/(tabs)/contigo/resumen' as never),
+    () => router.push('/(tabs)/contigo/resumen'),
     [router],
   );
   const scheme = useColorScheme();
@@ -410,7 +410,7 @@ export default function ContigoScreen() {
               <HabitTile
                 habitKey="revision"
                 done={revisionDone}
-                onPress={() => router.push('/(tabs)/contigo/revision' as never)}
+                onPress={() => router.push('/(tabs)/contigo/revision')}
                 isDark={isDark}
               />
             </View>
@@ -419,9 +419,7 @@ export default function ContigoScreen() {
             <View style={styles.section}>
               <TimerEntryCard
                 isDark={isDark}
-                onPress={() =>
-                  router.push('/(tabs)/contigo/temporizador' as never)
-                }
+                onPress={() => router.push('/(tabs)/contigo/temporizador')}
               />
             </View>
 
@@ -603,13 +601,11 @@ export default function ContigoScreen() {
                   router.push({
                     pathname: '/(tabs)/contigo/lectura',
                     params: { id },
-                  } as never)
+                  })
                 }
-                onOpenAll={() =>
-                  router.push('/(tabs)/contigo/lecturas' as never)
-                }
+                onOpenAll={() => router.push('/(tabs)/contigo/lecturas')}
                 onPropose={() =>
-                  router.push('/(tabs)/contigo/proponer-lectura' as never)
+                  router.push('/(tabs)/contigo/proponer-lectura')
                 }
               />
             </View>

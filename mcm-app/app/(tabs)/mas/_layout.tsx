@@ -177,7 +177,7 @@ export default function MasLayout() {
             router.push(
               eventHref(MAS_BASE, 'Reflexiones', {
                 eventId: activeEventId,
-              }) as never,
+              }),
             )
           }
           showCompartiendo={activeSlug !== EVENT_SLUGS.Reflexiones}
@@ -191,7 +191,7 @@ export default function MasLayout() {
               eventHref(MAS_BASE, 'Reflexiones', {
                 eventId: activeEventId,
                 openComposer: '1',
-              }) as never,
+              }),
             );
           }}
         />

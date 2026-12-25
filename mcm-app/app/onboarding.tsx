@@ -645,7 +645,7 @@ const welcomeStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   } as ViewStyle,
-  logoImg: { width: 78, height: 78 } as any,
+  logoImg: { width: 78, height: 78 },
   title: {
     color: '#fff',
     fontSize: 30,
@@ -1666,7 +1666,7 @@ const loginOnbStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  logoImg: { width: 60, height: 60 } as any,
+  logoImg: { width: 60, height: 60 },
   title: {
     color: '#fff',
     fontSize: 26,

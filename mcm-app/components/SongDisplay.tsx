@@ -16,6 +16,13 @@ import {
   type SongView,
 } from '@/utils/songDisplayBridge';
 
+/** Ejecuta `js` en la página de la hoja (web). `Window` no declara `eval`. */
+function evalInFrame(frame: HTMLIFrameElement | null, js: string) {
+  (
+    frame?.contentWindow as (Window & { eval(js: string): unknown }) | null
+  )?.eval(js);
+}
+
 interface SongDisplayProps {
   songHtml: string;
   isLoading: boolean;
@@ -71,7 +78,7 @@ function runScroll(
   if (iframe) {
     try {
       // srcDoc hereda el origen: el documento del iframe es accesible.
-      (iframe.contentWindow as any)?.eval(js);
+      evalInFrame(iframe, js);
     } catch {
       /* noop */
     }
@@ -114,7 +121,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   // Parse a raw message string coming from the page and relay it.
   const handleRawMessage = (raw: string) => {
     if (!raw) return;
-    let data: any;
+    let data;
     try {
       data = JSON.parse(raw);
     } catch {
@@ -162,7 +169,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     if (Platform.OS === 'web') {
       try {
         // srcDoc hereda el origen: el documento del iframe es accesible.
-        (iframeRef.current?.contentWindow as any)?.eval(js);
+        evalInFrame(iframeRef.current, js);
       } catch {
         /* noop */
       }

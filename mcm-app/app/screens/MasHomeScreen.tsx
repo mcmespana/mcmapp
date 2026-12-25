@@ -182,7 +182,7 @@ export default function MasHomeScreen() {
     useCallback(() => {
       const pending = takePendingMasScreen();
       if (pending) {
-        router.push(masHref(pending.screen, pending.params) as never);
+        router.push(masHref(pending.screen, pending.params));
       }
     }, []),
   );
@@ -246,7 +246,7 @@ export default function MasHomeScreen() {
                       masHref(
                         item.target,
                         item.eventId ? { eventId: item.eventId } : undefined,
-                      ) as never,
+                      ),
                     );
                   }
                 }}

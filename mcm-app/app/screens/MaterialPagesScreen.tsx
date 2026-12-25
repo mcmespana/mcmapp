@@ -6,6 +6,8 @@ import {
   FlatList,
   Platform,
   type ColorSchemeName,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import colors, { Colors } from '@/constants/colors';
@@ -37,6 +39,9 @@ export interface Actividad {
   color: string;
   paginas: Pagina[];
 }
+
+/** La portada de la actividad y, detrás, sus páginas. */
+type Page = { intro: true } | Pagina;
 
 export type MaterialPagesStyles = ReturnType<typeof createStyles>;
 
@@ -80,7 +85,7 @@ function MaterialPagesContent({
 }) {
   useSuppressCarismochito();
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flatListRef = useRef<FlatList<any>>(null);
+  const flatListRef = useRef<FlatList<Page>>(null);
   const introBackgroundColor = actividad.color || colors.primary; // Fallback color
   const scheme = useColorScheme();
   const fontScale = useFontScale(1.2);
@@ -91,11 +96,11 @@ function MaterialPagesContent({
   );
 
   const [index, setIndex] = useState(0);
-  const pages = [{ intro: true }, ...actividad.paginas];
+  const pages: Page[] = [{ intro: true }, ...actividad.paginas];
   const { width, height } = Dimensions.get('window');
 
-  const renderItem = ({ item }: { item: any }) => {
-    if (item.intro) {
+  const renderItem = ({ item }: { item: Page }) => {
+    if ('intro' in item) {
       return (
         <IntroPageItem
           actividad={actividad}
@@ -107,7 +112,7 @@ function MaterialPagesContent({
     }
     return (
       <ContentPageItem
-        item={item as Pagina}
+        item={item}
         styles={styles}
         fontScale={fontScale}
         width={width}
@@ -117,13 +122,13 @@ function MaterialPagesContent({
     );
   };
 
-  const getItemLayout = (_data: any, itemIndex: number) => ({
+  const getItemLayout = (_data: unknown, itemIndex: number) => ({
     length: width,
     offset: width * itemIndex,
     index: itemIndex,
   });
 
-  const handleWebScroll = (event: any) => {
+  const handleWebScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (Platform.OS !== 'web') return;
 
     if (scrollTimeoutRef.current) {
@@ -146,7 +151,9 @@ function MaterialPagesContent({
     }, 100); // Debounce for web scroll
   };
 
-  const onNativeMomentumScrollEnd = (e: any) => {
+  const onNativeMomentumScrollEnd = (
+    e: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
     if (Platform.OS === 'web') return;
 
     const contentOffsetX = e.nativeEvent.contentOffset.x;

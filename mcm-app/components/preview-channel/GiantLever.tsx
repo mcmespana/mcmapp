@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: 'rgba(0,0,0,0.18)',
     ...Platform.select({
-      web: { boxShadow: '0 6px 14px rgba(0,0,0,0.45)' } as any,
+      web: { boxShadow: '0 6px 14px rgba(0,0,0,0.45)' },
       default: {
         shadowColor: '#000',
         shadowOpacity: 0.45,
