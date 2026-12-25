@@ -4,6 +4,18 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 21:15 — Comunica: acompañamientos programados
+
+- **«Nuevo acompañamiento»**, arriba en la portada de quien acompaña, en «Mis acompañados» y en la ficha (sustituye a «Apuntar un
+  momento»). Una hoja con «Ya hemos hablado» y **«Programar»**: día, hora, lugar, de qué quieres hablar e invitación.
+- **En el CRM es un seguimiento «Programado»**, y escribir lo hablado completa ese mismo («Realizado»); quitarlo lo deja en «No realizado».
+- Lista **«Programados»** y pastilla en cada acompañado: azul, programado; violeta, hoy; ámbar, por apuntar. Un programado no cuenta como
+  momento hasta que se escribe lo hablado (40 letras o más).
+- **Aviso al día siguiente** (`accompaniment_due`) que abre la ficha con la hoja de ese día (`?apuntar=`). Se prueba en el Laboratorio.
+- **Invitación de calendario por correo** para quien lo programa y, si se quiere, para la otra persona, con o sin app.
+- Servidor: `/v1/accompaniment/plans` (comunicaMiddleware). Sin él desplegado (y su migración), la app solo ofrece
+  apuntar lo ya hablado. Solo JS.
+
 ## 2026-12-25 20:15 — Comunica: los documentos y las fotos vuelven a subir desde el móvil
 
 - Documentos, certificados y foto de perfil no llegaban a salir del móvil: desde Expo 58 el `fetch` de la app no admite la forma
@@ -16,6 +28,19 @@
 - Un acorde entre paréntesis es un acorde de paso (la forma de ChordPro): en Do Re Mi se lee «(mim)» y «(FA)», cuando antes salía «(em)» y «(F)»
   (`passingChord` y `convertChord`, `utils/chordNotation.ts`). El editor ya no lo marca como error y traduce «(lam)». Mismo cambio que en MCM
   Cantoral. Solo JS.
+
+## 2026-12-25 17:10 — Caza de bugs (3): playlists y coro en vivo del cantoral
+
+- **Relevo del coro**: si otra persona tomaba el mando, quien dirigía seguía publicando a la vez y, al salir, cerraba el directo de todos. Ahora
+  pasa a seguir (`contexts/ChoirSessionContext.tsx`).
+- **Tras pasar los cantos del domingo a «Tu selección»**, seguía enlazada a la playlist anterior (la del coro o la de «Mis playlists») y
+  ofrecía actualizarla: se podía machacar. Y «Subir a mi coro» desde ahí no abría la hoja (`hooks/usePlaylistLink.ts`, `SundaySongsScreen`).
+- **Abrir un `.mcm`** conserva tonos, cejillas y orden, y si abre la app no lo pisa la lista guardada (`hooks/useIncomingPlaylist.ts`,
+  `contexts/SelectedSongsContext.tsx`).
+- **QR sin conexión**: con dos canciones con el mismo número en una categoría llegaba la otra (`utils/offlinePlaylist.ts`).
+- **Sin red**, avisar de un error, sugerir una canción, subir o actualizar una playlist y ponerse a dirigir lo dicen al momento. El enlace de un
+  directo ya cerrado también.
+- Solo JS.
 
 ## 2026-12-25 16:05 — Caza de bugs (2): avisos, agenda, cuenta y encuestas
 
@@ -113,18 +138,6 @@
 - Arreglado: con la lista abierta, si otra persona la cambiaba salía «Cambios sin guardar» sin haber tocado nada, y guardar pisaba lo suyo.
 - Una subida rechazada (no solo la atascada) también se puede descartar, y en eventos ahora también.
 - Las listas se releen al abrirlas si tienen más de 30 s (antes 5 min).
-
-## 2026-12-23 21:10 — Comunica: acompañamientos programados
-
-- **«Nuevo acompañamiento»**, arriba en la portada de quien acompaña, en «Mis acompañados» y en la ficha (sustituye a «Apuntar un
-  momento»). Una hoja con «Ya hemos hablado» y **«Programar»**: día, hora, lugar, de qué quieres hablar e invitación.
-- **En el CRM es un seguimiento «Programado»**, y escribir lo hablado completa ese mismo («Realizado»); quitarlo lo deja en «No realizado».
-- Lista **«Programados»** y pastilla en cada acompañado: azul, programado; violeta, hoy; ámbar, por apuntar. Un programado no cuenta como
-  momento hasta que se escribe lo hablado (40 letras o más).
-- **Aviso al día siguiente** (`accompaniment_due`) que abre la ficha con la hoja de ese día (`?apuntar=`). Se prueba en el Laboratorio.
-- **Invitación de calendario por correo** para quien lo programa y, si se quiere, para la otra persona, con o sin app.
-- Servidor: `/v1/accompaniment/plans` (comunicaMiddleware). Sin él desplegado (y su migración), la app solo ofrece
-  apuntar lo ya hablado. Solo JS.
 
 ## 2026-12-23 02:20 — Comunica: acompañamiento de monitores, de arriba abajo
 

@@ -25,7 +25,10 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useStatusBarTheme } from '@/hooks/useStatusBarTheme';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
-import { useIncomingPlaylist } from '@/hooks/useIncomingPlaylist';
+import {
+  useIncomingPlaylist,
+  type IncomingSong,
+} from '@/hooks/useIncomingPlaylist';
 import { useRegisterServiceWorker } from '@/hooks/useRegisterServiceWorker';
 import { useScreenTracking } from '@/hooks/useScreenTracking';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -143,8 +146,8 @@ function InnerLayout() {
 
   // Handle incoming .mcm files (opened from WhatsApp, Files, etc.)
   const handleIncomingPlaylist = useCallback(
-    (songs: string[]) => {
-      songs.forEach((fn) => addSong(fn));
+    (songs: IncomingSong[]) => {
+      songs.forEach(({ filename, ...opts }) => addSong(filename, opts));
       trackEvent('playlist_usada', {
         accion: 'importada',
         tamano: tramoTamano(songs.length),

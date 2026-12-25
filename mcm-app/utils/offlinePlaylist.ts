@@ -32,6 +32,7 @@
  *   modificadores van tras un `'`.
  */
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
+import type { SongEntry } from '@/utils/filterSongsData';
 
 /** Versión actual del formato de payload. */
 const FORMAT_VERSION = '1';
@@ -202,4 +203,37 @@ export function decodeOfflinePlaylist(
   });
 
   return { songs, missing };
+}
+
+/**
+ * Los dos resolutores, sacados del cantoral cargado. Si dos canciones de una
+ * categoría llevan el mismo número, quien lo lea encontraría la primera: las
+ * demás no dan número y viajan con su fichero.
+ */
+export function catalogResolvers(
+  data: Record<string, { songs?: SongEntry[] }> | null | undefined,
+): { resolveSongInfo: SongInfoResolver; filenameResolver: FilenameResolver } {
+  const info = new Map<
+    string,
+    { categoryKey: string; number: number | null }
+  >();
+  const byNumber = new Map<string, string>();
+  for (const [categoryKey, cat] of Object.entries(data ?? {})) {
+    for (const { title, filename } of cat?.songs ?? []) {
+      if (!filename) continue;
+      const n = parseSongNumber(title, filename);
+      const key = `${categoryKey}:${n}`;
+      if (n !== null && !byNumber.has(key)) byNumber.set(key, filename);
+      const unique = n !== null && byNumber.get(key) === filename;
+      info.set(filename, { categoryKey, number: unique ? n : null });
+    }
+  }
+  return {
+    resolveSongInfo: (filename) => info.get(filename) ?? null,
+    filenameResolver: {
+      resolveCategory: (categoryKey, number) =>
+        byNumber.get(`${categoryKey}:${number}`) ?? null,
+      hasFilename: (filename) => info.has(filename),
+    },
+  };
 }

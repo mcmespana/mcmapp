@@ -186,6 +186,15 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
             setMode('off');
             setCode(null);
             setOverrideTranspose(null);
+          } else if (
+            mode === 'master' &&
+            s.master?.deviceId &&
+            s.master.deviceId !== deviceId
+          ) {
+            // Otra persona ha tomado el mando: desde ahora se la sigue. Si no,
+            // los dos publicaban a la vez y, al salir este, se cerraba la
+            // sesión del nuevo.
+            setMode('slave');
           }
         },
         (err) => {
@@ -199,7 +208,7 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
       unsubRef.current?.();
       unsubRef.current = null;
     };
-  }, [code, mode]);
+  }, [code, mode, deviceId]);
 
   const startAsMaster = useCallback<ChoirSessionContextValue['startAsMaster']>(
     async (newCode, playlist, opts) => {
