@@ -120,6 +120,9 @@ async function fetchOneCalendar(cfg: CalendarConfig): Promise<ParsedEvent[]> {
   // por descarga completa y vaciaba la agenda (y su caché).
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
+  // Y un 200 que no es un calendario (el portal de una wifi, un aviso del
+  // proxy), igual: sin esto también vaciaba la agenda.
+  if (!/BEGIN:V/i.test(text)) throw new Error('No es un ICS');
   return parseICS(text);
 }
 
