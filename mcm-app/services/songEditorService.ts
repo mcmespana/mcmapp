@@ -58,6 +58,13 @@ export class EditorApiError extends Error {
   get unreachable() {
     return this.status === 0 || this.status >= 500;
   }
+  /**
+   * Reintentar puede arreglarlo: no ha llegado, o ha llegado en mal momento
+   * (sesión sin cargar o caducada, espera agotada, demasiadas peticiones).
+   */
+  get retryable() {
+    return this.unreachable || [401, 408, 425, 429].includes(this.status);
+  }
 }
 
 let cachedBase: { at: number; url: string | null } | null = null;
@@ -90,12 +97,13 @@ async function call<T>(
 ): Promise<T> {
   const base = await getEditorBaseUrl();
   if (!base) throw new EditorApiError('El cantoral no está conectado', 0);
-  const token = await getFirebaseAuth().currentUser?.getIdToken();
-  if (!token) throw new EditorApiError('Inicia sesión para editar', 401);
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), init.timeout ?? TIMEOUT_MS);
   try {
+    // Dentro del `try`: con el pase caducado y sin red, renovarlo también falla.
+    const token = await getFirebaseAuth().currentUser?.getIdToken();
+    if (!token) throw new EditorApiError('Inicia sesión para editar', 401);
     const res = await fetch(`${base}${path}`, {
       method: init.method ?? 'POST',
       headers: {
@@ -193,8 +201,8 @@ let flushing: Promise<number> | null = null;
 
 /**
  * Envía lo que haya pendiente, en orden. Para en el primero que no llegue.
- * Lo que el cantoral rechaza de verdad (4xx) se descarta: reintentar no lo
- * arregla. Devuelve cuántos quedan.
+ * Solo se descarta lo que el cantoral rechaza de verdad (`!retryable`):
+ * reintentar no lo arregla. Devuelve cuántos quedan.
  */
 export function flushOutbox(): Promise<number> {
   if (flushing) return flushing;
@@ -205,7 +213,7 @@ export function flushOutbox(): Promise<number> {
       try {
         await call(PATHS[item.kind], { json: item.body });
       } catch (e) {
-        if (e instanceof EditorApiError && e.unreachable) break;
+        if (!(e instanceof EditorApiError) || e.retryable) break;
         logger.warn('songEditor: descartado de la cola', item.title, e);
       }
       items = items.slice(1);
