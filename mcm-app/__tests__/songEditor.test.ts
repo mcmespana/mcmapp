@@ -170,3 +170,11 @@ describe('songEditor · catálogo en el móvil', () => {
     expect(applyEditToCatalog(data, 'otra', 'x.cho', {})).toBeUndefined();
   });
 });
+
+describe('chordToEnglish con acordes de paso', () => {
+  it('traduce lo de dentro de los paréntesis', () => {
+    expect(['(lam)', '(em)', '(do/mi)', 'C(add9)'].map(chordToEnglish)).toEqual(
+      ['(Am)', '(Em)', '(C/E)', 'C(add9)'],
+    );
+  });
+});
