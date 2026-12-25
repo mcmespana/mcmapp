@@ -68,6 +68,7 @@ import { isScoped, scopeMatches, type Scope } from '@/utils/comunica/scope';
 import { cleanPhone } from '@/utils/comunica/phone';
 import {
   createAccompanimentRoutes,
+  writeFakePlan,
   type AccompanimentKeys,
 } from './accompaniment';
 import { createSessionPlanRoutes, type SessionPlanKeys } from './sessionPlans';
@@ -972,14 +973,21 @@ export function createCoordinationRoutes(
       const me = d().personas[ctx.persona()].personId;
       const perms = followUpPermissions(ctx.roles(), me, pid);
       if (!perms.writable.includes(w.type)) throw forbidden();
+      const planned =
+        w.type === 'accompaniment'
+          ? writeFakePlan(d(), ctx.today(), me, { ...w, monitorId: pid })
+          : null;
       const item = {
-        id: `f-seg-n${ctx.seen.size + 1}-${pid}`,
+        id: planned ?? `f-seg-n${ctx.seen.size + 1}-${pid}`,
         type: w.type,
         date: w.date,
         text: w.text.trim(),
         author: person(me)?.firstName ?? '',
       };
-      (d().followUps[pid] ??= []).push(item);
+      d().followUps[pid] = [
+        ...(d().followUps[pid] ?? []).filter((f) => f.id !== item.id),
+        item,
+      ];
       ctx.bumpWrites();
       return remember(
         w.clientId,

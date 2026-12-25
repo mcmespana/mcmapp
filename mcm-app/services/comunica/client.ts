@@ -36,6 +36,10 @@ import {
   type AccompaniedWrite,
   AccompanimentMoments,
   AccompanimentOverview,
+  AccompanimentPlanRemoved,
+  AccompanimentPlanResult,
+  AccompanimentPlans,
+  type AccompanimentPlanWrite,
   AssignMonitorsResult,
   type AssignMonitorsWrite,
   CompanionCandidates,
@@ -349,6 +353,14 @@ export interface ComunicaApi {
     companionId: string,
     body: AssignMonitorsWrite,
   ): Promise<AssignMonitorsResult>;
+  /** Los acompañamientos programados que siguen sin escribir. */
+  getAccompanimentPlans(opts?: ReadOptions): Promise<AccompanimentPlans>;
+  /** `id`: el UUID del plan, que pone el móvil (repetirla no duplica). */
+  saveAccompanimentPlan(
+    id: string,
+    body: AccompanimentPlanWrite,
+  ): Promise<AccompanimentPlanResult>;
+  removeAccompanimentPlan(id: string): Promise<AccompanimentPlanRemoved>;
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
@@ -939,6 +951,27 @@ export function createHttpClient({
         `/v1/accompaniment/companions/${enc(id)}/monitors`,
         AssignMonitorsResult,
         body,
+      ),
+    getAccompanimentPlans: (opts) =>
+      request(
+        'GET',
+        `/v1/accompaniment/plans${q(opts)}`,
+        AccompanimentPlans,
+        undefined,
+        READ_RETRIES,
+      ),
+    saveAccompanimentPlan: (id, body) =>
+      request(
+        'PUT',
+        `/v1/accompaniment/plans/${enc(id)}`,
+        AccompanimentPlanResult,
+        body,
+      ),
+    removeAccompanimentPlan: (id) =>
+      request(
+        'DELETE',
+        `/v1/accompaniment/plans/${enc(id)}`,
+        AccompanimentPlanRemoved,
       ),
     createMeeting: (body) =>
       request('POST', '/v1/meetings', MeetingWriteResult, body),

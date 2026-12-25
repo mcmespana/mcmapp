@@ -7,9 +7,15 @@
 
 import type { ComunicaPushData } from './contract';
 import type { FakeServer } from './fake';
+import { fakePlans } from './fake/accompaniment';
 import { getSessionState } from './session';
 import { madridDay } from '@/utils/comunica/madrid';
 import { uuidV4 } from '@/utils/comunica/uuid';
+
+/** El programado que ya pasó y sigue sin escribir (el primero). */
+function duePlan(fake: FakeServer, today: string) {
+  return fakePlans(fake.data, today).find((p) => p.date < today);
+}
 
 export function sampleNoticeData(
   fake: FakeServer,
@@ -24,6 +30,12 @@ export function sampleNoticeData(
   } as const;
   if (type === 'outbox_pending') return base;
   const { data } = fake;
+  if (type === 'accompaniment_due') {
+    const plan = duePlan(fake, madridDay(now));
+    return plan
+      ? { ...base, monitorId: plan.monitorId, planId: plan.id }
+      : base;
+  }
   const personId =
     getSessionState().me?.personId ??
     data.personas[fake.controls.persona].personId;
