@@ -10,10 +10,18 @@ const EN_TO_ES_MAP: Record<string, string> = {
   G: 'SOL',
 };
 
+/** `(Em)` es un acorde de paso: se queda en lo de dentro, o `null` si no lo es. */
+export function passingChord(chord: string): string | null {
+  return (
+    /^\(\s*([^()]+(?:\([^()]*\)[^()]*)*)\)$/.exec(chord.trim())?.[1].trim() ??
+    null
+  );
+}
+
 export function convertChord(chord: string, notation: Notation): string {
   if (notation === 'EN') return chord;
   const converted = chord.replace(
-    /(^|[\\/|-])([A-G])/g,
+    /(^\(?|[\\/|-])([A-G])/g,
     (_, prefix: string, root: string) => {
       return prefix + (EN_TO_ES_MAP[root] || root);
     },
