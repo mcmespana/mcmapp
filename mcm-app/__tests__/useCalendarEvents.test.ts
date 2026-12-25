@@ -283,7 +283,10 @@ describe('useCalendarEvents — respuestas de error y listas distintas', () => {
     process.env.EXPO_PUBLIC_CORS_PROXY_URL = originalEnv;
   });
 
-  it('un 500 de Google (página HTML) no vacía el calendario que ya se veía', async () => {
+  it.each([
+    ['un 500 de Google (página HTML)', false, 500],
+    ['un 200 que no es un calendario (portal de una wifi)', true, 200],
+  ])('%s no vacía el calendario que ya se veía', async (_n, ok, status) => {
     const calendars = [cal('A', 'https://a.example/err.ics')];
     const cached = {
       '2026-05-10': [
@@ -292,9 +295,9 @@ describe('useCalendarEvents — respuestas de error y listas distintas', () => {
     };
     await AsyncStorage.setItem('calendar_events', JSON.stringify(cached));
     (global.fetch as jest.Mock).mockResolvedValue({
-      ok: false,
-      status: 500,
-      text: () => Promise.resolve('<html>Error 500</html>'),
+      ok,
+      status,
+      text: () => Promise.resolve('<html>Error</html>'),
     } as Response);
 
     const { result } = await renderHook(() => useCalendarEvents(calendars));

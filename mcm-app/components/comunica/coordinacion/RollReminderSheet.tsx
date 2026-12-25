@@ -8,7 +8,7 @@
 // llegado. El `clientId` se mantiene entre reintentos para no mandarlo dos
 // veces si la primera respuesta se perdió.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
@@ -16,6 +16,7 @@ import AppTextField from '@/components/ui/AppTextField';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import typography from '@/constants/typography';
+import { useClientId } from '@/hooks/comunica/useClientId';
 import { getComunicaApi } from '@/services/comunica';
 import { isComunicaApiError } from '@/services/comunica/client';
 import {
@@ -34,7 +35,6 @@ import {
   saveReminderTone,
   type ReminderTone,
 } from '@/utils/comunica/rollReminders';
-import { uuidV4 } from '@/utils/comunica/uuid';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 
@@ -54,13 +54,13 @@ export default function RollReminderSheet({
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const clientId = useRef<string | null>(null);
+  const clientId = useClientId();
 
   // Al abrir: el tono guardado y un mensaje nuevo de ese tono.
   useEffect(() => {
     if (!visible) return;
     let alive = true;
-    clientId.current = null;
+    clientId.done();
     void loadReminderTone().then((saved) => {
       if (!alive) return;
       setError(null);
@@ -70,7 +70,7 @@ export default function RollReminderSheet({
     return () => {
       alive = false;
     };
-  }, [visible]);
+  }, [visible, clientId]);
 
   const pickTone = (next: ReminderTone) => {
     setTone(next);
@@ -90,14 +90,14 @@ export default function RollReminderSheet({
     }
     setSending(true);
     setError(null);
-    clientId.current ??= uuidV4();
+    const text = cleanReminder(message);
     try {
       const result = await getComunicaApi().sendRollReminders({
-        clientId: clientId.current,
+        clientId: clientId.get([groupIds, text]),
         groupIds: [...groupIds],
-        message: cleanReminder(message),
+        message: text,
       });
-      clientId.current = null;
+      clientId.done();
       onSent(result);
     } catch (e) {
       logger.warn('[comunica] recordatorio de pasar lista', e);

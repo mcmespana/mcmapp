@@ -605,7 +605,12 @@ export const getUnreadNotificationsCount = async (
   try {
     const readIds = await getReadNotificationIds();
     const forcedUnread = await getForcedUnreadIds();
+    const dismissed = await getDismissedNotificationKeys();
     const localNotifications = await getLocalNotificationsHistory();
+    // Las borradas no se ven en la lista: tampoco cuentan (hoy borrar también
+    // marca como leída, pero las borradas con versiones antiguas no lo están).
+    const isVisible = (n: NotificationData | ReceivedNotification) =>
+      !dismissed.has(n.id) && !dismissed.has(notificationContentKey(n));
     // Las de más de 60 días cuentan como leídas (salvo las devueltas a «sin
     // leer» a mano): se descartan ANTES de ordenar y deduplicar, que es lo
     // caro, en vez de recorrer el histórico entero.
@@ -614,11 +619,11 @@ export const getUnreadNotificationsCount = async (
       !isNotificationOlderThan60Days(
         'receivedAt' in n ? n.receivedAt : n.createdAt,
       );
-    const recentFirebase = firebaseHistory.filter(isRecent);
+    const recentFirebase = firebaseHistory.filter(isRecent).filter(isVisible);
     const firebaseNotifications = filterFirebaseNotification
       ? recentFirebase.filter(filterFirebaseNotification)
       : recentFirebase;
-    const recentLocal = localNotifications.filter(isRecent);
+    const recentLocal = localNotifications.filter(isRecent).filter(isVisible);
 
     // Combinar, priorizando locales
     const combined = [...recentLocal, ...firebaseNotifications].sort((a, b) => {

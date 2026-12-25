@@ -407,6 +407,20 @@ describe('getUnreadNotificationsCount', () => {
     expect(count).toBe(1);
   });
 
+  it('no cuenta las borradas, aunque no consten como leídas (versiones antiguas)', async () => {
+    await AsyncStorage.setItem(
+      '@mcm_notifications_dismissed',
+      JSON.stringify(['1', 'T-2|B-2']),
+    );
+    expect(
+      await getUnreadNotificationsCount([
+        remota('1', hoy()),
+        remota('2', hoy()),
+        remota('3', hoy()),
+      ]),
+    ).toBe(1);
+  });
+
   it('devuelve 0 si algo peta', async () => {
     await AsyncStorage.setItem(HISTORY_KEY, 'no-json');
     expect(await getUnreadNotificationsCount([])).toBe(0);

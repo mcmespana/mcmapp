@@ -124,6 +124,8 @@ export default function SignupScreen({ eventId }: { eventId: string }) {
     !isSelf && active && firstNameOf(active) ? firstNameOf(active) : null;
   return (
     <Form
+      // Lo escrito para un hijo no pasa al otro al cambiar de persona.
+      key={active!.id}
       pid={active!.id}
       eventId={eventId}
       form={q.data}
