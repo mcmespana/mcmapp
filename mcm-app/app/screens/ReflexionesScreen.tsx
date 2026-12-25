@@ -61,6 +61,7 @@ import { useCurrentEvent } from '@/hooks/useCurrentEvent';
 import { useTabBarPaddingBottom } from '@/hooks/useTabBarClearance';
 import { getEventCacheKey, getEventFirebasePath } from '@/constants/events';
 import { getFirebaseApp } from '@/utils/firebaseApp';
+import { assertOnline } from '@/services/firebaseWrites';
 import { h } from '@/utils/haptics';
 import { localISO } from '@/utils/localDate';
 import { readableOn } from '@/utils/colorUtils';
@@ -245,6 +246,7 @@ export default function ReflexionesScreen() {
       now: Date.now(),
     });
     try {
+      await assertOnline();
       const db = getDatabase(getFirebaseApp());
       const newRef = push(ref(db, `${compartiendoPath}/data`));
       if (!newRef.key) throw new Error('push() sin key');

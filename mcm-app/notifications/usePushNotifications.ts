@@ -114,9 +114,45 @@ export async function tryRegisterPushToken(): Promise<void> {
   await registerAndSaveToken(latestMetadata, { prompt: false });
 }
 
-export default function usePushNotifications() {
+/** Una entrega concreta (los avisos locales repiten `identifier` cada día). */
+function responseKey(response: Notifications.NotificationResponse): string {
+  const { notification, actionIdentifier } = response;
+  return `${notification.request.identifier}|${notification.date}|${actionIdentifier}`;
+}
+
+/**
+ * El toque que ABRIÓ la app cuando estaba cerrada. El sistema lo entrega antes
+ * de que el JS tenga puesto el listener, así que ese no lo ve: hay que pedirlo.
+ */
+function takeLaunchResponse(): Notifications.NotificationResponse | null {
+  try {
+    return Notifications.getLastNotificationResponse();
+  } catch {
+    return null;
+  }
+}
+
+/** Atendido: que no se vuelva a abrir si este hook se monta otra vez. */
+function clearLaunchResponse(): void {
+  try {
+    Notifications.clearLastNotificationResponse();
+  } catch {}
+}
+
+/**
+ * @param navigatorReady ¿Está ya montado el navegador? Mientras sale la
+ *   bienvenida (o la pantalla de actualizar) no lo está: lo tocado espera.
+ */
+export default function usePushNotifications(navigatorReady = true) {
   const notificationListener = useRef<any>(null);
   const responseListener = useRef<any>(null);
+  const navigatorReadyRef = useRef(navigatorReady);
+  const pendingResponse = useRef<Notifications.NotificationResponse | null>(
+    null,
+  );
+  const handleResponse = useRef<
+    ((response: Notifications.NotificationResponse) => void) | null
+  >(null);
   const { refreshCount } = useNotifications();
   // Ref al último `goToPath`: el listener se registra una sola vez y tiene que
   // ver siempre el reparto de tabs actual (en iOS un tab de overflow no tiene ruta).
@@ -247,125 +283,139 @@ export default function usePushNotifications() {
       });
 
     // Listener para cuando el usuario toca la notificación
+    const openResponse = (response: Notifications.NotificationResponse) => {
+      const data = response.notification.request.content.data;
+      const actionIdentifier = response.actionIdentifier;
+
+      // Avisos del área de Comunica (plan 08), lo primero: el destino lo
+      // decide la app (nunca una ruta que venga en el aviso) y no pasan por
+      // la campana. Analítica sin ids.
+      if (isComunicaNotice(data)) {
+        trackEvent('notificacion_abierta', { categoria: 'comunica' });
+        try {
+          router.navigate(
+            routeForComunicaNotice(data, {
+              nativeOn: comunicaNativeRef.current,
+            }) as any,
+          );
+        } catch {}
+        return;
+      }
+
+      // Recordatorios de Contigo: van directos a su pantalla, sin pasar por
+      // la campana ni por el centro de notificaciones. El destino sale de una
+      // lista cerrada (`isContigoReminderData`), nunca de texto libre.
+      // Horario o coro en la pantalla de bloqueo (Android): a su pantalla,
+      // por una ruta de lista cerrada.
+      if (isLiveSurfaceData(data)) {
+        try {
+          router.navigate(data.internalRoute as any);
+        } catch {}
+        return;
+      }
+
+      if (isContigoReminderData(data)) {
+        trackEvent('notificacion_abierta', { categoria: 'contigo' });
+        try {
+          router.navigate(data.internalRoute as any);
+        } catch {}
+        return;
+      }
+
+      // ID estable de la notificación (lo necesitamos también para el
+      // deep-link al centro de notificaciones).
+      const notificationId = getStableNotificationId(
+        response.notification.request.content,
+      );
+
+      // Analítica: qué tipo de aviso se abre de verdad. Solo la categoría,
+      // nunca el título ni el id — eso identificaría el envío concreto.
+      trackEvent('notificacion_abierta', {
+        categoria:
+          (data?.category as NotificationCategory | undefined) ??
+          'sin_categoria',
+      });
+
+      // Determinar ruta de navegación
+      let targetRoute: string | undefined;
+
+      // 1. iOS action buttons (view, view_event, view_photos)
+      if (
+        actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER &&
+        ACTION_ROUTES[actionIdentifier]
+      ) {
+        targetRoute = ACTION_ROUTES[actionIdentifier];
+      }
+      // 2. Deep link a un evento concreto (data.eventId → ruta del hub).
+      //    Tiene prioridad sobre internalRoute cuando el id resuelve.
+      else if (
+        typeof data?.eventId === 'string' &&
+        routeForEventId(data.eventId)
+      ) {
+        targetRoute = routeForEventId(data.eventId) as string;
+      }
+      // 3. Ruta interna especificada en la notificación
+      else if (data?.internalRoute) {
+        targetRoute = data.internalRoute as string;
+      }
+
+      // 3. Por defecto (sin ruta específica): abrir el centro de
+      //    notificaciones mostrando esta notificación en grande.
+      if (!targetRoute) {
+        targetRoute = '/notifications';
+      }
+
+      const normalized = normalizeNotificationRoute(targetRoute);
+      try {
+        // Si vamos al centro de notificaciones, hacemos deep-link a ESTA
+        // notificación concreta para abrir su detalle (vista "en grande").
+        if (normalized === '/notifications') {
+          router.navigate(notificationDetailHref(notificationId) as any);
+        } else {
+          // Los tabs (puede estar en "Más" en iOS) los resuelve `goToPath`;
+          // el resto de rutas sigue con `navigate`, que no apila duplicados.
+          if (parseTabPath(normalized)) goToPathRef.current(normalized);
+          else router.navigate(normalized as any);
+        }
+      } catch {}
+
+      // Guardar y marcar como leída
+      const receivedNotification: ReceivedNotification = {
+        id: notificationId,
+        title: response.notification.request.content.title || 'Notificación',
+        body: response.notification.request.content.body || '',
+        bodyLong: data?.bodyLong as string | undefined,
+        icon: data?.icon as string | undefined,
+        imageUrl: data?.imageUrl as string | undefined,
+        actionButton: extractActionButton(data),
+        actionButtons: extractActionButtons(data),
+        receivedAt: new Date().toISOString(),
+        isRead: false,
+        category: data?.category as any,
+        internalRoute: data?.internalRoute as string | undefined,
+        eventId: data?.eventId as string | undefined,
+        data,
+      };
+
+      saveReceivedNotificationLocally(receivedNotification)
+        .then(() => markNotificationAsRead(receivedNotification.id))
+        .then(() => refreshCount())
+        .catch(() => {});
+    };
+    handleResponse.current = openResponse;
+
+    const onResponse = (response: Notifications.NotificationResponse) => {
+      clearLaunchResponse();
+      if (navigatorReadyRef.current) openResponse(response);
+      else pendingResponse.current = response;
+    };
+    const launch = takeLaunchResponse();
+    if (launch) onResponse(launch);
     responseListener.current =
       Notifications.addNotificationResponseReceivedListener((response) => {
-        const data = response.notification.request.content.data;
-        const actionIdentifier = response.actionIdentifier;
-
-        // Avisos del área de Comunica (plan 08), lo primero: el destino lo
-        // decide la app (nunca una ruta que venga en el aviso) y no pasan por
-        // la campana. Analítica sin ids.
-        if (isComunicaNotice(data)) {
-          trackEvent('notificacion_abierta', { categoria: 'comunica' });
-          try {
-            router.navigate(
-              routeForComunicaNotice(data, {
-                nativeOn: comunicaNativeRef.current,
-              }) as any,
-            );
-          } catch {}
-          return;
-        }
-
-        // Recordatorios de Contigo: van directos a su pantalla, sin pasar por
-        // la campana ni por el centro de notificaciones. El destino sale de una
-        // lista cerrada (`isContigoReminderData`), nunca de texto libre.
-        // Horario o coro en la pantalla de bloqueo (Android): a su pantalla,
-        // por una ruta de lista cerrada.
-        if (isLiveSurfaceData(data)) {
-          try {
-            router.navigate(data.internalRoute as any);
-          } catch {}
-          return;
-        }
-
-        if (isContigoReminderData(data)) {
-          trackEvent('notificacion_abierta', { categoria: 'contigo' });
-          try {
-            router.navigate(data.internalRoute as any);
-          } catch {}
-          return;
-        }
-
-        // ID estable de la notificación (lo necesitamos también para el
-        // deep-link al centro de notificaciones).
-        const notificationId = getStableNotificationId(
-          response.notification.request.content,
-        );
-
-        // Analítica: qué tipo de aviso se abre de verdad. Solo la categoría,
-        // nunca el título ni el id — eso identificaría el envío concreto.
-        trackEvent('notificacion_abierta', {
-          categoria:
-            (data?.category as NotificationCategory | undefined) ??
-            'sin_categoria',
-        });
-
-        // Determinar ruta de navegación
-        let targetRoute: string | undefined;
-
-        // 1. iOS action buttons (view, view_event, view_photos)
-        if (
-          actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER &&
-          ACTION_ROUTES[actionIdentifier]
-        ) {
-          targetRoute = ACTION_ROUTES[actionIdentifier];
-        }
-        // 2. Deep link a un evento concreto (data.eventId → ruta del hub).
-        //    Tiene prioridad sobre internalRoute cuando el id resuelve.
-        else if (
-          typeof data?.eventId === 'string' &&
-          routeForEventId(data.eventId)
-        ) {
-          targetRoute = routeForEventId(data.eventId) as string;
-        }
-        // 3. Ruta interna especificada en la notificación
-        else if (data?.internalRoute) {
-          targetRoute = data.internalRoute as string;
-        }
-
-        // 3. Por defecto (sin ruta específica): abrir el centro de
-        //    notificaciones mostrando esta notificación en grande.
-        if (!targetRoute) {
-          targetRoute = '/notifications';
-        }
-
-        const normalized = normalizeNotificationRoute(targetRoute);
-        try {
-          // Si vamos al centro de notificaciones, hacemos deep-link a ESTA
-          // notificación concreta para abrir su detalle (vista "en grande").
-          if (normalized === '/notifications') {
-            router.navigate(notificationDetailHref(notificationId) as any);
-          } else {
-            // Los tabs (puede estar en "Más" en iOS) los resuelve `goToPath`;
-            // el resto de rutas sigue con `navigate`, que no apila duplicados.
-            if (parseTabPath(normalized)) goToPathRef.current(normalized);
-            else router.navigate(normalized as any);
-          }
-        } catch {}
-
-        // Guardar y marcar como leída
-        const receivedNotification: ReceivedNotification = {
-          id: notificationId,
-          title: response.notification.request.content.title || 'Notificación',
-          body: response.notification.request.content.body || '',
-          bodyLong: data?.bodyLong as string | undefined,
-          icon: data?.icon as string | undefined,
-          imageUrl: data?.imageUrl as string | undefined,
-          actionButton: extractActionButton(data),
-          actionButtons: extractActionButtons(data),
-          receivedAt: new Date().toISOString(),
-          isRead: false,
-          category: data?.category as any,
-          internalRoute: data?.internalRoute as string | undefined,
-          eventId: data?.eventId as string | undefined,
-          data,
-        };
-
-        saveReceivedNotificationLocally(receivedNotification)
-          .then(() => markNotificationAsRead(receivedNotification.id))
-          .then(() => refreshCount())
-          .catch(() => {});
+        // Si además llega por el listener, ya está atendido.
+        if (launch && responseKey(launch) === responseKey(response)) return;
+        onResponse(response);
       });
 
     // Cleanup
@@ -379,6 +429,15 @@ export default function usePushNotifications() {
       clearInterval(intervalId);
     };
   }, [refreshCount]);
+
+  // Lo tocado antes de que hubiera navegador se abre en cuanto lo hay.
+  useEffect(() => {
+    navigatorReadyRef.current = navigatorReady;
+    const response = pendingResponse.current;
+    if (!navigatorReady || !response) return;
+    pendingResponse.current = null;
+    handleResponse.current?.(response);
+  }, [navigatorReady]);
 
   // Cuando cambie el perfil/delegación después del onboarding, re-publica la
   // metadata en Firebase (updateLastActive con metadata hace merge). Esto es
