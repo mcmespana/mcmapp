@@ -20,6 +20,7 @@ import {
   type UploadFile,
 } from '@/services/comunica/client';
 import type { DocumentDetail } from '@/services/comunica/contract';
+import { deleteLocalCopy } from '@/services/comunica/localFiles';
 import { useActiveProfile } from '@/hooks/comunica/useActiveProfile';
 import {
   useClearOpenCopies,
@@ -172,6 +173,9 @@ function Detail({
           ? e.message
           : SAVE_ERROR,
       );
+    } finally {
+      // Haya subido o no: para volver a intentarlo se elige otra vez.
+      deleteLocalCopy(f.uri);
     }
   };
 
