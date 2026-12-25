@@ -102,6 +102,18 @@ describe('songEditor · cabecera y edición', () => {
     );
   });
 
+  it.each([
+    ['Fadd9', 'Fadd9'],
+    ['fadd9', 'Fadd9'],
+    ['Faug', 'Faug'],
+    ['Do/Fadd9', 'C/Fadd9'],
+    ['Faadd9', 'Fadd9'],
+    ['Fa7', 'F7'],
+    ['fam', 'Fm'],
+  ])('«%s» se guarda «%s»', (typed, saved) => {
+    expect(chordToEnglish(typed)).toBe(saved);
+  });
+
   describe('cabecera con otras cosas en medio', () => {
     const fields = { title: 'Uno', author: 'Yo', key: 'G', capo: 0, info: '' };
     const HEAD = '{title: Uno}\n{artist: Yo}\n{key: G}\n\n';

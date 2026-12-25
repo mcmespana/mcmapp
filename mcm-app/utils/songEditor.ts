@@ -183,6 +183,8 @@ function oneChordToEnglish(part: string): string {
   const lower = s.toLowerCase();
   for (const [es, en] of ES_ROOTS) {
     if (!lower.startsWith(es)) continue;
+    // «Fadd9» y «Faug» ya están en inglés: esa «a» no es la de «Fa».
+    if (/^fa(dd|ug)/.test(lower)) break;
     // «la-» también es menor.
     const rest = s.slice(es.length).replace(/^-/, 'm');
     return en + rest;
