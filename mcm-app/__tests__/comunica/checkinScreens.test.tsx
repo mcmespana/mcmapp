@@ -532,7 +532,7 @@ describe('la ficha', () => {
   });
 
   it('corregir la forma de pago conserva lo que se cobró, no lo que debía', async () => {
-    const { tree, fake } = await setup(
+    const { tree, fake, qc } = await setup(
       'coordination',
       <ManagedPersonScreen eventId={MANAGED_NOW} personId="f-ge-per-enc-02" />,
     );
@@ -547,6 +547,9 @@ describe('la ficha', () => {
       registrationId: id,
       door: { pay: 'bizum', amount: 10 },
       updatedAt: new Date().toISOString(),
+    });
+    await act(async () => {
+      await qc.invalidateQueries();
     });
     await until(() => labelled(tree, /^Cambiar el cobro$/).length > 0);
     await press(tree, /^Cambiar el cobro$/);
