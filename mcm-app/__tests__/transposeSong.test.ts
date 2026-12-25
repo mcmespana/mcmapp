@@ -58,13 +58,22 @@ it.each([
 });
 
 it('«Dejar este tono en el cantoral» guarda lo que se veía', () => {
-  const r = retuneContent('{key: G}\n[G]Hola [C-D]a [la-]todos', 2);
+  const r = retuneContent('{key: G}\n[G]Hola [C-D]a [vamos]todos', 2);
   expect(r).toMatchObject({
     ok: true,
     key: 'A',
-    content: '{key: A}\n[A]Hola [D-E]a [la-]todos',
+    content: '{key: A}\n[A]Hola [D-E]a [vamos]todos',
   });
 });
+
+it.each(['la-', 'SOL7', 'Re m'])(
+  'pero con un acorde en español no se guarda a medias: [%s]',
+  (chord) => {
+    expect(retuneContent(`{key: G}\n[G]Hola [${chord}]todos`, 2).ok).toBe(
+      false,
+    );
+  },
+);
 
 it('ninguna canción del cantoral da error al cambiarle el tono', () => {
   const failed: string[] = [];
