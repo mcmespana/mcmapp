@@ -10,7 +10,7 @@
 // de salud ni datos personales. Sin `route`, se guarda salvo `persist: false`.
 
 import { useSyncExternalStore } from 'react';
-import { useQuery, type QueryKey } from '@tanstack/react-query';
+import { useQuery, type Query, type QueryKey } from '@tanstack/react-query';
 import { isComunicaApiError } from '@/services/comunica/client';
 import { ROUTES, type RouteName } from '@/services/comunica/contract';
 import {
@@ -58,6 +58,29 @@ export function areaRetryDelay(count: number, error: unknown): number {
     return Math.min(Math.max(asked, 5_000 * 2 ** count), 30_000);
   }
   return Math.min(1_000 * 2 ** count, 30_000);
+}
+
+/** Tras un 403, cuánto se deja de volver a pedir por la cuenta de la app. */
+export const FORBIDDEN_REST_MS = STALE.state;
+
+/**
+ * ¿Lo acaba de denegar el servidor? Una consulta que falla nunca tiene datos y
+ * para TanStack siempre está caducada: volvía a salir con cada pantalla que se
+ * montaba y cada vuelta a la app, decenas de 403 iguales de una misma persona.
+ * Pasado un rato se vuelve a pedir, por si le cambian el papel; deslizar
+ * para refrescar y «Reintentar» preguntan siempre.
+ */
+export function restsAfterForbidden(
+  q: Pick<Query<never, Error>, 'state'>,
+  now = Date.now(),
+): boolean {
+  const { status, error, errorUpdatedAt } = q.state;
+  return (
+    status === 'error' &&
+    isComunicaApiError(error) &&
+    error.code === 'forbidden' &&
+    now - errorUpdatedAt < FORBIDDEN_REST_MS
+  );
 }
 
 interface Options<T> {
@@ -131,6 +154,10 @@ export function useAreaQuery<T extends { generatedAt: string }>({
     placeholderData: placeholderData as never,
     retry: (count, error) => retry && areaRetry(count, error),
     retryDelay: areaRetryDelay,
+    retryOnMount: (q) => !restsAfterForbidden(q as never),
+    refetchOnMount: (q) => !restsAfterForbidden(q as never),
+    refetchOnWindowFocus: (q) => !restsAfterForbidden(q as never),
+    refetchOnReconnect: (q) => !restsAfterForbidden(q as never),
   });
   return { ...query, generatedAt: query.data?.generatedAt ?? null };
 }
