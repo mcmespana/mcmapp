@@ -320,9 +320,12 @@ describe('parseICSPortable — eventos que se repiten', () => {
   });
 
   it('una fiesta anual sin fin llega hasta el año que viene y se para', () => {
-    expect(
-      fechas('DTSTART;VALUE=DATE:20240611', 'RRULE:FREQ=YEARLY'),
-    ).toEqual(['2024-06-11', '2025-06-11', '2026-06-11', '2027-06-11']);
+    expect(fechas('DTSTART;VALUE=DATE:20240611', 'RRULE:FREQ=YEARLY')).toEqual([
+      '2024-06-11',
+      '2025-06-11',
+      '2026-06-11',
+      '2027-06-11',
+    ]);
   });
 
   it('las sesiones quitadas (EXDATE) no salen, también si vienen en UTC', () => {

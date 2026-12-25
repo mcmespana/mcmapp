@@ -67,7 +67,12 @@ export default function ReportBugsModal({
       const category = firebaseCategory
         ? getCategoryFromFirebaseCategory(firebaseCategory)
         : 'catZotros';
-      const cleanTitle = songTitle ? cleanSongTitle(songTitle) : 'Sin título';
+      // Firebase no admite `. # $ [ ] /` en la ruta («Quien llega a probar...»):
+      // el aviso no se mandaba y no decía nada. El título entero va dentro.
+      const cleanTitle =
+        cleanSongTitle(songTitle ?? '')
+          .replace(/[.#$[\]/]/g, ' ')
+          .trim() || 'Sin título';
       await pushWithRetry(`songs/fallitos/${category}/${cleanTitle}`, {
         description: line
           ? lineFaultDescription(kind, line.text, bugDescription)
