@@ -621,11 +621,13 @@ export function usePanueloTrade(input: PanueloTradeInput): PanueloTradeValue {
       }
       if (want.mode === 'offer') {
         goTo('choosing');
+        // Desde la ficha de una pieza ya se sabe cuál: directo al código.
+        if (want.itemId) void offer(want.itemId);
       } else {
         goTo('joining');
       }
     },
-    [goTo, hasLive, reset],
+    [goTo, hasLive, offer, reset],
   );
 
   const join = useCallback(

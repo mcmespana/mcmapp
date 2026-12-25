@@ -171,6 +171,16 @@ describe('quien ofrece (Ana)', () => {
     expect(await saved(TRADE_PENDING_KEY)).toBeNull();
   });
 
+  it('«Intercambiar» desde la ficha de una pieza enseña su código, sin volver a preguntar cuál', async () => {
+    const { result } = await mount('ana', owning('roja', 'azul'));
+    await flush();
+    await act(async () => {
+      result.current.start({ mode: 'offer', itemId: 'azul' });
+    });
+    expect(result.current.phase).toBe('offering');
+    expect(result.current.trade?.offer.itemId).toBe('azul');
+  });
+
   it('un segundo «ofrecer» con uno abierto devuelve el abierto', async () => {
     const { result } = await mount('ana', owning('roja', 'azul'));
     await flush();
