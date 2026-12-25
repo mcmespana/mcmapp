@@ -157,6 +157,9 @@ export function useRollSave({
         return false;
       }
       setOutcome(null);
+      // «Sin registro» se lleva las marcas puestas (lo dice la confirmación):
+      // si se quedaran en el borrador, al subir volverían como «sin guardar».
+      if (action === 'skip') latest.current.resetTo(draftFrom(r));
       // Lo que se manda, contra la lista ANTES de la actualización optimista.
       const payload =
         action === 'save'
