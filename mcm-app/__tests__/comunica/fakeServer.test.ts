@@ -1,3 +1,4 @@
+import { madridDay } from '@/utils/comunica/madrid';
 import { createFakeServer } from '@/services/comunica/fake';
 import {
   generateFakeData,
@@ -129,6 +130,7 @@ describe('servidor falso', () => {
     const myPlans = await s.getMySessionPlans();
     const acomp = createFakeServer({ latencyMs: 0, persona: 'accompaniment' });
     const companion = createFakeServer({ latencyMs: 0, persona: 'companion' });
+    const plannedId = CLIENT(83);
     const results: Record<keyof typeof ROUTES, unknown> = {
       sessionSchedules: await gestor.getSessionSchedules(),
       putSessionSchedules: await gestor.putSessionSchedules({
@@ -378,6 +380,17 @@ describe('servidor falso', () => {
       }),
       accompaniment: await companion.getAccompaniment(),
       accompanimentMoments: await companion.getAccompanimentMoments(),
+      accompanimentPlans: await companion.getAccompanimentPlans(),
+      saveAccompanimentPlan: await companion.saveAccompanimentPlan(plannedId, {
+        clientId: CLIENT(84),
+        monitorId: companion.data.groups[0].monitorIds[0],
+        date: madridDay(new Date(Date.now() + 5 * 86_400_000)),
+        time: '18:00',
+        calendar: true,
+        invite: true,
+      }),
+      removeAccompanimentPlan:
+        await companion.removeAccompanimentPlan(plannedId),
       companionCandidates: await companion.getCompanionCandidates(),
       appointCompanion: await companion.appointCompanion({
         clientId: CLIENT(81),

@@ -43,6 +43,7 @@ import {
   isComunicaApiAvailable,
 } from '@/services/comunica';
 import type {
+  AccompanimentPlans,
   CheckinResult,
   DeviceRegistration,
   ManagedEventDetail,
@@ -61,6 +62,7 @@ import type {
   RollWriteResult,
   SetScarf,
 } from '@/services/comunica/contract';
+import { openPlans } from '@/utils/comunica/accompanimentPlans';
 import { createOutbox, type Outbox } from '@/services/comunica/outbox';
 import {
   getSessionState,
@@ -436,7 +438,17 @@ export default function ComunicaAreaProvider({
               : old,
           );
           void qc.invalidateQueries({ queryKey: [...key, 'followUps'] });
-          // Puede ser un momento de acompañamiento más.
+          // Puede ser un momento de acompañamiento más, y cerrar el que estaba
+          // programado: se quita ya, sin que parpadee mientras se relee.
+          const plans = areaKey(['coordination', 'accompanimentPlans']);
+          const w = e.payload as FollowUpWrite;
+          if (w.type === 'accompaniment') {
+            const written = { ...w, monitorId: e.meta.monitorId };
+            qc.setQueryData<AccompanimentPlans>(plans, (old) =>
+              old ? { ...old, plans: openPlans(old.plans, [written]) } : old,
+            );
+            void qc.invalidateQueries({ queryKey: plans });
+          }
           void qc.invalidateQueries({
             queryKey: areaKey(['coordination', 'accompanimentMoments']),
           });

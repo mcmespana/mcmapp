@@ -6,6 +6,8 @@
 //   · `group_changed`  («Novedades en tu grupo») → la ficha del grupo.
 //   · `outbox_pending` («Tienes N listas sin subir») → la portada.
 //   · `session_plan`   («Ya tienes la sesión del sábado») → esa sesión.
+//   · `accompaniment_due` («¿Cómo fue el acompañamiento?») → la ficha de esa
+//     persona, con la hoja de escribir abierta.
 //   · Tipo o versión desconocidos, ids con forma rara → la portada.
 //   · Con el área nativa apagada (plan 01/10) → `/comunica`, que es la WebView.
 //
@@ -23,7 +25,11 @@ export type NoticeHref =
       params: { groupId: string; sesion?: string };
     }
   | { pathname: '/comunica/grupos/[groupId]'; params: { groupId: string } }
-  | { pathname: '/comunica/sesion/[planId]'; params: { planId: string } };
+  | { pathname: '/comunica/sesion/[planId]'; params: { planId: string } }
+  | {
+      pathname: '/comunica/coordinacion/monitor/[id]';
+      params: { id: string; desde: string; apuntar?: string };
+    };
 
 /** Todas las rutas que puede devolver `routeForComunicaNotice` (guardarraíl). */
 export const NOTICE_PATHNAMES: readonly NoticeHref['pathname'][] = [
@@ -31,6 +37,7 @@ export const NOTICE_PATHNAMES: readonly NoticeHref['pathname'][] = [
   '/comunica/pasar-lista/[groupId]',
   '/comunica/grupos/[groupId]',
   '/comunica/sesion/[planId]',
+  '/comunica/coordinacion/monitor/[id]',
 ];
 
 const HOME: NoticeHref = { pathname: '/comunica' };
@@ -82,6 +89,17 @@ export function routeForComunicaNotice(
             params: { planId: n.planId },
           }
         : HOME;
+    case 'accompaniment_due':
+      return n.monitorId
+        ? {
+            pathname: '/comunica/coordinacion/monitor/[id]',
+            params: {
+              id: n.monitorId,
+              desde: 'acompanados',
+              ...(n.planId ? { apuntar: n.planId } : {}),
+            },
+          }
+        : HOME;
     default:
       return HOME;
   }
@@ -107,6 +125,8 @@ export function queriesForNotice(n: ComunicaPushData): QueryKey[] {
       ];
     case 'session_plan':
       return [['pasar-lista', 'session-plans']];
+    case 'accompaniment_due':
+      return [['coordination', 'accompanimentPlans']];
     default:
       return [];
   }
