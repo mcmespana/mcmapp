@@ -13,10 +13,27 @@ mano en la consola de Firebase).
 | Entrada | Qué abre |
 | ------- | -------- |
 | Menú de una canción (botón flotante) → **Editar canción** | El editor con esa canción |
+| Menú de una canción → **Editar en la web** | La canción en el editor web (abajo) |
 | Cantoral → **⋯** → **Nueva canción** | El editor en blanco, tras elegir de dónde sale la letra |
 
 Ruta: `/cancionero/editar` (`app/screens/SongEditorScreen.tsx`), a pantalla
 completa con su X y su «Guardar».
+
+## El editor web
+
+En el menú de la canción, debajo de «Editar canción», está **Editar en la web**:
+abre esa misma canción en `https://cantoral-editor.vercel.app` (repo
+`mcmapp-cantoral`, carpeta `editor/`). El de la app sigue igual y sirve para
+arreglos rápidos; el web, sobre todo en escritorio, lo tiene todo.
+
+- **Dónde se abre**: en el navegador del sistema dentro de la app (Safari View
+  Controller, Custom Tabs); en web, en otra pestaña. **Nunca en un `WebView`**:
+  Google no deja iniciar sesión dentro de uno.
+- **Se entra con el usuario del editor web**, que no es el permiso de
+  administrador de la app. La sesión se recuerda.
+- **La dirección**: `/#/abrir/<clave de la categoría>/<fichero>`. La forma se
+  acuerda entre los dos repos: `utils/webEditor.ts` aquí y el editor allí.
+- **Lo publicado allí** llega a la app como cualquier cambio del cantoral.
 
 ## Las cuatro pestañas
 
