@@ -87,9 +87,24 @@ export function useRollSave({
   useEffect(() => {
     if (!outbox) return;
     const rollKeyQ = areaKey(['pasar-lista', 'roll', sessionId, groupId]);
+    // Lo que ya estaba subido al abrir no es de esta visita: al moverse la
+    // cola por otra lista, pisaría lo recién leído con lo de entonces.
+    const before = outbox.get(key);
+    if (before?.status === 'applied') handled.current ??= before.clientId;
+    let waiting = !!before && before.status !== 'applied';
     const onChange = () => {
       const q = outbox.get(key);
-      if (!q) return;
+      if (!q) {
+        // Descartada sin subir: «Hoy» la tenía ya como pasada.
+        if (waiting) {
+          void qc.invalidateQueries({
+            queryKey: areaKey(['pasar-lista', 'today']),
+          });
+        }
+        waiting = false;
+        return;
+      }
+      waiting = q.status !== 'applied';
       if (q.status === 'applied') {
         if (handled.current === q.clientId) return;
         handled.current = q.clientId;
