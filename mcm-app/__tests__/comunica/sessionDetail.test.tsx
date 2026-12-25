@@ -61,7 +61,9 @@ const open = async (saved: boolean) => {
     </SafeAreaProvider>,
   );
   await waitFor(() => expect(mockGet).toHaveBeenCalled());
-  await act(async () => {});
+  // Con la lectura ya fallada, no solo pedida.
+  await waitFor(() => expect(qc.isFetching()).toBe(0));
+  await act(async () => new Promise((r) => setTimeout(r, 20)));
   return view;
 };
 
@@ -79,7 +81,11 @@ it('con el calendario en el móvil, la sesión se sigue viendo aunque la lectura
 
 it('sin nada guardado no se queda cargando: lo dice y deja reintentar', async () => {
   const view = await open(false);
-  expect(view.getByText('Necesitas conexión para ver la sesión')).toBeTruthy();
+  await waitFor(() =>
+    expect(
+      view.getByText('Necesitas conexión para ver la sesión'),
+    ).toBeTruthy(),
+  );
   mockGet.mockResolvedValue({
     generatedAt: '2026-11-10T10:00:00Z',
     session: { ...session, description: 'Lectura y juego' },
