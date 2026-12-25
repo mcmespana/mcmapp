@@ -127,6 +127,17 @@ describe('outboxReminder', () => {
     });
   });
 
+  it('una que el servidor ha rechazado no se sube sola: también a abrirla', () => {
+    const rejected: OutboxEntry = {
+      ...entry('roll', 'failed'),
+      error: { code: 'forbidden', message: 'no', auto: false },
+    };
+    expect(outboxReminder([rejected], TUESDAY_10, ID)).toMatchObject({
+      title: 'Una lista no se ha podido subir',
+      body: 'Ábrela para ver qué ha pasado.',
+    });
+  });
+
   it('lleva un `data` del contrato que va a la portada', () => {
     const r = outboxReminder([entry('roll', 'pending')], TUESDAY_10, ID)!;
     expect(ComunicaPushData.parse(r.data)).toMatchObject({
