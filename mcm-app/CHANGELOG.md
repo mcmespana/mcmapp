@@ -4,6 +4,19 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-25 17:10 — Caza de bugs (3): playlists y coro en vivo del cantoral
+
+- **Relevo del coro**: si otra persona tomaba el mando, quien dirigía seguía publicando a la vez y, al salir, cerraba el directo de todos. Ahora
+  pasa a seguir (`contexts/ChoirSessionContext.tsx`).
+- **Tras pasar los cantos del domingo a «Tu selección»**, seguía enlazada a la playlist anterior (la del coro o la de «Mis playlists») y
+  ofrecía actualizarla: se podía machacar. Y «Subir a mi coro» desde ahí no abría la hoja (`hooks/usePlaylistLink.ts`, `SundaySongsScreen`).
+- **Abrir un `.mcm`** conserva tonos, cejillas y orden, y si abre la app no lo pisa la lista guardada (`hooks/useIncomingPlaylist.ts`,
+  `contexts/SelectedSongsContext.tsx`).
+- **QR sin conexión**: con dos canciones con el mismo número en una categoría llegaba la otra (`utils/offlinePlaylist.ts`).
+- **Sin red**, avisar de un error, sugerir una canción, subir o actualizar una playlist y ponerse a dirigir lo dicen al momento. El enlace de un
+  directo ya cerrado también.
+- Solo JS.
+
 ## 2026-12-25 16:05 — Caza de bugs (2): avisos, agenda, cuenta y encuestas
 
 - **Tocar una notificación con la app cerrada abría Inicio**, no el aviso: ese toque llega antes que el listener y no se pedía
