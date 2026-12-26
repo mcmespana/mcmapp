@@ -9,6 +9,8 @@
 - **Las canciones y sus etiquetas se leen de la web del editor** (base de datos), no de Firebase. Se baja **solo la categoría que cambia**
   (`utils/webCatalog.ts`, `hooks/useFirebaseData.ts`). Si la web no contesta, Firebase como hasta ahora. Lo demás de la app no cambia, y las
   versiones anteriores siguen recibiendo todo por GitHub → Firebase.
+- **Lo publicado llega al momento con la app abierta**: la web apunta la última versión en `songs/version` (Firebase) y la app lo escucha
+  (`components/CatalogBackground.tsx`). Nadie pregunta cada rato. Y **deslizar hacia abajo** actualiza también dentro de cada categoría.
 - **El editor guarda en la web, no en el NAS** (`services/songEditorService.ts`), y lo publicado se ve al momento. Ya no se lee `songs/editor/url`.
 - **Una canción que cambia de número o de categoría ya no desaparece** de «Tu selección», las playlists del coro, su historial ni los enlaces:
   se busca por su nombre sin el número (`utils/songRef.ts`, `components/playlist/SelectionKeeper.tsx`). Con dos del mismo nombre no se adivina.

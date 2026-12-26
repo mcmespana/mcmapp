@@ -56,6 +56,7 @@ import colors from '@/constants/colors';
 import AppProviders from '@/components/AppProviders';
 import ComunicaBackground from '@/components/comunica/ComunicaBackground';
 import ContigoRemindersBackground from '@/components/contigo/ContigoRemindersBackground';
+import CatalogBackground from '@/components/CatalogBackground';
 import LiveSurfacesBackground from '@/components/LiveSurfacesBackground';
 import { holdSplash, releaseSplash } from '@/utils/splashGate';
 import { iconFontsReady } from '@/components/ui/icons';
@@ -336,6 +337,7 @@ function InnerLayout() {
       <ContigoRemindersBackground />
       {/* Horario y coro en vivo en la pantalla de bloqueo (Android ya; iOS, 2.7). */}
       <LiveSurfacesBackground />
+      <CatalogBackground />
     </NavThemeProvider>
   );
 }

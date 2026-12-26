@@ -6,9 +6,15 @@
  */
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { get } from 'firebase/database';
+import {
+  act,
+  render,
+  renderHook,
+  waitFor,
+} from '@testing-library/react-native';
+import { get, onValue } from 'firebase/database';
 import { __resetMockDb, __setMockNode } from '@/__mocks__/firebase';
+import CatalogBackground from '@/components/CatalogBackground';
 import SelectionKeeper from '@/components/playlist/SelectionKeeper';
 import {
   SelectedSongsProvider,
@@ -38,7 +44,7 @@ const cat = (...files: string[]) => ({
 type Songs = Record<string, ReturnType<typeof cat>>;
 
 const T = 1_800_000_000_000;
-const web = { songs: {} as Songs, at: T, down: false };
+const web = { songs: {} as Songs, at: T, down: false, foto: '1', index: 0 };
 let asked: string[] = [];
 const huella = (x: unknown) =>
   encodeURIComponent(JSON.stringify(x)).replace(/%/g, '_');
@@ -54,6 +60,8 @@ beforeEach(async () => {
   web.songs = { entrada: cat('01. Hoy.cho'), salida: cat('01. Ven.cho') };
   web.at = T;
   web.down = false;
+  web.foto = '1';
+  web.index = 0;
   global.fetch = (async (url: string) => {
     if (web.down) throw new TypeError('Network request failed');
     const path = url.replace(`${WEB_EDITOR_URL}/api/catalogo`, '');
@@ -63,13 +71,15 @@ beforeEach(async () => {
     const other = { updatedAt: T, huella: 'x' };
     const index = {
       v: 1,
-      foto: '1',
+      foto: web.foto,
       songs: { updatedAt: web.at, huella: huella(parts), partes: parts },
       tags: other,
       packs: other,
     };
-    if (!path || path.startsWith('?'))
+    if (!path || path.startsWith('?')) {
+      web.index += 1;
       return { ok: true, json: async () => index };
+    }
     const key = Object.keys(parts).find((k) => path === `/${parts[k]}.json`);
     asked.push(key ?? path);
     return { ok: !!key, status: 404, json: async () => web.songs[key!] };
@@ -192,4 +202,38 @@ it('«Tu selección» sigue a la canción que cambia de número y de categoría'
     (await AsyncStorage.getItem('@mcm_playlist_link_v1'))!,
   );
   expect(link.signature).toBe(playlistSignature(result.current.selectedSongs));
+});
+
+it('al publicar, Firebase avisa y la pantalla abierta cambia sola', async () => {
+  const listen = (onValue as unknown as jest.Mock)
+    .mockReset()
+    .mockReturnValue(jest.fn());
+  await render(<CatalogBackground />);
+  expect(listen.mock.calls[0][0]).toEqual({ path: 'songs/version' });
+  const avisa = (version: unknown) =>
+    act(async () => listen.mock.calls[0][1]({ val: () => version }));
+
+  // Sin haber abierto el cantoral no se baja nada.
+  await avisa('1');
+  expect(web.index).toBe(0);
+
+  const { result } = await renderHook(() =>
+    useFirebaseData<Songs>('songs', 'songs'),
+  );
+  await waitFor(() => expect(result.current.data?.salida).toBeDefined());
+  expect(web.index).toBe(1);
+  // La versión que ya se tiene: ni una petición.
+  await avisa('1');
+  expect(web.index).toBe(1);
+
+  asked = [];
+  web.songs = { ...web.songs, salida: cat('01. Ven.cho', '02. Nueva.cho') };
+  web.at += 1000;
+  web.foto = '2';
+  await avisa('2');
+  await waitFor(() =>
+    expect(result.current.data?.salida.songs).toHaveLength(2),
+  );
+  expect(asked).toEqual(['salida']);
+  expect(web.index).toBe(2);
 });

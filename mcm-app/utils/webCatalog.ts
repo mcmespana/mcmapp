@@ -49,6 +49,19 @@ export interface WebNode extends WebStamp {
 /** Con cobertura mala no se espera más: queda Firebase, y lo guardado. */
 export const INDEX_TIMEOUT_MS = 10_000;
 export const PART_TIMEOUT_MS = 30_000;
+/**
+ * Dónde apunta la web del editor en Firebase la última versión publicada (el
+ * `foto` del índice). Las apps abiertas lo escuchan: nadie pregunta cada rato.
+ */
+export const VERSION_PATH = 'songs/version';
+
+/** Lo que haya en `VERSION_PATH`, o nada si no es una versión. */
+export function publishedVersion(value: unknown): string | null {
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value) || null
+    : null;
+}
+
 /** Varias pantallas preguntan casi a la vez: con una respuesta basta. */
 const INDEX_FRESH_MS = 10_000;
 /**
@@ -102,13 +115,21 @@ export function __resetWebCatalogForTests() {
 }
 
 /**
- * Qué hay publicado. `version` (lo que devuelve guardar una canción) lo pide
- * aparte: el índice de siempre puede tardar un minuto en enterarse, porque lo
- * tiene guardado la red de Vercel.
+ * Qué hay publicado. Con `version` (la que devuelve guardar una canción, o la
+ * que avisa Firebase) no se pide nada si es la última que se leyó; si es otra,
+ * se pide aparte, por si la red de Vercel aún tiene guardado el índice de antes.
  */
-export function fetchWebIndex(version?: string): Promise<WebIndex> {
-  if (!version && recent && Date.now() - recent.at < INDEX_FRESH_MS) {
-    return recent.index;
+export async function fetchWebIndex(version?: string): Promise<WebIndex> {
+  if (!version) {
+    if (recent && Date.now() - recent.at < INDEX_FRESH_MS) return recent.index;
+  } else {
+    // Mientras se espera a una puede salir otra (canciones y etiquetas a la vez).
+    let seen: typeof recent = null;
+    while (recent && recent !== seen) {
+      seen = recent;
+      const last = await seen.index.catch(() => null);
+      if (last?.foto === version) return last;
+    }
   }
   const query = version ? `?foto=${encodeURIComponent(version)}` : '';
   const index = getJson(query, INDEX_TIMEOUT_MS).then((x) => {

@@ -8,6 +8,7 @@ import {
   fetchWebNode,
   FIREBASE_SLACK_MS,
   isNewerNode,
+  publishedVersion,
   type WebIndex,
 } from '@/utils/webCatalog';
 import { WEB_EDITOR_URL } from '@/utils/webEditor';
@@ -57,6 +58,29 @@ it('varias pantallas que preguntan a la vez hacen una sola petición', async () 
   served['?'] = index({ entrada: 'e2' }, '7');
   expect((await fetchWebIndex('7')).foto).toBe('7');
   expect(asked).toEqual(['', '?foto=7']);
+});
+
+it('con la versión que avisa Firebase solo se pregunta si es otra', async () => {
+  served[''] = index({ entrada: 'e1' }, '7');
+  await fetchWebIndex();
+  // Al abrir, Firebase dice la que ya se ha leído.
+  expect((await fetchWebIndex('7')).foto).toBe('7');
+  expect(asked).toEqual(['']);
+  // Publican: canciones y etiquetas preguntan a la vez, y basta una petición.
+  served['?'] = index({ entrada: 'e2' }, '8');
+  const [a, b] = await Promise.all([fetchWebIndex('8'), fetchWebIndex('8')]);
+  expect([a.foto, b.foto]).toEqual(['8', '8']);
+  expect(asked).toEqual(['', '?foto=8']);
+});
+
+it('lo que no es una versión no avisa de nada', () => {
+  expect([null, undefined, '', {}, true].map(publishedVersion)).toEqual(
+    Array(5).fill(null),
+  );
+  expect([publishedVersion('345'), publishedVersion(345)]).toEqual([
+    '345',
+    '345',
+  ]);
 });
 
 it('un índice que no se entiende es un fallo, y se vuelve a pedir', async () => {

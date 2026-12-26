@@ -42,6 +42,7 @@ import {
 import { useSongListTags } from '@/hooks/useSongListTags';
 import HiddenSongsNote from '@/components/song-tags/HiddenSongsNote';
 import { h } from '@/utils/haptics';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { shareText } from '@/utils/shareText';
 import { useToast } from '@/contexts/AppToastContext';
 import { extractTrailingEmoji, stripCategoryPrefix } from '@/utils/songUtils';
@@ -84,6 +85,7 @@ export default function SongsListScreen() {
     data: firebaseSongs,
     loading: loadingSongs,
     offline,
+    refresh,
   } = useFirebaseData<Record<string, SongCategory>>(
     'songs',
     'songs',
@@ -108,6 +110,10 @@ export default function SongsListScreen() {
     [scheme, insets.bottom, layout.isWide, layout.readableMaxWidth],
   );
   const isDark = scheme === 'dark';
+  const { refreshControl } = usePullToRefresh(
+    refresh,
+    cantoralHeaderTint(isDark),
+  );
   const { addSong, removeSong, isSongSelected, getSelectedSong } =
     useSelectedSongs();
   const [search, setSearch] = useState('');
@@ -782,6 +788,7 @@ export default function SongsListScreen() {
         windowSize={5}
         renderItem={renderItem}
         ListHeaderComponent={listHeaderComponent}
+        refreshControl={refreshControl}
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: contentPaddingBottom },
