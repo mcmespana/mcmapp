@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-26 04:40 — Reglas de Firebase: completas, sin desplegar
+
+- `database.rules.json` no cubría **`/tecnica`** (el área técnica de MCM Cantoral entera) ni la escritura de **`songs/cantoralConfig`** (Navidad
+  y Revisión del panel): desplegarlas las habría dejado sin funcionar. Añadidas.
+- **`npm run test:reglas`**: prueba las reglas con el emulador de Firebase, también lo que hacen las versiones antiguas desde la 2.0.0.
+- El proyecto del despliegue era el equivocado (`mcmapp-39b71`, sin base de datos): ahora `mcmappconsolacion`. El workflow **solo se lanza a
+  mano** y se para si `/_config` no está sembrado.
+- La app no cambia. Las reglas de verdad siguen como estaban.
+
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
 
 - **Pagar «en el navegador»** ya funciona: la hoja de la app cargaba a la vez la dirección del banco, que es de un solo uso

@@ -88,6 +88,16 @@ describe('app: lecturas públicas', () => {
     ['choirSessions/coro-1', 'choirSessionService'],
     ['montajes/lista', 'MCM Cantoral · lista de montajes'],
     ['montajes/datos/vs26', 'MCM Cantoral · un montaje'],
+    ['songs/packs', 'MCM Cantoral · repertorios'],
+    ['songs/cantoralConfig', 'MCM Cantoral · Navidad y revisión'],
+    ['tecnica/inventario', 'MCM Cantoral · inventario'],
+    ['tecnica/historial/p1', 'MCM Cantoral · historial de una pieza'],
+    ['tecnica/montajes/lista', 'MCM Cantoral · montajes'],
+    ['tecnica/montajes/datos/vs26', 'MCM Cantoral · un montaje'],
+    ['tecnica/mapeos/lista', 'MCM Cantoral · mapeos'],
+    ['tecnica/mapeos/datos/x1', 'MCM Cantoral · un mapeo'],
+    ['tecnica/fallitos', 'MCM Cantoral · fallitos'],
+    ['tecnica/aciertitos', 'MCM Cantoral · aciertitos'],
     [`pushTokens/${DEVICE}`, 'pushNotificationService (el suyo)'],
     [
       `${EV}/evaluacion/respuestas/${DEVICE}`,
@@ -144,6 +154,15 @@ describe('app: escrituras sin login', () => {
     ['montajes/lista/vs26/updatedAt', 'MCM Cantoral · montajes (cola)'],
     ['montajes/datos/vs26', 'MCM Cantoral · montajes (crear)'],
     ['montajes/datos/vs26/marks/ida/a1', 'MCM Cantoral · montajes (check)'],
+    ['tecnica/inventario/piezas/p1', 'MCM Cantoral · inventario (cola)'],
+    ['tecnica/inventario/revisiones/r1/m/p1', 'MCM Cantoral · revisión'],
+    ['tecnica/historial/p1/h1', 'MCM Cantoral · historial'],
+    ['tecnica/montajes/lista/vs26/updatedAt', 'MCM Cantoral · montajes'],
+    ['tecnica/montajes/datos/vs26/marks/ida/a1', 'MCM Cantoral · montajes'],
+    ['tecnica/mapeos/lista/x1', 'MCM Cantoral · mapeos'],
+    ['tecnica/mapeos/datos/x1/est/c1', 'MCM Cantoral · mapeos'],
+    ['tecnica/fallitos/f1/d', 'MCM Cantoral · fallitos'],
+    ['tecnica/aciertitos/a1', 'MCM Cantoral · aciertitos'],
   ];
 
   it.each(writes)('escribe %s (%s) con las banderas puestas', (path) => {
@@ -249,6 +268,8 @@ describe('panel: lo que necesita con las banderas puestas', () => {
     'songs/data',
     'songs/updatedAt',
     'songs/tags',
+    'songs/cantoralConfig/data/mode',
+    'songs/cantoralConfig/updatedAt',
     'profileConfig',
     'wordle/daily-words',
     'wordle/updatedAt',
@@ -321,6 +342,7 @@ describe('banderas apagadas: lo que se cierra', () => {
     expect(can('panuelo', 'write', FLAGS_OFF)).toBe(false);
     expect(can('profileConfig', 'write', FLAGS_OFF)).toBe(false);
     expect(can('songs/data', 'write', FLAGS_OFF)).toBe(false);
+    expect(can('songs/cantoralConfig', 'write', FLAGS_OFF)).toBe(false);
     expect(can(`${EV}/horario`, 'write', FLAGS_OFF)).toBe(false);
     expect(can('surveys/enc1/data', 'write', FLAGS_OFF)).toBe(false);
     expect(can('notifications/n1', 'write', FLAGS_OFF)).toBe(false);
@@ -333,6 +355,27 @@ describe('banderas apagadas: lo que se cierra', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('siempre denegado', () => {
+  it('borrar o leer de una sentada el área técnica del Cantoral', () => {
+    expect(can('tecnica', 'read', FLAGS_ON)).toBe(false);
+    for (const p of [
+      'tecnica',
+      'tecnica/inventario',
+      'tecnica/inventario/piezas',
+      'tecnica/historial/p1',
+      'tecnica/montajes/datos',
+      'tecnica/mapeos/lista',
+      'tecnica/fallitos',
+      'tecnica/aciertitos',
+    ]) {
+      expect(can(p, 'write', FLAGS_ON)).toBe(false);
+    }
+  });
+
+  it('lo que solo publican el CI del cantoral y la consola', () => {
+    expect(can('songs/packs', 'write', FLAGS_ON)).toBe(false);
+    expect(can('songs/editor/url', 'write', FLAGS_ON)).toBe(false);
+  });
+
   it('la raíz', () => {
     expect(can('/', 'read', FLAGS_ON)).toBe(false);
     expect(can('/', 'write', FLAGS_ON)).toBe(false);

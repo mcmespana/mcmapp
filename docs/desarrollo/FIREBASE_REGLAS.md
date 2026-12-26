@@ -4,7 +4,14 @@
 > nodo `/_config` ANTES**. Si se despliegan sin él, el panel se queda sin
 > permisos en el mismo instante.
 >
-> El fichero es `mcm-app/database.rules.json`. Revisión: 2026-08-13.
+> El fichero es `mcm-app/database.rules.json`. Revisión: 2026-12-26.
+>
+> **La base de datos es la del proyecto `mcmappconsolacion`.** Hasta el
+> 26/12/2026 esta guía, el workflow y `.firebaserc` decían `mcmapp-39b71`, donde
+> no hay ninguna Realtime Database: el despliegue habría fallado.
+>
+> **Cómo está hoy** (leído el 26/12/2026): lectura y escritura abiertas en la
+> raíz, y `/_config` con `cantoral` pero **sin las dos banderas**.
 
 ---
 
@@ -38,19 +45,20 @@ los permisos a sí mismo.
 
 ### Lo que NO cubren las banderas
 
-Estas dos cosas dejan de funcionar en el panel en cuanto se despliegue, y no
-hay interruptor para ellas porque abrirlas sería una fuga de datos personales:
+Esto deja de funcionar en el panel en cuanto se despliegue, y no hay
+interruptor porque abrirlo sería una fuga de datos personales:
 
 - **Sección Usuarios** (`/users`). Leer la lista de usuarios es leer, por
   cascada, `users/<uid>/contigo/{habits,bookmarks,revisions}`: el diario
   espiritual de cada persona. `.read` en RTDB **no se puede revocar más abajo**,
   así que no hay forma de enseñar solo el nombre y el email.
-- **Contador de destinatarios del composer** (`/pushTokens` entero). Poder
-  listar los tokens es poder mandar push a todo el mundo por tu cuenta con la
-  API de Expo.
 
-Las dos avisan con el modal **ERROR DE REGLAS DE FIREBASE** en vez de quedarse
-en blanco. Las dos se arreglan con lo mismo: auth real en el panel.
+Avisa con el modal **ERROR DE REGLAS DE FIREBASE** en vez de quedarse en blanco,
+y se arregla con auth real en el panel.
+
+El **contador de destinatarios del composer** (`/pushTokens` entero) sigue
+funcionando mientras `legacyNotificationsOpen` esté encendida y se apaga con
+ella: poder listar los tokens es poder mandar push a todo el mundo.
 
 ---
 
@@ -81,13 +89,35 @@ eso siguiera, las reglas no se podían cerrar de ninguna manera, porque conceder
 gestiona. De paso deja de bajarse la base entera cada vez que un móvil manda su
 heartbeat de `pushTokens`.
 
+**Lo que faltaba el 26/12/2026** (habría roto cosas el día del despliegue):
+
+| Path | Quién | Qué pasaba |
+| --- | --- | --- |
+| `tecnica/**` | MCM Cantoral, área técnica | No existía la regla (solo la de `montajes`, su ubicación antigua): inventario, montajes, mapeos, fallitos y aciertitos se quedaban sin leer ni guardar |
+| `songs/cantoralConfig` | Panel, pestañas Navidad y Revisión | Lectura sí, escritura no: no se podía encender Navidad ni el modo revisión |
+
 ---
 
 ## 4. Cómo se comprueba que están bien
 
 ```bash
-cd mcm-app && npx jest __tests__/databaseRules.test.ts
+cd mcm-app
+npx jest __tests__/databaseRules.test.ts   # rápido, evaluador propio
+npm run test:reglas                        # el motor de Firebase (necesita Java 21)
 ```
+
+`npm run test:reglas` arranca el emulador, ejecuta `scripts/probar-reglas.mjs`
+(123 operaciones reales de las dos apps, el panel y las versiones antiguas, con
+datos con su forma) en los tres escenarios y lo apaga. Se niega a correr contra
+algo que no sea local. **Una ruta nueva se añade en los dos.**
+
+**Versiones antiguas.** El 26/12/2026 se ejecutó además el código de los
+servicios de MCM App 2.0.0, 2.5.0, 2.5.1, 2.6.0, 2.7.0 y 2.7.1, y de Cantoral
+1.0.0 y 1.1.0, contra el emulador: con las banderas encendidas no falla nada.
+Con `legacyPanelWrites` **apagada**, MCM App 2.0.0 no abre por primera vez las
+evaluaciones ni las encuestas (pedía el nodo entero) y la 2.5.0 o anterior avisa
+de error al sugerir una canción (escribía `songs/updatedAt`). No la apagues
+mientras queden móviles con esas versiones.
 
 `__tests__/databaseRules.test.ts` evalúa el fichero de reglas contra el
 inventario real de paths que tocan la app y el panel — cada caso dice de qué
@@ -97,8 +127,8 @@ apagadas y `/_config` sin sembrar.
 El evaluador (`__tests__/helpers/rulesEngine.ts`) reimplementa la semántica de
 RTDB que usamos: resolución del path (gana el nombre exacto sobre el `$comodín`),
 cascada de `.read`/`.write` y el hecho de que `.validate` **no** cascadea. No
-modela los `.validate` de forma (`isString()`, longitudes): para eso hace falta
-el emulador con datos de verdad.
+modela los `.validate` de forma (`isString()`, longitudes): para eso está
+`npm run test:reglas`.
 
 Si añades una expresión nueva al fichero de reglas, el evaluador **falla a
 propósito** en vez de aprobarla en silencio.
@@ -127,10 +157,12 @@ El JSON está en `mcm-app/firebase-seed/config.json`.
 
 ### 5.2 Guardar las reglas actuales
 
-No hay "deshacer" con un comando:
+No hay "deshacer" con un comando: Consola → Realtime Database → Reglas → copiar
+el contenido a un `.txt`. Volver atrás es pegarlo y publicar, y vale al momento.
+Las que había el 26/12/2026 (dejan la base abierta, solo para una urgencia):
 
-```
-Consola → Realtime Database → Reglas → copiar el contenido a un .txt
+```json
+{ "rules": { ".read": "true", ".write": "true" } }
 ```
 
 ### 5.3 Desplegar
@@ -138,12 +170,12 @@ Consola → Realtime Database → Reglas → copiar el contenido a un .txt
 ```bash
 cd mcm-app
 npx firebase-tools@latest login
-npx firebase-tools@latest deploy --only database --project mcmapp-39b71
+npx firebase-tools@latest deploy --only database --project mcmappconsolacion
 ```
 
-O automático: existe `.github/workflows/deploy-firebase-rules.yml`, que
-despliega **solo cuando cambia `database.rules.json`** y se mergea a
-`production`. Espera el secret `FIREBASE_SERVICE_ACCOUNT_MCMAPP` (Consola de
+O desde GitHub: `.github/workflows/deploy-firebase-rules.yml`, que **solo se
+lanza a mano** (Actions → Run workflow) y se para si `/_config` no está
+sembrado. Espera el secret `FIREBASE_SERVICE_ACCOUNT_MCMAPP` (Consola de
 Google Cloud → IAM → Cuentas de servicio, rol *Firebase Realtime Database
 Admin*, clave JSON entera como secret del repo). Mientras el secret no exista el
 workflow avisa y termina sin error.
@@ -154,8 +186,11 @@ workflow avisa y termina sin error.
 escribir una reflexión, enviar una evaluación, login de Contigo, y que el token
 push siga apareciendo en `/pushTokens`.
 
-**Panel** — cada sección que guarde algo, envío de una notificación y una
-programada. Usuarios y el contador del composer **van a fallar**: eso es lo
+**MCM Cantoral** — abrir el catálogo, un repertorio, un directo entre dos móviles
+y, en el área técnica, marcar algo en un montaje y ver que llega a otro móvil.
+
+**Panel** — cada sección que guarde algo (también Cantoral → Navidad y Revisión),
+envío de una notificación y una programada. Usuarios **va a fallar**: eso es lo
 esperado, y sale el modal explicándolo.
 
 Si algo más falla, el modal del panel te da el path exacto y en la app salta un
@@ -200,7 +235,7 @@ Usuarios y el contador de destinatarios, y la mitad del trabajo (el flag
 | | Quién | Estado |
 |---|---|---|
 | Arreglar los bugs de las reglas | app | ✅ hecho |
-| Test de contrato de las reglas | app | ✅ hecho (170 casos) |
+| Test de contrato de las reglas | app | ✅ hecho |
 | Panel deja de leer la raíz | panel | ✅ hecho |
 | Modal de error de reglas | panel | ✅ hecho |
 | Sentry al denegar en la app | app | ✅ hecho |
@@ -241,8 +276,8 @@ resto de la app no se entera.
 
 ### Paso a paso (unos 5 minutos)
 
-1. Entra en <https://console.firebase.google.com>, proyecto **mcmapp**
-   (`mcmapp-39b71`).
+1. Entra en <https://console.firebase.google.com>, proyecto
+   `mcmappconsolacion`.
 2. Menú de la izquierda → **Realtime Database** → pestaña **Reglas**.
 3. **Copia todo lo que hay** y guárdalo en un `.txt` (no hay botón de
    deshacer).
