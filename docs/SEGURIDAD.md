@@ -54,6 +54,7 @@ o borra el bloque: el resto sigue funcionando.
 | ------------------------------------ | :-----: | ----------------------------------------------- | ----------------------- |
 | `/songs/data`                        | Pública | No (el editor de canciones de la app va por el admin del cantoral; ver `funcionalidades/EDITOR_CANCIONES.md`) | CI del cantoral         |
 | `/songs/updatedAt`                   | Pública | Sí (invalidar caché)                            | Admin local             |
+| `/songs/version`                     | Pública | No                                              | Editor web (sin llave)  |
 | `/songs/ediciones`                   | Pública | Sí (historial de ediciones)                     | Usuario/Admin           |
 | `/songs/solicitudes`                 | Pública | Sí (sugerir canción)                            | Usuario                 |
 | `/songs/fallitos`                    | Pública | Sí (reportar error)                             | Usuario                 |

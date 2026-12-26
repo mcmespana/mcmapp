@@ -10,6 +10,7 @@
   prueba como un móvil y como el panel, y si algo falla vuelve a poner las de antes. Después vigila una hora. El primer despliegue es siempre a
   mano; los siguientes, al fusionar en `main`. Cada noche se comprueba que siguen puestas (`scripts/reglas-firebase.mjs`).
 - `npm run test:reglas` ensaya también el despliegue entero en el emulador (`scripts/ensayar-despliegue.mjs`) y cubre lo que hace el editor web.
+- Añadida la escritura de **`songs/version`**, con la que el editor web avisa a MCM App 2.8 y Cantoral 1.2 de que hay cambios.
 - Guía en `docs/desarrollo/FIREBASE_REGLAS.md`. La app no cambia y **las reglas siguen sin desplegar**.
 
 ## 2026-12-26 04:40 — Reglas de Firebase: completas, sin desplegar

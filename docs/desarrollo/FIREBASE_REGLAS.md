@@ -122,6 +122,7 @@ heartbeat de `pushTokens`.
 | --- | --- | --- |
 | `tecnica/**` | MCM Cantoral, área técnica | No existía la regla (solo la de `montajes`, su ubicación antigua): inventario, montajes, mapeos, fallitos y aciertitos se quedaban sin leer ni guardar |
 | `songs/cantoralConfig` | Panel, pestañas Navidad y Revisión | Lectura sí, escritura no: no se podía encender Navidad ni el modo revisión |
+| `songs/version` | Editor web → MCM App 2.8 y Cantoral 1.2 | Nodo nuevo: sin escritura, las apps solo se enterarían de los cambios al volver a abrirse |
 
 ---
 
@@ -135,7 +136,7 @@ node scripts/reglas-firebase.mjs comprobar # pregunta a Firebase, sin cambiar na
 ```
 
 `npm run test:reglas` arranca el emulador, ejecuta `scripts/probar-reglas.mjs`
-(131 operaciones reales de las dos apps, el panel, el editor web y las versiones
+(134 operaciones reales de las dos apps, el panel, el editor web y las versiones
 antiguas, con datos con su forma) en los tres escenarios y después
 `scripts/ensayar-despliegue.mjs` (el despliegue entero, con sus vueltas atrás).
 Se niega a correr contra algo que no sea local. **Una ruta nueva se añade en los

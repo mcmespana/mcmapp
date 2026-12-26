@@ -771,6 +771,23 @@ const CASOS = [
     null,
     SIEMPRE,
   ],
+  [
+    'editor · avisa de una versión nueva',
+    'put',
+    'songs/version',
+    '345',
+    null,
+    BANDERA,
+  ],
+  ['2.8 · escucha la versión', 'get', 'songs/version', null, null, SIEMPRE],
+  [
+    'cualquiera · una versión enorme',
+    'put',
+    'songs/version',
+    'x'.repeat(65),
+    null,
+    NUNCA,
+  ],
 
   // ── Versiones antiguas de MCM App (hoy siguen en uso desde la 2.0.0) ─────
   [

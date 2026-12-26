@@ -196,6 +196,7 @@ describe('cada bandera abre lo suyo y no lo de la otra', () => {
       'songs/hidden',
       'songs/tags',
       'songs/updatedAt',
+      'songs/version',
       'surveyReports',
       'surveys',
       'wordle/daily-words',

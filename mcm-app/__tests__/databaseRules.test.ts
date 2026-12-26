@@ -51,6 +51,7 @@ describe('app: lecturas públicas', () => {
   const reads: [string, string][] = [
     ['songs/data', 'CategoriesScreen / SongListScreen'],
     ['songs/updatedAt', 'useFirebaseData'],
+    ['songs/version', 'catálogo de la web (2.8) — aviso de versión nueva'],
     ['songs/tags/data', 'useSongTags — catálogo de etiquetas'],
     ['songs/tags/updatedAt', 'useSongTags'],
     ['albums/data', 'FotosScreen'],
@@ -267,6 +268,7 @@ describe('panel: lo que necesita con las banderas puestas', () => {
     'calendars',
     'songs/data',
     'songs/updatedAt',
+    'songs/version',
     'songs/tags',
     'songs/cantoralConfig/data/mode',
     'songs/cantoralConfig/updatedAt',

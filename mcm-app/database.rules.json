@@ -129,6 +129,13 @@
         ".write": "root.child('_config/legacyPanelWrites').val() === true",
         ".validate": "newData.isString() || newData.isNumber()"
       },
+      /* Última versión publicada del catálogo, un texto corto («345»). La
+       * escribe el editor web, sin llave, y la escuchan MCM App 2.8 y
+       * Cantoral 1.2 para enterarse de los cambios al momento. */
+      "version": {
+        ".write": "root.child('_config/legacyPanelWrites').val() === true",
+        ".validate": "newData.isNumber() || (newData.isString() && newData.val().length <= 64)"
+      },
       "hidden": {
         ".write": "root.child('_config/legacyPanelWrites').val() === true"
       },
