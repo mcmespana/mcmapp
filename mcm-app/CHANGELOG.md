@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 00:08 — Las Cloud Functions pasan a Node 22
+
+- `functions/package.json` y `firebase.json`: Google retiró Node 20 el 30/10/2026 y ya no deja desplegar con él. Sin este cambio no se podía
+  publicar el arreglo de `cacheCalendarIcs`. La app no cambia.
+
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
 
 - **Pagar «en el navegador»** ya funciona: la hoja de la app cargaba a la vez la dirección del banco, que es de un solo uso
