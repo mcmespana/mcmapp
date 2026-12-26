@@ -15,7 +15,7 @@ La carpeta `yo/` de Comunica: «Tu cuenta» (quién has entrado, tus papeles, sa
 | Ruta (`app/(tabs)/comunica/yo/`) | Qué enseña | Componente |
 |---|---|---|
 | `index.tsx` | Foto/inicial, nombre, delegación, papeles, enlaces a Avisos y Monitor/a, «Abrir la versión web», «Salir» | `components/comunica/acceso/AccountScreen.tsx` |
-| `avisos.tsx` | Permiso de notificaciones, tres interruptores y ajustes del sistema | `components/comunica/avisos/NoticesScreen.tsx` |
+| `avisos.tsx` | Permiso de notificaciones, tres interruptores, los que llegan sin interruptor y ajustes del sistema | `components/comunica/avisos/NoticesScreen.tsx` |
 | `monitor.tsx` | Formulario: Trayectoria, Formación (premonitores, cursos oficiales, otra), Voluntariado, Certificado, Archivos; enlace a «Mis datos» | `components/comunica/yo/MonitorDataScreen.tsx`, `MonitorParts.tsx` |
 
 Se llega a Monitor/a también desde el aviso del certificado de la portada (`HomeCertificateAlert`), desde «Tu perfil» de la portada de familia y por enlace (`single_stic_comunica_monitor`).
@@ -32,6 +32,7 @@ Se llega a Monitor/a también desde el aviso del certificado de la portada (`Hom
 
 - **Salir** pregunta siempre (también en web); si hay listas sin subir lo avisa («si sales, se pierden»). Borra lo del área en el móvil y no cierra la cuenta de la app.
 - Avisos: ni nombres completos ni salud en el título, cuerpo o `data`; el `data` no lleva texto libre ni rutas y la app nunca navega a una ruta que venga en el aviso (`utils/comunica/noticeRoutes.ts`). Los avisos del área no van a la campana. Los canales de Android `comunica-listas` y `comunica-grupos` no se quitan nunca una vez publicados.
+- **«También te llegan»**: la sesión del sábado (equipo) y los acompañamientos por apuntar (quien acompaña) salen sin interruptor, porque `prefs` del contrato no tiene uno para ellos. Para poder apagarlos hace falta añadirlo en el servidor.
 - «Listas sin subir» lo programa el propio móvil (una hora después de cerrar la app; nada entre las 22:00 y las 8:30).
 - Monitor/a: nada es obligatorio; solo un año mal escrito (cuatro cifras) impide guardar. Un desplegable vacío es «Sin indicar» (`null`), no «No». Solo se manda lo que cambia.
 - Archivos: PDF, JPG o PNG de 1 byte a **4 MB**, comprobado antes de subir; no se recortan.
