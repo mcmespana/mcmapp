@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-26 23:53 — 2.8: coros y playlists, por la web del editor
+
+- **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
+  al momento, y al revés: quien tenga una versión anterior ve lo mismo y puede seguir cambiándolas. Si la web no contesta en 7 segundos se
+  hace como siempre contra Firebase, y ella lo recoge después.
+- Guardar en el coro es **una sola llamada** (la lista, su sitio en el coro y lo cantado): ya no puede quedarse a medias.
+- Las playlists de un coro ya no caducan a los seis meses. Renombrar o borrar un coro se hace en el editor, sección Coros.
+- El coro en vivo sigue en Firebase, que avisa al instante. Solo JS, pero sale con la 2.8.
+
 ## 2026-12-26 04:55 — 2.8: el cantoral, directo de la web del editor
 
 - **Las canciones y sus etiquetas se leen de la web del editor** (base de datos), no de Firebase. Se baja **solo la categoría que cambia**

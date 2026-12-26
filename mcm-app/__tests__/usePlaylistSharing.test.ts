@@ -31,7 +31,6 @@ import {
 import {
   fetchChoir,
   choirLatestPlaylist,
-  upsertChoirPlaylist,
 } from '@/services/choirDirectoryService';
 import { isSameLeader } from '@/services/choirSessionService';
 import { __setNetworkState } from '@/__mocks__/expo-network';
@@ -61,12 +60,11 @@ jest.mock('@/hooks/usePlaylistLink', () => ({
 jest.mock('@/services/cloudPlaylistService', () => ({
   allocateFreeCode: jest.fn(() => Promise.resolve('1234')),
   fetchCloudPlaylist: jest.fn(),
-  uploadCloudPlaylist: jest.fn(() => Promise.resolve()),
+  uploadCloudPlaylist: jest.fn(async () => ({ updatedAt: 500 })),
 }));
 jest.mock('@/services/choirDirectoryService', () => ({
   fetchChoir: jest.fn(),
   choirLatestPlaylist: jest.fn(),
-  upsertChoirPlaylist: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/services/choirSessionService', () => ({
   isSameLeader: jest.fn(() => true),
@@ -313,9 +311,12 @@ describe('saveNew', () => {
     expect(uploadCloudPlaylist).toHaveBeenCalledWith(
       '1234',
       mockSelectedSongs,
-      expect.objectContaining({ name: 'Nueva', choirId: 'coro-1' }),
+      expect.objectContaining({
+        name: 'Nueva',
+        choirId: 'coro-1',
+        toChoir: true,
+      }),
     );
-    expect(upsertChoirPlaylist).toHaveBeenCalled();
     // «Cuándo se cantó» la cuenta ya, sin esperar los 10 minutos.
     expect(invalidateChoirHistory).toHaveBeenCalledTimes(1);
   });

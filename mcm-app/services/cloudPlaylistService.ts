@@ -1,13 +1,18 @@
 /**
- * Subida / descarga de playlists a Firebase Realtime Database bajo un código
- * corto de 4 dígitos. Sin permisos: cualquiera con el código puede leerla,
- * sobrescribirla o borrarla.
+ * Subida / descarga de playlists bajo un código corto de 4 dígitos. Sin
+ * permisos: cualquiera con el código puede leerla, sobrescribirla o borrarla.
  *
- * Las playlists incluyen `expiresAt` con +6 meses sobre el momento de
- * creación; la purga real se hace por backend más adelante.
+ * Todo pasa por la web del editor y, si no contesta, por Firebase
+ * (`utils/webChoirs.ts`).
+ *
+ * Las sueltas llevan `expiresAt` con +6 meses; a las de un coro la web les
+ * quita la caducidad.
  */
 import { getDatabase, ref, get, set, remove, update } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
+import { upsertChoirPlaylistInFirebase } from '@/services/choirDirectoryService';
+import { sungLogKey } from '@/utils/choirHistory';
+import { webChoirs, webFirst } from '@/utils/webChoirs';
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import {
   CODE_LENGTH,
@@ -38,24 +43,36 @@ export interface CloudPlaylist {
   ownerDeviceId?: string;
 }
 
-function getRef(code: string) {
+function checkCode(code: string) {
   if (!isValidCode(code)) {
     throw new Error(`Código inválido (deben ser ${CODE_LENGTH} dígitos)`);
   }
-  const db = getDatabase(getFirebaseApp());
-  return ref(db, `${ROOT}/${code}`);
 }
 
-/** ¿Existe ya una playlist con ese código? */
-export async function cloudPlaylistExists(code: string): Promise<boolean> {
-  const snap = await get(getRef(code));
-  return snap.exists();
+function getRef(code: string) {
+  checkCode(code);
+  const db = getDatabase(getFirebaseApp());
+  return ref(db, `${ROOT}/${code}`);
 }
 
 /** Lee la playlist asociada a `code` o devuelve null si no existe. */
 export async function fetchCloudPlaylist(
   code: string,
 ): Promise<CloudPlaylist | null> {
+  checkCode(code);
+  return webFirst(
+    async () =>
+      (
+        await webChoirs<{ lista: CloudPlaylist | null }>(
+          'GET',
+          `/listas/${code}`,
+        )
+      ).lista,
+    () => fetchFromFirebase(code),
+  );
+}
+
+async function fetchFromFirebase(code: string): Promise<CloudPlaylist | null> {
   const snap = await get(getRef(code));
   if (!snap.exists()) return null;
   const val = snap.val() as CloudPlaylist;
@@ -72,8 +89,11 @@ export async function fetchCloudPlaylist(
 }
 
 /**
- * Sube `songs` bajo `code`. Si `code` ya existe, sobrescribe.
- * Si quieres prevenir colisiones, llama antes a {@link cloudPlaylistExists}.
+ * Sube `songs` bajo `code`. Si `code` ya existe, sobrescribe: antes se mira con
+ * {@link fetchCloudPlaylist}, o se pide uno libre con {@link allocateFreeCode}.
+ *
+ * Con `toChoir`, la deja también en la lista de su coro (`choirId`) y apunta lo
+ * cantado, en la misma llamada.
  */
 export async function uploadCloudPlaylist(
   code: string,
@@ -85,6 +105,7 @@ export async function uploadCloudPlaylist(
     choirName?: string;
     by?: string;
     ownerDeviceId?: string;
+    toChoir?: boolean;
   },
 ): Promise<CloudPlaylist> {
   const now = Date.now();
@@ -100,8 +121,48 @@ export async function uploadCloudPlaylist(
     by: opts?.by,
     ownerDeviceId: opts?.ownerDeviceId,
   };
+  checkCode(code);
   const cleanPayload = JSON.parse(JSON.stringify(payload));
-  await set(getRef(code), cleanPayload);
+  const choirId = opts?.toChoir ? opts.choirId : undefined;
+  const files = songs.map((s) => s.filename);
+  await webFirst(
+    () =>
+      webChoirs('PUT', `/listas/${code}`, {
+        lista: cleanPayload,
+        ...(choirId
+          ? {
+              coro: choirId,
+              ...(files.length
+                ? {
+                    apunte: {
+                      clave: sungLogKey(now, code),
+                      at: now,
+                      songs: files,
+                    },
+                  }
+                : {}),
+            }
+          : {}),
+      }),
+    async () => {
+      await set(getRef(code), cleanPayload);
+      if (choirId)
+        await upsertChoirPlaylistInFirebase(
+          choirId,
+          {
+            code,
+            name: payload.name || `Playlist ${code}`,
+            createdAt: payload.createdAt,
+            updatedAt: now,
+            songCount: songs.length,
+            by: payload.by,
+            ownerDeviceId: payload.ownerDeviceId,
+          },
+          files,
+        );
+    },
+    { write: true },
+  );
   return payload;
 }
 
@@ -114,18 +175,29 @@ export async function uploadCloudPlaylist(
  * casi siempre; aun así probamos varias veces antes de rendirnos.
  */
 export async function allocateFreeCode(attempts = 12): Promise<string> {
-  for (let i = 0; i < attempts; i++) {
-    const candidate = generateRandomCode();
-    if (!(await cloudPlaylistExists(candidate))) return candidate;
-  }
-  throw new Error(
-    'No se ha podido reservar un código libre, inténtalo otra vez',
+  return webFirst(
+    async () =>
+      (await webChoirs<{ codigo: string }>('GET', '/listas/nuevo')).codigo,
+    async () => {
+      for (let i = 0; i < attempts; i++) {
+        const candidate = generateRandomCode();
+        if (!(await fetchFromFirebase(candidate))) return candidate;
+      }
+      throw new Error(
+        'No se ha podido reservar un código libre, inténtalo otra vez',
+      );
+    },
   );
 }
 
 /** Borra la playlist asociada a `code`. */
 export async function deleteCloudPlaylist(code: string): Promise<void> {
-  await remove(getRef(code));
+  checkCode(code);
+  await webFirst(
+    () => webChoirs('DELETE', `/listas/${code}`),
+    () => remove(getRef(code)),
+    { write: true },
+  );
 }
 
 /**
@@ -156,10 +228,30 @@ export async function changeCloudPlaylistCode(
     if (!cur) throw new Error('La playlist ya no existe');
     return cur;
   }
-  if (await cloudPlaylistExists(newCode)) {
+  checkCode(oldCode);
+  checkCode(newCode);
+  return webFirst(
+    async () =>
+      (
+        await webChoirs<{ lista: CloudPlaylist }>(
+          'POST',
+          `/listas/${oldCode}/mover`,
+          { a: newCode },
+        )
+      ).lista,
+    () => moveInFirebase(oldCode, newCode),
+    { write: true },
+  );
+}
+
+async function moveInFirebase(
+  oldCode: string,
+  newCode: string,
+): Promise<CloudPlaylist> {
+  if (await fetchFromFirebase(newCode)) {
     throw new Error('El nuevo código ya está en uso');
   }
-  const cur = await fetchCloudPlaylist(oldCode);
+  const cur = await fetchFromFirebase(oldCode);
   if (!cur) throw new Error('La playlist original ya no existe');
 
   // Escritura atómica: sube al nuevo código y borra el viejo en la MISMA
