@@ -15,6 +15,18 @@
 - Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
 - Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
 
+## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
+
+- **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
+  apellido ya encuentra a la persona (`matchesQuery`, `utils/comunica/search.ts`).
+- **Acompañamientos**: programar después de escribir en «Ya hemos hablado» no borra el texto (la hoja se queda abierta para guardarlo), y el
+  botón general programa otro aunque ya haya uno con esa persona, en vez de moverlo.
+- **Avisos de comportamiento** que el servidor rechaza: se pueden descartar, no solo reintentar.
+- **«Avisos en este móvil»**: salen también la sesión del sábado y los acompañamientos por apuntar, a quien le llegan. Sin interruptor: el
+  servidor aún no tiene una preferencia para ellos.
+- **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
+- Solo JS.
+
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
 
 - **Pagar «en el navegador»** ya funciona: la hoja de la app cargaba a la vez la dirección del banco, que es de un solo uso

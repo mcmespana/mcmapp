@@ -50,6 +50,10 @@ monitor (§2-bis).
   portada de quien acompaña, en «Mis acompañados» y en la ficha, abre **una sola hoja** (`MomentSheet`) con «Ya hemos
   hablado» y «Programar». El día manda: elegir uno futuro pasa sola a programar y uno pasado, a apuntar. Desde el botón
   general primero se elige persona y, al programar, se vuelve a la lista para seguir con los demás.
+  - **Más de uno** (27/12/2026): desde el botón general, «Programar» crea siempre otro aunque ya haya uno con esa persona
+    (la hoja lo dice). Para cambiar uno, se toca ese en «Programados» o en la ficha.
+  - **Programar con lo hablado ya escrito** no lo borra: la hoja se queda abierta en «Ya hemos hablado» con el texto, para
+    guardarlo.
   - **La cita está en el CRM**: un seguimiento de acompañamiento en estado «Programado», con su día y hora y lo que se
     quiere hablar en «Acciones pendientes». **No es un momento** ni sale en los seguimientos hasta que se escribe lo
     hablado, y entonces **ese mismo** pasa a «Realizado». Si se quita, queda «No realizado»; nunca se borra. Fuera del CRM

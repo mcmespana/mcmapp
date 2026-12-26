@@ -23,7 +23,7 @@ import { logger } from '@/utils/logger';
  * `home`: lo de la portada que recuerda la persona (hasta cuándo oculta el saludo, plan 11).
  * `prefetch`: cuándo se precargaron por última vez las fichas de sus grupos (`{ at }`, solo la hora).
  * `privacy`: la huella de la matriz de privacidad de cada delegación de trabajo con la que se guardaron las fichas. Ni un dato: si cambia, se tiran.
- * `payattempt`: el intento de pago con tarjeta en curso (plan 15): `attemptId`, `pid`, de dónde sale y la hora. SIN importes; se borra al terminar y al salir.
+ * `payattempt`: los intentos de pago con tarjeta en curso, uno a uno (plan 15): `attemptId`, `pid`, de dónde sale y la hora. SIN importes; se borra al terminar y al salir.
  */
 export type Drawer =
   | 'queries'

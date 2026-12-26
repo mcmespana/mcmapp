@@ -469,6 +469,7 @@ function Ficha({
           limit={profile.noticeLimit}
           uploadOf={uploadOf}
           onRetry={(k) => void outbox?.retry(k)}
+          onDiscard={(k) => void outbox?.discard(k)}
           today={today}
           sessionId={sessionId}
         />

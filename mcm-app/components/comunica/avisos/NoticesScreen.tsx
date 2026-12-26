@@ -24,6 +24,7 @@ import {
   type NoticePermission,
 } from '@/services/comunica/localNotices';
 import { useNoticePrefs } from '@/hooks/comunica/useNoticePrefs';
+import { useMe } from '@/hooks/comunica/useMe';
 import { useOutbox } from '@/hooks/comunica/useOutbox';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
@@ -35,7 +36,7 @@ import { useComunicaTheme } from '../comun/useComunicaTheme';
 
 type IconName = React.ComponentProps<typeof IconSymbol>['name'];
 
-/** Los tres avisos, en el orden en que importan. */
+/** Los tres que se encienden y apagan aquí, en el orden en que importan. */
 const NOTICES: {
   key: keyof NoticePrefs;
   icon: IconName;
@@ -59,6 +60,32 @@ const NOTICES: {
     icon: 'person.2',
     title: 'Novedades en tu grupo',
     body: 'Cuando llega un chaval nuevo o alguien se da de baja.',
+  },
+];
+
+/**
+ * Los que llegan sin interruptor: el servidor los manda por móvil dado de alta y
+ * no tiene una preferencia para ellos, así que aquí no se finge que la haya.
+ */
+const ALWAYS: {
+  key: string;
+  icon: IconName;
+  title: string;
+  body: string;
+  accompaniment?: boolean;
+}[] = [
+  {
+    key: 'session_plan',
+    icon: 'calendar',
+    title: 'La sesión del sábado',
+    body: 'Cuando coordinación la prepara o la cambia.',
+  },
+  {
+    key: 'accompaniment_due',
+    icon: 'square.and.pencil',
+    title: 'Acompañamientos por apuntar',
+    body: 'Al día siguiente del que tenías programado, si no has escrito lo que hablasteis.',
+    accompaniment: true,
   },
 ];
 
@@ -109,6 +136,10 @@ function NativeNotices() {
   const { permission, setPermission } = usePermission();
   const { prefs, loaded, setPref } = useNoticePrefs();
   const { get, outbox } = useOutbox();
+  const { me, isTeam } = useMe();
+  const always = ALWAYS.filter((n) =>
+    n.accompaniment ? me?.roles.includes('accompaniment') : isTeam,
+  );
   const upload = get(DEVICE_OUTBOX.key);
   const granted = permission === 'granted';
 
@@ -183,6 +214,14 @@ function NativeNotices() {
             ))}
           </Section>
 
+          {always.length > 0 ? (
+            <Section title="También te llegan">
+              {always.map((n) => (
+                <NoticeText key={n.key} notice={n} muted={!granted} />
+              ))}
+            </Section>
+          ) : null}
+
           {upload && upload.status !== 'applied' ? (
             <View style={styles.upload}>
               <UploadStatus
@@ -208,6 +247,32 @@ function NativeNotices() {
         </>
       )}
     </AreaScreen>
+  );
+}
+
+function NoticeText({
+  notice,
+  muted,
+}: {
+  notice: { icon: IconName; title: string; body: string };
+  muted: boolean;
+}) {
+  const t = useComunicaTheme();
+  return (
+    <View style={styles.row} accessible>
+      <IconSymbol
+        name={notice.icon}
+        size={20}
+        color={muted ? t.textMuted : t.accentText}
+        style={styles.rowIcon}
+      />
+      <View style={styles.rowText}>
+        <Text style={[styles.rowTitle, { color: t.text }]}>{notice.title}</Text>
+        <Text style={[styles.body, { color: t.textSecondary }]}>
+          {notice.body}
+        </Text>
+      </View>
+    </View>
   );
 }
 

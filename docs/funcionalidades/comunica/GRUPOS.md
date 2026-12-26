@@ -83,6 +83,8 @@ Al subirse, lo escrito entra en la caché al momento y luego se relee; la fila v
   ninguna «Sin datos» (nunca 0 %); «Parcial» cuenta como asistencia; la racha va hacia atrás y un hueco sin marcar la
   corta; los eventos del curso salen en la misma fila pero fuera del porcentaje. La racha entra en «lo imprescindible»
   desde 3 (`STREAK_THRESHOLD`).
+- **Un aviso que no ha entrado** (rechazado o atascado) se reintenta o se **descarta**, con confirmación: sale de la cola y
+  de la ficha.
 - **Avisos**: el número no se guarda, sale de ordenar por fecha e id (retirar uno renumera). «Cuándo» no puede ser
   posterior a hoy en Madrid (una fecha futura se recorta a hoy). El motivo es obligatorio y tiene tope de 1.000
   (`NOTICE_REASON_MAX`); el límite de avisos lo manda el servidor (`noticeLimit`). Desde marcar el aviso lleva
