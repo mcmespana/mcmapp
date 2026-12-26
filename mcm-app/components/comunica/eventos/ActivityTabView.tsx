@@ -36,7 +36,7 @@ import {
   withoutLabel,
   type TabPerson,
 } from '@/utils/comunica/activityGroups';
-import { fold } from '@/utils/comunica/events';
+import { fold, matchesQuery } from '@/utils/comunica/search';
 import { madridDay } from '@/utils/comunica/madrid';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import PersonRow from '../comun/PersonRow';
@@ -109,16 +109,19 @@ export default function ActivityTabView({
     }
     const q = fold(query);
     const hit = (p: TabPerson) =>
-      fold(
-        [
-          p.name,
-          p.person?.schoolLevel?.label,
-          p.person?.homeGroup?.code,
-          p.status,
-        ]
-          .filter(Boolean)
-          .join(' '),
-      ).includes(q);
+      matchesQuery(
+        fold(
+          [
+            p.name,
+            p.person?.schoolLevel?.label,
+            p.person?.homeGroup?.code,
+            p.status,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        ),
+        q,
+      );
     const blocks = [
       ...armed.groups.map((g) => ({
         id: g.group.id,

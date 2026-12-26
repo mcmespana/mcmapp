@@ -36,7 +36,7 @@
 | `POST …/card-attempts/:id/check` | El servidor devuelve `started`, `confirming`, `paid`, `failed` o `abandoned` |
 
 - **Nada de Pagos se guarda en el móvil** (`persist: false`): importes, conceptos, cuenta enmascarada ni correo del pagador. Solo memoria de la sesión.
-- A disco va únicamente el intento en curso (id, perfil, origen, hora), sin importes (`readDrawer/writeDrawer`, cajón `payattempt`), y se borra al terminar y al salir. Si la app se cerró a mitad de un pago, Pagos lo comprueba y dice una vez cómo acabó.
+- A disco van únicamente los intentos en curso (id, perfil, origen, hora), sin importes (`readDrawer/writeDrawer`, cajón `payattempt`): una lista, uno por intento, para que un segundo pago no tape el primero. Cada uno se borra al saber cómo acabó, al día y al salir. Si la app se cerró a mitad de un pago, Pagos los comprueba y dice una vez cómo acabó; con varios, manda el cobrado y el que espera al banco sigue guardado.
 - Nada de esto va por la cola de escrituras: son llamadas directas con conexión. Importes en céntimos.
 
 ## 5. Reglas que no se rompen
