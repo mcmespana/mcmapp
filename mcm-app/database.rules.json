@@ -1,7 +1,7 @@
 {
   /*
    * ============================================================================
-   *  REGLAS DE SEGURIDAD — Firebase Realtime Database (proyecto mcmapp-39b71)
+   *  REGLAS DE SEGURIDAD — Firebase Realtime Database (mcmappconsolacion)
    * ============================================================================
    *
    *  Documentación completa, riesgos y guía para activar/desactivar secciones:
@@ -136,6 +136,14 @@
        * `songs/data` (repo mcmapp-cantoral), así que va con la misma bandera.
        * Ver docs/funcionalidades/ETIQUETAS.md. */
       "tags": {
+        ".write": "root.child('_config/legacyPanelWrites').val() === true"
+      },
+      /* Configuración de MCM Cantoral: modo Navidad (con el evento) y modo
+       * revisión de tiendas. La escribe el panel, campo a campo
+       * (`mcmpanel/src/lib/cantoralNavidad.ts` y `cantoralReview.ts`).
+       * `packs`, `editor/url` y `meta` NO llevan regla: solo los escriben el
+       * CI del cantoral (con token) y la consola. */
+      "cantoralConfig": {
         ".write": "root.child('_config/legacyPanelWrites').val() === true"
       },
       "ediciones": {
@@ -554,7 +562,8 @@
     },
 
     /* ------------------------------------------------------------------ *
-     *  MATERIAL Y MONTAJE  (/montajes/lista/<id>, /montajes/datos/<id>)
+     *  MATERIAL Y MONTAJE, UBICACIÓN ANTIGUA  (/montajes/lista|datos/<id>)
+     *  Hoy MCM Cantoral escribe en `/tecnica/montajes` (bloque siguiente).
      *  El área del equipo técnico de MCM Cantoral (repo mcmcantoral,
      *  docs/planes/fork-cantoral/10-material-y-montaje.md): cada evento con
      *  su material, sus equipos y sus tareas de montaje y desmontaje.
@@ -585,6 +594,75 @@
           ".read": true,
           ".write": true
         }
+      }
+    },
+
+    /* ------------------------------------------------------------------ *
+     *  ÁREA TÉCNICA DE MCM CANTORAL  (/tecnica)
+     *  Donde vive hoy todo lo del equipo técnico (repo mcmcantoral,
+     *  docs/planes/fork-cantoral/10, 13 y 14). El `/montajes` de arriba es
+     *  la ubicación antigua: se deja mientras tenga datos.
+     *   - inventario/<tipo>/<id>:  piezas, fichas, lugares, revisiones y
+     *                              salidas. La app lo escucha entero. El tipo
+     *                              va con comodín para que uno nuevo no
+     *                              obligue a tocar las reglas.
+     *   - historial/<pieza>/<id>:  se pide pieza a pieza.
+     *   - montajes, mapeos:        `lista` (índice, se lee entero) y
+     *                              `datos/<id>` (solo por su id).
+     *   - fallitos, aciertitos:    dos listas planas, se leen enteras.
+     *  Misma confianza que los coros: la contraseña del área la mira la app,
+     *  no el servidor. Lo que sí impiden las reglas es borrar de una sentada
+     *  un apartado entero: se escribe siempre elemento a elemento. La app
+     *  manda la cola con un `update` de varias rutas (cada una se comprueba
+     *  por separado). La revisión con IA (`mapeos/datos/<id>/ia`) la escribe
+     *  una función con credencial de servidor.
+     * ------------------------------------------------------------------ */
+    "tecnica": {
+      ".read": false,
+      ".write": false,
+      "inventario": {
+        ".read": true,
+        "$tipo": {
+          "$id": { ".write": true }
+        }
+      },
+      "historial": {
+        "$pieza": {
+          ".read": true,
+          "$entrada": { ".write": true }
+        }
+      },
+      "montajes": {
+        "lista": {
+          ".read": true,
+          "$id": { ".write": true }
+        },
+        "datos": {
+          "$id": {
+            ".read": true,
+            ".write": true
+          }
+        }
+      },
+      "mapeos": {
+        "lista": {
+          ".read": true,
+          "$id": { ".write": true }
+        },
+        "datos": {
+          "$id": {
+            ".read": true,
+            ".write": true
+          }
+        }
+      },
+      "fallitos": {
+        ".read": true,
+        "$id": { ".write": true }
+      },
+      "aciertitos": {
+        ".read": true,
+        "$id": { ".write": true }
       }
     },
 

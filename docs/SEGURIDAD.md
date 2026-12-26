@@ -1,7 +1,7 @@
 # SEGURIDAD.md — Reglas de seguridad de Firebase
 
 > Documentación de las reglas de seguridad de la **Realtime Database** del
-> proyecto `mcmapp-39b71` y de cómo desplegarlas. El fichero de reglas vive en
+> proyecto `mcmappconsolacion` y de cómo desplegarlas. El fichero de reglas vive en
 > [`mcm-app/database.rules.json`](../mcm-app/database.rules.json).
 
 La app no tiene otro backend: **todo es Firebase Realtime Database**. No se usa
@@ -40,13 +40,11 @@ Firestore ni Storage de forma activa. La autenticación es Google/Apple Sign-In
 > `/_config` no lo lee ni lo escribe ningún cliente: las reglas lo consultan con
 > `root.child(...)`, que se evalúa en el servidor. Solo se toca desde la consola.
 >
-> Dos cosas del panel **dejan de funcionar** al desplegar, y no tienen bandera
-> porque abrirlas sería una fuga: la sección **Usuarios** (leer `/users` es leer
+> Una cosa del panel **deja de funcionar** al desplegar, y no tiene bandera
+> porque abrirla sería una fuga: la sección **Usuarios** (leer `/users` es leer
 > el diario de Contigo de todo el mundo — `.read` cascadea y no se puede revocar
-> más abajo) y el **contador de destinatarios** del composer (listar
-> `/pushTokens` es poder mandar push a todos por tu cuenta). Las dos avisan con
-> el modal *ERROR DE REGLAS DE FIREBASE* y las dos se arreglan con auth real en
-> el panel (decisión D2).
+> más abajo). Avisa con el modal *ERROR DE REGLAS DE FIREBASE* y se arregla con
+> auth real en el panel (decisión D2).
 >
 > Guía completa de despliegue: `docs/desarrollo/FIREBASE_REGLAS.md`.
 
@@ -89,7 +87,9 @@ o borra el bloque: el resto sigue funcionando.
 | `/playlistShares/<code>`             | Por código | Sí (compartir playlist)                      | Usuario                 |
 | `/choirSessions/<clave>`             | Por clave  | Sí (coro en vivo; clave = id de coro o código) | Usuario               |
 | `/choirs/<choirId>`                  | Pública    | Sí (crear coro y subirle playlists)          | Usuario                 |
-| `/montajes/lista/<id>`               | Pública    | Sí (equipo técnico de MCM Cantoral)          | Usuario (MCM Cantoral)  |
+| `/songs/cantoralConfig`              | Pública    | No (Navidad y modo revisión del Cantoral)    | mcmpanel (bandera)      |
+| `/tecnica/**`                        | Por apartado (la raíz no) | Sí, elemento a elemento (área técnica de MCM Cantoral) | Usuario (MCM Cantoral) |
+| `/montajes/lista/<id>` (antiguo)     | Pública    | Sí (equipo técnico de MCM Cantoral)          | Usuario (MCM Cantoral)  |
 | `/montajes/datos/<id>`               | Por id     | Sí (material, equipos y tareas del montaje)  | Usuario (MCM Cantoral)  |
 | `/users/<uid>/**`                    | Solo dueño (auth) | Solo dueño (auth)                     | Usuario autenticado     |
 
@@ -105,7 +105,8 @@ Notas:
   escritura es por coro (`$choirId`), nunca en la raíz, así que nadie puede
   borrar el directorio entero de una sentada. Ver
   `docs/funcionalidades/COROS.md`.
-- **`montajes` (MCM Cantoral, 05/12/2026)**: el área del equipo técnico. El
+- **`tecnica` y `montajes` (MCM Cantoral)**: el área del equipo técnico, que hoy
+  vive en `/tecnica` (`/montajes` es su ubicación antigua). El
   índice (`lista`: título, fecha, sitio) se lista como `choirs`; el contenido
   de cada montaje (`datos/<id>`) solo se lee por su id. Se escribe montaje a
   montaje, nunca la raíz. La app pide una contraseña compartida para entrar,
@@ -210,7 +211,7 @@ registrarse). El riesgo es **spam/basura**, no fuga de datos. Para mitigar:
 
 ```bash
 # Requiere estar logueado: firebase login
-firebase deploy --only database --project mcmapp-pro
+firebase deploy --only database --project mcmappconsolacion
 ```
 
 > **Primera vez, ve con cuidado:** estas reglas **sustituyen** por completo las
@@ -219,28 +220,25 @@ firebase deploy --only database --project mcmapp-pro
 > notificaciones, reflexiones y login funcionan. Si algo falla, revierte en la
 > consola de Firebase (pestaña Realtime Database → Reglas → historial).
 
-### 4.2. Automatizado (ligado a producción)
+### 4.2. Desde GitHub Actions
 
 Hay un workflow en
 [`.github/workflows/deploy-firebase-rules.yml`](../.github/workflows/deploy-firebase-rules.yml)
-que despliega las reglas **al mergear a `production`**, pero solo si cambió
-`database.rules.json` o `firebase.json` (no redespliega en cada merge). También
-se puede lanzar a mano desde la pestaña *Actions* (`workflow_dispatch`).
-
-Esto encaja con el flujo actual: `deploy-web.yml` y `ota-production.yml` ya se
-disparan con push a `production`; este workflow se suma a ellos.
+que despliega las reglas **solo a mano**, desde la pestaña *Actions* → *Run
+workflow*. Desde el 26/12/2026 ninguna fusión lo dispara: el primer despliegue
+cierra una base abierta y ese momento lo elige el usuario. Se para si `/_config`
+no está sembrado.
 
 **Para activarlo (requisito único):**
 
-1. Crea una **cuenta de servicio** en el proyecto `mcmapp-39b71`:
+1. Crea una **cuenta de servicio** en el proyecto `mcmappconsolacion`:
    Consola de Google Cloud → IAM → Cuentas de servicio → Crear. Rol
    **"Firebase Realtime Database Admin"** (o "Editor"). Genera una clave JSON.
 2. En GitHub → repo → *Settings* → *Secrets and variables* → *Actions*, crea el
    secret **`FIREBASE_SERVICE_ACCOUNT_MCMAPP`** y pega el JSON completo.
-3. Listo. El próximo merge a `production` que toque las reglas las desplegará.
+3. Listo: *Actions* → *Deploy Firebase Rules* → *Run workflow*.
 
-Mientras el secret **no** exista, el workflow no falla: avisa y termina, así que
-no bloquea `deploy-web` ni la OTA.
+Mientras el secret **no** exista, el workflow no falla: avisa y termina.
 
 > El workflow usa `GOOGLE_APPLICATION_CREDENTIALS` (cuenta de servicio), no el
 > `firebase login:ci --token` (en desuso).

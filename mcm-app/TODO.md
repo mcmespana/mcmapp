@@ -425,4 +425,4 @@ activa a propósito agitando el móvil, quien entre ahí es porque quiere).
 
 ## Ramas sin fusionar que merece la pena retomar (revisión del 9/12/2026)
 
-- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`). **Falta desplegarlas** siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.
+- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`); las de `tecnica` y `songs/cantoralConfig`, que faltaban, el 26/12/2026. **Falta desplegarlas** (lo decide el usuario; antes, sembrar `/_config`) siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.
