@@ -62,77 +62,59 @@ cualquiera de las dos («Sol7», «lam», «G»).
 ## Qué pasa al guardar
 
 ```
-app ──► admin del cantoral (NAS) ──► GitHub (commit + push) ──► GitHub Actions ──► Firebase ──► las apps
-        POST /api/app/*              repo mcmapp-cantoral       genera songs.json   songs/data    al volver a abrir
+app ──► la web del editor ──► la base de datos (Neon) ──► la web lo da a las apps nuevas (al momento)
+        POST /api/app/*                              └──► GitHub ──► Firebase ──► las versiones anteriores
 ```
 
-- **La app no escribe en GitHub ni en Firebase.** Todo se manda al admin del
-  cantoral desplegado en el NAS, que escribe el `.cho`, hace el commit y el
-  push. El workflow del cantoral regenera `songs.json` y lo sube a Firebase.
-  Las apps lo bajan **la próxima vez que se abren** (un par de minutos después
-  del guardado).
+- **La app no escribe en GitHub ni en Firebase.** Todo se manda a la web del
+  editor (`WEB_EDITOR_URL`, `utils/webEditor.ts`), que guarda y publica. No
+  depende del NAS (hasta la 2.7.1, sí).
 - **Quien edita ve su cambio al momento**, en todas las pantallas: al guardar
-  se cambia la caché del catálogo en su móvil (`patchCachedNode` de
-  `hooks/useFirebaseData.ts`). Y no hace falta cerrar la app: durante unos
-  minutos se pregunta a Firebase cada 20 s si ha cambiado `songs/updatedAt`
-  (`watchPublish`) y, en cuanto el cantoral publica, se baja el catálogo nuevo
-  solo. Los demás lo reciben la próxima vez que abran la app.
-- **Si el NAS no contesta**, el cambio se queda **en el móvil**
-  (`@song_editor_outbox`) y se envía solo al volver a abrir el editor o la app,
-  o con «Enviar ahora» en el aviso del editor. Lo que el cantoral rechaza de
-  verdad (no eres administrador, canción inexistente) no se encola: sale el
-  error.
-- Tras «Guardar» sale una pantalla que lo dice con esas palabras: **Enviado al
-  cantoral** (tú ya lo ves · se está publicando · los demás al abrir la app) o
-  **Guardado en este móvil** (el cantoral no contesta, se enviará solo).
-- **Sin secretos en la app**: al NAS se le manda el pase de Firebase de quien ha
-  entrado (`Authorization: Bearer`) y él comprueba `users/<uid>/isAdmin`. Se
-  descartó el middleware de Comunica (Vercel): no tiene el repo ni la IA.
+  se cambia la caché del catálogo (`patchCachedNode`) y se baja la versión publicada que
+  contesta la web (`foto`). Los demás lo reciben al abrir el cantoral.
+- **Las versiones anteriores** lo reciben por GitHub → Firebase un par de
+  minutos después, como siempre.
+- **Sin conexión**, el cambio se queda **en el móvil** (`@song_editor_outbox`) y
+  se envía solo al volver a abrir el editor o la app, o con «Enviar ahora» en el
+  aviso del editor. Lo que la web rechaza de verdad (no eres administrador,
+  canción inexistente) no se encola: sale el error.
+- **Las fotos y los PDF** se leen en una sola petición: la web manda espacios
+  mientras la IA trabaja, para que el móvil no la corte. Hay un tope de 4,5 MB
+  por envío (las fotos ya van reducidas; un PDF grande avisa).
+- **Sin secretos en la app**: se manda el pase de Firebase de quien ha entrado
+  (`Authorization: Bearer`) y la web comprueba `users/<uid>/isAdmin`.
 
 ## Qué se puede hacer
 
-| Acción | Dónde | Sin NAS |
+| Acción | Dónde | Sin conexión |
 | ------ | ----- | ------- |
 | Editar letra, acordes y datos | Menú de la canción → Editar canción | Se queda en el móvil y se envía luego |
 | Enlaces y ficha: vídeo, más vídeos, audios, Spotify, Drive, otros enlaces, álbum, ritmo, tiempo litúrgico, fuente, etiquetas | Pestaña Datos | Igual |
-| Canción nueva (foto o PDF con IA, texto pegado o en blanco) | Cantoral → ⋯ → Nueva canción | La foto, el PDF y el texto pegado necesitan el NAS; en blanco se queda en el móvil |
+| Canción nueva (foto o PDF con IA, texto pegado o en blanco) | Cantoral → ⋯ → Nueva canción | La foto, el PDF y el texto pegado necesitan conexión; en blanco se queda en el móvil |
 | Guardar el tono en el cantoral (mueve solo los acordes; se niega si cambiaría la letra o hay partituras) | Canción → Tono (`utils/songRetune.ts`) | Se queda en el móvil y se envía luego |
 | Poner, cambiar o quitar un arreglo | Mantener pulsada la línea (`ARREGLOS.md`) | Igual |
-| **Ordenar las canciones de una categoría** | Cantoral → ⋯ → Ordenar canciones (`SongReorderScreen`) | No: necesita el NAS |
+| **Ordenar las canciones de una categoría** | Cantoral → ⋯ → Ordenar canciones (`SongReorderScreen`) | No |
 
 Ordenar renumera los ficheros de la categoría (`/api/app/category/reorder`),
-igual que arrastrar en el admin: las playlists guardadas que apunten al nombre
-viejo de un fichero dejan de encontrarlo, como ya pasa hoy desde el admin.
+igual que arrastrar en el admin. Las playlists guardadas la siguen encontrando
+por su nombre sin el número (`utils/songRef.ts`); en las versiones anteriores,
+no.
 
 Lo que solo se hace desde el admin del cantoral: mover de categoría,
 subcategoría, «también en», duración y borrar.
-
-## Deuda anotada
-
-El NAS es un punto único: con él apagado no hay canciones nuevas por foto ni
-reordenar, y lo editado espera en UN móvil (si se pierde ese móvil, se pierde).
-Hacerlo resistente (p. ej. que la cola viva en Firebase y la aplique el
-workflow del cantoral, o un segundo camino directo a GitHub) está en
-`docs/planes/BACKLOG.md` §2.D.
 
 ## Piezas
 
 | Archivo | Qué es |
 | ------- | ------ |
 | `utils/songEditor.ts` | Puro y con tests: línea ↔ letra + acordes, mover/añadir/quitar, partir en filas, cabecera ↔ cuerpo, «Sol7» → `G7`, y la edición (`…Old`/`…New`) |
-| `services/songEditorService.ts` | Las llamadas al NAS y la cola en el móvil (`flushOutbox`) |
+| `services/songEditorService.ts` | Las llamadas a la web y la cola en el móvil (`flushOutbox`) |
 | `components/song-editor/` | `ChordGrid`, `ChordPickerSheet`, `NewSongStart`, `LinksField`, `SavedPanel` |
 | `app/screens/SongReorderScreen.tsx` | Ordenar una categoría |
 | `mcmapp-cantoral/scripts/admin/server.py` | `/api/app/*` (contrato en su README) |
 
 ## Pendiente
 
-**Puesta en marcha: hecha (usuario, 2026-11-17).** NAS con `FIREBASE_URL`,
-`songs/editor/url` en Firebase y administradores con `isAdmin`. Si hay que
-rehacerla: `mcmapp-cantoral/deploy/ugreen-nas/README.md` («Editor de canciones
-desde la app»). Tras cada cambio del admin en `main`: `git pull` en el
-contenedor y relanzar.
-
-Sin probar en móvil ni contra el NAS real: el arrastre está comprobado en web.
+Sin probar en móvil: el arrastre está comprobado en web.
 El editor de arreglos por pulsación larga guarda por este mismo camino desde
 el 2026-12-24.

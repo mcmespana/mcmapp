@@ -9,6 +9,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { MetronomeProvider } from '@/contexts/MetronomeContext';
 import MetronomeFloating from '@/components/tuner/MetronomeFloating';
+import SelectionKeeper from '@/components/playlist/SelectionKeeper';
 import KeepMetronomePrompt from '@/components/tuner/KeepMetronomePrompt';
 import { TabHeaderColors, themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
@@ -72,6 +73,7 @@ export default function CancioneroLayout() {
 
   return (
     <SettingsProvider>
+      <SelectionKeeper />
       {darkStatusIcons ? <StatusBar style="dark" animated /> : null}
       {/* El metrónomo vive aquí y no en su hoja: puede seguir sonando al
           cerrarla, con su botón flotante encima de cualquier pantalla del
