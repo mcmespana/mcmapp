@@ -218,6 +218,30 @@ describe('la web no contesta', () => {
     expect(asked).toHaveLength(2);
   });
 
+  it('si lo había hecho pero no llegó la respuesta, vale lo hecho', async () => {
+    reply = () => 'sin red';
+    const lista = { songs: [], createdAt: 1, expiresAt: Date.now() + 1e9 };
+    inFirebase({ ...lista, name: 'Misa', updatedAt: Date.now() - 5000 });
+    inFirebase(null); // en el de antes ya no hay nada
+    expect((await changeCloudPlaylistCode('1234', '4321')).name).toBe('Misa');
+    // Con una de otro día en ese código, no.
+    inFirebase({ ...lista, name: 'Otra', updatedAt: Date.now() - 86_400_000 });
+    inFirebase(null);
+    await expect(changeCloudPlaylistCode('1234', '4321')).rejects.toThrow(
+      'ya está en uso',
+    );
+    expect(update).not.toHaveBeenCalled();
+
+    reply = (method, path, body) => {
+      if (method === 'PUT') inFirebase({ [path.split('/')[2]]: body });
+      return 'sin red';
+    };
+    __resetWebChoirsForTests();
+    const coro = await createChoir('Coro Nuevo', { deviceId: 'd1' });
+    expect(coro.name).toBe('Coro Nuevo');
+    expect(set).not.toHaveBeenCalled();
+  });
+
   it('sin conexión se dice al momento y no se deja nada en cola', async () => {
     reply = () => 'sin red';
     (Network.getNetworkStateAsync as jest.Mock).mockResolvedValue({

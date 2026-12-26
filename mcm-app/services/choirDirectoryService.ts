@@ -33,7 +33,7 @@
  * Sin permisos: cualquiera puede crear un coro y subirle playlists. Borrar un
  * coro se hace desde el panel de admin (por eso guardamos `createdBy`).
  */
-import { getDatabase, ref, get, set, update, remove } from 'firebase/database';
+import { getDatabase, ref, get, set, update } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import {
   choirNameKey,
@@ -188,6 +188,8 @@ export async function createChoir(
     () => webChoirs('PUT', `/coros/${id}`, payload),
     async () => {
       const clash = (await listChoirs()).find((c) => c.nameKey === nameKey);
+      // La web lo creó, pero su respuesta no llegó.
+      if (clash?.id === id) return;
       if (clash) {
         throw new Error(`Ya existe «${clash.name}». Elígelo en la lista.`);
       }

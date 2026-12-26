@@ -244,14 +244,21 @@ export async function changeCloudPlaylistCode(
   );
 }
 
+const JUST_MOVED_MS = 60_000;
+
 async function moveInFirebase(
   oldCode: string,
   newCode: string,
 ): Promise<CloudPlaylist> {
-  if (await fetchFromFirebase(newCode)) {
+  const [there, cur] = await Promise.all([
+    fetchFromFirebase(newCode),
+    fetchFromFirebase(oldCode),
+  ]);
+  if (there) {
+    // La web la movió, pero su respuesta no llegó.
+    if (!cur && Date.now() - there.updatedAt < JUST_MOVED_MS) return there;
     throw new Error('El nuevo código ya está en uso');
   }
-  const cur = await fetchFromFirebase(oldCode);
   if (!cur) throw new Error('La playlist original ya no existe');
 
   // Escritura atómica: sube al nuevo código y borra el viejo en la MISMA
