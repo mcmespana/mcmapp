@@ -94,12 +94,35 @@ interface Saved {
 }
 const SAVED_TTL_MS = 24 * 60 * 60 * 1000;
 
-async function saveAttempt(personId: string, s: Saved) {
-  await writeDrawer(personId, 'payattempt', s);
+/** Lo guardado, uno por intento. Antes se guardaba uno suelto: también vale. */
+async function readAttempts(personId: string): Promise<Saved[]> {
+  const raw = await readDrawer<Saved | Saved[]>(personId, 'payattempt');
+  return raw ? [raw].flat().filter((s) => !!s?.attemptId && !!s.source) : [];
 }
-async function clearAttempt(personId: string) {
-  await writeDrawer(personId, 'payattempt', null);
+const isRecent = (s: Saved) => comunicaNow().getTime() - s.at <= SAVED_TTL_MS;
+
+// De una en una: dos cambios a la vez leerían lo mismo y se pisarían.
+let writing: Promise<unknown> = Promise.resolve();
+function changeAttempts(
+  personId: string,
+  change: (list: Saved[]) => Saved[],
+): Promise<void> {
+  const run = writing.then(async () => {
+    const next = change((await readAttempts(personId)).filter(isRecent));
+    await writeDrawer(personId, 'payattempt', next.length ? next : null);
+  });
+  writing = run.catch(() => {});
+  return run;
 }
+const saveAttempt = (personId: string, s: Saved) =>
+  changeAttempts(personId, (list) => [
+    ...list.filter((x) => x.attemptId !== s.attemptId),
+    s,
+  ]);
+const clearAttempt = (personId: string, attemptId: string) =>
+  changeAttempts(personId, (list) =>
+    list.filter((x) => x.attemptId !== attemptId),
+  );
 
 /**
  * Pagar con tarjeta: crea el intento (con un `clientId` NUEVO cada vez, también al reintentar), da la pasarela a la hoja, pregunta al servidor al volver y
@@ -184,7 +207,7 @@ export function useCardPayment(opts: { pid: string; source: PaySource }) {
         finish(status);
         dispatch({ type: 'status', status, returned, elapsedMs: 0 });
         if (status.state !== 'confirming' && personId)
-          void clearAttempt(personId);
+          void clearAttempt(personId, attemptId);
       } catch {
         // Sin saber qué pasó: no se dice «pagado» ni «no se cobró»; «esperando al banco» (`waiting`, no el «Pago hecho» de `confirming`, que es del servidor) y
         // se sigue preguntando.
@@ -284,7 +307,8 @@ export function useCardPayment(opts: { pid: string; source: PaySource }) {
               status: s,
               elapsedMs: comunicaNow().getTime() - startedAt.current,
             });
-            if (s.state === 'paid' && personId) void clearAttempt(personId);
+            if (s.state === 'paid' && personId)
+              void clearAttempt(personId, attemptId);
             if (s.state === 'confirming') tick();
           } catch {
             tick();
@@ -321,8 +345,8 @@ export interface ResumedFor {
 }
 
 /**
- * Si la app se cerró a mitad de pago: al volver a Pagos o a la inscripción con un intento en curso de menos de 24 h, se comprueba y se enseña el resultado UNA
- * vez; el registro local se borra. `null` mientras no hay nada que decir. Lo que se dice es del perfil `pid` y, en la ficha de una inscripción (`only`), solo si
+ * Si la app se cerró a mitad de pago: al volver a Pagos o a la inscripción con intentos en curso de menos de 24 h, se comprueban y se enseña el resultado UNA
+ * vez; el registro local se borra. Con varios, manda el cobrado y luego el que espera al banco, que sigue guardado hasta saber cómo acaba. `null` mientras no hay nada que decir. Lo que se dice es del perfil `pid` y, en la ficha de una inscripción (`only`), solo si
  * se pagaba ESA: el intento de otra se deja guardado, que lo diga su ficha o Pagos.
  */
 export function useResumedAttempt(
@@ -341,34 +365,46 @@ export function useResumedAttempt(
   useEffect(() => {
     if (!personId || !pid) return;
     let cancelled = false;
-    void (async () => {
-      const saved = await readDrawer<Saved>(personId, 'payattempt');
-      if (!saved || saved.pid !== pid) return;
-      if (comunicaNow().getTime() - saved.at > SAVED_TTL_MS) {
-        await clearAttempt(personId);
-        return;
-      }
+    /** Cómo acabó un intento, o `null` si no toca decirlo aquí. */
+    const check = async (saved: Saved): Promise<CardAttemptStatus | null> => {
       const mine =
         !registrationId ||
         ('payment' in saved.source
           ? saved.source.payment === paymentId
           : saved.source.registration === registrationId);
       // Otra inscripción seguro; un pago suelto puede ser de esta sin saberlo aún (lo dice la comprobación).
-      if (!mine && 'registration' in saved.source) return;
+      if (!mine && 'registration' in saved.source) return null;
       try {
         const s = await getComunicaApi().checkCardAttempt(
           pid,
           saved.attemptId,
           {},
         );
-        if (cancelled || (!mine && s.registrationId !== registrationId)) return;
-        if (s.state === 'paid' || s.state === 'confirming')
-          invalidateAfterRegistration(qc, pid);
-        setState({ scope, status: s });
-        if (s.state !== 'confirming') await clearAttempt(personId);
+        return !mine && s.registrationId !== registrationId ? null : s;
       } catch {
         // Sin red: se queda guardado para la próxima.
+        return null;
       }
+    };
+    void (async () => {
+      const all = await readAttempts(personId);
+      // Los de hace más de un día se borran (`changeAttempts` ya los deja fuera).
+      if (!all.every(isRecent)) await changeAttempts(personId, (list) => list);
+      const saved = all.filter((s) => s.pid === pid && isRecent(s));
+      const found = (await Promise.all(saved.map(check))).filter(
+        (s): s is CardAttemptStatus => !!s,
+      );
+      if (cancelled || found.length === 0) return;
+      if (found.some((s) => s.state === 'paid' || s.state === 'confirming'))
+        invalidateAfterRegistration(qc, pid);
+      const status =
+        found.find((s) => s.state === 'paid') ??
+        found.find((s) => s.state === 'confirming') ??
+        found[0];
+      setState({ scope, status });
+      // Otro cobrado cuenta como dicho («Pago hecho» y la lista al día); uno que espera, no.
+      for (const s of found)
+        if (s.state !== 'confirming') await clearAttempt(personId, s.attemptId);
     })();
     return () => {
       cancelled = true;

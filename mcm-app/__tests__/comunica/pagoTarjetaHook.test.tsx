@@ -71,8 +71,14 @@ afterEach(() => {
 const source = { payment: 'pago-1' };
 const mountPay = () =>
   renderHook(() => useCardPayment({ pid: 'hija', source }), { wrapper });
-const savedAttempt = () =>
-  readDrawer<Record<string, unknown>>('madre', 'payattempt');
+/** Lo guardado: una lista; lo de versiones anteriores, uno suelto. */
+const savedAttempts = async () => {
+  type Row = Record<string, unknown>;
+  const raw = await readDrawer<Row | Row[]>('madre', 'payattempt');
+  return raw ? [raw].flat() : [];
+};
+/** El que hay a medias, si hay uno. */
+const savedAttempt = async () => (await savedAttempts())[0] ?? null;
 
 describe('pagar con tarjeta', () => {
   it('el banco dice «ok» pero se corta la red al preguntar: ni pagado ni fallido, se sigue esperando y el intento queda guardado', async () => {
@@ -225,6 +231,35 @@ describe('volver tras cerrar la app a mitad de un pago', () => {
     });
   const mountResumed = (pid = 'hija') =>
     renderHook(() => useResumedAttempt(pid), { wrapper });
+
+  it('con dos pagos a medias se recuerdan los dos: pagar otra cosa no tapa el primero', async () => {
+    await left(NOW.getTime() - 60_000);
+    mockApi.checkCardAttempt.mockRejectedValue(offline());
+    const pay = await mountPay();
+    await act(async () => pay.result.current.start(3500));
+    expect((await savedAttempts()).map((a) => a.attemptId)).toEqual([
+      'intento-9',
+      'intento-1',
+    ]);
+    await pay.unmount();
+
+    // Uno cobrado y otro esperando al banco: se dice el cobrado y el otro sigue guardado.
+    mockApi.checkCardAttempt.mockImplementation(
+      async (_pid: string, attemptId: string) => ({
+        attemptId,
+        state: attemptId === 'intento-9' ? 'paid' : 'confirming',
+      }),
+    );
+    const { result } = await mountResumed();
+    await pass(0);
+    expect(result.current).toMatchObject({
+      attemptId: 'intento-9',
+      state: 'paid',
+    });
+    expect((await savedAttempts()).map((a) => a.attemptId)).toEqual([
+      'intento-1',
+    ]);
+  });
 
   it('se pregunta por él, se dice y se borra', async () => {
     await left(NOW.getTime() - 60_000);

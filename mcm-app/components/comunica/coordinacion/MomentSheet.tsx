@@ -10,6 +10,10 @@
 // El día manda: elegir uno futuro pasa sola a «Programar», y uno pasado, a «Ya
 // hemos hablado». Sin persona (`monitor`), primero se elige de la lista; tras
 // programar se vuelve a ella, para dejar a todos puestos de una vez.
+//
+// Desde la lista, «Programar» crea SIEMPRE otro, aunque ya haya uno con esa
+// persona: para cambiar uno se toca ese. Y programar con algo escrito en «Ya
+// hemos hablado» no lo tira: la hoja se queda abierta para guardarlo.
 
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -78,6 +82,8 @@ export interface MomentRequest {
   monitor?: Person;
   /** El programado que se abre (para apuntarlo, cambiarlo o quitarlo). */
   plan?: AccompanimentPlan;
+  /** «Programar» crea otro: `plan` solo sirve para completarlo al escribir. */
+  another?: boolean;
 }
 
 interface Draft {
@@ -97,7 +103,11 @@ const DEFAULT_TIME = '18:00';
 const SAVE_ERROR =
   'No se ha podido guardar. Revisa la conexión y prueba otra vez.';
 
-function newDraft(plan: AccompanimentPlan | undefined, now: Date): Draft {
+function newDraft(
+  plan: AccompanimentPlan | undefined,
+  now: Date,
+  another = false,
+): Draft {
   const today = madridDay(now);
   if (!plan) {
     return {
@@ -112,9 +122,16 @@ function newDraft(plan: AccompanimentPlan | undefined, now: Date): Draft {
       invite: false,
     };
   }
+  const due = planStatus(plan, now) === 'due';
+  if (another) {
+    return {
+      ...newDraft(undefined, now),
+      ...(due ? { date: plan.date, text: plan.text ?? '' } : {}),
+    };
+  }
   return {
     planId: plan.id,
-    mode: planStatus(plan, now) === 'due' ? 'write' : 'plan',
+    mode: due ? 'write' : 'plan',
     date: plan.date,
     time: plan.time,
     place: plan.place ?? '',
@@ -125,8 +142,8 @@ function newDraft(plan: AccompanimentPlan | undefined, now: Date): Draft {
   };
 }
 
-const keyOf = (monitorId: string, plan?: AccompanimentPlan) =>
-  `${monitorId}:${plan?.id ?? ''}`;
+const keyOf = (monitorId: string, r: MomentRequest | null) =>
+  `${monitorId}:${(!r?.another && r?.plan?.id) || ''}`;
 
 export default function MomentSheet({
   request,
@@ -169,6 +186,7 @@ export default function MomentSheet({
     setPicked({
       monitor: m,
       plan: plansWith(plans, me?.personId ?? '', m.id)[0],
+      another: true,
     });
   };
   const back = () => {
@@ -200,15 +218,16 @@ export default function MomentSheet({
     >
       {monitor ? (
         <MomentForm
-          key={keyOf(monitor.id, current?.plan)}
+          key={keyOf(monitor.id, current)}
           monitor={monitor}
           plan={current?.plan}
-          draft={drafts[keyOf(monitor.id, current?.plan)]}
+          another={current?.another}
+          draft={drafts[keyOf(monitor.id, current)]}
           onDraft={(d) =>
             setDrafts((all) => {
               const next = { ...all };
-              if (d) next[keyOf(monitor.id, current?.plan)] = d;
-              else delete next[keyOf(monitor.id, current?.plan)];
+              if (d) next[keyOf(monitor.id, current)] = d;
+              else delete next[keyOf(monitor.id, current)];
               return next;
             })
           }
@@ -233,6 +252,21 @@ export default function MomentSheet({
         />
       )}
     </BottomSheet>
+  );
+}
+
+/** Lo que se acaba de programar, dentro de la hoja. */
+function Notice({ text, ok }: { text: string; ok: boolean }) {
+  const t = useComunicaTheme();
+  return (
+    <View style={styles.notice} accessibilityLiveRegion="polite">
+      <IconSymbol
+        name={ok ? 'checkmark.circle.fill' : 'exclamationmark.triangle.fill'}
+        size={18}
+        color={ok ? t.accentText : t.warningIcon}
+      />
+      <Text style={[styles.small, styles.flex, { color: t.text }]}>{text}</Text>
+    </View>
   );
 }
 
@@ -287,22 +321,7 @@ function PickPerson({
   };
   return (
     <View style={styles.pick}>
-      {notice ? (
-        <View style={styles.notice} accessibilityLiveRegion="polite">
-          <IconSymbol
-            name={
-              notice.ok
-                ? 'checkmark.circle.fill'
-                : 'exclamationmark.triangle.fill'
-            }
-            size={18}
-            color={notice.ok ? t.accentText : t.warningIcon}
-          />
-          <Text style={[styles.small, styles.flex, { color: t.text }]}>
-            {notice.text}
-          </Text>
-        </View>
-      ) : null}
+      {notice ? <Notice {...notice} /> : null}
       <SearchField
         value={query}
         onChange={setQuery}
@@ -337,7 +356,8 @@ function PickPerson({
 
 function MomentForm({
   monitor,
-  plan,
+  plan: given,
+  another = false,
   draft,
   onDraft,
   onDone,
@@ -345,6 +365,7 @@ function MomentForm({
 }: {
   monitor: Person;
   plan?: AccompanimentPlan;
+  another?: boolean;
   draft?: Draft;
   /** `null`, ya está guardado: se olvida. */
   onDraft: (d: Draft | null) => void;
@@ -359,7 +380,15 @@ function MomentForm({
   const { save, remove } = useAccompanimentPlanWrites();
   const { query, email } = useAccompanimentPlans();
   const detail = useMonitorDetail(monitor.id);
-  const [initial] = useState(() => draft ?? newDraft(plan, comunicaNow()));
+  // Lo que se acaba de programar con la hoja abierta (quedaba algo escrito).
+  const [saved, setSaved] = useState<{
+    plan: AccompanimentPlan;
+    notice: { text: string; ok: boolean };
+  } | null>(null);
+  const plan = saved && !another && given ? saved.plan : given;
+  const [initial] = useState(
+    () => draft ?? newDraft(plan, comunicaNow(), another),
+  );
   const d = draft ?? initial;
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
@@ -374,6 +403,8 @@ function MomentForm({
   );
   const writing = d.mode === 'write' || !canPlan;
   const name = monitor.firstName;
+  /** El que se está cambiando (si no, «Programar» crea uno). */
+  const editing = another ? undefined : plan;
   const set = (patch: Partial<Draft>) => {
     setFailed(null);
     onDraft({ ...d, ...patch });
@@ -450,6 +481,20 @@ function MomentForm({
       });
       h.formSuccess();
       const notice = planSavedNotice(res, name);
+      const text = d.text.trim();
+      if (text && text !== (plan?.text ?? '').trim()) {
+        // Lo escrito en «Ya hemos hablado» aún no está en ningún sitio.
+        onDraft({
+          ...d,
+          mode: 'write',
+          date: today,
+          ...(editing ? {} : { planId: uuidV4(), place: '', note: '' }),
+        });
+        setSaved({ plan: res.plan, notice });
+        setTried(false);
+        setBusy(null);
+        return;
+      }
       onDraft(null);
       if (onPlanned) onPlanned(notice);
       else {
@@ -503,6 +548,12 @@ function MomentForm({
 
   return (
     <View style={styles.form}>
+      {saved ? (
+        <Notice
+          text={`${saved.notice.text} Falta guardar lo que hablasteis.`}
+          ok={saved.notice.ok}
+        />
+      ) : null}
       {canPlan ? (
         <SegmentedControl
           options={[
@@ -513,7 +564,13 @@ function MomentForm({
           accentColor={t.accentFill}
           onChange={(mode) => {
             setTried(false);
-            set({ mode, date: dateForMode(mode, d.date, today) });
+            set({
+              mode,
+              date:
+                mode === 'plan' && editing && editing.date > today
+                  ? editing.date
+                  : dateForMode(mode, d.date, today),
+            });
           }}
         />
       ) : null}
@@ -530,6 +587,11 @@ function MomentForm({
             set({ date, mode: modeForDate(d.mode, date, today) })
           }
         />
+        {!writing && another && plan ? (
+          <Text style={[styles.small, { color: t.textSecondary }]}>
+            {`Ya tienes uno con ${name} el ${shortDayMonth(plan.date)}. Este será otro.`}
+          </Text>
+        ) : null}
         {writing ? (
           <>
             {plan?.note ? (
@@ -639,7 +701,7 @@ function MomentForm({
         label={
           writing
             ? 'Guardar lo que hablasteis'
-            : plan
+            : editing
               ? 'Guardar los cambios'
               : 'Dejar programado'
         }
@@ -648,7 +710,7 @@ function MomentForm({
         disabled={!!busy}
         haptic={false}
       />
-      {plan ? (
+      {plan && (!another || (writing && due)) ? (
         <PressableFeedback
           onPress={() => void drop()}
           isDisabled={!!busy}
