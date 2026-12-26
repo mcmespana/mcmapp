@@ -4,6 +4,14 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-26 20:24 — Reglas de Firebase: se despliegan con un botón y vuelven atrás solas
+
+- **«Reglas de Firebase»** en GitHub Actions: `comprobar`, `desplegar` o `volver`. Guarda las de antes, enciende las banderas de `/_config`,
+  prueba como un móvil y como el panel, y si algo falla vuelve a poner las de antes. Después vigila una hora. El primer despliegue es siempre a
+  mano; los siguientes, al fusionar en `main`. Cada noche se comprueba que siguen puestas (`scripts/reglas-firebase.mjs`).
+- `npm run test:reglas` ensaya también el despliegue entero en el emulador (`scripts/ensayar-despliegue.mjs`) y cubre lo que hace el editor web.
+- Guía en `docs/desarrollo/FIREBASE_REGLAS.md`. La app no cambia y **las reglas siguen sin desplegar**.
+
 ## 2026-12-26 04:40 — Reglas de Firebase: completas, sin desplegar
 
 - `database.rules.json` no cubría **`/tecnica`** (el área técnica de MCM Cantoral entera) ni la escritura de **`songs/cantoralConfig`** (Navidad

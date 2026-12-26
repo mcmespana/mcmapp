@@ -724,6 +724,54 @@ const CASOS = [
     BANDERA,
   ],
 
+  // ── Editor web (sin llave, por REST). Los coros y las playlists, en los dos
+  // sentidos. Lo del `if-match` no cambia lo que miran las reglas ───────────
+  ['editor · todos los coros', 'get', 'choirs', null, null, SIEMPRE],
+  ['editor · una playlist', 'get', 'playlistShares/1234', null, null, SIEMPRE],
+  [
+    'editor · playlist que no caduca',
+    'put',
+    'playlistShares/1234',
+    { ...compartida, expiresAt: 4102444800000 },
+    null,
+    SIEMPRE,
+  ],
+  [
+    'editor · borrar una playlist',
+    'delete',
+    'playlistShares/1234',
+    null,
+    null,
+    SIEMPRE,
+  ],
+  [
+    'editor · un coro, varias cosas a la vez',
+    'patch',
+    'choirs/coro-1',
+    {
+      name: 'Coro',
+      nameKey: 'coro',
+      v: 1,
+      createdAt: now,
+      createdBy: { deviceId: 'web', name: 'Ana' },
+      updatedAt: now,
+      'playlists/5678': { code: '5678', name: 'Misa', createdAt: now },
+      'log/2026-12-26-5678': { songs: ['a'], at: now },
+      'repertorios/r1': { title: 'R', items: [{ type: 'song' }] },
+    },
+    null,
+    SIEMPRE,
+  ],
+  ['editor · borrar un coro', 'delete', 'choirs/coro-1', null, null, SIEMPRE],
+  [
+    'editor · cerrar un directo',
+    'delete',
+    'choirSessions/coro-1',
+    null,
+    null,
+    SIEMPRE,
+  ],
+
   // ── Versiones antiguas de MCM App (hoy siguen en uso desde la 2.0.0) ─────
   [
     '2.0.0 · evaluación, nodo entero',
@@ -767,6 +815,14 @@ const CASOS = [
   ],
   ['cualquiera · listar playlists', 'get', 'playlistShares', null, null, NUNCA],
   ['cualquiera · listar sesiones', 'get', 'choirSessions', null, null, NUNCA],
+  [
+    'cualquiera · la copia de las reglas de antes',
+    'get',
+    '_config/reglas',
+    null,
+    null,
+    NUNCA,
+  ],
   ['cualquiera · un nodo inventado', 'put', 'loquesea', 1, null, NUNCA],
   [
     'cualquiera · lecturas',
