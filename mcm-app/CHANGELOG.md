@@ -15,6 +15,7 @@
 - **Una canción que cambia de número o de categoría ya no desaparece** de «Tu selección», las playlists del coro, su historial ni los enlaces:
   se busca por su nombre sin el número (`utils/songRef.ts`, `components/playlist/SelectionKeeper.tsx`). Con dos del mismo nombre no se adivina.
 - La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
 - Versión y `runtimeVersion` 2.8.0: va en build nativa.
 
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
