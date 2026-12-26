@@ -4,6 +4,17 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-26 04:55 — 2.8: el cantoral, directo de la web del editor
+
+- **Las canciones y sus etiquetas se leen de la web del editor** (base de datos), no de Firebase. Se baja **solo la categoría que cambia**
+  (`utils/webCatalog.ts`, `hooks/useFirebaseData.ts`). Si la web no contesta, Firebase como hasta ahora. Lo demás de la app no cambia, y las
+  versiones anteriores siguen recibiendo todo por GitHub → Firebase.
+- **El editor guarda en la web, no en el NAS** (`services/songEditorService.ts`), y lo publicado se ve al momento. Ya no se lee `songs/editor/url`.
+- **Una canción que cambia de número o de categoría ya no desaparece** de «Tu selección», las playlists del coro, su historial ni los enlaces:
+  se busca por su nombre sin el número (`utils/songRef.ts`, `components/playlist/SelectionKeeper.tsx`). Con dos del mismo nombre no se adivina.
+- La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- Versión y `runtimeVersion` 2.8.0: va en build nativa.
+
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
 
 - **Pagar «en el navegador»** ya funciona: la hoja de la app cargaba a la vez la dirección del banco, que es de un solo uso

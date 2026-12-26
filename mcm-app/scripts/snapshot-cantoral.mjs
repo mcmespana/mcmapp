@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Semilla del cantoral: baja `songs/{updatedAt,data}` y `songs/tags` por REST
- * (lectura pública) y los deja en `assets/cantoral/semilla.json`, para que la
+ * Semilla del cantoral: baja las canciones y las etiquetas de la web del editor
+ * (de Firebase si no contesta; las dos son de lectura pública) y las deja en `assets/cantoral/semilla.json`, para que la
  * primera vez sin internet el cantoral no salga vacío (`utils/catalogSeed.ts`).
  *
  * La lanzan los workflows de OTA y de build; a mano, `node
@@ -50,12 +50,53 @@ function countSongs(data) {
   );
 }
 
+const WEB = 'https://cantoral-editor.vercel.app/api/catalogo';
+
+async function web(path) {
+  const res = await fetch(`${WEB}${path}`, {
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new Error(`catálogo web: HTTP ${res.status}`);
+  return res.json();
+}
+
+/** Como `utils/webCatalog.ts`: con las huellas, la app solo baja lo que cambie. */
+async function fromWeb() {
+  const { songs, tags } = await web('');
+  const keys = Object.keys(songs.partes).sort();
+  const [tagsData, ...parts] = await Promise.all([
+    web(`/${tags.huella}.json`),
+    ...keys.map((k) => web(`/${songs.partes[k]}.json`)),
+  ]);
+  const data = Object.fromEntries(keys.map((k, i) => [k, parts[i]]));
+  if (countSongs(data) !== songs.count) {
+    throw new Error('catálogo web incompleto');
+  }
+  return [
+    {
+      updatedAt: String(songs.updatedAt),
+      huella: songs.huella,
+      partes: songs.partes,
+      data,
+    },
+    {
+      updatedAt: String(tags.updatedAt),
+      huella: tags.huella,
+      data: tagsData,
+    },
+  ];
+}
+
+const fromFirebase = () =>
+  Promise.all([node('songs'), node('songs/tags').catch(() => undefined)]);
+
 async function main() {
   if (!base) throw new Error('falta EXPO_PUBLIC_FIREBASE_DATABASE_URL');
-  const [songs, songTags] = await Promise.all([
-    node('songs'),
-    node('songs/tags').catch(() => undefined),
-  ]);
+  const [songs, songTags] = await fromWeb().catch((e) => {
+    process.stderr.write(`${e.message}: la semilla sale de Firebase.
+`);
+    return fromFirebase();
+  });
   const count = countSongs(songs?.data);
   if (count === 0) throw new Error('el cantoral ha llegado vacío');
   const text = JSON.stringify({ songs, songTags });

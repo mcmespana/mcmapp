@@ -1,39 +1,36 @@
 /**
  * Guardar desde el editor de canciones (solo administradores).
  *
- * Todo va al **admin del cantoral** (el del NAS), que es quien escribe el
- * `.cho`, hace commit y push; GitHub Actions regenera `songs.json` y lo sube a
- * Firebase, y la app lo baja la próxima vez que se abre:
+ * Todo va a la web del editor (`utils/webEditor.ts`), que lo guarda en la base
+ * de datos del cantoral. Las apps lo leen de ahí mismo; las versiones
+ * anteriores, de Firebase, adonde llega por GitHub un par de minutos después:
  *
- *   app ──► NAS (/api/app/*) ──► GitHub ──► Actions ──► Firebase ──► apps
+ *   app ──► web del editor (/api/app/*) ──► base de datos ──► apps
+ *                                                └──► GitHub ──► Firebase
  *
  * - La app no guarda ningún secreto: manda el pase de Firebase de quien ha
- *   entrado y el NAS comprueba `users/<uid>/isAdmin`.
- * - **Si el NAS no contesta**, el cambio se queda en este móvil (una cola en
+ *   entrado y la web comprueba `users/<uid>/isAdmin`.
+ * - **Si la web no contesta**, el cambio se queda en este móvil (una cola en
  *   AsyncStorage) y se envía solo cuando vuelva (`flushOutbox`).
  * - Quien edita ve su cambio al momento en todas las pantallas (se cambia la
- *   caché del catálogo) y, en cuanto el cantoral publica, se baja solo
- *   (`watchPublish`): no hace falta cerrar y abrir la app.
+ *   caché del catálogo), y la versión de verdad se baja nada más guardar.
  *
- * La dirección del NAS vive en Firebase (`songs/editor/url`). Contrato en
- * `mcmapp-cantoral/scripts/admin/README.md` («API para la app»).
+ * Contrato en `mcmapp-cantoral/scripts/admin/README.md` («API para la app»).
  */
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File as LocalFile } from 'expo-file-system';
-import { get, getDatabase, ref } from 'firebase/database';
-import { getFirebaseApp } from '@/utils/firebaseApp';
 import { getFirebaseAuth } from '@/utils/firebaseAuth';
 import { logger } from '@/utils/logger';
 import { patchCachedNode, revalidateNode } from '@/hooks/useFirebaseData';
 import { updateSongInNavLists } from '@/utils/songNavList';
 import type { SongsData } from '@/utils/filterSongsData';
 import { applyEditToCatalog, type SongSnapshot } from '@/utils/songEditor';
+import { WEB_EDITOR_URL } from '@/utils/webEditor';
 
 const TIMEOUT_MS = 25_000;
 // Un PDF de varias páginas le lleva a la IA unos cuantos minutos.
 const READ_TIMEOUT_MS = 480_000;
-const UPLOAD_TIMEOUT_MS = 60_000;
 const OUTBOX_KEY = '@song_editor_outbox';
 
 export interface EditorCategory {
@@ -54,7 +51,7 @@ export class EditorApiError extends Error {
     super(message);
     this.status = status;
   }
-  /** No ha llegado al cantoral (sin red, NAS apagado o sin configurar). */
+  /** No ha llegado al cantoral (sin red, o la web del editor no contesta). */
   get unreachable() {
     return this.status === 0 || this.status >= 500;
   }
@@ -67,44 +64,17 @@ export class EditorApiError extends Error {
   }
 }
 
-let cachedBase: { at: number; url: string | null } | null = null;
-
-/** Dirección del admin del cantoral, o null si no está configurada. */
-export async function getEditorBaseUrl(): Promise<string | null> {
-  if (cachedBase && Date.now() - cachedBase.at < 5 * 60_000)
-    return cachedBase.url;
-  let url: string | null = null;
-  try {
-    const snap = await get(
-      ref(getDatabase(getFirebaseApp()), 'songs/editor/url'),
-    );
-    const v = snap.val();
-    if (typeof v === 'string' && /^https?:\/\//.test(v)) url = v;
-  } catch (e) {
-    logger.warn('songEditor: sin songs/editor/url', e);
-  }
-  url = (url ?? process.env.EXPO_PUBLIC_CANTORAL_ADMIN_URL ?? '').replace(
-    /\/+$/,
-    '',
-  );
-  cachedBase = { at: Date.now(), url: url || null };
-  return cachedBase.url;
-}
-
 async function call<T>(
   path: string,
   init: { method?: string; json?: unknown; form?: FormData; timeout?: number },
 ): Promise<T> {
-  const base = await getEditorBaseUrl();
-  if (!base) throw new EditorApiError('El cantoral no está conectado', 0);
-
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), init.timeout ?? TIMEOUT_MS);
   try {
     // Dentro del `try`: con el pase caducado y sin red, renovarlo también falla.
     const token = await getFirebaseAuth().currentUser?.getIdToken();
     if (!token) throw new EditorApiError('Inicia sesión para editar', 401);
-    const res = await fetch(`${base}${path}`, {
+    const res = await fetch(`${WEB_EDITOR_URL}${path}`, {
       method: init.method ?? 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -120,7 +90,11 @@ async function call<T>(
     const data = (await res.json().catch(() => ({}))) as Record<string, any>;
     if (!res.ok) {
       throw new EditorApiError(
-        typeof data.error === 'string' ? data.error : `Error ${res.status}`,
+        typeof data.error === 'string'
+          ? data.error
+          : res.status === 413
+            ? 'Pesa demasiado: prueba con menos páginas o con una foto'
+            : `Error ${res.status}`,
         res.status,
       );
     }
@@ -220,7 +194,7 @@ export function flushOutbox(): Promise<number> {
       const [item] = await loadOutbox();
       if (!item) return 0;
       try {
-        await call(PATHS[item.kind], { json: item.body });
+        showPublished(await call<Saved>(PATHS[item.kind], { json: item.body }));
       } catch (e) {
         if (!(e instanceof EditorApiError) || e.retryable) break;
         logger.warn('songEditor: descartado de la cola', item.title, e);
@@ -243,11 +217,8 @@ async function sendOrQueue(
   const pending = await flushOutbox();
   if (pending === 0) {
     try {
-      const res = await call<{ pushed?: boolean; warning?: string }>(
-        PATHS[kind],
-        { json: body },
-      );
-      return { where: 'sent', pushed: res.pushed !== false };
+      const res = await call<Saved>(PATHS[kind], { json: body });
+      return { where: 'sent', foto: res.foto };
     } catch (e) {
       if (!(e instanceof EditorApiError) || !e.unreachable) throw e;
     }
@@ -256,45 +227,22 @@ async function sendOrQueue(
     ...items,
     { id: `${Date.now()}-${items.length}`, at: Date.now(), kind, title, body },
   ]);
-  return { where: 'queued', pushed: false };
+  return { where: 'queued' };
 }
 
-// ── Esperar a que se publique ──
+/** Lo que contesta la web al guardar: `foto`, la versión en la que ya está. */
+type Saved = { foto?: string };
 
-/** Cada cuánto se mira si el cantoral ha publicado, y hasta cuándo. */
-const PUBLISH_POLL_MS = 20_000;
-const PUBLISH_GIVE_UP_MS = 6 * 60_000;
-let publishWatch: ReturnType<typeof setInterval> | null = null;
-
-/**
- * Tras guardar, el cantoral tarda un par de minutos en publicar (GitHub
- * Actions). Mientras, se pregunta a Firebase de vez en cuando —solo el
- * `updatedAt`, que no cuesta nada— y en cuanto cambia se baja el catálogo
- * nuevo: sin cerrar y abrir la app.
- */
-export function watchPublish(): void {
-  if (publishWatch) clearInterval(publishWatch);
-  const started = Date.now();
-  publishWatch = setInterval(() => {
-    if (Date.now() - started > PUBLISH_GIVE_UP_MS) {
-      if (publishWatch) clearInterval(publishWatch);
-      publishWatch = null;
-      return;
-    }
-    void revalidateNode('songs', 'songs').then((changed) => {
-      if (changed && publishWatch) {
-        clearInterval(publishWatch);
-        publishWatch = null;
-      }
-    });
-  }, PUBLISH_POLL_MS);
+/** Baja ya lo que se acaba de guardar. Si falla, se bajará solo en un rato. */
+function showPublished({ foto }: Saved): void {
+  if (foto) void revalidateNode('songs', 'songs', foto);
 }
 
 export interface SaveResult {
   /** `sent`: lo tiene el cantoral. `queued`: guardado en este móvil. */
   where: 'sent' | 'queued';
-  /** El cantoral ya lo ha subido a GitHub. */
-  pushed: boolean;
+  /** La versión del cantoral en la que ya está. */
+  foto?: string;
 }
 
 /**
@@ -347,8 +295,8 @@ export async function saveSongEdition(args: {
     // nunca coincide al carácter: manda lo nuevo.
     force: true,
   });
-  // En este móvil se ve ya, en todas las pantallas; y en cuanto el cantoral
-  // publique, se cambia por la versión de verdad.
+  // En este móvil se ve ya, en todas las pantallas, y enseguida se cambia
+  // por la versión de verdad.
   await patchCachedNode('songs', (data) =>
     withLocalEdit(data, category, filename, fields),
   ).catch((e) => logger.warn('songEditor: caché', e));
@@ -357,7 +305,7 @@ export async function saveSongEdition(args: {
     ...(fields.content !== undefined && { content: fields.content }),
     ...(fields.key !== undefined && { key: fields.key }),
   });
-  if (result.where === 'sent') watchPublish();
+  showPublished(result);
   return result;
 }
 
@@ -367,8 +315,8 @@ let contentSaves: Promise<unknown> = Promise.resolve();
 /**
  * Un cambio del `.cho` hecho desde la hoja (un arreglo, una partitura), por
  * el mismo camino que el editor: se ve ya en este aparato, en todas las
- * pantallas, y llega a todos cuando el cantoral lo publica (sin red, en
- * cuanto vuelva). Antes iba a `songs/ediciones` y en este aparato solo se
+ * pantallas, y a los demás les llega en un minuto (sin red, en cuanto
+ * vuelva). Antes iba a `songs/ediciones` y en este aparato solo se
  * veía mientras no se salía de la canción (revisión, 10/12/2026).
  */
 export function saveSongContent(args: {
@@ -404,7 +352,7 @@ export async function createSong(args: {
   content: string;
 }): Promise<SaveResult> {
   const result = await sendOrQueue('new', args.title, args);
-  if (result.where === 'sent') watchPublish();
+  showPublished(result);
   return result;
 }
 
@@ -412,12 +360,12 @@ export async function createSong(args: {
 export async function reorderCategory(
   category: string,
   order: string[],
-): Promise<{ pushed: boolean }> {
-  const res = await call<{ pushed?: boolean }>('/api/app/category/reorder', {
-    json: { category, order },
-  });
-  watchPublish();
-  return { pushed: res.pushed !== false };
+): Promise<void> {
+  showPublished(
+    await call<Saved>('/api/app/category/reorder', {
+      json: { category, order },
+    }),
+  );
 }
 
 export interface ConvertedSong {
@@ -447,13 +395,11 @@ export async function convertPastedText(text: string): Promise<ConvertedSong> {
  * con la IA si la tiene.
  */
 export async function fetchSongFromUrl(url: string): Promise<ConvertedSong> {
-  type Fetched = { title?: string; cho?: string; category?: string };
-  const first = await call<Fetched & { job?: string }>(
-    '/api/app/song/fetch-url',
-    { json: { url, async: true } },
-  );
-  // Doceacordes y las webs conocidas llegan ya; lo que lee la IA, como trabajo.
-  const res = first.job ? await waitForJob<Fetched>(first.job) : first;
+  const res = await callLong<{
+    title?: string;
+    cho?: string;
+    category?: string;
+  }>('/api/app/song/fetch-url', { json: { url, async: true } });
   return {
     title: res.title ?? '',
     cho: res.cho ?? '',
@@ -466,40 +412,26 @@ export function isSongUrl(text: string): boolean {
   return /^https?:\/\/\S+$/i.test(text.trim());
 }
 
-/** Cada cuánto se pregunta por un trabajo largo, y hasta cuándo. */
-const JOB_POLL_MS = 3000;
-
-/** Espera a que el cantoral acabe un trabajo largo (leer con la IA). */
-async function waitForJob<T>(job: string): Promise<T> {
-  const started = Date.now();
-  let misses = 0;
-  while (Date.now() - started < READ_TIMEOUT_MS) {
-    await new Promise((r) => setTimeout(r, JOB_POLL_MS));
-    let state: {
-      status?: string;
-      result?: T;
-      error?: string;
-      code?: number;
-    };
-    try {
-      state = await call(`/api/app/job/${job}`, { method: 'GET' });
-      misses = 0;
-    } catch (e) {
-      // Un corte de red suelto no echa a perder un minuto de lectura.
-      if (e instanceof EditorApiError && e.unreachable && ++misses < 4) {
-        continue;
-      }
-      throw e;
-    }
-    if (state.status === 'done') return state.result as T;
-    if (state.status === 'error') {
-      throw new EditorApiError(
-        state.error || 'No se ha podido leer',
-        state.code ?? 500,
-      );
-    }
+/**
+ * Lo que lee la IA tarda más de un minuto. La web contesta por la misma
+ * petición, mandando espacios mientras trabaja para que el iPhone no la corte
+ * a los 60 s, y al final `{ status, result | error }`. Lo que no necesita IA
+ * llega tal cual.
+ */
+async function callLong<T>(
+  path: string,
+  init: Parameters<typeof call>[1],
+): Promise<T> {
+  const res = await call<
+    T & { status?: string; result?: T; error?: string; code?: number }
+  >(path, { ...init, timeout: READ_TIMEOUT_MS });
+  if (res.status === 'error') {
+    throw new EditorApiError(
+      res.error || 'No se ha podido leer',
+      res.code ?? 500,
+    );
   }
-  throw new EditorApiError('El cantoral está tardando demasiado', 0);
+  return res.status === 'done' ? (res.result as T) : res;
 }
 
 /** Fotos o PDF de un cancionero → canciones leídas con la IA del cantoral. */
@@ -514,16 +446,9 @@ export async function readSongPhotos(
     if (f.file) form.append('files', f.file, f.name);
     else form.append('files', new LocalFile(f.uri) as Blob);
   }
-  // En segundo plano: leer con la IA pasa del minuto a menudo, y en el
-  // iPhone una petición se corta a los 60 s.
-  const first = await call<{ job?: string; songs?: unknown[] }>(
+  const res = await callLong<{ songs?: unknown[] }>(
     '/api/app/song/read?async=1',
-    // Subir unas fotos por datos móviles puede llevar su rato.
-    { form, timeout: UPLOAD_TIMEOUT_MS },
+    { form },
   );
-  // Un cantoral sin actualizar contesta directamente, sin trabajo.
-  const res = first.job
-    ? await waitForJob<{ songs?: unknown[] }>(first.job)
-    : first;
   return (res.songs ?? []).map(fromImport);
 }

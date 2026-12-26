@@ -5,13 +5,19 @@
  * mega, unos 140 KB comprimido.
  *
  * Solo vale mientras no haya nada mejor: gana la copia guardada en el móvil si
- * es igual o más nueva, y Firebase en cuanto haya red. En web no va
+ * es igual o más nueva, y la web del editor en cuanto haya red. En web no va
  * (`catalogSeed.web.ts`).
  */
 import meta from '@/assets/cantoral/semilla.meta.json';
 import { isRemoteUpdatedAtNewer } from '@/utils/updatedAt';
 
-export type CatalogSeedNode = { updatedAt: string; data: unknown };
+export type CatalogSeedNode = {
+  updatedAt: string;
+  data: unknown;
+  /** De qué trozos de la web salió (`utils/webCatalog.ts`). */
+  huella?: string;
+  partes?: Record<string, string>;
+};
 
 /**
  * La semilla de un nodo (por su `storageKey` de `useFirebaseData`), o `null`

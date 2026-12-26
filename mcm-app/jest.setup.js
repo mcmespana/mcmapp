@@ -159,3 +159,7 @@ jest.mock('react-native/src/private/assets/AssetRegistry', () => ({
 jest.mock('react-native-worklets', () =>
   require('react-native-worklets/lib/module/mock'),
 );
+
+// Ningún test sale a internet: el cantoral de la web del editor
+// (`utils/webCatalog.ts`) no contesta salvo que el test ponga su `fetch`.
+global.fetch = () => Promise.reject(new TypeError('sin red en los tests'));

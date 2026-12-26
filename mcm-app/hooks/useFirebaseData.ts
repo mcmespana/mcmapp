@@ -1,6 +1,13 @@
 import { logger } from '@/utils/logger';
 import { catalogSeedFor } from '@/utils/catalogSeed';
-import { isRemoteUpdatedAtNewer } from '@/utils/updatedAt';
+import { isRemoteUpdatedAtNewer, updatedAtToMs } from '@/utils/updatedAt';
+import {
+  fetchWebIndex,
+  fetchWebNode,
+  isNewerNode,
+  type WebNodeName,
+  type WebStamp,
+} from '@/utils/webCatalog';
 import {
   isPermissionDenied,
   reportIfPermissionDenied,
@@ -34,7 +41,49 @@ type CacheEntry = {
   updatedAt: string | null;
   hidden: boolean;
   inflight: Promise<void> | null; // refresco remoto en curso para este storageKey
+  /** De qué trozos de la web salió. `null`: de Firebase. `undefined`: sin leer. */
+  stamp?: WebStamp | null;
 };
+
+/**
+ * Las canciones y sus etiquetas se leen de la web del editor
+ * (`utils/webCatalog.ts`): solo baja la categoría que cambia. Si no contesta,
+ * de Firebase, como todo lo demás. Va por `storageKey`.
+ */
+const WEB_NODES: Record<string, WebNodeName | undefined> = {
+  songs: 'songs',
+  songTags: 'tags',
+};
+
+/**
+ * De qué trozos salió lo guardado (`<storageKey>_web`). Lleva su `updatedAt`:
+ * si no es el de los datos, los escribió otro (Firebase) y no vale.
+ */
+async function readStamp(
+  storageKey: string,
+  updatedAt: string | null,
+): Promise<WebStamp | null> {
+  const known = nodeCache.get(storageKey)?.stamp;
+  if (known !== undefined) return known;
+  let stamp: (WebStamp & { updatedAt?: string }) | null = null;
+  try {
+    stamp = JSON.parse(
+      (await AsyncStorage.getItem(`${storageKey}_web`)) ?? 'null',
+    );
+  } catch {
+    // Ilegible: se baja entero una vez.
+  }
+  const valid = stamp?.huella && stamp.updatedAt === updatedAt ? stamp : null;
+  mergeCacheEntry(storageKey, { stamp: valid });
+  return valid;
+}
+
+function writeStamp(storageKey: string, stamp: WebStamp, updatedAt: string) {
+  return AsyncStorage.setItem(
+    `${storageKey}_web`,
+    JSON.stringify({ ...stamp, updatedAt }),
+  );
+}
 
 const nodeCache = new Map<string, CacheEntry>();
 
@@ -74,9 +123,24 @@ export async function patchCachedNode(
     });
     entry = nodeCache.get(storageKey);
   }
-  const next = patch(entry!.parsed);
+  const before = entry!.parsed as Record<string, unknown>;
+  const next = patch(before);
   if (next === undefined) return;
   mergeCacheEntry(storageKey, { parsed: next });
+  const stamp =
+    WEB_NODES[storageKey] && (await readStamp(storageKey, entry!.updatedAt));
+  if (stamp && stamp.partes) {
+    // Lo cambiado aquí deja de contar como bajado: vuelve a bajar.
+    const partes = Object.fromEntries(
+      Object.entries(stamp.partes).filter(([k]) => next[k] === before[k]),
+    );
+    mergeCacheEntry(storageKey, { stamp: { ...stamp, partes } });
+    await writeStamp(
+      storageKey,
+      { ...stamp, partes },
+      entry!.updatedAt ?? '',
+    ).catch(() => {});
+  }
   await AsyncStorage.setItem(`${storageKey}_data`, JSON.stringify(next)).catch(
     () => {},
   );
@@ -84,23 +148,40 @@ export async function patchCachedNode(
 }
 
 /**
- * Pregunta a Firebase si el nodo ha cambiado (vía rápida por `updatedAt`) y,
- * si sí, lo descarga y lo pintan todas las pantallas. Devuelve si cambió.
+ * Pregunta si el nodo ha cambiado y, si sí, lo descarga y lo pintan todas las
+ * pantallas. Devuelve si cambió. `version`: la que contesta la web del editor
+ * al guardar, para no conformarse con la de hace un rato.
  */
 export async function revalidateNode(
   path: string,
   storageKey: string,
+  version?: string,
 ): Promise<boolean> {
-  const before = nodeCache.get(storageKey)?.updatedAt ?? null;
+  // Una vuelta en marcha pudo preguntar justo antes de guardar.
+  if (version) {
+    await nodeCache.get(storageKey)?.inflight?.catch(() => undefined);
+  }
+  const before = nodeCache.get(storageKey);
+  const updatedAt = before?.updatedAt ?? null;
   try {
-    await refreshRemote(path, storageKey, before !== null, before);
+    await refreshRemote(
+      path,
+      storageKey,
+      updatedAt !== null,
+      updatedAt,
+      version,
+    );
   } catch {
     return false;
   }
-  const after = nodeCache.get(storageKey)?.updatedAt ?? null;
-  if (after === before) return false;
+  if (nodeCache.get(storageKey)?.parsed === before?.parsed) return false;
   notifyNode(storageKey);
   return true;
+}
+
+/** Lo que hay en memoria de un nodo, sin pedirlo (`undefined`: aún nada). */
+export function peekNode<T>(storageKey: string): T | undefined {
+  return nodeCache.get(storageKey)?.parsed as T | undefined;
 }
 
 function mergeCacheEntry(storageKey: string, patch: Partial<CacheEntry>) {
@@ -164,6 +245,37 @@ export async function withRetry(
   }
 }
 
+/** Lo que haya cambiado en la web del editor. Lanza si no se puede bajar. */
+async function refreshFromWeb(
+  name: WebNodeName,
+  storageKey: string,
+  hasLocalCache: boolean,
+  version?: string,
+): Promise<void> {
+  const index = await fetchWebIndex(version);
+  const entry = hasLocalCache ? nodeCache.get(storageKey) : undefined;
+  const stamp = entry && (await readStamp(storageKey, entry.updatedAt));
+  const current = entry && {
+    updatedAt: updatedAtToMs(entry.updatedAt) ?? 0,
+    huella: stamp?.huella,
+  };
+  if (!isNewerNode(current, index[name], true)) return;
+  const { data, updatedAt, ...fresh } = await fetchWebNode(index, name, {
+    data: entry?.parsed,
+    partes: stamp?.partes,
+  });
+  const at = String(updatedAt);
+  mergeCacheEntry(storageKey, { parsed: data, updatedAt: at, stamp: fresh });
+  try {
+    await AsyncStorage.setItem(`${storageKey}_data`, JSON.stringify(data));
+    await AsyncStorage.setItem(`${storageKey}_updatedAt`, at);
+    await writeStamp(storageKey, fresh, at);
+  } catch (e) {
+    // Sin disco se sigue con lo nuevo en memoria.
+    logger.warn('[cantoral] no se ha podido guardar', e);
+  }
+}
+
 // Refresco remoto COALESCIDO por storageKey: si ya hay uno en vuelo, se reutiliza
 // su promesa en lugar de lanzar otra descarga. Actualiza `nodeCache` y
 // AsyncStorage con datos CRUDOS. No retiene errores en la caché: el `finally`
@@ -173,6 +285,7 @@ function refreshRemote(
   storageKey: string,
   hasLocalCache: boolean,
   localUpdatedAt: string | null,
+  version?: string,
 ): Promise<void> {
   const existing = nodeCache.get(storageKey);
   if (existing?.inflight) return existing.inflight;
@@ -197,6 +310,15 @@ function refreshRemote(
           hidden: false,
         });
         return;
+      }
+    }
+    const webName = WEB_NODES[storageKey];
+    if (webName) {
+      try {
+        await refreshFromWeb(webName, storageKey, hasLocalCache, version);
+        return;
+      } catch (e) {
+        logger.info('[cantoral] la web no contesta; de Firebase', e);
       }
     }
     const db = getDatabase(getFirebaseApp());
@@ -225,6 +347,19 @@ function refreshRemote(
     if (hasLocalCache && localUpdatedAt) {
       if (!metaSnap.exists()) return;
       if (!isRemoteUpdatedAtNewer(localUpdatedAt, metaSnap.val())) return;
+      // Firebase apunta la hora un rato después: puede ser el mismo cantoral.
+      const stamp = webName && (await readStamp(storageKey, localUpdatedAt));
+      const local = updatedAtToMs(localUpdatedAt) ?? 0;
+      const remote = updatedAtToMs(metaSnap.val()) ?? 0;
+      if (
+        stamp &&
+        !isNewerNode(
+          { updatedAt: local, huella: stamp.huella },
+          { updatedAt: remote },
+        )
+      ) {
+        return;
+      }
     }
 
     const remoteUpdatedAt = String(metaSnap.val() ?? '0');
@@ -240,6 +375,7 @@ function refreshRemote(
     mergeCacheEntry(storageKey, {
       parsed: rawData,
       updatedAt: remoteUpdatedAt,
+      ...(webName && { stamp: null }),
     });
   };
 
@@ -395,6 +531,9 @@ export function useFirebaseData<T>(
               parsed: seed.data,
               updatedAt: seed.updatedAt,
               hidden: isHidden,
+              stamp: seed.huella
+                ? { huella: seed.huella, partes: seed.partes }
+                : null,
             });
             applyParsed(seed.data, isHidden);
             if (isMounted) setLoading(false);
