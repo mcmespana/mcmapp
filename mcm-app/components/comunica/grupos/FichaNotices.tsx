@@ -41,6 +41,8 @@ interface Props {
   /** Estado en la cola de cada aviso pendiente (por `outboxKey`). */
   uploadOf: (key: string) => UploadState | undefined;
   onRetry: (key: string) => void;
+  /** Quita de la cola un aviso que no ha entrado. */
+  onDiscard: (key: string) => void;
   today: string;
   /** Desde la pantalla de marcar: la sesión de la que se viene. */
   sessionId?: string;
@@ -53,12 +55,24 @@ export default function FichaNotices({
   limit,
   uploadOf,
   onRetry,
+  onDiscard,
   today,
   sessionId,
 }: Props) {
   const t = useComunicaTheme();
   const [adding, setAdding] = useState(false);
   const count = notices.length;
+  const discard = async (key: string) => {
+    const ok = await confirmAction(
+      '¿Descartar este aviso?',
+      `No se ha llegado a guardar en Comunica. Se quita de la ficha de ${firstName}.`,
+      'Descartar',
+      true,
+    );
+    if (!ok) return;
+    h.remove();
+    onDiscard(key);
+  };
   const warning = noticeWarning(count, limit);
 
   const scale =
@@ -139,6 +153,7 @@ export default function FichaNotices({
                   <UploadStatus
                     state={upload}
                     onRetry={() => n.outboxKey && onRetry(n.outboxKey)}
+                    onDiscard={() => n.outboxKey && void discard(n.outboxKey)}
                   />
                 ) : null}
               </View>

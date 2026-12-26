@@ -4,6 +4,18 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
+
+- **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
+  apellido ya encuentra a la persona (`matchesQuery`, `utils/comunica/search.ts`).
+- **Acompañamientos**: programar después de escribir en «Ya hemos hablado» no borra el texto (la hoja se queda abierta para guardarlo), y el
+  botón general programa otro aunque ya haya uno con esa persona, en vez de moverlo.
+- **Avisos de comportamiento** que el servidor rechaza: se pueden descartar, no solo reintentar.
+- **«Avisos en este móvil»**: salen también la sesión del sábado y los acompañamientos por apuntar, a quien le llegan. Sin interruptor: el
+  servidor aún no tiene una preferencia para ellos.
+- **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
+- Solo JS.
+
 ## 2026-12-26 04:55 — 2.8: el cantoral, directo de la web del editor
 
 - **Las canciones y sus etiquetas se leen de la web del editor** (base de datos), no de Firebase. Se baja **solo la categoría que cambia**

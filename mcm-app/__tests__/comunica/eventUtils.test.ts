@@ -205,6 +205,26 @@ describe('la lista del autobús', () => {
     expect(inOthers).toBe(false);
   });
 
+  it('busca por palabras sueltas: nombre y segundo apellido, sin tildes y en cualquier orden', () => {
+    const kid = roll.people.find((p) => p.role === 'participant')!;
+    const people = roll.people.map((p) =>
+      p === kid
+        ? {
+            ...p,
+            person: { ...p.person, firstName: 'Zoé', lastName: 'Gil Núñez' },
+          }
+        : p,
+    );
+    const rows = eventRows({ people }, groupLabelsByPerson(roll.activity));
+    const found = (query: string) =>
+      courseSections(rows, outRows(roll), { query })
+        .flatMap((s) => s.data)
+        .flatMap((d) => (d.type === 'row' ? [d.row.id] : []));
+    expect(found('zoe nunez')).toEqual([kid.person.id]);
+    expect(found('Núñez  Zoé ')).toEqual([kid.person.id]);
+    expect(found('zoe perez')).toEqual([]);
+  });
+
   it('los monitores no cuentan en los chips de curso', () => {
     const chips = courseChips(rowsOf());
     expect(chips[0]).toEqual({

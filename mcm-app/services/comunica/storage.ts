@@ -22,7 +22,7 @@ import { logger } from '@/utils/logger';
  * solo un id y un booleano, nada de nombres.
  * `home`: lo de la portada que recuerda la persona (hasta cuándo oculta el saludo, plan 11).
  * `prefetch`: cuándo se precargaron por última vez las fichas de sus grupos (`{ at }`, solo la hora).
- * `payattempt`: el intento de pago con tarjeta en curso (plan 15): `attemptId`, `pid`, de dónde sale y la hora. SIN importes; se borra al terminar y al salir.
+ * `payattempt`: los intentos de pago con tarjeta en curso, uno a uno (plan 15): `attemptId`, `pid`, de dónde sale y la hora. SIN importes; se borra al terminar y al salir.
  */
 export type Drawer =
   | 'queries'

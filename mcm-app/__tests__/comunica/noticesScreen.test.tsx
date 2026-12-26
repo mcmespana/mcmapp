@@ -11,6 +11,7 @@ import { HeroUINativeProvider } from 'heroui-native';
 
 let mockPermission: 'granted' | 'denied' | 'undetermined' = 'granted';
 let mockUpload: { status: string } | undefined;
+let mockRoles: string[] = ['monitor'];
 const mockSetPref = jest.fn();
 
 jest.mock('expo-router', () => ({
@@ -46,6 +47,12 @@ jest.mock('@/hooks/comunica/useNoticePrefs', () => ({
     setPref: mockSetPref,
   }),
 }));
+jest.mock('@/hooks/comunica/useMe', () => ({
+  useMe: () => ({
+    me: { roles: mockRoles },
+    isTeam: mockRoles.some((r) => r !== 'family'),
+  }),
+}));
 jest.mock('@/hooks/comunica/useOutbox', () => ({
   useOutbox: () => ({ get: () => mockUpload, outbox: null }),
 }));
@@ -78,6 +85,7 @@ async function mount() {
 beforeEach(() => {
   mockPermission = 'granted';
   mockUpload = undefined;
+  mockRoles = ['monitor'];
   mockSetPref.mockClear();
 });
 
@@ -92,6 +100,19 @@ describe('«Avisos en este móvil»', () => {
     expect(switches.every((s) => !s.props.disabled)).toBe(true);
     await act(async () => switches[2].props.onValueChange(true));
     expect(mockSetPref).toHaveBeenCalledWith('groupChanges', true);
+  });
+
+  it('la sesión del sábado y los acompañamientos salen, sin interruptor, a quien le llegan', async () => {
+    const monitor = await mount();
+    expect(monitor.text).toContain('La sesión del sábado');
+    expect(monitor.text).not.toContain('Acompañamientos por apuntar');
+    expect(monitor.switches).toHaveLength(3);
+
+    mockRoles = ['accompaniment'];
+    expect((await mount()).text).toContain('Acompañamientos por apuntar');
+
+    mockRoles = ['family'];
+    expect((await mount()).text).not.toContain('También te llegan');
   });
 
   it('denegado: «Abrir Ajustes» y los interruptores apagados', async () => {
