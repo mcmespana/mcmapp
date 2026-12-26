@@ -136,7 +136,7 @@ node scripts/reglas-firebase.mjs comprobar # pregunta a Firebase, sin cambiar na
 ```
 
 `npm run test:reglas` arranca el emulador, ejecuta `scripts/probar-reglas.mjs`
-(134 operaciones reales de las dos apps, el panel, el editor web y las versiones
+(138 operaciones reales de las dos apps, el panel, el editor web y las versiones
 antiguas, con datos con su forma) en los tres escenarios y después
 `scripts/ensayar-despliegue.mjs` (el despliegue entero, con sus vueltas atrás).
 Se niega a correr contra algo que no sea local. **Una ruta nueva se añade en los
@@ -224,7 +224,15 @@ al fichero.
 
 ### 6.2 `legacyPanelWrites` — requiere la decisión D2
 
-Es la decisión pendiente: **auth real en el panel**. Dos caminos, sin cambios
+**Antes de apagarla**, además del login del panel:
+
+- Que no queden móviles con MCM App 2.5.0 o anterior (§4).
+- Que el editor web tenga una llave buena en Vercel (`FIREBASE_TOKEN`, proyecto
+  del editor). Escribe desde el servidor `songs/version`, `songs/cantoralConfig`
+  y las contraseñas del Cantoral (`_config/cantoral`); sin llave y con la bandera
+  apagada, nada de eso llega a Firebase.
+
+El login del panel es la decisión pendiente (D2). Dos caminos, sin cambios
 desde la última revisión:
 
 | | Cómo | A favor | En contra |
