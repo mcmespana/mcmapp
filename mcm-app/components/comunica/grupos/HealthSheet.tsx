@@ -12,10 +12,13 @@ import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useHealth } from '@/hooks/comunica/useGrupos';
 import { useManagedHealth } from '@/hooks/comunica/managedEvents';
+import { hiddenParticipantText } from '@/utils/comunica/privacy';
+import PrivacyNote from '../comun/PrivacyNote';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import {
   HEALTH_EMPTY,
   HEALTH_ERROR,
+  HEALTH_HIDDEN,
   HEALTH_LABEL,
   HEALTH_OFFLINE,
   isOfflineError,
@@ -80,17 +83,20 @@ function HealthView({ q }: { q: ReturnType<typeof useHealth> }) {
     body =
       q.data.items.length === 0 ? (
         <Text style={[styles.note, { color: t.textSecondary }]}>
-          {HEALTH_EMPTY}
+          {q.data.hidden?.length ? HEALTH_HIDDEN : HEALTH_EMPTY}
         </Text>
       ) : (
-        q.data.items.map((i, n) => (
-          <View key={`${i.kind}-${n}`} style={styles.item}>
-            <Text style={[styles.label, { color: t.textSecondary }]}>
-              {HEALTH_LABEL[i.kind]}
-            </Text>
-            <Text style={[styles.value, { color: t.text }]}>{i.text}</Text>
-          </View>
-        ))
+        <>
+          {q.data.items.map((i, n) => (
+            <View key={`${i.kind}-${n}`} style={styles.item}>
+              <Text style={[styles.label, { color: t.textSecondary }]}>
+                {HEALTH_LABEL[i.kind]}
+              </Text>
+              <Text style={[styles.value, { color: t.text }]}>{i.text}</Text>
+            </View>
+          ))}
+          <PrivacyNote text={hiddenParticipantText(q.data.hidden)} />
+        </>
       );
   } else if (q.error) {
     body = (

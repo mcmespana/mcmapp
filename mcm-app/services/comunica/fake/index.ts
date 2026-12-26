@@ -21,6 +21,7 @@
 
 import {
   CodeRequest,
+  CoverResult,
   GroupDetail,
   GroupsResponse,
   HealthNote,
@@ -148,6 +149,11 @@ export interface FakeControls {
   alreadyRegisteredElsewhere: boolean;
   /** Pagos (plan 15): cuántas comprobaciones tarda el banco en dar el pago por cobrado tras la vuelta «ok» (0 = al momento). */
   cardConfirmsAfter: number;
+  /**
+   * Privacidad estricta: un monitor solo ve los datos de su grupo; el resto,
+   * oculto, con «Hoy le estoy cubriendo». Apagado, cada cual ve todo.
+   */
+  strictPrivacy: boolean;
   /** Gestor de un evento (plan 18): en cada sondeo, «Comunica Tools» marca la llegada de alguien que faltaba. */
   othersCheckIn: boolean;
 }
@@ -168,6 +174,7 @@ export const DEFAULT_CONTROLS: FakeControls = {
   paymentFails: false,
   alreadyRegisteredElsewhere: false,
   cardConfirmsAfter: 0,
+  strictPrivacy: false,
   othersCheckIn: false,
 };
 
@@ -302,6 +309,8 @@ export function createFakeServer(
   let controls: FakeControls = { ...DEFAULT_CONTROLS, ...initial };
   let writeCount = 0;
   const seenClientIds = new Map<string, unknown>();
+  /** Los grupos que alguien cubre hoy (`persona:grupo:día`). */
+  const covers = new Set<string>();
   const listeners = new Set<() => void>();
   // Sesiones: token de acceso → persona y caducidad; de refresco → persona,
   // si ya se usó (rota en cada uso) y su familia (para revocar en bloque).
@@ -397,6 +406,9 @@ export function createFakeServer(
       roles,
       scope,
       canSeeHealth: true,
+      ...(roles.some((r) => TEAM_ROLES.includes(r))
+        ? { privacyTag: controls.strictPrivacy ? 'estricta' : 'abierta' }
+        : {}),
       ...(persona === 'companion' ? { monitorData: true } : {}),
       // Gestor de un evento (plan 18): lo nombra Comunica Tools, sin papel.
       ...(MANAGERS[persona]?.length ? { managesEvents: true } : {}),
@@ -577,6 +589,28 @@ export function createFakeServer(
       ? `https://fotos.ejemplo.org/v1/people/${pid}/photo?v=${v}`
       : undefined;
   };
+  // La matriz estricta: qué no ve quien solo es monitor, según el grupo.
+  const coverKey = (gid: string) => `${current}:${gid}:${today()}`;
+  const seesGroup = (g: FakeGroup | undefined) =>
+    !controls.strictPrivacy ||
+    roles().includes('coordination') ||
+    roles().includes('accompaniment') ||
+    !!g?.monitorIds.includes(me().id);
+  const HIDDEN_COVERED = ['mail', 'address', 'document', 'consents', 'notices'];
+  const HEALTH_BLOCKS = ['allergies', 'treatments', 'conditions'];
+  const hiddenIn = (g: FakeGroup | undefined): string[] =>
+    seesGroup(g)
+      ? []
+      : g && covers.has(coverKey(g.id))
+        ? HIDDEN_COVERED
+        : [...HEALTH_BLOCKS, 'phones', ...HIDDEN_COVERED];
+  /** «Otras patologías» solo sale si se ve ese dato; las demás marcas, siempre. */
+  const badgesFor = (p: FakePerson) => {
+    const { healthOther, ...always } = p.badges;
+    const shown =
+      healthOther && !hiddenIn(groupOfPerson(p.id)).includes('conditions');
+    return { ...always, ...(shown ? { healthOther } : {}) };
+  };
   const groupSummaryOf = (g: FakeGroup) => ({
     id: g.id,
     code: g.code,
@@ -603,7 +637,7 @@ export function createFakeServer(
       firstName: p.firstName,
       lastName: p.lastName,
       ...(photoUrl ? { photoUrl } : {}),
-      badges: { ...p.badges },
+      badges: badgesFor(p),
       ...(level ? { schoolLevel: level } : {}),
       ...(age !== undefined ? { age } : {}),
       groupId: g?.id ?? null,
@@ -647,6 +681,7 @@ export function createFakeServer(
           TEAM_RELATIONS[current],
       ),
     delegationId,
+    strict: () => controls.strictPrivacy,
     now,
     nowIso,
     today,
@@ -725,6 +760,7 @@ export function createFakeServer(
       controls = { ...DEFAULT_CONTROLS };
       writeCount = 0;
       seenClientIds.clear();
+      covers.clear();
       codes.clear();
       misses = [];
       badCodes.clear();
@@ -1182,10 +1218,16 @@ export function createFakeServer(
       // Con «datos de salud» a «No», la ficha enseña IGUAL el texto (`salud-no`
       // = «sí, en la ficha», 21/10): lo que se apaga es la marca de las listas
       // (`badges.healthNote`, ver fixtures).
+      const hidden = hiddenIn(groupOfPerson(personId)).filter((x) =>
+        HEALTH_BLOCKS.includes(x),
+      );
       return HealthNote.parse({
         generatedAt: nowIso(),
         personId,
-        items: (data.health[personId] ?? []).filter((i) => i.text.trim()),
+        items: hidden.length
+          ? []
+          : (data.health[personId] ?? []).filter((i) => i.text.trim()),
+        ...(hidden.length ? { hidden } : {}),
       });
     },
 
@@ -1237,7 +1279,18 @@ export function createFakeServer(
               .map((id) => person(id)!)
               .sort(byLastName)
               .map(rowOf),
+        ...(g.delegationId === delegationId() && !seesGroup(g)
+          ? { cover: covers.has(coverKey(gid)) ? 'today' : 'available' }
+          : {}),
       });
+    },
+
+    async coverGroup(gid) {
+      await gate('coverGroup', true);
+      requireTeam();
+      const g = myGroup(gid);
+      if (!seesGroup(g)) covers.add(coverKey(gid));
+      return CoverResult.parse({ day: today() });
     },
 
     async getGroupPeople(gid) {
@@ -1289,6 +1342,8 @@ export function createFakeServer(
         };
       }
       const today0 = today();
+      const hidden = hiddenIn(g);
+      const sees = (block: string) => !hidden.includes(block);
       return ParticipantProfile.parse({
         generatedAt: nowIso(),
         person: {
@@ -1302,19 +1357,25 @@ export function createFakeServer(
         },
         group: g ? groupSummaryOf(g) : null,
         phones: {
-          ...(prof.ownPhone ? { own: prof.ownPhone } : {}),
-          ...(prof.emergency ? { emergency: prof.emergency } : {}),
+          ...(sees('phones') && prof.ownPhone ? { own: prof.ownPhone } : {}),
+          ...(sees('phones') && prof.emergency
+            ? { emergency: prof.emergency }
+            : {}),
         },
-        guardians: prof.guardians.map((x) => ({
+        guardians: (sees('phones') ? prof.guardians : []).map((x) => ({
           id: x.id,
           fullName: `${x.firstName} ${x.lastName}`,
           firstName: x.firstName,
           relationship: x.relationship,
           ...(x.phone ? { phone: x.phone } : {}),
-          ...(x.email ? { email: x.email } : {}),
+          ...(sees('mail') && x.email ? { email: x.email } : {}),
         })),
-        consents: prof.consents,
-        badges: { ...p.badges },
+        consents: sees('consents')
+          ? prof.consents
+          : Object.fromEntries(
+              Object.keys(prof.consents).map((k) => [k, null]),
+            ),
+        badges: badgesFor(p),
         scarf: prof.scarf,
         events: (data.personEvents[pid] ?? []).flatMap((pe) => {
           const e = eventById(pe.eventId);
@@ -1330,9 +1391,13 @@ export function createFakeServer(
             },
           ];
         }),
-        notices: (data.notices[pid] ?? []).filter((n) => n.date <= today0),
+        notices: sees('notices')
+          ? (data.notices[pid] ?? []).filter((n) => n.date <= today0)
+          : [],
         noticeLimit: 3,
         attendance,
+        ...(hidden.length ? { hidden } : {}),
+        ...(g && covers.has(coverKey(g.id)) ? { temporary: true } : {}),
       });
     },
 
@@ -1341,6 +1406,8 @@ export function createFakeServer(
       requireTeam();
       myParticipant(pid);
       const prof = data.profiles[pid];
+      const hidden = hiddenIn(groupOfPerson(pid));
+      const sees = (block: string) => !hidden.includes(block);
       const address = [
         prof.street,
         [prof.postcode, prof.city].filter(Boolean).join(' '),
@@ -1351,15 +1418,18 @@ export function createFakeServer(
         generatedAt: nowIso(),
         personId: pid,
         ...(prof.birthDate ? { birthDate: prof.birthDate } : {}),
-        ...(prof.document ? { document: prof.document } : {}),
-        ...(prof.street ? { address } : {}),
-        ...(prof.city ? { city: prof.city } : {}),
+        ...(sees('document') && prof.document
+          ? { document: prof.document }
+          : {}),
+        ...(sees('address') && prof.street ? { address } : {}),
+        ...(sees('address') && prof.city ? { city: prof.city } : {}),
         ...(prof.school ? { school: prof.school } : {}),
-        ...(prof.email ? { email: prof.email } : {}),
+        ...(sees('mail') && prof.email ? { email: prof.email } : {}),
         ...(prof.size ? { size: prof.size } : {}),
         ...(prof.stageLabel ? { stageLabel: prof.stageLabel } : {}),
         ...(prof.comLevelLabel ? { comLevelLabel: prof.comLevelLabel } : {}),
         ...(prof.personNumber ? { personNumber: prof.personNumber } : {}),
+        ...(hidden.length ? { hidden } : {}),
       });
     },
 

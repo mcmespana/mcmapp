@@ -17,7 +17,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -27,7 +26,6 @@ import {
   ACCOMPANIMENT_GOAL,
   type Mark,
   type MonitorDetail,
-  type Phone,
   type Square,
   type TeamMember,
 } from '@/services/comunica/contract';
@@ -41,7 +39,6 @@ import {
 import { useGroupDetail } from '@/hooks/comunica/useGrupos';
 import { useMe } from '@/hooks/comunica/useMe';
 import { useOutbox } from '@/hooks/comunica/useOutbox';
-import { useToast } from '@/contexts/AppToastContext';
 import { h } from '@/utils/haptics';
 import {
   complianceFlag,
@@ -59,6 +56,7 @@ import {
   withNames,
   type TrackView,
 } from '@/utils/comunica/monitorDetail';
+import { hiddenMonitorText, isHidden } from '@/utils/comunica/privacy';
 import { coordinationAccess } from '@/utils/comunica/scope';
 import { shortDate } from '@/utils/comunica/sessions';
 import { neighborsOf, teamOrder } from '@/utils/comunica/team';
@@ -66,15 +64,17 @@ import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState from '../comun/AreaState';
 import PersonAvatar from '../comun/PersonAvatar';
+import PrivacyNote from '../comun/PrivacyNote';
 import StatusChip from '../comun/StatusChip';
 import UploadStatus from '../comun/UploadStatus';
 import { MARK_FILL } from '../comun/theme';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import AssignSheet from '../grupos/AssignSheet';
-import { FichaSection, Fold, openUrl, Pager } from '../grupos/FichaParts';
+import { FichaSection, Fold, Pager } from '../grupos/FichaParts';
 import { useGroups } from '@/hooks/comunica/usePasarLista';
 import { AssignCompanionSheet } from './AssignSheets';
 import FollowUps from './FollowUps';
+import MonitorContact from './MonitorContact';
 import Moments from './Moments';
 import MomentSheet, { type MomentRequest } from './MomentSheet';
 import PlanRow from './PlanRow';
@@ -329,7 +329,8 @@ function Ficha({
   return (
     <AreaScreen onRefresh={refetch}>
       {identity}
-      <Contact monitor={m} />
+      <MonitorContact monitor={m} />
+      <PrivacyNote text={hiddenMonitorText(data.hidden)} />
       {companion ? (
         <AccompanimentSection monitor={m} openPlan={openPlan} />
       ) : null}
@@ -346,7 +347,9 @@ function Ficha({
         <FollowUps monitorId={m.id} />
       )}
       {history}
-      <Paperwork paperwork={data.paperwork} />
+      {isHidden(data.hidden, 'paperwork') ? null : (
+        <Paperwork paperwork={data.paperwork} />
+      )}
 
       <Pager
         prev={neighbors.prev}
@@ -540,131 +543,6 @@ function useNeighbors(id: string, from: string | undefined, viewerId: string) {
       }))
     : teamOrder(home.data?.team ?? ([] as TeamMember[]));
   return neighborsOf(list, id);
-}
-
-function Contact({ monitor: m }: { monitor: MonitorDetail['monitor'] }) {
-  const t = useComunicaTheme();
-  const { toast } = useToast();
-  const name = m.firstName;
-  if (!m.mobile && !m.otherPhone && !m.email) return null;
-  return (
-    <View style={[styles.card, { backgroundColor: t.card }]}>
-      {m.mobile ? (
-        <View style={styles.contactRow}>
-          <View style={styles.flex}>
-            <Text style={[styles.body, { color: t.text }]}>
-              {m.mobile.display}
-            </Text>
-            <Text style={[styles.small, { color: t.textSecondary }]}>
-              Móvil
-            </Text>
-          </View>
-          {!m.doNotCall ? (
-            <>
-              <Round
-                icon="message.fill"
-                text="WhatsApp"
-                label={`WhatsApp a ${name}`}
-                onPress={() => void openUrl(whatsapp(m.mobile!))}
-              />
-              <Round
-                icon="phone.fill"
-                label={`Llamar a ${name}`}
-                onPress={() => void openUrl(`tel:${m.mobile!.tel}`)}
-              />
-            </>
-          ) : (
-            <Round
-              icon="message.fill"
-              text="WhatsApp"
-              label={`WhatsApp a ${name}`}
-              onPress={() => void openUrl(whatsapp(m.mobile!))}
-            />
-          )}
-        </View>
-      ) : null}
-      {m.doNotCall ? (
-        <Text style={[styles.small, styles.pad, { color: t.textSecondary }]}>
-          Ha pedido que no se le llame por teléfono.
-        </Text>
-      ) : null}
-      {m.email ? (
-        <View style={styles.contactRow}>
-          <Text style={[styles.body, styles.flex, { color: t.text }]}>
-            {m.email}
-          </Text>
-          <PressableFeedback
-            onPress={() => {
-              h.tap();
-              void Clipboard.setStringAsync(m.email!).then(() =>
-                toast.show({ variant: 'success', label: 'Correo copiado' }),
-              );
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Copiar el correo de ${name}`}
-            style={styles.tapTarget}
-          >
-            <Text style={[styles.link, { color: t.accentText }]}>Copiar</Text>
-          </PressableFeedback>
-        </View>
-      ) : null}
-      {m.otherPhone ? (
-        <View style={styles.contactRow}>
-          <View style={styles.flex}>
-            <Text style={[styles.body, { color: t.text }]}>
-              {m.otherPhone.display}
-            </Text>
-            <Text style={[styles.small, { color: t.textSecondary }]}>
-              Otro teléfono · para una urgencia
-            </Text>
-          </View>
-          <Round
-            icon="phone.fill"
-            label={`Llamar al otro teléfono de ${name}`}
-            onPress={() => void openUrl(`tel:${m.otherPhone!.tel}`)}
-          />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-const whatsapp = (p: Phone) => `https://wa.me/${p.whatsapp}`;
-
-function Round({
-  icon,
-  text,
-  label,
-  onPress,
-}: {
-  icon: 'message.fill' | 'phone.fill';
-  /** Al lado del icono: el bocadillo solo no dice «WhatsApp». */
-  text?: string;
-  label: string;
-  onPress: () => void;
-}) {
-  const t = useComunicaTheme();
-  return (
-    <PressableFeedback
-      onPress={() => {
-        h.tap();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={[
-        styles.round,
-        text ? styles.roundWide : null,
-        { backgroundColor: t.backgroundSunken },
-      ]}
-    >
-      <IconSymbol name={icon} size={18} color={t.accentText} />
-      {text ? (
-        <Text style={[styles.link, { color: t.accentText }]}>{text}</Text>
-      ) : null}
-      <PressableFeedback.Highlight />
-    </PressableFeedback>
-  );
 }
 
 /** Una pista entera se toca: abre una hoja con cada sesión y su porqué. */
@@ -986,7 +864,6 @@ const styles = StyleSheet.create({
   small: { ...typography.caption },
   link: { ...typography.button },
   flex: { flex: 1 },
-  pad: { paddingHorizontal: 16, paddingBottom: 12 },
   card: { borderRadius: radii.lg, overflow: 'hidden' },
   row: { padding: 16, gap: 6 },
   groupRow: {
@@ -1002,27 +879,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   companions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  contactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    minHeight: 56,
-  },
-  round: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.pillFull,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roundWide: {
-    width: 'auto',
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 14,
-  },
   tapTarget: { minHeight: 44, justifyContent: 'center' },
   trackHead: { flexDirection: 'row', justifyContent: 'space-between' },
   squares: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },

@@ -22,12 +22,22 @@ export const NEVER_STORED: ReadonlySet<string> = new Set(
     .map(([name]) => name),
 );
 
+/**
+ * Una ficha que solo se ve HOY (se cubre el grupo, o un evento): mañana el
+ * servidor ya no la daría, así que no se queda en el móvil.
+ */
+const isTemporary = (data: unknown) =>
+  !!data &&
+  typeof data === 'object' &&
+  (data as { temporary?: unknown }).temporary === true;
+
 /** Solo se guarda lo que es de guardar: `meta.persist` y con datos. */
 export function dehydrateArea(qc: QueryClient): DehydratedState {
   return dehydrate(qc, {
     shouldDehydrateQuery: (q) =>
       q.state.status === 'success' &&
       q.meta?.persist === true &&
+      !isTemporary(q.state.data) &&
       !q.queryKey.some((k) => typeof k === 'string' && NEVER_STORED.has(k)),
   });
 }

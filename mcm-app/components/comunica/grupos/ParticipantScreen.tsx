@@ -54,6 +54,12 @@ import {
   whatsappUrl,
   type Phone,
 } from '@/utils/comunica/phone';
+import {
+  coverToday,
+  hiddenParticipantText,
+  isHidden,
+  missesCover,
+} from '@/utils/comunica/privacy';
 import { STREAK_THRESHOLD } from '@/utils/comunica/attendance';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
@@ -64,9 +70,11 @@ import {
   HEALTH_OTHER_A11Y,
   MARK_TEXT,
 } from '../comun/PersonMarks';
+import PrivacyNote from '../comun/PrivacyNote';
 import SyncBadge from '../comun/SyncBadge';
 import type { UploadState } from '../comun/UploadStatus';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
+import CoverCard from './CoverCard';
 import FichaAttendance, { useAttendance } from './FichaAttendance';
 import FichaNotices from './FichaNotices';
 import {
@@ -78,6 +86,7 @@ import {
   ScarfBlock,
 } from './FichaParts';
 import { HEALTH_LABEL, HEALTH_OFFLINE, isOfflineError } from './healthCopy';
+import { MonitorCardBody } from './MonitorCard';
 
 interface Props {
   personId: string;
@@ -93,13 +102,21 @@ export default function ParticipantScreen(props: Props) {
   const t = useComunicaTheme();
   const q = useParticipant(props.personId);
   const forbidden = isComunicaApiError(q.error) && q.error.code === 'forbidden';
+  // También es monitor/a: su ficha la abren coordinación y acompañamiento; el
+  // resto (que llega aquí desde una lista o un evento), su tarjeta.
+  const colleague =
+    forbidden &&
+    isComunicaApiError(q.error) &&
+    q.error.reason === 'monitor_profile';
   // Cargando, error y sin acceso van DENTRO de `AreaScreen`: así respetan la
   // cabecera transparente de iOS y la barra flotante, como la ficha.
   return (
     <>
       <Stack.Screen options={{ title: 'Ficha', headerLargeTitle: false }} />
       <AreaScreen onRefresh={() => q.refetch()}>
-        {forbidden ? (
+        {colleague ? (
+          <MonitorCardBody monitorId={props.personId} named />
+        ) : forbidden ? (
           // Sin decir si existe.
           <EmptyState
             icon="lock"
@@ -134,6 +151,9 @@ function Ficha({
   const { entries, outbox } = useOutbox();
   const p = profile.person;
   const canSeeHealth = !!me?.canSeeHealth;
+  // Lo que la delegación no le enseña: ni se pinta ni se dice que «falta».
+  const { hidden } = profile;
+  const noPhones = isHidden(hidden, 'phones');
   const health = useHealth(p.id, canSeeHealth);
   const personal = usePersonal(p.id, true);
   const now = comunicaNow();
@@ -222,16 +242,16 @@ function Ficha({
       tone: 'minor',
     });
   }
-  if (!health.data) {
-    // Sin el texto (sin conexión, sin permiso o cargando): solo las marcas.
-    if (profile.badges.healthNote) {
+  // Sin el texto (sin conexión, oculto o cargando): solo las marcas.
+  if (!health.data || health.data.hidden?.length) {
+    if (profile.badges.healthNote && !food.length && !treatments.length) {
       essentials.push({
         key: 'mark',
         text: MARK_TEXT.healthNote,
         tone: 'warn',
       });
     }
-    if (profile.badges.healthOther) {
+    if (profile.badges.healthOther && !other.length) {
       essentials.push({
         key: 'markOther',
         text: MARK_TEXT.healthOther,
@@ -261,6 +281,13 @@ function Ficha({
     () => [...(group.data?.participants ?? [])].sort(compareByLastName),
     [group.data],
   );
+  // «Hoy le estoy cubriendo», si le falta algo de lo que abre.
+  const locked = missesCover(hidden);
+  const ownGroup = useGroupDetail(
+    locked || profile.temporary ? (profile.group?.id ?? '') : '',
+  );
+  const cover = coverToday(ownGroup.data, now);
+  const hiddenText = hiddenParticipantText(hidden);
   const near = fromGroup ? neighbors(sorted, p.id) : { prev: null, next: null };
   const go = (id: string) =>
     // `replace`: «atrás» vuelve al sitio de origen y no arrastra `sessionId`.
@@ -298,7 +325,8 @@ function Ficha({
         </View>
       </View>
 
-      {profile.consents.goHomeAlone === false ? (
+      {/* Con las autorizaciones ocultas, la marca llega igual. */}
+      {profile.consents.goHomeAlone === false || profile.badges.notHomeAlone ? (
         <View
           style={[styles.homeAlone, { backgroundColor: t.warningSoft }]}
           accessibilityRole="alert"
@@ -369,66 +397,82 @@ function Ficha({
         </View>
       ) : null}
 
-      {/* Contacto */}
-      <FichaSection title="Contacto">
-        {hasContactRows ? (
-          <View style={[styles.list, { backgroundColor: t.card }]}>
-            {ownPhone ? (
-              <ContactRow
-                name={p.firstName}
-                tag="Suyo"
-                sub={ownPhone.display}
-                phone={ownPhone}
-                whatsapp={canWhatsappMinor(profile.consents.whatsapp)}
-              />
-            ) : null}
-            {profile.guardians.map((g) => {
-              const ph = cleanPhone(g.phone);
-              const rel = g.relationship;
-              return (
+      {profile.group && (locked ? cover === 'available' : cover === 'today') ? (
+        <CoverCard
+          groupId={profile.group.id}
+          cover={cover}
+          hidden={hiddenText}
+        />
+      ) : (
+        <PrivacyNote text={hiddenText} />
+      )}
+
+      {/* Contacto: con los teléfonos ocultos y nada más, no sale. */}
+      {hasContactRows || !noPhones ? (
+        <FichaSection title="Contacto">
+          {hasContactRows ? (
+            <View style={[styles.list, { backgroundColor: t.card }]}>
+              {ownPhone ? (
                 <ContactRow
-                  key={g.id}
-                  name={g.fullName}
-                  sub={
-                    ph
-                      ? [rel, ph.display].filter(Boolean).join(' · ')
-                      : [rel, 'sin teléfono'].filter(Boolean).join(' · ')
-                  }
-                  phone={ph}
-                  whatsapp
-                  email={g.email}
+                  name={p.firstName}
+                  tag="Suyo"
+                  sub={ownPhone.display}
+                  phone={ownPhone}
+                  whatsapp={canWhatsappMinor(profile.consents.whatsapp)}
                 />
-              );
-            })}
-            {emergency ? (
-              <ContactRow
-                name="Emergencias"
-                sub={emergency.display}
-                phone={emergency}
-                whatsapp={false}
-              />
-            ) : null}
-          </View>
-        ) : null}
-        {!hasContactRows ? (
-          <Hint text="En esta ficha no se ve familia ni teléfonos. Avisa a coordinación: o faltan en el CRM, o el entorno personal no está asignado a la delegación." />
-        ) : !tutor ? (
-          <Hint text="Nadie de la familia tiene teléfono en el CRM. Avisa a coordinación para que lo completen." />
-        ) : null}
-      </FichaSection>
+              ) : null}
+              {profile.guardians.map((g) => {
+                const ph = cleanPhone(g.phone);
+                const rel = g.relationship;
+                return (
+                  <ContactRow
+                    key={g.id}
+                    name={g.fullName}
+                    sub={
+                      noPhones
+                        ? rel
+                        : [rel, ph ? ph.display : 'sin teléfono']
+                            .filter(Boolean)
+                            .join(' · ')
+                    }
+                    phone={ph}
+                    whatsapp
+                    email={g.email}
+                  />
+                );
+              })}
+              {emergency ? (
+                <ContactRow
+                  name="Emergencias"
+                  sub={emergency.display}
+                  phone={emergency}
+                  whatsapp={false}
+                />
+              ) : null}
+            </View>
+          ) : null}
+          {!hasContactRows ? (
+            <Hint text="En esta ficha no se ve familia ni teléfonos. Avisa a coordinación: o faltan en el CRM, o el entorno personal no está asignado a la delegación." />
+          ) : !tutor && !noPhones ? (
+            <Hint text="Nadie de la familia tiene teléfono en el CRM. Avisa a coordinación para que lo completen." />
+          ) : null}
+        </FichaSection>
+      ) : null}
 
       <FichaAttendance profile={profile} model={attendance} />
 
-      <FichaNotices
-        personId={p.id}
-        firstName={p.firstName}
-        notices={notices}
-        limit={profile.noticeLimit}
-        uploadOf={uploadOf}
-        onRetry={(k) => void outbox?.retry(k)}
-        today={today}
-        sessionId={sessionId}
-      />
+      {isHidden(hidden, 'notices') ? null : (
+        <FichaNotices
+          personId={p.id}
+          firstName={p.firstName}
+          notices={notices}
+          limit={profile.noticeLimit}
+          uploadOf={uploadOf}
+          onRetry={(k) => void outbox?.retry(k)}
+          today={today}
+          sessionId={sessionId}
+        />
+      )}
 
       {/* Salud: solo con permiso y solo con conexión; sin texto, no sale. */}
       {canSeeHealth ? (
@@ -463,7 +507,9 @@ function Ficha({
       />
 
       <View style={styles.folds}>
-        <ConsentsFold consents={profile.consents} />
+        {isHidden(hidden, 'consents') ? null : (
+          <ConsentsFold consents={profile.consents} />
+        )}
         <PersonalFold query={personal} />
       </View>
 
