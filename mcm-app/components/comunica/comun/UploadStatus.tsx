@@ -38,9 +38,12 @@ const ICON = {
 export default function UploadStatus({
   state,
   onRetry,
+  onDiscard,
 }: {
   state: UploadState;
   onRetry?: () => void;
+  /** Lo que no va a entrar solo se puede quitar (quien llama pregunta antes). */
+  onDiscard?: () => void;
 }) {
   const t = useComunicaTheme();
   const bad = state === 'failed' || state === 'stuck';
@@ -65,12 +68,29 @@ export default function UploadStatus({
           </Text>
         </PressableFeedback>
       ) : null}
+      {bad && onDiscard ? (
+        <PressableFeedback
+          onPress={onDiscard}
+          accessibilityRole="button"
+          accessibilityLabel="Descartar"
+          hitSlop={12}
+        >
+          <Text style={[styles.text, styles.retry, { color: t.dangerText }]}>
+            · Descartar
+          </Text>
+        </PressableFeedback>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
   text: { ...typography.caption },
   retry: { fontWeight: '600' },
 });

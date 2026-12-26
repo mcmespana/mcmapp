@@ -42,7 +42,9 @@ import { addDays, madridTime } from './madrid';
 import { nameKey } from './nameKey';
 import { roomHeading, sortRooms } from './rooms';
 import { levelOrder, levelSectionKey } from './schoolLevels';
-import { fold } from './search';
+import { fold, matchesQuery } from './search';
+
+export { matchesQuery };
 
 // ── La cola ─────────────────────────────────────────────────────────────────
 
@@ -743,12 +745,6 @@ export function checkinRows(
 /** «Nefeli (C6)» o solo el nombre. */
 export const groupLabel = (g: { name: string; code: string | null }) =>
   g.code && g.code !== g.name ? `${g.name} (${g.code})` : g.name;
-
-/** Busca por trozos y sin tildes: «lu gar» encuentra a «Lucía García». */
-export function matchesQuery(haystack: string, query: string): boolean {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  return words.every((w) => haystack.includes(w));
-}
 
 const passes = (r: CheckinRowModel, f: CheckinFilter) =>
   f === 'all' || (!r.out && f === r.eff.status);

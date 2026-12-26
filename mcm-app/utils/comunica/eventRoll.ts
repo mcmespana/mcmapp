@@ -29,6 +29,7 @@ import { longDay } from './dates';
 import { madridDay, madridTime } from './madrid';
 import { proposeSession } from './pasarLista';
 import { levelOrder, levelSectionKey } from './schoolLevels';
+import { matchesQuery } from './search';
 import { canMarkSession } from './sessions';
 import type { RollDraft } from './rollDraft';
 
@@ -186,7 +187,7 @@ const matches = (
   r: { chip: string; haystack: string },
   chip: string,
   q: string,
-) => (!chip || r.chip === chip) && (!q || r.haystack.includes(q));
+) => (!chip || r.chip === chip) && matchesQuery(r.haystack, q);
 
 /**
  * La lista por cursos (`sticpa_pl_ev_secciones_html`): los de la delegación
@@ -204,8 +205,7 @@ export function courseSections(
     monitorsOpen = false,
   }: { chip?: string; query?: string; monitorsOpen?: boolean },
 ): ListSection[] {
-  const q = fold(query);
-  const shown = rows.filter((r) => matches(r, chip, q));
+  const shown = rows.filter((r) => matches(r, chip, query));
   // Las personas de fuera (papel «Externo» en el CRM) van aparte, detrás de los demás (20/12/2026).
   const kids = shown.filter((r) => !r.monitor && !r.person.external);
   const external = shown.filter((r) => !r.monitor && r.person.external);
@@ -276,7 +276,7 @@ export function courseSections(
   if (monitors.length > 0) {
     // Abierto si se pide (el chip «Monitores», tocar la cabecera) o si el
     // buscador ha encontrado a alguien dentro.
-    const open = monitorsOpen || chip === MONITOR_CHIP || !!q;
+    const open = monitorsOpen || chip === MONITOR_CHIP || !!query.trim();
     sections.push({
       key: 'monitors',
       title: rows.some((r) => r.person.role === 'team')
@@ -293,7 +293,7 @@ export function courseSections(
   }
 
   const gone =
-    chip === MONITOR_CHIP ? [] : out.filter((r) => matches(r, chip, q));
+    chip === MONITOR_CHIP ? [] : out.filter((r) => matches(r, chip, query));
   if (gone.length > 0) {
     sections.push({
       key: 'not-going',
@@ -318,7 +318,6 @@ export function groupSections(
   out: readonly OutRow[],
   { chip = '', query = '' }: { chip?: string; query?: string },
 ): { sections: ListSection[]; chips: Chip[]; rows: EventRow[] } {
-  const q = fold(query);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const sections: ListSection[] = [];
   const chips: Chip[] = [];
@@ -333,7 +332,7 @@ export function groupSections(
     all.push(...regrouped);
     if (people.length > 0)
       chips.push({ key, label: title, count: people.length });
-    const shown = regrouped.filter((r) => matches(r, chip, q));
+    const shown = regrouped.filter((r) => matches(r, chip, query));
     if (shown.length === 0) return;
     const data: ListItem[] = [];
     if (unregistered.length > 0) {
@@ -366,7 +365,7 @@ export function groupSections(
       .filter((r): r is EventRow => !!r),
     [],
   );
-  const gone = out.filter((r) => !chip && (!q || r.haystack.includes(q)));
+  const gone = out.filter((r) => !chip && matchesQuery(r.haystack, query));
   if (gone.length > 0) {
     sections.push({
       key: 'not-going',
