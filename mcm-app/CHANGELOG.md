@@ -4,6 +4,25 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 00:50 — 2.8: avisos y sugerencias del cantoral, directos al Buzón del editor
+
+- **Avisar de un fallo y sugerir una canción** entran directamente en el Buzón del editor (`services/songReports.ts`), con copia en Firebase.
+  Si la web no contesta, van a Firebase con la misma clave: aunque llegue por los dos caminos, es un solo aviso.
+- El aviso que da la app sola cuando una canción no se puede leer sale una vez por canción mientras esté abierta, no cada vez que se entra.
+- Solo JS, pero sale con la 2.8.
+
+## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
+
+- **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
+  apellido ya encuentra a la persona (`matchesQuery`, `utils/comunica/search.ts`).
+- **Acompañamientos**: programar después de escribir en «Ya hemos hablado» no borra el texto (la hoja se queda abierta para guardarlo), y el
+  botón general programa otro aunque ya haya uno con esa persona, en vez de moverlo.
+- **Avisos de comportamiento** que el servidor rechaza: se pueden descartar, no solo reintentar.
+- **«Avisos en este móvil»**: salen también la sesión del sábado y los acompañamientos por apuntar, a quien le llegan. Sin interruptor: el
+  servidor aún no tiene una preferencia para ellos.
+- **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
+- Solo JS.
+
 ## 2026-12-26 23:53 — 2.8: coros y playlists, por la web del editor
 
 - **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
@@ -24,6 +43,8 @@
 - **Una canción que cambia de número o de categoría ya no desaparece** de «Tu selección», las playlists del coro, su historial ni los enlaces:
   se busca por su nombre sin el número (`utils/songRef.ts`, `components/playlist/SelectionKeeper.tsx`). Con dos del mismo nombre no se adivina.
 - La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
+- Si el control antirrobots de Vercel corta un guardado, el cambio se queda en la cola del móvil y se envía después; antes se descartaba.
 - Versión y `runtimeVersion` 2.8.0: va en build nativa.
 
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica

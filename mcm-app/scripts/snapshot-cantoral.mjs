@@ -50,7 +50,7 @@ function countSongs(data) {
   );
 }
 
-const WEB = 'https://cantoral-editor.vercel.app/api/catalogo';
+const WEB = 'https://cantoraladmin.movimientoconsolacion.com/api/catalogo';
 
 async function web(path) {
   const res = await fetch(`${WEB}${path}`, {

@@ -22,7 +22,7 @@ completa con su X y su «Guardar».
 ## El editor web
 
 En el menú de la canción, debajo de «Editar canción», está **Editar en la web**:
-abre esa misma canción en `https://cantoral-editor.vercel.app` (repo
+abre esa misma canción en `https://cantoraladmin.movimientoconsolacion.com` (repo
 `mcmapp-cantoral`, carpeta `editor/`). El de la app sigue igual y sirve para
 arreglos rápidos; el web, sobre todo en escritorio, lo tiene todo.
 

@@ -88,6 +88,11 @@ async function call<T>(
       signal: ctrl.signal,
     });
     const data = (await res.json().catch(() => ({}))) as Record<string, any>;
+    // Un 403 sin motivo no es del cantoral, que siempre dice por qué: es el
+    // control antirrobots de Vercel. No ha llegado, así que no se descarta.
+    if (res.status === 403 && typeof data.error !== 'string') {
+      throw new EditorApiError('El cantoral no contesta', 0);
+    }
     if (!res.ok) {
       throw new EditorApiError(
         typeof data.error === 'string'

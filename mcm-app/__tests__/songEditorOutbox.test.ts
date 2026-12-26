@@ -62,7 +62,9 @@ beforeEach(async () => {
     const { title } = JSON.parse(init.body);
     const status = await answer(title);
     if (status === 200) received.push(title);
-    return { ok: status === 200, status, json: async () => ({}) };
+    // Como el cantoral: un rechazo siempre dice por qué.
+    const body = status === 200 ? {} : { error: `No (${status})` };
+    return { ok: status === 200, status, json: async () => body };
   }) as unknown as typeof fetch;
 });
 afterEach(() => {
@@ -106,6 +108,17 @@ it.each([400, 403, 404])('un %i es un rechazo: se descarta', async (status) => {
   answer = async () => status;
   expect(await service.flushOutbox()).toBe(0);
   expect(await stored()).toEqual([]);
+});
+
+it('el control antirrobots de Vercel no es un rechazo: nada se pierde', async () => {
+  global.fetch = jest.fn(async () => ({
+    ok: false,
+    status: 403,
+    json: async () => JSON.parse('<!DOCTYPE html>'),
+  })) as unknown as typeof fetch;
+  expect(await service.flushOutbox()).toBe(1);
+  expect((await save('dos')).where).toBe('queued');
+  expect(await stored()).toEqual(['uno', 'dos']);
 });
 
 describe('dos cosas a la vez', () => {

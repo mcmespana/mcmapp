@@ -32,6 +32,8 @@ export interface WebIndex {
   };
   tags: { updatedAt: number; huella: string };
   packs: { updatedAt: number; huella: string };
+  /** Los ajustes de MCM Cantoral, enteros. MCM App no los usa. */
+  cantoralConfig?: { updatedAt: number; data: Record<string, unknown> };
 }
 
 /** De qué trozos salió lo que hay guardado. Sin esto, salió de Firebase. */

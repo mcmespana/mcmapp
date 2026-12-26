@@ -13,7 +13,7 @@
  *     name: "Coro Consolación Castellón",
  *     nameKey: "coro-consolacion-castellon",     ← para detectar duplicados
  *     createdAt, updatedAt,
- *     createdBy: { deviceId, name? },            ← quién lo creó (para el panel)
+ *     createdBy: { deviceId, name? },            ← quién lo creó (para el editor)
  *     playlists: {
  *       "1234": { name, createdAt, updatedAt, songCount, by?, ownerDeviceId? }
  *     },
@@ -31,7 +31,7 @@
  * índice, para poder pintar la lista de un coro con una sola lectura ligera.
  *
  * Sin permisos: cualquiera puede crear un coro y subirle playlists. Borrar un
- * coro se hace desde el panel de admin (por eso guardamos `createdBy`).
+ * coro se hace desde el editor (sección Coros) (por eso guardamos `createdBy`).
  */
 import { getDatabase, ref, get, set, update } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
@@ -141,7 +141,7 @@ export async function listChoirs(): Promise<Choir[]> {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Un coro concreto, o null si ya no existe (lo borró el panel). */
+/** Un coro concreto, o null si ya no existe (se borró en el editor). */
 export async function fetchChoir(choirId: string): Promise<Choir | null> {
   checkChoirId(choirId);
   const raw = await webFirst(
@@ -241,7 +241,7 @@ export async function upsertChoirPlaylistInFirebase(
     ...(entry.ownerDeviceId ? { ownerDeviceId: entry.ownerDeviceId } : {}),
   };
   // Una sola escritura multi-path: la entrada y el `updatedAt` del coro (que
-  // es lo que ordena la lista de coros por actividad en el panel).
+  // es lo que ordena la lista de coros por actividad en el editor).
   await update(choirRef(choirId), {
     [`playlists/${entry.code}`]: value,
     ...(songs && songs.length

@@ -63,7 +63,7 @@ export interface ChoirPlaylistEntry {
 
 /**
  * Orden en el que se enseñan las playlists de un coro: la más recientemente
- * modificada arriba. El panel puede retocar `updatedAt` justamente para
+ * modificada arriba. El editor puede retocar `updatedAt` justamente para
  * reordenarlas a mano.
  */
 export function sortChoirPlaylists(
