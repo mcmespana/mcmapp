@@ -11,7 +11,7 @@ Funciones programadas que mantienen Firebase Realtime Database limpio.
 
 ## Requisitos
 
-- Node.js 20 (`engines.node` en `package.json`).
+- Node.js 22 (`engines.node` en `package.json`).
 - Proyecto Firebase en **plan Blaze** (las scheduled functions lo exigen).
 - `firebase-tools` instalado globalmente (`npm i -g firebase-tools`).
 

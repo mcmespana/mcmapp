@@ -46,6 +46,11 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
 - Solo JS.
 
+## 2026-12-27 00:08 — Las Cloud Functions pasan a Node 22
+
+- `functions/package.json` y `firebase.json`: Google retiró Node 20 el 30/10/2026 y ya no deja desplegar con él. Sin este cambio no se podía
+  publicar el arreglo de `cacheCalendarIcs`. La app no cambia.
+
 ## 2026-12-26 23:53 — 2.8: coros y playlists, por la web del editor
 
 - **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
