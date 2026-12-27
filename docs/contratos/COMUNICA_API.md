@@ -156,6 +156,16 @@ El glosario completo está en el plan 00 §1. Lo mínimo:
   no tiene sábados que contar. Solo si la persona tiene relación vigente de
   participante con la delegación; si no, **403 sin decir si existe**. El
   móvil la guarda: **sin datos personales ni salud**.
+- **La matriz de privacidad** (`comunicaMiddleware:docs/PRIVACIDAD.md`): cada
+  delegación decide qué ve cada papel. Lo oculto **no viaja** y su clave va en
+  `hidden` (ficha, datos personales, salud y tarjeta o ficha de un monitor);
+  una clave desconocida se ignora. `temporary: true` = se abre solo por hoy (un
+  evento, un grupo cubierto): no se guarda. `Me.privacyTag` cambia con la
+  matriz: la app tira las fichas guardadas. Un monitor/a no se abre como
+  participante a otro monitor/a: 403 `monitor_profile`.
+- `POST /v1/groups/:id/cover` → `{ day }`. «Hoy le estoy cubriendo»: abre los
+  teléfonos y la salud de ese grupo hasta medianoche. Se ofrece solo si
+  `GET /v1/groups/:id` trae `cover` (`available` o `today`).
 - `GET /v1/people/:id/personal` → nacimiento, documento (`kindLabel`,
   `number`), dirección en una línea, ciudad, centro, correo, talla, etapa,
   nivel COM y nº de persona. **El móvil no lo guarda nunca** (decisión
@@ -227,6 +237,9 @@ coordinación y acompañamiento vigentes (`alcance-coord`).
 - `GET /v1/monitors/:id` → la ficha del monitor (sin seguimientos, sin
   familia, sin salud). Coordinación (monitor de su alcance) o acompañamiento;
   si no, 403.
+- `GET /v1/monitors/:id/card` → la tarjeta de un monitor/a de la delegación,
+  para cualquiera del equipo: nombre, grupos y, si la matriz lo enseña,
+  teléfono (con `doNotCall`), correo y alergias. No se guarda nunca.
 - **Acompañamiento** (propietario, 23/12/2026). Todo pide el papel de
   acompañamiento; **coordinación sin él, 403** (también es acompañada).
   - `GET /v1/accompaniment` → `{ season, goal, canAppoint, companions:
@@ -613,6 +626,7 @@ Original: `comunicaMiddleware:src/contract-managed-events.ts`; la app tiene la c
   `illnesses` y `other`; solo los campos con texto. Solo con
   `canSeeHealth` (si no, 403) y de alguien de la delegación. La app la pide
   con conexión, la tiene un minuto en memoria y no la guarda nunca.
+  Lo que la delegación no enseña va en `hidden`, no como un error.
   Mientras no se decida `salud-no`: con «datos de salud» a «No», `items`
   vacío (lo que hace el globo del plugin).
 

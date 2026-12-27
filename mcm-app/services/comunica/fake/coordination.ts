@@ -31,6 +31,7 @@ import {
   MeetingWriteResult,
   RollReminderResult,
   RollReminderWrite,
+  MonitorCard,
   MonitorDetail,
   MonitorsRoll,
   MonitorsRollWrite,
@@ -44,6 +45,7 @@ import {
   SessionTodayWrite,
   type Stage,
   type StageStrip,
+  TEAM_ROLES,
   type TeamMember,
 } from '../contract';
 import { ComunicaApiError, type ComunicaApi } from '../client';
@@ -90,6 +92,8 @@ export interface CoordinationCtx {
   today: () => string;
   seen: Map<string, unknown>;
   bumpWrites: (n?: number) => void;
+  /** La matriz estricta: los monitores no se ven los datos entre ellos. */
+  strict: () => boolean;
 }
 
 type CoordinationApi = Pick<
@@ -104,6 +108,7 @@ type CoordinationApi = Pick<
   | 'createMeeting'
   | 'sendRollReminders'
   | 'getMonitor'
+  | 'getMonitorCard'
   | 'getFollowUps'
   | 'createFollowUp'
   | 'createSessionToday'
@@ -938,6 +943,46 @@ export function createCoordinationRoutes(
           ...(prof?.academic ? { academic: prof.academic } : {}),
           personal: prof?.personal ?? [],
         },
+      });
+    },
+
+    // La tarjeta: cualquiera del equipo, de cualquier monitor de SU delegación.
+    async getMonitorCard(pid) {
+      await ctx.gate('monitorCard');
+      if (!ctx.roles().some((r) => TEAM_ROLES.includes(r))) throw forbidden();
+      const gs = groupsOfMonitor(pid);
+      if (!person(pid) || gs.length === 0) throw forbidden();
+      const prof = d().monitorProfiles[pid];
+      const open = !ctx.strict() || isCoord() || isAcomp();
+      const phone = (raw?: string) => {
+        const p = open ? cleanPhone(raw) : null;
+        return p
+          ? { display: p.display, tel: p.tel, whatsapp: p.wa }
+          : undefined;
+      };
+      const mobile = phone(prof?.mobile);
+      const other = phone(prof?.otherPhone);
+      const photoUrl = photoOf(pid);
+      const p = person(pid)!;
+      return MonitorCard.parse({
+        generatedAt: ctx.nowIso(),
+        monitor: {
+          id: p.id,
+          firstName: p.firstName,
+          lastName: p.lastName,
+          ...(photoUrl ? { photoUrl } : {}),
+          groups: gs.map((g) => ({ id: g.id, code: g.code, name: g.name })),
+        },
+        ...(mobile ? { mobile } : {}),
+        ...(other ? { otherPhone: other } : {}),
+        ...(open && prof?.email ? { email: prof.email } : {}),
+        ...(open && prof?.doNotCall ? { doNotCall: true } : {}),
+        allergies: (d().health[pid] ?? []).flatMap((i) =>
+          i.kind === 'allergies' || i.kind === 'intolerances'
+            ? [{ kind: i.kind, text: i.text }]
+            : [],
+        ),
+        hidden: open ? [] : ['phones', 'mail'],
       });
     },
 

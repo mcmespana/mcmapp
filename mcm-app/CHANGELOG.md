@@ -10,6 +10,23 @@
 - No mide pantalla por pantalla: mandaría los params de cada ruta, y en Comunica llevan ids de personas. Los errores de JS siguen yendo solo a Sentry.
 - EAS CLI 28.5 en los workflows (antes 21.0.2): lo pide la subida de símbolos de `eas.json`.
 
+## 2026-12-27 05:10 — La tarjeta de un monitor enseña lo que su delegación haya abierto
+
+Los datos delicados ya no tienen un «nunca» fijo: cada delegación decide en Comunica Tools. Si abre a los monitores la otra salud, la
+dirección, los certificados o los apuntes de otro monitor, llegan en su tarjeta (`more` de `GET /v1/monitors/:id/card`), por apartados.
+De partida no hay nada abierto. Nada de esto se guarda en el móvil.
+
+## 2026-12-27 00:40 — Comunica: cada delegación decide quién ve qué
+
+- **La app pinta solo lo que su delegación enseña.** La matriz se edita en Comunica Tools → Privacidad y la aplica el servidor: por cada
+  dato (teléfonos, correos, salud, dirección, documento, autorizaciones, avisos) y papel, «No», «Su grupo», «Su etapa» o «Toda la
+  delegación». Lo oculto se dice en una línea con candado, sin confundirlo con un dato que falta (`utils/comunica/privacy.ts`).
+- **La ficha de un monitor ya no se abre a sus compañeros**: sale una tarjeta con sus grupos y lo que la delegación enseñe
+  (`components/comunica/grupos/MonitorCard.tsx`).
+- **«Hoy le estoy cubriendo»**, en otro grupo y en sus fichas: abre teléfonos y salud hasta medianoche y queda apuntado (`CoverCard.tsx`).
+- Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
+- Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
+
 ## 2026-12-27 00:50 — 2.8: avisos y sugerencias del cantoral, directos al Buzón del editor
 
 - **Avisar de un fallo y sugerir una canción** entran directamente en el Buzón del editor (`services/songReports.ts`), con copia en Firebase.

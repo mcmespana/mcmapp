@@ -77,7 +77,9 @@ import {
   CodeResponse,
   ErrorBody,
   type ErrorCode,
+  CoverResult,
   GroupDetail,
+  MonitorCard,
   GroupsResponse,
   HealthNote,
   type MembershipGroupWrite,
@@ -319,6 +321,8 @@ export interface ComunicaApi {
   getPerson(personId: string, opts?: ReadOptions): Promise<ParticipantProfile>;
   /** Las fichas de un grupo de una vez (la precarga): `GET /v1/groups/:id/people`. */
   getGroupPeople(groupId: string): Promise<GroupPeople>;
+  /** «Hoy le estoy cubriendo»: abre los datos de ese grupo, solo hoy. */
+  coverGroup(groupId: string): Promise<CoverResult>;
   /** Nunca se guarda: solo con conexión. */
   getPersonal(personId: string): Promise<PersonalData>;
   createNotice(personId: string, body: NoticeWrite): Promise<NoticeWriteResult>;
@@ -388,6 +392,8 @@ export interface ComunicaApi {
     body: SessionPlanReadWrite,
   ): Promise<SessionPlanReadResult>;
   getMonitor(monitorId: string, opts?: ReadOptions): Promise<MonitorDetail>;
+  /** Lo que un compañero ve de un monitor/a. Puede llevar alergias: nunca se guarda. */
+  getMonitorCard(monitorId: string): Promise<MonitorCard>;
   /** Nunca se guarda: lo que una persona escribió sobre otra. */
   getFollowUps(monitorId: string): Promise<FollowUpsResponse>;
   createFollowUp(
@@ -848,6 +854,8 @@ export function createHttpClient({
         undefined,
         READ_RETRIES,
       ),
+    coverGroup: (gid) =>
+      request('POST', `/v1/groups/${enc(gid)}/cover`, CoverResult, {}),
     getPersonal: (id) =>
       request('GET', `/v1/people/${enc(id)}/personal`, PersonalData),
     createNotice: (id, body) =>
@@ -1064,6 +1072,8 @@ export function createHttpClient({
         READ_RETRIES,
       ),
     // Como la salud: no se reintenta ni se guarda; o llega, o «sin conexión».
+    getMonitorCard: (id) =>
+      request('GET', `/v1/monitors/${enc(id)}/card`, MonitorCard),
     getFollowUps: (id) =>
       request('GET', `/v1/monitors/${enc(id)}/follow-ups`, FollowUpsResponse),
     createFollowUp: (id, body) =>
