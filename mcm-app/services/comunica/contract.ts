@@ -2338,6 +2338,20 @@ export const MonitorCard = read({
   allergies: z.array(
     z.object({ kind: z.enum(['allergies', 'intolerances']), text: z.string() }),
   ),
+  /**
+   * Lo delicado, solo si su delegación lo ha abierto a los monitores: otra
+   * salud, dirección y nacimiento, certificados, incidencias y valoraciones o
+   * notas de acompañamiento. Sin filas = abierto y sin nada anotado.
+   */
+  more: z
+    .array(
+      z.object({
+        block: z.string(),
+        title: z.string(),
+        rows: z.array(z.object({ label: z.string(), value: z.string() })),
+      }),
+    )
+    .optional(),
   hidden: Hidden,
 });
 export type MonitorCard = z.infer<typeof MonitorCard>;
