@@ -1,7 +1,8 @@
 // Una persona acompañada, de un vistazo: sus momentos del curso y lo primero
 // que haya que mirar de su tarea (racha de faltas, lista sin pasar) o el
-// resumen del trimestre. Si ya hay día puesto, su pastilla de color. Tocar abre su ficha, con anterior y siguiente dentro
-// de la lista de la que se viene (`from`).
+// resumen del trimestre. Si ya hay día puesto, la barrita de ese momento va de
+// otro color. Tocar abre su ficha, con anterior y siguiente dentro de la lista
+// de la que se viene (`from`).
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -16,11 +17,10 @@ import type {
 import { useMonitorDetail } from '@/hooks/comunica/coordination';
 import { madridDay } from '@/utils/comunica/madrid';
 import { momentsState, momentsText } from '@/utils/comunica/accompaniment';
-import { planChip } from '@/utils/comunica/accompanimentPlans';
+import { planChip, planStatus } from '@/utils/comunica/accompanimentPlans';
 import { memberLine } from '@/utils/comunica/monitorsRoll';
 import { accompaniedLine } from '@/utils/comunica/trimester';
 import PersonRow from '../comun/PersonRow';
-import StatusChip from '../comun/StatusChip';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { memberAsPerson } from '../pasar-lista/RollRow';
 import Moments, { NoticeLine } from './Moments';
@@ -49,9 +49,9 @@ export default function AccompaniedRow({
   const detail = useMonitorDetail(member.id);
   const today = madridDay(comunicaNow());
   const line = detail.data ? accompaniedLine(detail.data, today) : null;
-  const chip = plan ? planChip(plan, comunicaNow()) : null;
+  const planned = plan ? planStatus(plan, comunicaNow()) : undefined;
   const spoken = [
-    chip?.label,
+    plan ? planChip(plan, comunicaNow()).label : null,
     isViewer ? 'Tus momentos no los ves aquí' : null,
     dates ? momentsText(momentsState(dates, today, goal), goal) : null,
     line?.text,
@@ -72,17 +72,12 @@ export default function AccompaniedRow({
       accessibilityHint="Abre su ficha"
       below={
         <View style={styles.below}>
-          {chip ? (
-            <View style={styles.chip}>
-              <StatusChip label={chip.label} tone={chip.tone} />
-            </View>
-          ) : null}
           {isViewer ? (
             <Text style={[styles.small, { color: t.textSecondary }]}>
               Tus momentos no los ves aquí
             </Text>
           ) : (
-            <Moments dates={dates} goal={goal} />
+            <Moments dates={dates} goal={goal} planned={planned} />
           )}
           {line ? <NoticeLine text={line.text} alert={line.alert} /> : null}
         </View>
@@ -94,6 +89,5 @@ export default function AccompaniedRow({
 
 const styles = StyleSheet.create({
   below: { gap: 2 },
-  chip: { paddingVertical: 2 },
   small: { ...typography.caption },
 });
