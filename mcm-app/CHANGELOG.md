@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 05:10 — La tarjeta de un monitor enseña lo que su delegación haya abierto
+
+Los datos delicados ya no tienen un «nunca» fijo: cada delegación decide en Comunica Tools. Si abre a los monitores la otra salud, la
+dirección, los certificados o los apuntes de otro monitor, llegan en su tarjeta (`more` de `GET /v1/monitors/:id/card`), por apartados.
+De partida no hay nada abierto. Nada de esto se guarda en el móvil.
+
 ## 2026-12-27 00:40 — Comunica: cada delegación decide quién ve qué
 
 - **La app pinta solo lo que su delegación enseña.** La matriz se edita en Comunica Tools → Privacidad y la aplica el servidor: por cada
