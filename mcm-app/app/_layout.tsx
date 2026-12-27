@@ -7,6 +7,7 @@
 // que lo que corre al arrancar va en `@/utils/arranque`, sin nombre.
 import '@/utils/arranque';
 import { wrapRoot } from '@/utils/sentry';
+import { Observe, ObserveRoot } from 'expo-observe';
 
 import { registerBackgroundOta } from '@/services/backgroundOta';
 import usePushNotifications from '../notifications/usePushNotifications'; // Hook para notificaciones push
@@ -203,6 +204,11 @@ function InnerLayout() {
     if (welcome !== 'checking') releaseSplash();
   }, [welcome]);
 
+  // Expo Observe: la app ya se puede usar (solo cuenta la primera llamada).
+  useEffect(() => {
+    if (welcome === 'done' && !profileLoading) Observe.markInteractive();
+  }, [welcome, profileLoading]);
+
   // Redirigir al onboarding si:
   //   - la config global pide onboarding (`showOnboarding`)
   //   - el usuario no lo ha completado ni lo ha saltado (`profileType === null`)
@@ -356,4 +362,5 @@ const styles = StyleSheet.create({
 
 // `wrapRoot` es la identidad cuando Sentry está apagado (sin DSN), así que el
 // árbol de componentes no cambia en absoluto en ese caso.
-export default wrapRoot(RootLayout);
+// `ObserveRoot` mide el primer pintado (ver `utils/observe.ts`).
+export default ObserveRoot.wrap(wrapRoot(RootLayout));

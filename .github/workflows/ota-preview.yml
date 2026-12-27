@@ -126,7 +126,7 @@ jobs:
         # Pineado a propósito — subir deliberadamente, no usar @latest (una
         # major nueva del CLI podría romper esta OTA sin ningún cambio en
         # el repo, y dos runs del mismo commit se comportarían distinto).
-        run: npm install -g eas-cli@21.0.2
+        run: npm install -g eas-cli@28.5.0
 
       - name: Instalar dependencias
         working-directory: ./mcm-app
