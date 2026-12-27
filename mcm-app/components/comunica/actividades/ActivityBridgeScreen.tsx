@@ -24,7 +24,7 @@ export default function ActivityBridgeScreen({ slug }: { slug: string }) {
       router.replace({
         pathname: '/comunica/actividades/[eventId]',
         params: { eventId: id },
-      } as never);
+      });
   }, [id, router]);
 
   const colors = {
@@ -39,7 +39,7 @@ export default function ActivityBridgeScreen({ slug }: { slug: string }) {
           icon="lock"
           title="Entra para apuntarte"
           actionLabel="Entrar"
-          onAction={() => router.replace('/comunica' as never)}
+          onAction={() => router.replace('/comunica')}
           {...colors}
         />
       </AreaScreen>
@@ -52,7 +52,7 @@ export default function ActivityBridgeScreen({ slug }: { slug: string }) {
           icon="inbox"
           title="Esta actividad ya no está disponible"
           actionLabel="Ver eventos"
-          onAction={() => router.replace('/comunica/actividades' as never)}
+          onAction={() => router.replace('/comunica/actividades')}
           {...colors}
         />
       </AreaScreen>

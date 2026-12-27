@@ -63,7 +63,7 @@ type Status = 'loading' | 'granted' | 'denied' | 'undetermined' | 'hidden';
 
 async function readPermissionStatus(): Promise<Exclude<Status, 'loading'>> {
   try {
-    const res = (await Notifications.getPermissionsAsync()) as any;
+    const res = await Notifications.getPermissionsAsync();
     if (res?.granted) return 'granted';
     // iOS provisional: notificaciones silenciosas concedidas implícitamente
     if (res?.ios?.status === 3 /* provisional */) return 'granted';
@@ -140,7 +140,7 @@ export default function NotificationPermissionBanner({
   const handleActivate = useCallback(async () => {
     if (status === 'undetermined') {
       try {
-        const res = (await Notifications.requestPermissionsAsync()) as any;
+        const res = await Notifications.requestPermissionsAsync();
         if (res?.granted) {
           // El usuario acaba de aceptar dentro de la app: registramos el
           // token sin esperar al siguiente arranque.

@@ -15,8 +15,10 @@ cualquier lectura) y lleva su color; sin subrayados, el arranque del evangelio.
 
 En **Guardados**, el icono de compartir de la cabecera: se elige qué
 (frases subrayadas, revisiones del día) y se saca en **PDF** o **solo texto**.
-Lee lo guardado en el móvil (`@contigo_bookmarks` y `@contigo_revision_*`); no
-pasa por ningún servidor.
+Lee lo guardado en el móvil (`@contigo_bookmarks` y `@contigo_revision_*`) y,
+con sesión, las revisiones de su cuenta que este móvil no tiene (móvil nuevo o
+reinstalado). Sin red se exporta lo del móvil y la hoja dice que puede faltar
+alguna. El documento se hace en el móvil.
 
 ## Tu año en Contigo
 

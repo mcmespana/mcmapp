@@ -1,8 +1,4 @@
-import {
-  segmentReading,
-  tokenizeReading,
-  normalizeSegment,
-} from '@/utils/readingSegments';
+import { segmentReading, tokenizeReading } from '@/utils/readingSegments';
 
 describe('segmentReading', () => {
   it('divide un texto en frases', () => {
@@ -43,11 +39,5 @@ describe('tokenizeReading', () => {
     expect(tokenizeReading(text).map((t) => t.text)).toEqual(
       segmentReading(text),
     );
-  });
-});
-
-describe('normalizeSegment', () => {
-  it('colapsa espacios y recorta', () => {
-    expect(normalizeSegment('  hola   mundo \n ')).toBe('hola mundo');
   });
 });

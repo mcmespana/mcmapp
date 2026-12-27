@@ -95,9 +95,7 @@ export default function EventosPasadosScreen() {
                       } as ViewStyle),
                 ]}
                 onPress={() =>
-                  router.push(
-                    masHref('JubileoHome', { eventId: event.id }) as never,
-                  )
+                  router.push(masHref('JubileoHome', { eventId: event.id }))
                 }
                 accessibilityRole="button"
                 accessibilityLabel={event.title}

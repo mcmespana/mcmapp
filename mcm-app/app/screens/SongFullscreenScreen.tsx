@@ -17,6 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@/components/ui/icons';
+import { logger } from '@/utils/logger';
 import * as Haptics from 'expo-haptics';
 import { PressableFeedback } from 'heroui-native';
 import { useRouteSong } from '@/hooks/useRouteSong';
@@ -275,13 +276,13 @@ function TranslucentBg({ isDark, style }: { isDark: boolean; style?: object }) {
       style={[
         StyleSheet.absoluteFill,
         isWeb
-          ? ({
+          ? {
               backgroundColor: isDark
                 ? 'rgba(28,28,30,0.55)'
                 : 'rgba(0,0,0,0.42)',
               backdropFilter: 'blur(18px)',
               WebkitBackdropFilter: 'blur(18px)',
-            } as any)
+            }
           : {
               backgroundColor: isDark
                 ? 'rgba(40,40,42,0.82)'
@@ -309,7 +310,7 @@ export default function SongFullscreenScreen() {
   useEffect(() => {
     if (!missing) return;
     if (navigation.canGoBack()) navigation.goBack();
-    else router.replace(cantoralHref('Categories') as never);
+    else router.replace(cantoralHref('Categories'));
   }, [missing, navigation]);
   if (!song) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
   const capoOverride = Number(params.capoOverride);
@@ -434,7 +435,7 @@ function SongFullscreenBody({
               ? remote?.firebaseCategory
               : params.firebaseCategory,
           }),
-        ) as never,
+        ),
       );
       return;
     }
@@ -518,24 +519,39 @@ function SongFullscreenBody({
   const webContainerRef = useRef<HTMLElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [webDocKey, setWebDocKey] = useState(0);
+  // Si el sistema cierra el proceso del WebView, la letra se quedaba en
+  // blanco: se vuelve a montar (como en `SongDisplay`).
+  const [nativeKey, setNativeKey] = useState(0);
+  const reviveSheet = useCallback(() => {
+    logger.info(
+      '[completa] el sistema cerró el WebView de la letra: se recarga',
+    );
+    setNativeKey((k) => k + 1);
+  }, []);
+
+  const applyStyle = useCallback((state: typeof styleState) => {
+    if (!state) return;
+    const js = `(function(){try{var s=${JSON.stringify(state)};if(window.__SONG_BRIDGE__){window.__SONG_BRIDGE__.apply(s);}}catch(_){};true;})();`;
+    webViewRef.current?.injectJavaScript(js);
+  }, []);
 
   // Push live style updates (font size, theme, etc.) into the WebView/iframe
   // without rebuilding the HTML. Mirrors SongDisplay's bridge.
   useEffect(() => {
     if (!styleState) return;
-    const payload = JSON.stringify(styleState);
     if (isWeb) {
       try {
-        iframeRef.current?.contentWindow?.postMessage(payload, '*');
+        iframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify(styleState),
+          '*',
+        );
       } catch {
         /* noop */
       }
       return;
     }
-    if (!webViewRef.current) return;
-    const js = `(function(){try{var s=${payload};if(window.__SONG_BRIDGE__){window.__SONG_BRIDGE__.apply(s);}}catch(_){};true;})();`;
-    webViewRef.current.injectJavaScript(js);
-  }, [styleState]);
+    applyStyle(styleState);
+  }, [styleState, applyStyle]);
 
   // Los controles se apagan solos y vuelven con cualquier toque o tecla.
   const chrome = useImmersiveChrome();
@@ -695,6 +711,7 @@ function SongFullscreenBody({
           />
         ) : (
           <WebView
+            key={nativeKey}
             ref={webViewRef}
             // Como en el detalle: el HTML va inline y no se navega a ningún
             // sitio (el contenido viene de Firebase, ver docs/SEGURIDAD.md).
@@ -709,7 +726,13 @@ function SongFullscreenBody({
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
             injectedJavaScript={AUTO_SCROLL_CONTROLLER_JS}
-            onLoadEnd={autoScroll.handleWebViewLoad}
+            onLoadEnd={() => {
+              autoScroll.handleWebViewLoad();
+              // Hoja recién cargada: el estilo de ahora, no el del HTML.
+              applyStyle(styleState);
+            }}
+            onContentProcessDidTerminate={reviveSheet}
+            onRenderProcessGone={reviveSheet}
             onMessage={handleMessage}
           />
         )}
@@ -902,7 +925,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.22)',
     ...Platform.select({
-      web: { boxShadow: '0 2px 10px rgba(0,0,0,0.25)' } as any,
+      web: { boxShadow: '0 2px 10px rgba(0,0,0,0.25)' },
       default: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
@@ -982,7 +1005,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
     gap: 10,
     ...Platform.select({
-      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' } as any,
+      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' },
       default: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
@@ -1042,7 +1065,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.22)',
     ...Platform.select({
-      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' } as any,
+      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' },
       default: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },

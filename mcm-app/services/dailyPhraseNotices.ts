@@ -89,39 +89,43 @@ async function loadGospel(
   }
 }
 
+/** Va dejando cada frase en `out` según sale: si el tiempo se acaba, vale lo que haya. */
 async function compute(
   dates: string[],
-): Promise<Record<string, ReminderPhrase>> {
+  out: Record<string, ReminderPhrase>,
+): Promise<void> {
   const stored =
     ((await readJSON(BY_DATE_KEY)) as Record<string, ReminderPhrase> | null) ??
     {};
-  const out: Record<string, ReminderPhrase> = {};
   const missing = dates.filter((d) => !stored[d]?.text);
   for (const d of dates) if (stored[d]?.text) out[d] = stored[d];
 
   if (missing.length > 0) {
     const catalog = await loadCatalog();
-    for (const d of missing) {
-      const p = choosePhrase(d, await loadGospel(d), catalog);
-      if (p) out[d] = { text: p.text, source: p.source };
-    }
+    // A la vez: sin red, un día que no contesta no deja a los demás sin frase.
+    await Promise.all(
+      missing.map(async (d) => {
+        const p = choosePhrase(d, await loadGospel(d), catalog);
+        if (p) out[d] = { text: p.text, source: p.source };
+      }),
+    );
   }
 
   // Se guarda solo la ventana actual: lo pasado se cae solo.
   AsyncStorage.setItem(BY_DATE_KEY, JSON.stringify(out)).catch(() => {});
-  return out;
 }
 
 /** Frase de cada fecha que se haya podido sacar. Nunca rechaza. */
 export async function loadReminderPhrases(
   dates: string[],
 ): Promise<Record<string, ReminderPhrase>> {
+  const out: Record<string, ReminderPhrase> = {};
   try {
-    return (await withTimeout(compute(dates), BUDGET_MS)) ?? {};
+    await withTimeout(compute(dates, out), BUDGET_MS);
   } catch (e) {
     logger.warn('[contigo] sin frases para los avisos', e);
-    return {};
   }
+  return { ...out };
 }
 
 /**

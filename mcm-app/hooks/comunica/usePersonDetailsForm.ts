@@ -14,6 +14,14 @@ import {
   type HealthForm,
 } from '@/utils/comunica/personDetails';
 
+/** Campo a campo: lo que no se ha tocado desde `base` pasa a lo nuevo; lo que se ha escrito se queda. */
+function merge<F extends object>(base: F, current: F, next: F): F {
+  const out = { ...next };
+  for (const key of Object.keys(next) as (keyof F)[])
+    if (current[key] !== base[key]) out[key] = current[key];
+  return out;
+}
+
 export function usePersonDetailsForm(
   details: PersonDetails,
   health: HealthInfo | null,
@@ -34,12 +42,12 @@ export function usePersonDetailsForm(
   const lastDetails = useRef(details);
   useEffect(() => {
     if (lastDetails.current === details) return;
-    const wasClean = isEmpty(
-      detailChanges(lastDetails.current, form, { fill }),
-    );
+    const prev = lastDetails.current;
+    const next = formFromDetails(details);
+    const wasClean = isEmpty(detailChanges(prev, form, { fill }));
     lastDetails.current = details;
-    // Con algo a medias, el formulario se queda como está: tras guardar, lo escrito ya coincide con lo releído y deja de ser un cambio.
-    if (wasClean) setForm(formFromDetails(details));
+    // Con algo a medias se queda lo escrito, pero el resto sigue a lo nuevo: si no, «Guardar» desharía lo que acaba de cambiar otra persona.
+    setForm((f) => (wasClean ? next : merge(formFromDetails(prev), f, next)));
   }, [details, form, fill]);
 
   const lastHealth = useRef(health);
@@ -48,9 +56,12 @@ export function usePersonDetailsForm(
     const prev = lastHealth.current;
     lastHealth.current = health;
     if (!health) return;
+    const next = formFromHealth(health);
     const wasClean =
       !prev || !healthForm || isEmpty(healthChanges(prev, healthForm));
-    if (wasClean) setHealthForm(formFromHealth(health));
+    setHealthForm((f) =>
+      wasClean || !prev || !f ? next : merge(formFromHealth(prev), f, next),
+    );
   }, [health, healthForm]);
 
   const set = <K extends keyof DetailsForm>(key: K, value: DetailsForm[K]) =>
@@ -62,15 +73,19 @@ export function usePersonDetailsForm(
     () => detailErrors(details, form, { fill }),
     [details, form, fill],
   );
-  /** Tras guardar: el formulario pasa a ser lo releído (el servidor puede haber normalizado: minúsculas, espacios). Lo de identidad ya está en el CRM. */
+  /** Tras guardar: el formulario pasa a ser lo releído (el servidor puede haber normalizado: minúsculas, espacios). Lo de identidad ya está en el CRM. `form` es aquí lo que se mandó: lo que se haya escrito mientras se guardaba se queda. */
   const rebaseTo = (d?: PersonDetails, h?: HealthInfo) => {
     if (d) {
       lastDetails.current = d;
-      setForm(formFromDetails(d));
+      setForm((f) => merge(form, f, formFromDetails(d)));
     }
     if (h) {
       lastHealth.current = h;
-      setHealthForm(formFromHealth(h));
+      setHealthForm((f) =>
+        f && healthForm
+          ? merge(healthForm, f, formFromHealth(h))
+          : formFromHealth(h),
+      );
     }
   };
   return {

@@ -17,7 +17,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -27,18 +26,19 @@ import {
   ACCOMPANIMENT_GOAL,
   type Mark,
   type MonitorDetail,
-  type Phone,
   type Square,
   type TeamMember,
 } from '@/services/comunica/contract';
 import {
+  coordinationOutboxKeys,
   useAccompaniment,
+  useAccompanimentPlans,
   useCoordination,
   useMonitorDetail,
 } from '@/hooks/comunica/coordination';
 import { useGroupDetail } from '@/hooks/comunica/useGrupos';
 import { useMe } from '@/hooks/comunica/useMe';
-import { useToast } from '@/contexts/AppToastContext';
+import { useOutbox } from '@/hooks/comunica/useOutbox';
 import { h } from '@/utils/haptics';
 import {
   complianceFlag,
@@ -56,6 +56,7 @@ import {
   withNames,
   type TrackView,
 } from '@/utils/comunica/monitorDetail';
+import { hiddenMonitorText, isHidden } from '@/utils/comunica/privacy';
 import { coordinationAccess } from '@/utils/comunica/scope';
 import { shortDate } from '@/utils/comunica/sessions';
 import { neighborsOf, teamOrder } from '@/utils/comunica/team';
@@ -63,21 +64,28 @@ import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState from '../comun/AreaState';
 import PersonAvatar from '../comun/PersonAvatar';
+import PrivacyNote from '../comun/PrivacyNote';
 import StatusChip from '../comun/StatusChip';
+import UploadStatus from '../comun/UploadStatus';
 import { MARK_FILL } from '../comun/theme';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import AssignSheet from '../grupos/AssignSheet';
-import { FichaSection, Fold, openUrl, Pager } from '../grupos/FichaParts';
+import { FichaSection, Fold, Pager } from '../grupos/FichaParts';
 import { useGroups } from '@/hooks/comunica/usePasarLista';
 import { AssignCompanionSheet } from './AssignSheets';
 import FollowUps from './FollowUps';
+import MonitorContact from './MonitorContact';
 import Moments from './Moments';
+import MomentSheet, { type MomentRequest } from './MomentSheet';
+import PlanRow from './PlanRow';
 import { comunicaNow } from '@/services/comunica';
 import {
   companionsOf,
   companionsText,
   membersOf,
 } from '@/utils/comunica/accompaniment';
+import { planStatus, plansWith } from '@/utils/comunica/accompanimentPlans';
+import { longDay } from '@/utils/comunica/dates';
 import { seasonOf } from '@/utils/comunica/followUps';
 import { madridDay } from '@/utils/comunica/madrid';
 import { trimesterSummary } from '@/utils/comunica/trimester';
@@ -89,6 +97,7 @@ export const FORBIDDEN_MONITOR = {
 export default function MonitorScreen({
   monitorId,
   from,
+  openPlan,
 }: {
   monitorId: string;
   /**
@@ -96,6 +105,8 @@ export default function MonitorScreen({
    * solo sobre los que acompaña quien mira; `acompanante:<id>`, esa persona.
    */
   from?: string;
+  /** El aviso «¿Cómo fue el acompañamiento?»: abre ese programado. */
+  openPlan?: string;
 }) {
   const q = useMonitorDetail(monitorId);
   return (
@@ -109,7 +120,12 @@ export default function MonitorScreen({
       />
       <AreaState query={q} skeleton="cards" forbidden={FORBIDDEN_MONITOR}>
         {(data) => (
-          <Ficha data={data} from={from} refetch={() => q.refetch()} />
+          <Ficha
+            data={data}
+            from={from}
+            openPlan={openPlan}
+            refetch={() => q.refetch()}
+          />
         )}
       </AreaState>
     </>
@@ -119,10 +135,12 @@ export default function MonitorScreen({
 function Ficha({
   data,
   from,
+  openPlan,
   refetch,
 }: {
   data: MonitorDetail;
   from?: string;
+  openPlan?: string;
   refetch: () => Promise<unknown>;
 }) {
   const t = useComunicaTheme();
@@ -132,6 +150,11 @@ function Ficha({
   const groups = useGroups();
   const [assigning, setAssigning] = useState(false);
   const m = data.monitor;
+  // «Vincular» ya mandado: se dice cómo va, en vez de volver a ofrecerlo.
+  const { get, outbox } = useOutbox();
+  const linking = m.unassigned
+    ? get(coordinationOutboxKeys.assign(m.unassigned.membershipId))
+    : undefined;
   const missing = missingRequirements(data.paperwork.compliance);
   const neighbors = useNeighbors(m.id, from, me?.personId ?? '');
   const companion = access.accompaniment;
@@ -190,7 +213,12 @@ function Ficha({
             <Text style={[styles.body, { color: t.text }]}>
               Sin grupo asignado
             </Text>
-            {access.coordination && m.unassigned?.kind === 'none' ? (
+            {linking ? (
+              <UploadStatus
+                state={linking.status}
+                onRetry={() => void outbox?.retry(linking.key)}
+              />
+            ) : access.coordination && m.unassigned?.kind === 'none' ? (
               <PressableFeedback
                 onPress={() => {
                   h.tap();
@@ -301,8 +329,11 @@ function Ficha({
   return (
     <AreaScreen onRefresh={refetch}>
       {identity}
-      <Contact monitor={m} />
-      {companion ? <AccompanimentSection monitor={m} /> : null}
+      <MonitorContact monitor={m} />
+      <PrivacyNote text={hiddenMonitorText(data.hidden)} />
+      {companion ? (
+        <AccompanimentSection monitor={m} openPlan={openPlan} />
+      ) : null}
       <TrimesterCard data={data} />
       {course}
       {itsGroups}
@@ -316,7 +347,9 @@ function Ficha({
         <FollowUps monitorId={m.id} />
       )}
       {history}
-      <Paperwork paperwork={data.paperwork} />
+      {isHidden(data.hidden, 'paperwork') ? null : (
+        <Paperwork paperwork={data.paperwork} />
+      )}
 
       <Pager
         prev={neighbors.prev}
@@ -353,20 +386,50 @@ const ACCOMPANIMENT_NOTES = ['accompaniment'] as const;
 
 /**
  * Los momentos de acompañamiento del curso: cuántos van, quién le acompaña, las
- * notas y «Apuntar un momento». Sobre uno mismo no sale nada (`FollowUps`).
+ * notas, lo que hay programado y «Nuevo acompañamiento». Sobre uno mismo no
+ * sale nada (`FollowUps`).
  */
 function AccompanimentSection({
   monitor: m,
+  openPlan,
 }: {
   monitor: MonitorDetail['monitor'];
+  openPlan?: string;
 }) {
   const t = useComunicaTheme();
   const { me } = useMe();
+  const { plans } = useAccompanimentPlans(m.id !== me?.personId);
+  const [request, setRequest] = useState<MomentRequest | null>(null);
+  // Se viene del aviso: en cuanto se saben los programados, se abre el suyo
+  // (una vez). Si ya no está es que se escribió: se ve la ficha y ya.
+  const [opened, setOpened] = useState<string | null>(null);
+  if (openPlan && plans && opened !== openPlan) {
+    setOpened(openPlan);
+    const plan = plans.find(
+      (p) =>
+        p.id === openPlan &&
+        p.monitorId === m.id &&
+        p.companionId === me?.personId,
+    );
+    if (plan) setRequest({ monitor: m, plan });
+  }
+  const now = comunicaNow();
+  const own = plansWith(plans, me?.personId ?? '', m.id);
+  const theirs = (plans ?? []).filter(
+    (p) =>
+      p.monitorId === m.id &&
+      p.companionId !== me?.personId &&
+      planStatus(p, now) !== 'due',
+  );
+  const due = own.find((p) => planStatus(p, now) === 'due');
   const overview = useAccompaniment();
   const [assigning, setAssigning] = useState(false);
   const goal = overview.data?.goal ?? ACCOMPANIMENT_GOAL;
   const companions = companionsOf(overview.data, m.id);
-  const season = seasonOf(madridDay(comunicaNow()));
+  const season = seasonOf(madridDay(now));
+  const companionName = (id: string) =>
+    overview.data?.companions.find((c) => c.person.id === id)?.person
+      .firstName ?? 'Otra persona';
   if (m.id === me?.personId) return null;
   return (
     <>
@@ -374,7 +437,7 @@ function AccompanimentSection({
         monitorId={m.id}
         only={ACCOMPANIMENT_NOTES}
         title="Acompañamiento este curso"
-        header={(items, write) => (
+        header={(items, canWrite) => (
           <View
             style={[styles.momentsHead, { borderBottomColor: t.separator }]}
           >
@@ -387,6 +450,7 @@ function AccompanimentSection({
                   : null
               }
               goal={goal}
+              planned={own[0] ? planStatus(own[0], now) : undefined}
             />
             {overview.data ? (
               <View style={styles.companions}>
@@ -408,16 +472,38 @@ function AccompanimentSection({
                 </PressableFeedback>
               </View>
             ) : null}
-            {write ? (
+            {own.map((p) => (
+              <PlanRow
+                key={p.id}
+                plan={p}
+                bare
+                onPress={() => {
+                  h.tap();
+                  setRequest({ monitor: m, plan: p });
+                }}
+              />
+            ))}
+            {theirs.map((p) => (
+              <Text
+                key={p.id}
+                style={[styles.small, { color: t.textSecondary }]}
+              >
+                {`${companionName(p.companionId)} ha quedado con ${m.firstName} el ${longDay(p.date)}.`}
+              </Text>
+            ))}
+            {canWrite ? (
               <AreaPrimaryButton
                 icon="square.and.pencil"
-                label="Apuntar un momento"
-                onPress={write}
+                label={
+                  due ? 'Apuntar lo que hablasteis' : 'Nuevo acompañamiento'
+                }
+                onPress={() => setRequest({ monitor: m, plan: due })}
               />
             ) : null}
           </View>
         )}
       />
+      <MomentSheet request={request} onClose={() => setRequest(null)} />
       {overview.data ? (
         <AssignCompanionSheet
           monitor={assigning ? m : null}
@@ -458,131 +544,6 @@ function useNeighbors(id: string, from: string | undefined, viewerId: string) {
       }))
     : teamOrder(home.data?.team ?? ([] as TeamMember[]));
   return neighborsOf(list, id);
-}
-
-function Contact({ monitor: m }: { monitor: MonitorDetail['monitor'] }) {
-  const t = useComunicaTheme();
-  const { toast } = useToast();
-  const name = m.firstName;
-  if (!m.mobile && !m.otherPhone && !m.email) return null;
-  return (
-    <View style={[styles.card, { backgroundColor: t.card }]}>
-      {m.mobile ? (
-        <View style={styles.contactRow}>
-          <View style={styles.flex}>
-            <Text style={[styles.body, { color: t.text }]}>
-              {m.mobile.display}
-            </Text>
-            <Text style={[styles.small, { color: t.textSecondary }]}>
-              Móvil
-            </Text>
-          </View>
-          {!m.doNotCall ? (
-            <>
-              <Round
-                icon="message.fill"
-                text="WhatsApp"
-                label={`WhatsApp a ${name}`}
-                onPress={() => void openUrl(whatsapp(m.mobile!))}
-              />
-              <Round
-                icon="phone.fill"
-                label={`Llamar a ${name}`}
-                onPress={() => void openUrl(`tel:${m.mobile!.tel}`)}
-              />
-            </>
-          ) : (
-            <Round
-              icon="message.fill"
-              text="WhatsApp"
-              label={`WhatsApp a ${name}`}
-              onPress={() => void openUrl(whatsapp(m.mobile!))}
-            />
-          )}
-        </View>
-      ) : null}
-      {m.doNotCall ? (
-        <Text style={[styles.small, styles.pad, { color: t.textSecondary }]}>
-          Ha pedido que no se le llame por teléfono.
-        </Text>
-      ) : null}
-      {m.email ? (
-        <View style={styles.contactRow}>
-          <Text style={[styles.body, styles.flex, { color: t.text }]}>
-            {m.email}
-          </Text>
-          <PressableFeedback
-            onPress={() => {
-              h.tap();
-              void Clipboard.setStringAsync(m.email!).then(() =>
-                toast.show({ variant: 'success', label: 'Correo copiado' }),
-              );
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Copiar el correo de ${name}`}
-            style={styles.tapTarget}
-          >
-            <Text style={[styles.link, { color: t.accentText }]}>Copiar</Text>
-          </PressableFeedback>
-        </View>
-      ) : null}
-      {m.otherPhone ? (
-        <View style={styles.contactRow}>
-          <View style={styles.flex}>
-            <Text style={[styles.body, { color: t.text }]}>
-              {m.otherPhone.display}
-            </Text>
-            <Text style={[styles.small, { color: t.textSecondary }]}>
-              Otro teléfono · para una urgencia
-            </Text>
-          </View>
-          <Round
-            icon="phone.fill"
-            label={`Llamar al otro teléfono de ${name}`}
-            onPress={() => void openUrl(`tel:${m.otherPhone!.tel}`)}
-          />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-const whatsapp = (p: Phone) => `https://wa.me/${p.whatsapp}`;
-
-function Round({
-  icon,
-  text,
-  label,
-  onPress,
-}: {
-  icon: 'message.fill' | 'phone.fill';
-  /** Al lado del icono: el bocadillo solo no dice «WhatsApp». */
-  text?: string;
-  label: string;
-  onPress: () => void;
-}) {
-  const t = useComunicaTheme();
-  return (
-    <PressableFeedback
-      onPress={() => {
-        h.tap();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={[
-        styles.round,
-        text ? styles.roundWide : null,
-        { backgroundColor: t.backgroundSunken },
-      ]}
-    >
-      <IconSymbol name={icon} size={18} color={t.accentText} />
-      {text ? (
-        <Text style={[styles.link, { color: t.accentText }]}>{text}</Text>
-      ) : null}
-      <PressableFeedback.Highlight />
-    </PressableFeedback>
-  );
 }
 
 /** Una pista entera se toca: abre una hoja con cada sesión y su porqué. */
@@ -904,7 +865,6 @@ const styles = StyleSheet.create({
   small: { ...typography.caption },
   link: { ...typography.button },
   flex: { flex: 1 },
-  pad: { paddingHorizontal: 16, paddingBottom: 12 },
   card: { borderRadius: radii.lg, overflow: 'hidden' },
   row: { padding: 16, gap: 6 },
   groupRow: {
@@ -920,27 +880,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   companions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  contactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    minHeight: 56,
-  },
-  round: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.pillFull,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roundWide: {
-    width: 'auto',
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 14,
-  },
   tapTarget: { minHeight: 44, justifyContent: 'center' },
   trackHead: { flexDirection: 'row', justifyContent: 'space-between' },
   squares: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },

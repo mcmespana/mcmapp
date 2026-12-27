@@ -36,6 +36,10 @@ import {
   type AccompaniedWrite,
   AccompanimentMoments,
   AccompanimentOverview,
+  AccompanimentPlanRemoved,
+  AccompanimentPlanResult,
+  AccompanimentPlans,
+  type AccompanimentPlanWrite,
   AssignMonitorsResult,
   type AssignMonitorsWrite,
   CompanionCandidates,
@@ -73,7 +77,9 @@ import {
   CodeResponse,
   ErrorBody,
   type ErrorCode,
+  CoverResult,
   GroupDetail,
+  MonitorCard,
   GroupsResponse,
   HealthNote,
   type MembershipGroupWrite,
@@ -144,6 +150,7 @@ import {
   type NoteBody,
   type RoomBody,
 } from './contract';
+import { localFilePart } from '@/services/comunica/localFiles';
 import { logger } from '@/utils/logger';
 
 export interface ReadOptions {
@@ -314,6 +321,8 @@ export interface ComunicaApi {
   getPerson(personId: string, opts?: ReadOptions): Promise<ParticipantProfile>;
   /** Las fichas de un grupo de una vez (la precarga): `GET /v1/groups/:id/people`. */
   getGroupPeople(groupId: string): Promise<GroupPeople>;
+  /** «Hoy le estoy cubriendo»: abre los datos de ese grupo, solo hoy. */
+  coverGroup(groupId: string): Promise<CoverResult>;
   /** Nunca se guarda: solo con conexión. */
   getPersonal(personId: string): Promise<PersonalData>;
   createNotice(personId: string, body: NoticeWrite): Promise<NoticeWriteResult>;
@@ -348,6 +357,14 @@ export interface ComunicaApi {
     companionId: string,
     body: AssignMonitorsWrite,
   ): Promise<AssignMonitorsResult>;
+  /** Los acompañamientos programados que siguen sin escribir. */
+  getAccompanimentPlans(opts?: ReadOptions): Promise<AccompanimentPlans>;
+  /** `id`: el UUID del plan, que pone el móvil (repetirla no duplica). */
+  saveAccompanimentPlan(
+    id: string,
+    body: AccompanimentPlanWrite,
+  ): Promise<AccompanimentPlanResult>;
+  removeAccompanimentPlan(id: string): Promise<AccompanimentPlanRemoved>;
   createMeeting(body: MeetingWrite): Promise<MeetingWriteResult>;
   /** Coordinación recuerda a los monitores de unos grupos que pasen lista. */
   sendRollReminders(body: RollReminderWrite): Promise<RollReminderResult>;
@@ -375,6 +392,8 @@ export interface ComunicaApi {
     body: SessionPlanReadWrite,
   ): Promise<SessionPlanReadResult>;
   getMonitor(monitorId: string, opts?: ReadOptions): Promise<MonitorDetail>;
+  /** Lo que un compañero ve de un monitor/a. Puede llevar alergias: nunca se guarda. */
+  getMonitorCard(monitorId: string): Promise<MonitorCard>;
   /** Nunca se guarda: lo que una persona escribió sobre otra. */
   getFollowUps(monitorId: string): Promise<FollowUpsResponse>;
   createFollowUp(
@@ -835,6 +854,8 @@ export function createHttpClient({
         undefined,
         READ_RETRIES,
       ),
+    coverGroup: (gid) =>
+      request('POST', `/v1/groups/${enc(gid)}/cover`, CoverResult, {}),
     getPersonal: (id) =>
       request('GET', `/v1/people/${enc(id)}/personal`, PersonalData),
     createNotice: (id, body) =>
@@ -939,6 +960,27 @@ export function createHttpClient({
         AssignMonitorsResult,
         body,
       ),
+    getAccompanimentPlans: (opts) =>
+      request(
+        'GET',
+        `/v1/accompaniment/plans${q(opts)}`,
+        AccompanimentPlans,
+        undefined,
+        READ_RETRIES,
+      ),
+    saveAccompanimentPlan: (id, body) =>
+      request(
+        'PUT',
+        `/v1/accompaniment/plans/${enc(id)}`,
+        AccompanimentPlanResult,
+        body,
+      ),
+    removeAccompanimentPlan: (id) =>
+      request(
+        'DELETE',
+        `/v1/accompaniment/plans/${enc(id)}`,
+        AccompanimentPlanRemoved,
+      ),
     createMeeting: (body) =>
       request('POST', '/v1/meetings', MeetingWriteResult, body),
     sendRollReminders: (body) =>
@@ -1030,6 +1072,8 @@ export function createHttpClient({
         READ_RETRIES,
       ),
     // Como la salud: no se reintenta ni se guarda; o llega, o «sin conexión».
+    getMonitorCard: (id) =>
+      request('GET', `/v1/monitors/${enc(id)}/card`, MonitorCard),
     getFollowUps: (id) =>
       request('GET', `/v1/monitors/${enc(id)}/follow-ups`, FollowUpsResponse),
     createFollowUp: (id, body) =>
@@ -1416,11 +1460,7 @@ export function documentForm(
     if (file.blob) {
       form.append('file', file.blob, file.name);
     } else {
-      form.append('file', {
-        uri: file.uri,
-        name: file.name,
-        type: file.mimeType,
-      } as unknown as Blob);
+      form.append('file', localFilePart(file));
     }
   }
   return form;
@@ -1437,12 +1477,7 @@ export function uploadForm(
   if (file.blob) {
     form.append('file', file.blob, file.name);
   } else {
-    // React Native sube el archivo desde su ruta con esta forma.
-    form.append('file', {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType,
-    } as unknown as Blob);
+    form.append('file', localFilePart(file));
   }
   return form;
 }

@@ -822,14 +822,22 @@ describe('la reserva por el navegador', () => {
       const r = await original(pid, body as never);
       return { attemptId: r.attemptId, ...real };
     };
-    mockOpenAuth.mockImplementation(async () => ({
-      type: 'success',
-      url: 'mcmapp://comunica/pagos/vuelta?intento=att-2&r=ok',
-    }));
+    let sheetToo = false;
+    mockOpenAuth.mockImplementation(async () => {
+      // La dirección es de UN SOLO USO: si además la carga la hoja, en el navegador sale caducada.
+      await new Promise((r) => setTimeout(r, 50));
+      sheetToo = !!mockWebView;
+      return {
+        type: 'success',
+        url: 'mcmapp://comunica/pagos/vuelta?intento=att-2&r=ok',
+      };
+    });
     await pressLike(tree, /^Pagar 110 euros$/);
     await until(() => !!mockWebView);
     await act(async () => {
-      (mockWebView!.onError as () => void)();
+      const { onError } = mockWebView!;
+      mockWebView = null;
+      (onError as () => void)();
     });
     await until(() =>
       texts(tree).includes('No se ha podido abrir la pasarela del banco'),
@@ -837,6 +845,7 @@ describe('la reserva por el navegador', () => {
     await pressLike(tree, /^Abrir en el navegador$/);
     await until(() => texts(tree).includes('Pago hecho.'));
     expect(channels).toEqual(['sheet', 'browser']);
+    expect(sheetToo).toBe(false);
     expect(mockOpenAuth).toHaveBeenCalledWith(
       real.launchUrl,
       'mcmapp://comunica/pagos/vuelta',

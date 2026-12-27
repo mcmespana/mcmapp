@@ -357,11 +357,11 @@ describe('colección de Carismochitos', () => {
     expect(refPath()).toBe('users/u1/carismochitos');
   });
 
-  it('sin nodo en la nube, o sin red, la colección remota está vacía', async () => {
+  it('sin nodo en la nube está vacía; sin red no se sabe (`null`)', async () => {
     (get as jest.Mock).mockResolvedValueOnce(snapshot(null));
     await expect(fetchCarismochitos('u1')).resolves.toEqual({});
     (get as jest.Mock).mockRejectedValueOnce(new Error('offline'));
-    await expect(fetchCarismochitos('u1')).resolves.toEqual({});
+    await expect(fetchCarismochitos('u1')).resolves.toBeNull();
   });
 
   it('borrar la colección quita el nodo entero del usuario', async () => {

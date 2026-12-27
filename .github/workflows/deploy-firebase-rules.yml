@@ -1,81 +1,116 @@
-# .github/workflows/deploy-firebase-rules.yml
+# Las reglas de la Realtime Database (mcm-app/database.rules.json), sin sustos.
+# Guía para personas: docs/desarrollo/FIREBASE_REGLAS.md
 #
-# Despliega las reglas de seguridad de la Realtime Database
-# (mcm-app/database.rules.json) cuando se mergea a `production`.
+#   · En una PR que las toca: se prueban en el emulador, se ensaya el despliegue
+#     entero y Firebase las revisa sin publicarlas.
+#   · Botón (Actions → Reglas de Firebase → Run workflow): comprobar, desplegar
+#     o volver a las de antes. EL PRIMER DESPLIEGUE ES SIEMPRE CON ESTE BOTÓN.
+#   · Después del primero, lo que se fusiona en main se despliega solo.
+#   · Cada noche se mira que las reglas puestas sigan siendo las del repo.
 #
-# Solo corre si el fichero de reglas (o firebase.json) cambió, para no
-# redeplegar en cada merge. También se puede lanzar a mano (workflow_dispatch).
-#
-# REQUISITO: configurar el secret `FIREBASE_SERVICE_ACCOUNT_MCMAPP` en el repo
-# con el JSON de una cuenta de servicio del proyecto mcmapp-39b71 que tenga el
-# rol "Firebase Realtime Database Admin" (o "Editor"). Mientras no exista el
-# secret, el workflow avisa y termina sin error (no bloquea otros despliegues).
-# Ver ../../docs/SEGURIDAD.md → "Automatizar el despliegue de las reglas".
-name: Deploy Firebase Rules
+# Todo lo hace mcm-app/scripts/reglas-firebase.mjs, que guarda las reglas de
+# antes y las devuelve él solo si algo falla. La llave es la misma cuenta de
+# servicio del scraper de lecturas: no hay ningún secreto nuevo que poner.
+name: Reglas de Firebase
 
 on:
+  pull_request:
+    paths: &rutas
+      - "mcm-app/database.rules.json"
+      - "mcm-app/scripts/*reglas*.mjs"
+      - "mcm-app/scripts/ensayar-despliegue.mjs"
+      - ".github/workflows/deploy-firebase-rules.yml"
   push:
-    branches: [production]
-    paths:
-      - 'mcm-app/database.rules.json'
-      - 'mcm-app/firebase.json'
-      - '.github/workflows/deploy-firebase-rules.yml'
+    branches: [main]
+    paths: *rutas
+  schedule:
+    - cron: "23 4 * * *"
   workflow_dispatch:
+    inputs:
+      que:
+        description: "Qué hacer"
+        type: choice
+        options: [comprobar, desplegar, volver]
+        default: comprobar
 
-concurrency:
-  group: deploy-firebase-rules
-  cancel-in-progress: false
+permissions:
+  contents: read
+
+env:
+  FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+  FIREBASE_DATABASE_URL: ${{ secrets.EXPO_PUBLIC_FIREBASE_DATABASE_URL }}
+
+defaults:
+  run:
+    working-directory: mcm-app
 
 jobs:
-  deploy-rules:
+  probar:
+    name: Probar en el emulador
+    if: github.event_name != 'schedule' && inputs.que != 'volver'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout código
-        uses: actions/checkout@v4
-
-      - name: Comprobar que el secret existe
-        id: guard
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MCMAPP }}
-        run: |
-          if [ -z "${SA}" ]; then
-            echo "::warning::FIREBASE_SERVICE_ACCOUNT_MCMAPP no está configurado. Se omite el despliegue de reglas."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Setup Node.js
-        if: steps.guard.outputs.skip == 'false'
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Instalar Firebase CLI
-        if: steps.guard.outputs.skip == 'false'
-        # Pineado a propósito — subir deliberadamente, no usar @latest (una
-        # major nueva del CLI podría romper este deploy sin ningún cambio
-        # en el repo, y dos runs del mismo commit se comportarían distinto).
-        run: npm install -g firebase-tools@15.24.0
-
-      - name: Escribir credenciales de la cuenta de servicio
-        if: steps.guard.outputs.skip == 'false'
+          node-version: "24"
+      # El emulador pide Java 21; el runner ya lo trae.
+      - run: echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - run: npm run test:reglas
         env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MCMAPP }}
-        run: |
-          printf '%s' "${SA}" > "${RUNNER_TEMP}/firebase-sa.json"
-          echo "GOOGLE_APPLICATION_CREDENTIALS=${RUNNER_TEMP}/firebase-sa.json" >> "$GITHUB_ENV"
+          FIREBASE_SERVICE_ACCOUNT_JSON: ""
 
-      - name: Desplegar reglas de la Realtime Database
-        if: steps.guard.outputs.skip == 'false'
-        working-directory: ./mcm-app
-        run: |
-          firebase deploy \
-            --only database \
-            --project mcmapp-pro \
-            --non-interactive \
-            --force
+  comprobar:
+    name: Comprobar con Firebase (no cambia nada)
+    if: github.event_name == 'pull_request' || inputs.que == 'comprobar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/reglas-firebase.mjs comprobar
 
-      - name: Limpiar credenciales
-        if: always()
-        run: rm -f "${RUNNER_TEMP}/firebase-sa.json"
+  desplegar:
+    name: Desplegar
+    needs: probar
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.que == 'desplegar')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: reglas-firebase
+      cancel-in-progress: false
+    outputs:
+      desplegado: ${{ steps.reglas.outputs.desplegado }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: reglas
+        run: node scripts/reglas-firebase.mjs desplegar ${{ github.event_name == 'push' && '--solo-si-ya-hubo' || '' }}
+
+  # Aparte, para que «Desplegar» salga en verde en un minuto y no en una hora.
+  vigilar:
+    name: Vigilar una hora (y deshacer si algo se deniega)
+    needs: desplegar
+    if: needs.desplegar.outputs.desplegado == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/reglas-firebase.mjs vigilar --minutos=60
+
+  volver:
+    name: Volver a las de antes
+    if: inputs.que == 'volver'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/reglas-firebase.mjs volver
+
+  diario:
+    name: Repaso diario
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/reglas-firebase.mjs diario

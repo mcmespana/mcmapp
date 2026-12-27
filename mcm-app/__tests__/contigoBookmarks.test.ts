@@ -136,6 +136,30 @@ describe('mergeRemoteBookmarks — conflictos', () => {
     expect(merged[0].highlights?.evangelio).toEqual(['nuevo']);
   });
 
+  it('un subrayado que no llegó a subir no lo pisa la copia de la nube del mismo guardado', async () => {
+    // Subrayar no cambia `bookmarkedAt` (el orden de Guardados), así que las
+    // dos copias empatan ahí: decide `updatedAt`.
+    await upsertLocalBookmark(
+      mk('2026-01-01', 100, {
+        updatedAt: 900,
+        highlights: { evangelio: ['subrayado sin red'] },
+      }),
+    );
+    const merged = await mergeRemoteBookmarks([mk('2026-01-01', 100)]);
+    expect(merged[0].highlights?.evangelio).toEqual(['subrayado sin red']);
+  });
+
+  it('lo subrayado después en otro móvil sí entra', async () => {
+    await upsertLocalBookmark(mk('2026-01-01', 100, { updatedAt: 200 }));
+    const merged = await mergeRemoteBookmarks([
+      mk('2026-01-01', 100, {
+        updatedAt: 900,
+        highlights: { salmo: ['de la tableta'] },
+      }),
+    ]);
+    expect(merged[0].highlights?.salmo).toEqual(['de la tableta']);
+  });
+
   it('el resultado queda persistido: al recargar se ve lo fundido, no lo local de antes', async () => {
     await upsertLocalBookmark(mk('2026-01-01', 100));
     await mergeRemoteBookmarks([mk('2026-03-03', 300)]);

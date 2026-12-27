@@ -132,10 +132,15 @@ export function useContigoReminders() {
       const r = ref.current[habit];
       const times = r.times;
       if (times.length >= MAX_TIMES) return;
-      // Una hora más tarde que la última, para que no salga repetida.
+      // Una hora más tarde que la última; si esa ya está (cerca de medianoche
+      // se da la vuelta y las horas van ordenadas), la siguiente libre.
       const [h, m] = times[times.length - 1].split(':').map(Number);
-      const next = `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      if (times.includes(next)) return;
+      const next = Array.from(
+        { length: 23 },
+        (_, i) =>
+          `${String((h + 1 + i) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
+      ).find((t) => !times.includes(t));
+      if (!next) return;
       patchSlots(habit, [...times, next], {
         ...currentTimeDays(r),
         [next]: daysForNewTime(r),

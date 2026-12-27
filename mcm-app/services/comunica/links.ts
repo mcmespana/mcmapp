@@ -233,13 +233,6 @@ const NATIVE: Record<string, (d: Destination) => NativeHref | null> = {
   single_stic_unsubscribe: () => ({ pathname: '/comunica/yo' }),
 };
 
-export function registerNativePage(
-  page: string,
-  fn: (d: Destination) => NativeHref | null,
-): void {
-  NATIVE[page] = fn;
-}
-
 export function nativeHrefFor(d: Destination): NativeHref | null {
   return NATIVE[d.internalpage]?.(d) ?? null;
 }

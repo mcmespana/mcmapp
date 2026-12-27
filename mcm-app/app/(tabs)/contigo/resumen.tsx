@@ -55,14 +55,16 @@ export default function ContigoRecapScreen() {
 
   const thisYear =
     Number((todayStr || '').slice(0, 4)) || new Date().getFullYear();
-  const years = useMemo(
-    () => recapYears(records, bookmarks, thisYear),
-    [records, bookmarks, thisYear],
-  );
   // En enero se abre el año que acaba de terminar.
   const [year, setYear] = useState(() =>
     Math.min(thisYear, defaultRecapYear(new Date())),
   );
+  // El año abierto cuenta aunque esté vacío: en enero, quien no tenía nada del
+  // anterior se quedaba en él con las dos flechas apagadas.
+  const years = useMemo(() => {
+    const list = recapYears(records, bookmarks, thisYear);
+    return list.includes(year) ? list : [...list, year].sort((x, y) => y - x);
+  }, [records, bookmarks, thisYear, year]);
   useEffect(() => {
     void markRecapOpened();
   }, []);

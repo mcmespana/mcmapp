@@ -107,12 +107,15 @@ async function handleHTML(event, url) {
   return cached;
 }
 
-// Cache-first con revalidación en background para assets estáticos
-// (_expo/static, /assets, /manifest.json, iconos…).
+// Cache-first para assets estáticos. Los bundles con hash, sin más; el resto
+// (/assets, /manifest.json, iconos…) se revalida en background.
 async function handleAsset(event, url) {
   const { request } = event;
   const cache = await caches.open(RUNTIME_CACHE);
   const cached = await cache.match(request);
+  // Con hash en el nombre, el contenido no cambia nunca: si cambia, es otro
+  // fichero. No hay nada que revalidar (eran varios MB por visita).
+  if (cached && HASHED_ASSET.test(url.pathname)) return cached;
   const network = fetch(request).then(async (response) => {
     if (response && response.status === 200 && response.type === 'basic') {
       await cache.put(request, response.clone());

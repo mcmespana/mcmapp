@@ -34,6 +34,7 @@ import {
   normalizeSchedule,
   oneLine,
   partLabelFor,
+  scheduleProblem,
   type AudiencePreset,
 } from './sessionPlans';
 
@@ -121,6 +122,23 @@ export function newDraft(input: {
   };
 }
 
+/**
+ * Lo guardado es el texto ya relleno. Si salió de un predefinido, se vuelve a
+ * él: así, al corregir el título o el día, el aviso no repite los de antes.
+ */
+function templateOf(
+  d: Pick<SessionPlanDetail, 'date' | 'title' | 'notice'>,
+): string {
+  const { style, message } = d.notice;
+  // «hoy», «mañana» y «el sábado 13», según el día en que se preparó.
+  const days = [0, -1, -2].map((n) => dayLabel(d.date, addDays(d.date, n)));
+  return (
+    NOTICE_TEXTS[style].find((text) =>
+      days.some((day) => fillText(text, oneLine(d.title), day) === message),
+    ) ?? message
+  );
+}
+
 /** Corregir una ya mandada (o programada): lo que tenía. */
 export function draftFromDetail(
   d: Pick<
@@ -160,7 +178,7 @@ export function draftFromDetail(
           ? 'dayBefore'
           : 'day',
     style: d.notice.style,
-    message: d.notice.message,
+    message: templateOf(d),
     morningReminder: d.morningReminder,
   };
 }
@@ -185,13 +203,30 @@ export function pickText(
   return list[Math.floor(pick() * list.length) % list.length]!;
 }
 
-/** El texto tal como llega («Sesión de mañana lista: …»). */
+/**
+ * El texto tal como llega («Sesión de mañana lista: …»). El día se dice desde
+ * el día en que SALE: preparada el viernes para el sábado por la mañana, es la
+ * sesión «de hoy», no la «de mañana».
+ */
 export function messageText(draft: PlanDraft, today: string): string {
   return fillText(
     draft.message,
     oneLine(draft.title) || 'la sesión',
-    dayLabel(draft.date, today),
+    dayLabel(
+      draft.date,
+      sendsNow(draft, today) ? today : (noticeDay(draft) ?? today),
+    ),
   );
+}
+
+/**
+ * Lo que enseña el campo del texto. En cuanto se toca va tal cual: limpiarlo a
+ * cada letra se comía el espacio del final y las palabras salían pegadas.
+ */
+export function messageInput(draft: PlanDraft, today: string): string {
+  return /\{[td]\}/.test(draft.message)
+    ? messageText(draft, today)
+    : draft.message;
 }
 
 /** El día en que sale el aviso, o `null` si sale al guardar. */
@@ -227,6 +262,8 @@ export function draftProblems(draft: PlanDraft, today: string): string[] {
     out.push('El título es demasiado largo.');
   if (!normalizeSchedule(draft.schedule).items.length)
     out.push('El horario necesita al menos un momento.');
+  const clock = scheduleProblem(draft.schedule);
+  if (clock) out.push(clock);
   if (!draft.parts.length) out.push('Falta para quién es.');
   if (draft.parts.length > PLAN_PARTS_MAX)
     out.push(`Como mucho ${PLAN_PARTS_MAX} partes.`);
@@ -262,7 +299,9 @@ export function toPlanBody(
     title: oneLine(draft.title),
     schedule: normalizeSchedule(draft.schedule),
     parts: draft.parts.map((p) => {
-      const title = oneLine(p.title);
+      // Con una sola parte no hay campo «Actividad»: lo que quedara de cuando
+      // había varias no se ve ni se puede quitar, así que no se manda.
+      const title = draft.parts.length > 1 ? oneLine(p.title) : '';
       const note = p.note.trim();
       return {
         id: p.id,

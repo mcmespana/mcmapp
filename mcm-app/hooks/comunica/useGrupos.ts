@@ -8,14 +8,17 @@
 //   · Con conexión se precargan las fichas y fotos de TUS grupos, de cuatro en
 //     cuatro: el sábado sin cobertura se abren sin haberlas visitado.
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   onlineManager,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
-import type { ComunicaApi } from '@/services/comunica/client';
+import {
+  isComunicaApiError,
+  type ComunicaApi,
+} from '@/services/comunica/client';
 import type {
   GroupDetail,
   GroupsResponse,
@@ -26,7 +29,6 @@ import type {
 import { prefetchPhotos } from '@/services/comunica/photos';
 import { readDrawer, writeDrawer } from '@/services/comunica/storage';
 import { useArea } from '@/components/comunica/comun/ComunicaAreaProvider';
-import { madridDay } from '@/utils/comunica/madrid';
 import { uuidV4 } from '@/utils/comunica/uuid';
 import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
 
@@ -36,6 +38,7 @@ export const GRUPOS_KEYS = {
   person: (pid: string) => ['grupos', 'person', pid],
   personal: (pid: string) => ['grupos', 'personal', pid],
   health: (pid: string) => ['grupos', 'health', pid],
+  monitorCard: (id: string) => ['grupos', 'monitorCard', id],
 } as const;
 
 /** Lo que nunca se guarda vive en memoria un minuto. */
@@ -124,6 +127,52 @@ export function useHealth(personId: string, enabled: boolean) {
   });
 }
 
+/**
+ * La tarjeta de un monitor/a: lo que un compañero puede ver de él. Puede
+ * llevar alergias, así que va como la salud: con conexión y nunca en el móvil.
+ */
+export function useMonitorCard(monitorId: string) {
+  return useAreaQuery({
+    key: GRUPOS_KEYS.monitorCard(monitorId),
+    route: 'monitorCard',
+    fetch: () => getComunicaApi().getMonitorCard(monitorId),
+    gcTime: SECRET_GC_MS,
+    staleTime: STALE.fresh,
+    enabled: !!monitorId,
+    retry: false,
+  });
+}
+
+/**
+ * «Hoy le estoy cubriendo»: abre los datos del grupo, solo hoy. No va por la
+ * cola (sin conexión no abriría nada): o sale, o se dice. Al salir, se vuelve
+ * a pedir lo de ese grupo.
+ */
+export function useCoverGroup(groupId: string) {
+  const qc = useQueryClient();
+  const [covering, setCovering] = useState(false);
+  const cover = useCallback(async (): Promise<boolean> => {
+    setCovering(true);
+    try {
+      await getComunicaApi().coverGroup(groupId);
+      await Promise.all(
+        [
+          GRUPOS_KEYS.group(groupId),
+          ['grupos', 'person'],
+          ['grupos', 'personal'],
+          ['grupos', 'health'],
+        ].map((k) => qc.invalidateQueries({ queryKey: areaKey(k) })),
+      );
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setCovering(false);
+    }
+  }, [qc, groupId]);
+  return { cover, covering };
+}
+
 // ── Escrituras (por la cola) ────────────────────────────────────────────────
 
 export const outboxKeys = {
@@ -178,27 +227,30 @@ export function useGruposWrites() {
   return { assignGroup, setScarf, createNotice };
 }
 
-/** Hoy en Madrid, el tope de «Cuándo» de un aviso. */
-export const todayMadrid = (now: Date) => madridDay(now);
-
 // ── Precarga ────────────────────────────────────────────────────────────────
 
 const POOL = 4;
 
+/** Devuelve el último fallo de los que se arreglan insistiendo (red, CRM caído), si lo hubo. */
 async function inPool<T>(items: readonly T[], fn: (x: T) => Promise<unknown>) {
   let i = 0;
+  let failure: unknown = null;
   const worker = async () => {
     while (i < items.length) {
       const item = items[i++];
-      await fn(item).catch(() => {});
+      await fn(item).catch((e: unknown) => {
+        if (isComunicaApiError(e) && e.retryable) failure = e;
+      });
     }
   };
   await Promise.all(Array.from({ length: POOL }, worker));
+  return failure;
 }
 
 /**
  * Fichas y fotos de TUS grupos, para abrirlas luego sin cobertura. Las guarda
- * la caché por persona (la ficha va sin salud ni datos personales).
+ * la caché por persona (la ficha va sin salud ni datos personales). Baja lo que
+ * puede y, si algo no ha llegado por la red, lanza: no está todo.
  */
 export async function prefetchMyFichas(
   qc: QueryClient,
@@ -217,7 +269,7 @@ export async function prefetchMyFichas(
     const st = qc.getQueryState(areaKey(GRUPOS_KEYS.person(pid)));
     return !!st?.data && Date.now() - st.dataUpdatedAt < STALE.structure;
   };
-  await inPool(groups.myGroupIds, async (gid) => {
+  const groupsFailed = await inPool(groups.myGroupIds, async (gid) => {
     const detail = await qc.fetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.group(gid)),
       queryFn: () => api.getGroupDetail(gid),
@@ -253,8 +305,8 @@ export async function prefetchMyFichas(
       missing.push(...stale);
     }
   });
-  await inPool(missing, (pid) =>
-    qc.prefetchQuery({
+  const fichasFailed = await inPool(missing, (pid) =>
+    qc.fetchQuery({
       queryKey: areaKey(GRUPOS_KEYS.person(pid)),
       queryFn: () => api.getPerson(pid),
       staleTime: STALE.structure,
@@ -266,6 +318,8 @@ export async function prefetchMyFichas(
       photos.slice(i, i + POOL).map((u) => api.photoSource(u)),
     );
   }
+  const failure = groupsFailed ?? fichasFailed;
+  if (failure) throw failure;
   return ids.length;
 }
 

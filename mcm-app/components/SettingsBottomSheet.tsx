@@ -548,7 +548,7 @@ export default function SettingsBottomSheet({ visible, onClose }: Props) {
                     compact
                     onPress={() => {
                       handleClose();
-                      router.navigate(`/encuesta/${s.id}` as never);
+                      router.navigate(`/encuesta/${s.id}`);
                     }}
                   />
                 </View>
@@ -569,16 +569,6 @@ const styles = StyleSheet.create({
   panelScroll: {
     maxHeight: Dimensions.get('window').height * 0.78,
   } as ViewStyle,
-  backRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-  } as ViewStyle,
-  backLabel: {
-    ...typography.subhead,
-    fontWeight: '500',
-  } as TextStyle,
 
   // `SectionHeader` trae padding lateral y margen propios: aquí el contenedor
   // ya tiene su padding y la primera sección va pegada arriba.

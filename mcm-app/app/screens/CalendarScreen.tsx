@@ -29,7 +29,7 @@ import { useNavigation, useHeaderHeight } from 'expo-router/react-navigation';
 import { MaterialIcons } from '@/components/ui/icons';
 import { hexAlpha, readableOn } from '@/utils/colorUtils';
 import { h } from '@/utils/haptics';
-import { localISO } from '@/utils/localDate';
+import { useToday } from '@/hooks/useToday';
 import SwipeableMonthCalendar from '@/components/calendar/SwipeableMonthCalendar';
 import CalendarSubscribeBottomSheet from '@/components/CalendarSubscribeBottomSheet';
 import ActiveCalendarsSheet from '@/components/calendar/ActiveCalendarsSheet';
@@ -127,9 +127,8 @@ export function CalendarScreen({
     offline,
   } = useCalendarConfig();
 
-  // `localISO()` (hora local) — `toISOString()` desplazaba "hoy" al día
-  // anterior entre las 00:00 y ~01-02h locales (conversión a UTC).
-  const todayStr = localISO();
+  // Hora local, y cambia solo al pasar de día con la app abierta.
+  const todayStr = useToday();
 
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   // El MES visible es estado propio, independiente del día seleccionado: es lo

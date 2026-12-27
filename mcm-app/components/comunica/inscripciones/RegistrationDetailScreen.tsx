@@ -80,7 +80,7 @@ export default function RegistrationDetailScreen({
   const router = useRouter();
   const { active, isSelf } = useActiveProfile();
   const q = useRegistration(active?.id, registrationId);
-  const toList = () => router.replace('/comunica/inscripciones' as never);
+  const toList = () => router.replace('/comunica/inscripciones');
   const colors = {
     accentColor: t.accentText,
     titleColor: t.text,
@@ -173,7 +173,10 @@ function Detail({
   const { cancel, busy } = useRegistrationWrites(pid, reg.id);
   const { pay, view } = usePayLink();
   // Si la app se cerró a mitad de un pago, aquí se comprueba y se dice una vez cómo acabó.
-  const resumed = useResumedAttempt(pid);
+  const resumed = useResumedAttempt(pid, {
+    registrationId: reg.id,
+    paymentId: reg.payment.paymentId,
+  });
   const [cancelError, setCancelError] = React.useState<Note | null>(null);
   const today = madridDay(comunicaNow());
   const past = isPast(
@@ -195,7 +198,7 @@ function Detail({
       ? router.push({
           pathname: '/comunica/actividades/[eventId]',
           params: { eventId: reg.eventId },
-        } as never)
+        })
       : undefined;
 
   const facts: Fact[] = [];
@@ -274,7 +277,7 @@ function Detail({
       router.replace({
         pathname: '/comunica/inscripciones',
         params: { note: 'cancelled' },
-      } as never);
+      });
     } catch (e) {
       h.error();
       if (isComunicaApiError(e) && e.code === 'conflict') {
@@ -421,7 +424,7 @@ function Detail({
                   pathname:
                     '/comunica/inscripciones/[registrationId]/modificar',
                   params: { registrationId: reg.id },
-                } as never)
+                })
               }
             />
           ) : null}

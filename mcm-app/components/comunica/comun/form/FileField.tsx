@@ -13,7 +13,6 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -22,8 +21,7 @@ import UploadStatus, { type UploadState } from '../UploadStatus';
 import { useComunicaTheme } from '../useComunicaTheme';
 import { FieldHint, FieldLabel } from './FormField';
 import LockedRow from './LockedRow';
-
-export type FileSource = 'camera' | 'library' | 'file';
+import SourceSheet, { fileSources, type FileSource } from './SourceSheet';
 
 export interface FileFieldUpload {
   name: string;
@@ -32,20 +30,6 @@ export interface FileFieldUpload {
   /** Por qué no ha subido, en palabras de persona. */
   message?: string;
 }
-
-const SOURCES: {
-  source: FileSource;
-  label: string;
-  icon: React.ComponentProps<typeof IconSymbol>['name'];
-}[] = [
-  { source: 'camera', label: 'Hacer una foto', icon: 'camera' },
-  {
-    source: 'library',
-    label: 'Elegir de la galería',
-    icon: 'photo.on.rectangle',
-  },
-  { source: 'file', label: 'Elegir un archivo', icon: 'doc.text' },
-];
 
 export const FILE_HINT_EMPTY =
   'Formatos: pdf, jpg, png · Tamaño máximo: 4MB · Puedes subirlo ahora o más adelante.';
@@ -87,9 +71,6 @@ export default function FileField({
   const [choosing, setChoosing] = useState(false);
   const sending = upload?.state === 'sending';
   const uploaded = hasFile || upload?.state === 'applied';
-  const sources = SOURCES.filter(
-    (s) => Platform.OS !== 'web' || s.source !== 'camera',
-  );
   return (
     <View style={styles.field}>
       <View style={styles.row}>
@@ -181,41 +162,14 @@ export default function FileField({
         </Text>
       ) : null}
       {children}
-      <BottomSheet
+      <SourceSheet
         visible={choosing}
         onClose={() => setChoosing(false)}
         title={label}
-      >
-        <View style={[styles.list, { backgroundColor: t.card }]}>
-          {sources.map((s, i) => (
-            <PressableFeedback
-              key={s.source}
-              onPress={() => {
-                setChoosing(false);
-                onChoose(s.source);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={s.label}
-              style={[
-                styles.option,
-                i > 0 && {
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: t.separator,
-                },
-              ]}
-            >
-              <IconSymbol name={s.icon} size={20} color={t.accentText} />
-              <Text style={[styles.optionText, { color: t.text }]}>
-                {s.label}
-              </Text>
-              <PressableFeedback.Highlight />
-            </PressableFeedback>
-          ))}
-        </View>
-        <Text style={[styles.sheetHint, { color: t.textSecondary }]}>
-          PDF, JPG o PNG de hasta 4 MB.
-        </Text>
-      </BottomSheet>
+        sources={fileSources()}
+        hint="PDF, JPG o PNG de hasta 4 MB."
+        onChoose={onChoose}
+      />
     </View>
   );
 }
@@ -247,14 +201,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   buttonText: { ...typography.button },
-  list: { borderRadius: radii.md, overflow: 'hidden', marginBottom: 12 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 52,
-    paddingHorizontal: 16,
-  },
-  optionText: { ...typography.body, flex: 1 },
-  sheetHint: { ...typography.caption, textAlign: 'center', marginBottom: 16 },
 });

@@ -142,7 +142,7 @@ export default function NotificationDetail({
 
       {notification.internalRoute && (
         <DestinationButton
-          icon={(routeInfo?.icon ?? 'launch') as never}
+          icon={routeInfo?.icon ?? 'launch'}
           label={routeInfo ? `Ir a ${routeInfo.label}` : 'Abrir sección'}
           color={roles.link}
           onPress={() => navigateTo(notification.internalRoute!)}

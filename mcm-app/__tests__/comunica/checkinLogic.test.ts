@@ -24,6 +24,7 @@ import {
   managedEntryLate,
   cleanNote,
   DEFAULT_GROUP_BY,
+  doorLine,
   doorTotals,
   effectiveCheckins,
   filterChips,
@@ -484,6 +485,24 @@ describe('cobro en la puerta y grupos de COM-LC', () => {
       paidCount: 2,
       unpaidCount: 1,
     });
+  });
+
+  it('la caja no dice que ha entrado sin pagar quien no ha llegado, ni espera a quien no viene', () => {
+    const d = {
+      registrations: [owing, free, reg(13, 'Ana', 'Mir')],
+      rooms: [],
+      doorPrice: 12,
+    };
+    const unpaid = { pay: 'unpaid' };
+    const eff = new Map([
+      // «Entra sin pagar» y luego «Deshacer la llegada».
+      ['r10', { status: 'pending', queued: false, door: unpaid } as never],
+      ['r12', { status: 'absent', queued: false } as never],
+      ['r13', { status: 'absent', queued: false, door: unpaid } as never],
+    ]);
+    const t = doorTotals(checkinRows(d, eff));
+    expect(t).toMatchObject({ unpaidCount: 0, owesCount: 1 });
+    expect(doorLine(t)).toBe('1 debe y no ha llegado');
   });
 
   it('agrupa por grupo, los más jóvenes primero y «Sin grupo» al final', () => {

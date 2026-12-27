@@ -21,7 +21,7 @@ export const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 8 },
       },
       android: { elevation: 6 },
-      web: { boxShadow: '0 10px 40px rgba(61,46,26,0.35)' as any },
+      web: { boxShadow: '0 10px 40px rgba(61,46,26,0.35)' },
     }),
   },
   heroClip: {
@@ -106,7 +106,7 @@ export const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 6 },
       },
       android: { elevation: 4 },
-      web: { boxShadow: '0 6px 20px rgba(0,0,0,0.18)' as any },
+      web: { boxShadow: '0 6px 20px rgba(0,0,0,0.18)' },
     }),
   },
   tileClip: {

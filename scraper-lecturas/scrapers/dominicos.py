@@ -18,7 +18,8 @@ Date format: no zero-padding on day or month (Python int → str is enough).
 
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import requests
 from bs4 import BeautifulSoup
@@ -51,6 +52,25 @@ HEADERS = {
 
 RETRY_DELAYS = [5, 15]   # seconds between HTTP retries
 REQUEST_SLEEP = 0.7       # polite delay between date requests
+RETRY_AFTER_DEFAULT = 30  # seconds, when a 429 does not say (or not clearly)
+RETRY_AFTER_MAX = 300     # never sleep longer than this for a single 429
+
+
+def _retry_after_seconds(value: str | None) -> int:
+    """Retry-After can be seconds or an HTTP date (RFC 9110 §10.2.3)."""
+    if not value:
+        return RETRY_AFTER_DEFAULT
+    try:
+        seconds = int(value)
+    except ValueError:
+        try:
+            when = parsedate_to_datetime(value)
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            seconds = int((when - datetime.now(timezone.utc)).total_seconds()) + 1
+        except (TypeError, ValueError, OverflowError):
+            return RETRY_AFTER_DEFAULT
+    return max(0, min(seconds, RETRY_AFTER_MAX))
 
 
 class DominicosScraper(BaseScraper):
@@ -213,7 +233,7 @@ class DominicosScraper(BaseScraper):
                 if resp.status_code == 404:
                     return None, "404"
                 if resp.status_code == 429:
-                    wait = int(resp.headers.get("Retry-After", 30))
+                    wait = _retry_after_seconds(resp.headers.get("Retry-After"))
                     log.warning(f"[Dominicos] 429 Rate-limited. Esperando {wait}s…")
                     time.sleep(wait)
                     continue

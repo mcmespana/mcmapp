@@ -172,7 +172,7 @@ const createStyles = (scheme: 'light' | 'dark') => {
       flex: 1,
       borderRadius: radii.sm,
       overflow: 'hidden',
-    } as any,
+    },
     loadingContainer: {
       ...StyleSheet.absoluteFill,
       justifyContent: 'center',
@@ -214,7 +214,7 @@ const createStyles = (scheme: 'light' | 'dark') => {
       textAlign: 'center',
       marginTop: spacing.md,
       marginBottom: spacing.sm,
-    } as any,
+    },
     redirectSubtitle: {
       ...typography.body,
       color: theme.text,
@@ -222,7 +222,7 @@ const createStyles = (scheme: 'light' | 'dark') => {
       textAlign: 'center',
       marginBottom: spacing.xl,
       lineHeight: 22,
-    } as any,
+    },
     redirectButton: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -242,7 +242,7 @@ const createStyles = (scheme: 'light' | 'dark') => {
       marginLeft: spacing.sm,
       fontWeight: 'bold',
       ...typography.body,
-    } as any,
+    },
     backButton: {
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,
@@ -250,6 +250,6 @@ const createStyles = (scheme: 'light' | 'dark') => {
     backButtonText: {
       color: scheme === 'dark' ? '#aaa' : '#666',
       ...typography.body,
-    } as any,
+    },
   });
 };

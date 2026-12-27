@@ -1,14 +1,15 @@
 // Elegir un archivo para subir (plan 09, `fotos-documentos` = sí): hacer una
-// foto, elegirla de la galería o elegir un archivo. Devuelve lo elegido tal
-// cual (sin recortar: el plugin dejaba las fotos de los títulos en cuadrado),
-// o `null` si se cancela. Comprobarlo y subirlo es de `useDocumentUpload`.
+// foto, elegirla de la galería o elegir un archivo. Devuelve lo elegido sin
+// recortar (el plugin dejaba las fotos de los títulos en cuadrado; en el móvil
+// las fotos salen en JPEG y a un tamaño que se puede leer), o `null` si se
+// cancela. Comprobarlo y subirlo es de `useDocumentUpload`.
 
 import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { localFileSize } from '@/services/comunica/localFiles';
-import type { FileSource } from '@/components/comunica/comun/form/FileField';
+import type { FileSource } from '@/components/comunica/comun/form/SourceSheet';
 
 export interface PickedFile {
   uri: string;
@@ -39,6 +40,9 @@ const IMAGE_OPTIONS: ImagePicker.ImagePickerOptions = {
 /** Los tipos que ofrece «Elegir un archivo» por defecto (certificados, plan 09). Un documento (plan 16) los admite todos y se comprueba después. */
 export const CERTIFICATE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 export const ANY_FILE = ['*/*'];
+
+/** El ancho máximo (px) de la foto de un documento: un A4 se lee bien y el JPEG cabe en los 4 MB. No los 800 de la foto de perfil. */
+const DOCUMENT_PHOTO_MAX_WIDTH = 2000;
 
 export async function pickFile(
   source: FileSource,
@@ -72,13 +76,14 @@ export async function pickFile(
       : await ImagePicker.launchImageLibraryAsync(IMAGE_OPTIONS);
   const a = r.canceled ? null : r.assets[0];
   if (!a) return null;
-  // En el móvil se reduce a 800×800 como mucho y se recodifica a JPEG (un PNG o un HEIC también acaban así): la foto de perfil pesa unos cientos
-  // de KB y nunca se acerca a los 4 MB del servidor. En web no hay recorte ni se toca.
+  // En el móvil se recodifica a JPEG (un HEIC no vale como certificado) y se reduce lo justo para no pasar de 4 MB. En web no se toca.
   if (Platform.OS !== 'web') {
     try {
       const out = await ImageManipulator.manipulateAsync(
         a.uri,
-        a.width > PHOTO_MAX_SIDE ? [{ resize: { width: PHOTO_MAX_SIDE } }] : [],
+        a.width > DOCUMENT_PHOTO_MAX_WIDTH
+          ? [{ resize: { width: DOCUMENT_PHOTO_MAX_WIDTH } }]
+          : [],
         { compress: PHOTO_COMPRESS, format: ImageManipulator.SaveFormat.JPEG },
       );
       return {

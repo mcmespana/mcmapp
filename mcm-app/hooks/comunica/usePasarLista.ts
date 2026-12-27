@@ -8,7 +8,7 @@ export function useGroups() {
   return useAreaQuery({
     key: ['pasar-lista', 'groups'],
     fetch: () => getComunicaApi().getGroups(),
-    staleTime: STALE.structure,
+    staleTime: STALE.identity,
   });
 }
 
@@ -24,7 +24,8 @@ export function useRoll(sessionId: string, groupId: string) {
   return useAreaQuery({
     key: ['pasar-lista', 'roll', sessionId, groupId],
     fetch: () => getComunicaApi().getRoll(sessionId, groupId),
-    staleTime: STALE.state,
+    // Al abrirla, lo último: puede haberla pasado otro monitor.
+    staleTime: STALE.fresh,
     enabled: !!sessionId && !!groupId,
   });
 }

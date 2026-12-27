@@ -256,8 +256,6 @@ const styles = StyleSheet.create({
   time: { ...typography.footnote },
   body: { ...typography.subhead, marginTop: spacing.xs },
   chip: { alignSelf: 'flex-start', marginTop: spacing.sm },
-  // El 100 % hace que las acciones ocupen el alto de la fila, no el de su icono.
-  actions: { flexDirection: 'row', height: '100%' },
   action: {
     width: SWIPE_ACTION_WIDTH,
     height: '100%',

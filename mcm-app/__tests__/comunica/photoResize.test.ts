@@ -18,7 +18,7 @@ jest.mock('@/services/comunica/localFiles', () => ({
   deleteLocalCopy: jest.fn(),
 }));
 
-import { PHOTO_MAX_SIDE, pickPhoto } from '@/hooks/comunica/pickFile';
+import { PHOTO_MAX_SIDE, pickFile, pickPhoto } from '@/hooks/comunica/pickFile';
 
 const asset = (width: number) => ({
   canceled: false,
@@ -76,5 +76,18 @@ describe('pickPhoto: reducir a 800×800', () => {
     mockLibrary.mockResolvedValue({ canceled: true, assets: [] });
     expect(await pickPhoto('library', 0.6)).toBeNull();
     expect(mockManipulate).not.toHaveBeenCalled();
+  });
+});
+
+describe('pickFile: la foto de un documento se tiene que poder leer', () => {
+  it('no se queda en los 800 px de la foto de perfil', async () => {
+    mockLibrary.mockResolvedValue(asset(3024));
+    mockManipulate.mockResolvedValue({ uri: 'file:///small.jpg' });
+    await pickFile('library');
+    // Un A4 a menos de ~1600 px de ancho deja borrosa la letra pequeña.
+    const [resize] = mockManipulate.mock.calls[0][1];
+    expect(resize.resize.width).toBeGreaterThanOrEqual(1600);
+    // Y sigue saliendo JPEG: el HEIC del iPhone no vale en un certificado.
+    expect(mockManipulate.mock.calls[0][2].format).toBe('jpeg');
   });
 });

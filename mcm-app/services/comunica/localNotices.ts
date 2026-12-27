@@ -214,6 +214,10 @@ const SAMPLE_TEXT: Record<
     title: 'Sesión del sábado 13',
     body: 'Ya tienes la sesión del sábado. Échale un ojo con calma.',
   },
+  accompaniment_due: {
+    title: '¿Cómo fue el acompañamiento?',
+    body: 'Apunta lo que hablasteis, para que quede registrado.',
+  },
 };
 
 /** «Simular aviso» (Laboratorio Alpha): ese tipo, a los `seconds`. */
@@ -228,7 +232,7 @@ export async function scheduleSampleNotice(
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
       seconds,
       channelId:
-        data.type === 'group_changed'
+        data.type === 'group_changed' || data.type === 'accompaniment_due'
           ? COMUNICA_CHANNEL_IDS.groups
           : COMUNICA_CHANNEL_IDS.rollCall,
     },

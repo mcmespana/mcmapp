@@ -14,9 +14,11 @@
  */
 import React from 'react';
 import { render, act } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/contexts/AuthContext';
 import { syncContigoHabit, fetchContigoHabits } from '@/utils/authHelpers';
+import { syncContigoReminders } from '@/services/contigoReminders';
 import {
   ContigoHabitsProvider,
   useContigoHabitsContext,
@@ -29,6 +31,9 @@ jest.mock('@/contexts/AuthContext', () => ({
 jest.mock('@/utils/authHelpers', () => ({
   syncContigoHabit: jest.fn(() => Promise.resolve()),
   fetchContigoHabits: jest.fn(() => Promise.resolve({})),
+}));
+jest.mock('@/services/contigoReminders', () => ({
+  syncContigoReminders: jest.fn(() => Promise.resolve()),
 }));
 
 const STORAGE_KEY = '@contigo_habits';
@@ -338,5 +343,115 @@ describe('hidratación remota (multi-dispositivo)', () => {
     );
     expect(stored['2026-08-01']).toEqual(localOnly);
     expect(stored['2026-08-02']).toBeDefined();
+  });
+});
+
+describe('respuestas que llegan tarde', () => {
+  it('lo que se marca mientras baja la copia de la nube no se pierde', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: { uid: 'u1' } });
+    let responder!: (v: unknown) => void;
+    (fetchContigoHabits as jest.Mock).mockReturnValue(
+      new Promise((r) => (responder = r)),
+    );
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+
+    await act(async () => {
+      await boxA.value!.setReadingDone(TODAY, true);
+    });
+    await act(async () => {
+      responder({
+        '2026-08-02': {
+          date: '2026-08-02',
+          readingDone: true,
+          prayerDone: false,
+          timestamp: 2,
+        },
+      });
+    });
+
+    expect(boxA.value!.getRecord(TODAY)?.readingDone).toBe(true);
+    expect(boxA.value!.getRecord('2026-08-02')?.readingDone).toBe(true);
+    const stored = JSON.parse(
+      (await AsyncStorage.getItem(STORAGE_KEY)) as string,
+    );
+    expect(stored[TODAY].readingDone).toBe(true);
+    expect(stored['2026-08-02'].readingDone).toBe(true);
+  });
+
+  it('marcar no espera a reprogramar los avisos (sin red tardan segundos)', async () => {
+    (syncContigoReminders as jest.Mock).mockReturnValueOnce(
+      new Promise(() => {}),
+    );
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+    let guardado = false;
+    await act(async () => {
+      void boxA.value!.setReadingDone(TODAY, true).then(() => {
+        guardado = true;
+      });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(guardado).toBe(true);
+  });
+
+  it('volver a la portada con un guardado a medias no desmarca lo recién hecho', async () => {
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+    let soltar!: () => void;
+    (AsyncStorage.setItem as jest.Mock).mockImplementationOnce(
+      async (k: string, v: string) => {
+        await new Promise<void>((r) => (soltar = r));
+        await AsyncStorage.multiSet([[k, v]]);
+      },
+    );
+    await act(async () => {
+      void boxA.value!.setPrayerDone(TODAY, '5_to_10', null, 8);
+      boxA.value!.reloadRecords();
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(boxA.value!.getRecord(TODAY)?.prayerDone).toBe(true);
+    await act(async () => {
+      soltar();
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(boxA.value!.getRecord(TODAY)?.prayerDone).toBe(true);
+  });
+});
+
+describe('cambio de día con la app abierta', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('al volver a la app a la mañana siguiente, «hoy» es el día nuevo', async () => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 31, 22, 0),
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    const oyentes: ((s: string) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_tipo, fn) => {
+      oyentes.push(fn as (s: string) => void);
+      return { remove: jest.fn() } as never;
+    });
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+    expect(boxA.value!.todayStr).toBe('2026-12-31');
+
+    jest.setSystemTime(new Date(2027, 0, 1, 8, 0));
+    await act(async () => {
+      oyentes.forEach((fn) => fn('active'));
+    });
+    expect(boxA.value!.todayStr).toBe('2027-01-01');
+    expect(boxA.value!.todayRecord).toBeNull();
+  });
+
+  it('a medianoche, con la app delante, también cambia', async () => {
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 31, 23, 59, 30),
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    const { boxA } = await renderTwoConsumersUnderSameProvider();
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(boxA.value!.todayStr).toBe('2027-01-01');
   });
 });

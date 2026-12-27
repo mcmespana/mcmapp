@@ -54,6 +54,30 @@ describe('routeForComunicaNotice', () => {
     ).toEqual(HOME);
   });
 
+  it('«¿Cómo fue el acompañamiento?» → su ficha, con ese programado abierto', () => {
+    const due = notice({
+      type: 'accompaniment_due',
+      groupId: undefined,
+      sessionId: undefined,
+      monitorId: 'f-mon-1',
+      planId: '7c1d5e90-3a2b-4c4d-8e6f-000000000001',
+    });
+    expect(routeForComunicaNotice(due, ON)).toEqual({
+      pathname: '/comunica/coordinacion/monitor/[id]',
+      params: {
+        id: 'f-mon-1',
+        desde: 'acompanados',
+        apuntar: '7c1d5e90-3a2b-4c4d-8e6f-000000000001',
+      },
+    });
+    expect(
+      routeForComunicaNotice({ ...due, monitorId: undefined }, ON),
+    ).toEqual(HOME);
+    expect(queriesForNotice(parseComunicaNotice(due)!)).toEqual([
+      ['coordination', 'accompanimentPlans'],
+    ]);
+  });
+
   it('tipo o versión desconocidos, ids raros o sin grupo → la portada', () => {
     for (const bad of [
       notice({ type: 'nuevo_tipo' }),

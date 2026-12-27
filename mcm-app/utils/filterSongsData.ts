@@ -46,7 +46,9 @@ export interface SongCategory {
 export type SongsData = Record<string, SongCategory>;
 
 /** `contentMarkup` (con `<i>`, `<u>`, `<b>`) pasa a ser el `content` que se pinta. */
-function withMarkup(s: SongEntry): SongEntry {
+export function withMarkup<
+  T extends { content?: string; contentMarkup?: string },
+>(s: T): T {
   return typeof s.contentMarkup === 'string' && s.contentMarkup
     ? { ...s, content: s.contentMarkup }
     : s;

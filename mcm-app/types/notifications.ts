@@ -108,15 +108,3 @@ export interface ReceivedNotification {
   eventId?: string; // Deep link a un evento (ver NotificationData.eventId)
   data?: Record<string, any>;
 }
-
-/**
- * Respuesta de la API de Expo al enviar notificaciones
- */
-export interface ExpoNotificationResponse {
-  data: {
-    id: string;
-    status: 'ok' | 'error';
-    message?: string;
-    details?: any;
-  }[];
-}

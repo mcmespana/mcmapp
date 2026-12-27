@@ -12,7 +12,6 @@ import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { PressableFeedback } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -22,17 +21,17 @@ import {
 } from '@/hooks/comunica/usePhotoUpload';
 import { h } from '@/utils/haptics';
 import PersonAvatar from '../comun/PersonAvatar';
+import SourceSheet, {
+  availableSources,
+  type SourceOption,
+} from '../comun/form/SourceSheet';
 import UploadStatus from '../comun/UploadStatus';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { DATOS_COPY as C } from './copy';
 
 const AVATAR = 96;
 
-const SOURCES: {
-  source: PhotoSource;
-  label: string;
-  icon: React.ComponentProps<typeof IconSymbol>['name'];
-}[] = [
+const SOURCES: SourceOption<PhotoSource>[] = [
   { source: 'camera', label: C.photo.camera, icon: 'camera' },
   { source: 'library', label: C.photo.library, icon: 'photo.on.rectangle' },
 ];
@@ -56,9 +55,6 @@ export default function PhotoBlock({
   const [choosing, setChoosing] = useState(false);
   const hasPhoto = !!person.photoUrl;
   const disabled = uploading || offline;
-  const sources = SOURCES.filter(
-    (s) => Platform.OS !== 'web' || s.source !== 'camera',
-  );
   // Mientras sube o si falla, la foto elegida (su copia local); subida, la del servidor, que ya viene en `person`.
   const preview = entry && entry.phase !== 'applied' ? entry.file.uri : null;
   // Con foto, el botón «Cambiar foto» ya lo dice: sin texto encima.
@@ -147,41 +143,14 @@ export default function PhotoBlock({
       <Text style={[styles.hint, { color: t.textSecondary }]}>
         {offline ? C.photo.offline : C.photo.hint}
       </Text>
-      <BottomSheet
+      <SourceSheet
         visible={choosing}
         onClose={() => setChoosing(false)}
         title={C.photo.sheetTitle}
-      >
-        <View style={[styles.list, { backgroundColor: t.card }]}>
-          {sources.map((s, i) => (
-            <PressableFeedback
-              key={s.source}
-              onPress={() => {
-                setChoosing(false);
-                void choose(s.source);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={s.label}
-              style={[
-                styles.option,
-                i > 0 && {
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: t.separator,
-                },
-              ]}
-            >
-              <IconSymbol name={s.icon} size={20} color={t.accentText} />
-              <Text style={[styles.optionText, { color: t.text }]}>
-                {s.label}
-              </Text>
-              <PressableFeedback.Highlight />
-            </PressableFeedback>
-          ))}
-        </View>
-        <Text style={[styles.sheetHint, { color: t.textSecondary }]}>
-          {Platform.OS === 'web' ? C.photo.sheetHintWeb : C.photo.sheetHint}
-        </Text>
-      </BottomSheet>
+        sources={availableSources(SOURCES)}
+        hint={Platform.OS === 'web' ? C.photo.sheetHintWeb : C.photo.sheetHint}
+        onChoose={(source) => void choose(source)}
+      />
     </View>
   );
 }
@@ -207,14 +176,4 @@ const styles = StyleSheet.create({
   buttonText: { ...typography.button },
   status: { gap: 4 },
   hint: { ...typography.caption },
-  list: { borderRadius: radii.md, overflow: 'hidden', marginBottom: 12 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 52,
-    paddingHorizontal: 16,
-  },
-  optionText: { ...typography.body, flex: 1 },
-  sheetHint: { ...typography.caption, textAlign: 'center', marginBottom: 16 },
 });

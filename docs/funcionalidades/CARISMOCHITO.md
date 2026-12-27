@@ -157,12 +157,15 @@ Pendiente de definir con Izan — esto es el esqueleto para no perder el hilo:
 
 ```
 AsyncStorage  @carismochito_collection     { <variantId>: { count, firstAt } }
+AsyncStorage  @carismochito_collection_owner   De qué cuenta es (la de otra, en @carismochito_collection:{uid})
 RTDB          users/{uid}/carismochitos/{variantId} = { count, firstAt }
 ```
 
 - Sin sesión se guarda solo en el móvil (la pantalla lo avisa).
 - Con sesión se fusiona con la nube por el **máximo** de cada variante (no la
   suma: abrir la app no duplica). Lo que el móvil lleve de más se sube.
+  Mientras no se haya podido leer la nube no se sube nada: un «1» de un móvil
+  nuevo pisaría los que ya hubiera.
 - La regla de RTDB que lo cubre es la de `users/$uid` (solo el dueño).
 - **Los `id` de variante son contrato** (`utils/carismochitoCollection.ts`): se
   pueden añadir variantes o cambiar pesos y nombres, pero no renombrar ni

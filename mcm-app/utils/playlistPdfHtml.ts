@@ -34,8 +34,9 @@
  *    expo-print al generar el fichero).
  */
 
-import { convertChord, Notation } from './chordNotation';
-import { transposeKey } from './transposeKey';
+import { Notation } from './chordNotation';
+import { keyLabel } from './transposeKey';
+import { transposeSong } from './transposeSong';
 import { abcTransposeFor, parseChordPro } from './songDocument';
 import {
   buildSheet,
@@ -115,7 +116,7 @@ function songModel(
 ): SheetModel {
   const { song, error } = parseChordPro(content);
   if (!song) throw new Error(error?.message ?? 'ChordPro no válido');
-  const transposed = transpose ? song.transpose(transpose) : song;
+  const transposed = transpose ? transposeSong(song, transpose) : song;
   return buildSheet(transposed, { notation });
 }
 
@@ -199,17 +200,15 @@ function songBlock(
   // Metadatos derecha
   const metaParts: string[] = [];
   if (song.key) {
-    const original = song.key.toUpperCase();
+    const original = keyLabel(song.key, 0, opts.notation);
     if (transpose !== 0) {
-      const target = transposeKey(original, transpose);
+      const target = keyLabel(song.key, transpose, opts.notation);
       metaParts.push(
-        `<span class="meta-key">${escapeHtml(convertChord(target, opts.notation))}</span>` +
-          `<span class="meta-key-original">(orig. ${escapeHtml(convertChord(original, opts.notation))})</span>`,
+        `<span class="meta-key">${escapeHtml(target)}</span>` +
+          `<span class="meta-key-original">(orig. ${escapeHtml(original)})</span>`,
       );
     } else {
-      metaParts.push(
-        `<span class="meta-key">${escapeHtml(convertChord(original, opts.notation))}</span>`,
-      );
+      metaParts.push(`<span class="meta-key">${escapeHtml(original)}</span>`);
     }
   }
   const isCapoOverridden =
@@ -599,10 +598,7 @@ function coverHtml(opts: PdfBuildOptions): string {
           const transpose = s.transpose ?? 0;
           let keyStr = '';
           if (s.key) {
-            const original = s.key.toUpperCase();
-            const target =
-              transpose !== 0 ? transposeKey(original, transpose) : original;
-            keyStr = escapeHtml(convertChord(target, opts.notation));
+            keyStr = escapeHtml(keyLabel(s.key, transpose, opts.notation));
           }
           const tocCapo =
             s.capoOverride !== null && s.capoOverride !== undefined

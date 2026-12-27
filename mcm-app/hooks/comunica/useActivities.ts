@@ -95,15 +95,6 @@ export function useOpenEventFile(
   );
 }
 
-/** Para `router` en pantallas de eventos que vuelven al listado. */
-export function useGoToActivities() {
-  const router = useRouter();
-  return useCallback(
-    () => router.replace('/comunica/actividades' as never),
-    [router],
-  );
-}
-
 /**
  * Abrir un enlace del cuerpo (`bodyLinks.ts`): un documento como un adjunto; `tel:` y `mailto:` con `Linking`; nuestro dominio por el mapa del plan 10
  * (la pantalla nativa si la hay; si no, el legado con la sesión); lo demás, el navegador del sistema. Lo que no se sabe abrir no hace nada.
@@ -131,7 +122,7 @@ export function useOpenBodyLink(
             return router.push({
               pathname: '/comunica/actividades/publica/[slug]',
               params: { slug: c.slug },
-            } as never);
+            });
           if (c?.kind === 'page' && c.destination) {
             const native = nativeHrefFor(c.destination);
             if (native) return router.push(native as never);
@@ -140,7 +131,7 @@ export function useOpenBodyLink(
           return router.push({
             pathname: '/comunica/web',
             params: { url: link.url },
-          } as never);
+          });
         }
       } catch {
         /* sin app que lo abra: no pasa nada */

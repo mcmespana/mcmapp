@@ -154,21 +154,25 @@ export function ActiveProfileProvider({
 
   const setActive = useCallback(
     (id: string) => {
-      if (!personId || !profiles) return;
+      if (!profiles) return;
+      // Los hijos pueden llegar (y tocarse) antes que `/v1/me`: `self` es la
+      // misma persona, y así la elección no se pierde.
+      const owner = personId ?? profiles.self.id;
       if (
         id !== profiles.self.id &&
         !profiles.children.some((c) => c.id === id)
       )
         return;
       const next = { activeId: id, chosen: true };
-      setPickedBy({ personId, value: next });
-      void writeDrawer(personId, 'profile', next);
+      setPickedBy({ personId: owner, value: next });
+      void writeDrawer(owner, 'profile', next);
     },
     [personId, profiles],
   );
 
   const value = useMemo<ActiveProfile>(() => {
-    if (!me || !profiles || !current) return { ...FALLBACK, profiles };
+    if (!me || !profiles || !current)
+      return { ...FALLBACK, profiles, setActive };
     const active =
       current.activeId === profiles.self.id
         ? profiles.self

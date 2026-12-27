@@ -33,6 +33,10 @@ import { useMyChoir } from '@/hooks/useMyChoir';
 import { usePlaylistLink } from '@/hooks/usePlaylistLink';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useSundaySongs } from '@/hooks/useSundaySongs';
+import {
+  getSavedPlaylists,
+  setOpenSavedPlaylist,
+} from '@/services/savedPlaylists';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { cantoralHref } from '@/utils/eventRoutes';
 import { h } from '@/utils/haptics';
@@ -102,7 +106,7 @@ export default function SundaySongsScreen() {
             author: song.author,
             key: song.key,
             capo: song.capo,
-            media: extractSongMedia(song as never) ?? undefined,
+            media: extractSongMedia(song) ?? undefined,
           },
         ],
         currentIndex: 0,
@@ -122,8 +126,12 @@ export default function SundaySongsScreen() {
     if (songs.length === 0) return false;
     const prevSongs = selectedSongs;
     const prevLink = link;
+    const prevSavedId = getSavedPlaylists().openId;
     replaceAll(songs);
     setLink(null);
+    // Tampoco es ya la de «Mis playlists» que estuviera puesta: al guardar se
+    // proponía machacarla.
+    setOpenSavedPlaylist(null).catch(() => {});
     h.add();
     toast.show({
       label: `Cantos del ${shortDateEs(fecha)} en Tu selección`,
@@ -133,6 +141,7 @@ export default function SundaySongsScreen() {
       onActionPress: ({ hide }) => {
         replaceAll(prevSongs);
         setLink(prevLink);
+        setOpenSavedPlaylist(prevSavedId).catch(() => {});
         hide();
         toast.show({ label: 'Restaurada tu playlist anterior' });
       },
@@ -143,14 +152,16 @@ export default function SundaySongsScreen() {
   // Se entra casi siempre DESDE Tu selección: `dismissTo` vuelve a ella en vez
   // de apilar otra; si no está debajo (desde Inicio), la pone en su lugar.
   const onPass = useCallback(() => {
-    if (passToSelection())
-      router.dismissTo(cantoralHref('SelectedSongs') as never);
+    if (passToSelection()) router.dismissTo(cantoralHref('SelectedSongs'));
   }, [passToSelection]);
 
   const onUploadToChoir = useCallback(() => {
     if (passToSelection())
       router.dismissTo(
-        cantoralHref('SelectedSongs', { hoja: 'guardar-coro' }) as never,
+        cantoralHref('SelectedSongs', {
+          hoja: 'guardar-coro',
+          t: String(Date.now()),
+        }),
       );
   }, [passToSelection]);
 

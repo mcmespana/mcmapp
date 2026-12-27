@@ -134,6 +134,11 @@ export const Me = z.object({
    * no. No pide papel de equipo: un gestor puede no ser monitor.
    */
   managesEvents: z.boolean().optional(),
+  /**
+   * La huella de la matriz de privacidad de la delegación de trabajo: si
+   * cambia, la app borra las fichas que tenga guardadas. Solo con papel.
+   */
+  privacyTag: z.string().optional(),
 });
 export type Me = z.infer<typeof Me>;
 
@@ -1287,6 +1292,11 @@ export const ParticipantRow = PersonSummary.omit({ schoolLevel: true }).extend({
   groupId: Id.nullable(),
   /** Sin grupo: la relación a la que se le puede poner grupo. */
   unassignedMembershipId: Id.optional(),
+  /**
+   * También es monitor/a de la delegación: su ficha solo la abren coordinación
+   * y acompañamiento; al resto, su tarjeta (`GET /v1/monitors/:id/card`).
+   */
+  isMonitor: z.boolean().optional(),
 });
 export type ParticipantRow = z.infer<typeof ParticipantRow>;
 
@@ -1318,8 +1328,33 @@ export const GroupDetail = read({
   group: GroupSummary,
   monitors: z.array(MonitorRow),
   participants: z.array(ParticipantRow),
+  /**
+   * «Hoy le estoy cubriendo» (`POST /v1/groups/:id/cover`): `available` = no es
+   * tu grupo y te falta algo de sus participantes; `today` = ya lo estás
+   * cubriendo hoy. Sin el campo, no hay botón.
+   */
+  cover: z.enum(['available', 'today']).optional(),
 });
 export type GroupDetail = z.infer<typeof GroupDetail>;
+
+/**
+ * `POST /v1/groups/:id/cover` — «Hoy le estoy cubriendo»: abre los teléfonos y
+ * la salud de los participantes de ese grupo, solo ese día (de Madrid). Queda
+ * apuntado y coordinación lo ve. Sin cuerpo; repetirlo no hace nada.
+ */
+export const CoverResult = z.object({ day: Day });
+export type CoverResult = z.infer<typeof CoverResult>;
+
+/**
+ * Lo que la delegación no deja ver a quien pide (la matriz de privacidad de
+ * Comunica Tools). El dato NO viaja; esto solo dice que está oculto, para no
+ * confundirlo con «no está en el CRM». Claves de un participante: `allergies`,
+ * `treatments`, `conditions`, `phones`, `mail`, `address`, `document`,
+ * `consents`, `notices`; de un monitor: `phones`, `mail`, `allergies`,
+ * `health`, `identity`, `paperwork`, `assessments`, `accompaniment`. Texto
+ * libre a propósito: una clave nueva no puede romper una app vieja.
+ */
+export const Hidden = z.array(z.string());
 
 export const Guardian = z.object({
   id: Id,
@@ -1591,6 +1626,13 @@ export const ParticipantProfile = read({
       reasons: z.record(Id, z.string()),
     })
     .nullable(),
+  /**
+   * Lo oculto a quien pide: `consents` viene entonces todo a `null`, `notices`
+   * y `guardians` vacíos, y los teléfonos no vienen.
+   */
+  hidden: Hidden.optional(),
+  /** Parte de esto lo ve solo hoy (cubre el grupo, o un evento): no se guarda. */
+  temporary: z.boolean().optional(),
 });
 export type ParticipantProfile = z.infer<typeof ParticipantProfile>;
 
@@ -1622,6 +1664,7 @@ export const PersonalData = read({
   stageLabel: z.string().optional(),
   comLevelLabel: z.string().optional(),
   personNumber: z.string().optional(),
+  hidden: Hidden.optional(),
 });
 export type PersonalData = z.infer<typeof PersonalData>;
 
@@ -2270,8 +2313,48 @@ export const MonitorDetail = read({
     academic: z.string().optional(),
     personal: z.array(LabelValue),
   }),
+  /** Lo oculto a quien pide: esas listas del papeleo vienen vacías. */
+  hidden: Hidden.optional(),
 });
 export type MonitorDetail = z.infer<typeof MonitorDetail>;
+
+/**
+ * `GET /v1/monitors/:id/card` — la tarjeta de un monitor/a de la delegación:
+ * lo que un compañero puede ver (la ficha es de coordinación y acompañamiento).
+ * Puede llevar alergias: nunca se guarda en el móvil.
+ */
+export const MonitorCard = read({
+  monitor: MonitorRow.extend({
+    /** Los grupos que lleva y pasan lista. */
+    groups: z.array(
+      z.object({ id: Id, code: z.string().nullable(), name: z.string() }),
+    ),
+  }),
+  mobile: Phone.optional(),
+  otherPhone: Phone.optional(),
+  email: z.string().optional(),
+  /** Ha pedido que no se le llame (solo si se ve su teléfono). */
+  doNotCall: z.boolean().optional(),
+  allergies: z.array(
+    z.object({ kind: z.enum(['allergies', 'intolerances']), text: z.string() }),
+  ),
+  /**
+   * Lo delicado, solo si su delegación lo ha abierto a los monitores: otra
+   * salud, dirección y nacimiento, certificados, incidencias y valoraciones o
+   * notas de acompañamiento. Sin filas = abierto y sin nada anotado.
+   */
+  more: z
+    .array(
+      z.object({
+        block: z.string(),
+        title: z.string(),
+        rows: z.array(z.object({ label: z.string(), value: z.string() })),
+      }),
+    )
+    .optional(),
+  hidden: Hidden,
+});
+export type MonitorCard = z.infer<typeof MonitorCard>;
 
 export const FOLLOW_UP_TYPES = [
   'incident',
@@ -2311,6 +2394,8 @@ export const FollowUpWrite = z.object({
   type: FollowUpType,
   date: Day,
   text: z.string().trim().min(1).max(FOLLOW_UP_TEXT_MAX),
+  /** Lo hablado en este acompañamiento programado: se completa ese, no se crea otro. */
+  planId: z.uuid().optional(),
 });
 export type FollowUpWrite = z.infer<typeof FollowUpWrite>;
 export const FollowUpWriteResult = WriteResult.extend({ item: FollowUp });
@@ -2527,6 +2612,7 @@ export const COMUNICA_PUSH_TYPES = [
   'group_changed',
   'outbox_pending',
   'session_plan',
+  'accompaniment_due',
 ] as const;
 
 /** Un id que viene en un aviso: corto y sin nada raro (si no, a la portada). */
@@ -2546,8 +2632,10 @@ export const ComunicaPushData = z.object({
   type: z.enum(COMUNICA_PUSH_TYPES),
   groupId: NoticeRef.optional(),
   sessionId: NoticeRef.optional(),
-  /** La sesión del sábado (`session_plan`). */
+  /** La sesión del sábado (`session_plan`) o el acompañamiento programado. */
   planId: NoticeRef.optional(),
+  /** A quién se acompañó (`accompaniment_due`). */
+  monitorId: NoticeRef.optional(),
 });
 export type ComunicaPushData = z.infer<typeof ComunicaPushData>;
 
@@ -2579,6 +2667,8 @@ export const HEALTH_KINDS_OTHER: readonly HealthKind[] = ['illnesses', 'other'];
 export const HealthNote = read({
   personId: Id,
   items: z.array(z.object({ kind: HealthKind, text: z.string() })),
+  /** Lo oculto a quien pide (`allergies`, `treatments`, `conditions`). */
+  hidden: Hidden.optional(),
 });
 export type HealthNote = z.infer<typeof HealthNote>;
 
@@ -3032,6 +3122,90 @@ export const AssignMonitorsResult = WriteResult.extend({
 });
 export type AssignMonitorsResult = z.infer<typeof AssignMonitorsResult>;
 
+// ── Acompañamientos programados (23/12/2026) ────────────────────────────────
+
+/** Lo que se quiere hablar (solo lo ve quien lo programa) y dónde se queda. */
+export const ACC_PLAN_NOTE_MAX = 500;
+export const ACC_PLAN_PLACE_MAX = 80;
+/** Con menos letras que esto, lo escrito ese día no vale como registro. */
+export const ACC_PLAN_WRITTEN_MIN = 40;
+
+const PlanTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/**
+ * Un acompañamiento con día puesto: en el CRM, un seguimiento «Programado». No
+ * es un momento hasta que se escribe lo hablado, que se completa en ese mismo
+ * seguimiento (`FollowUpWrite.planId`). Sigue saliendo mientras lo escrito no
+ * llegue a `ACC_PLAN_WRITTEN_MIN` letras.
+ */
+export const AccompanimentPlan = z.object({
+  /** UUID que pone el móvil al crearlo. */
+  id: z.uuid(),
+  companionId: Id,
+  monitorId: Id,
+  /** Día y hora de Madrid. */
+  date: Day,
+  time: PlanTime,
+  place: z.string().optional(),
+  /** Solo en los de quien pide. */
+  note: z.string().optional(),
+  /** Lo poco que ya hay escrito, para completarlo. Solo en los de quien pide. */
+  text: z.string().optional(),
+  /** Invitación de calendario a quien acompaña y a la persona acompañada. */
+  calendar: z.boolean(),
+  invite: z.boolean(),
+});
+export type AccompanimentPlan = z.infer<typeof AccompanimentPlan>;
+
+/**
+ * `GET /v1/accompaniment/plans` — los programados de la delegación que siguen
+ * sin escribir, por día. NUNCA los que otra persona tiene con quien pide. No se
+ * guarda en el móvil.
+ */
+export const AccompanimentPlans = read({
+  plans: z.array(AccompanimentPlan),
+  /** A qué correo (el de su ficha) le llega lo suyo a quien pide. */
+  email: z.string().nullable(),
+});
+export type AccompanimentPlans = z.infer<typeof AccompanimentPlans>;
+
+/** `PUT /v1/accompaniment/plans/:id` — programar o cambiar uno propio. */
+export const AccompanimentPlanWrite = z.object({
+  clientId: ClientId,
+  monitorId: Id,
+  date: Day,
+  time: PlanTime,
+  place: z.string().trim().max(ACC_PLAN_PLACE_MAX).optional(),
+  note: z.string().trim().max(ACC_PLAN_NOTE_MAX).optional(),
+  calendar: z.boolean(),
+  invite: z.boolean(),
+});
+export type AccompanimentPlanWrite = z.infer<typeof AccompanimentPlanWrite>;
+
+/**
+ * Cómo ha ido un correo de calendario. `none`: no tocaba mandar nada;
+ * `no_email`: no tiene correo en su ficha; `failed`: no ha salido (el plan se
+ * guarda igual, y volver a guardarlo lo reintenta).
+ */
+export const AccPlanMail = z.enum(['none', 'sent', 'no_email', 'failed']);
+export type AccPlanMail = z.infer<typeof AccPlanMail>;
+
+export const AccompanimentPlanResult = WriteResult.extend({
+  plan: AccompanimentPlan,
+  mail: z.object({ me: AccPlanMail, monitor: AccPlanMail }),
+});
+export type AccompanimentPlanResult = z.infer<typeof AccompanimentPlanResult>;
+
+/**
+ * `DELETE /v1/accompaniment/plans/:id` — quitar uno propio (en el CRM queda
+ * «No realizado»). Si aún no ha pasado, anula las invitaciones. Uno que no existe contesta igual.
+ */
+export const AccompanimentPlanRemoved = z.object({
+  status: z.literal('applied'),
+  mail: z.object({ me: AccPlanMail, monitor: AccPlanMail }),
+});
+export type AccompanimentPlanRemoved = z.infer<typeof AccompanimentPlanRemoved>;
+
 // ── Rutas ───────────────────────────────────────────────────────────────────
 
 /**
@@ -3124,6 +3298,12 @@ export const ROUTES = {
     path: '/v1/groups/:id/people',
     response: GroupPeople,
     persist: true,
+  },
+  coverGroup: {
+    method: 'POST',
+    path: '/v1/groups/:id/cover',
+    response: CoverResult,
+    persist: false,
   },
   person: {
     method: 'GET',
@@ -3274,6 +3454,13 @@ export const ROUTES = {
     path: '/v1/monitors/:id',
     response: MonitorDetail,
     persist: true,
+  },
+  monitorCard: {
+    method: 'GET',
+    path: '/v1/monitors/:id/card',
+    response: MonitorCard,
+    // Puede llevar alergias: como la salud, nunca al disco.
+    persist: false,
   },
   followUps: {
     method: 'GET',
@@ -3648,6 +3835,25 @@ export const ROUTES = {
     method: 'PUT',
     path: '/v1/accompaniment/companions/:id/monitors',
     response: AssignMonitorsResult,
+    persist: false,
+  },
+  accompanimentPlans: {
+    method: 'GET',
+    path: '/v1/accompaniment/plans',
+    response: AccompanimentPlans,
+    // Con quién se queda y qué se quiere hablar: no se guarda en el móvil.
+    persist: false,
+  },
+  saveAccompanimentPlan: {
+    method: 'PUT',
+    path: '/v1/accompaniment/plans/:id',
+    response: AccompanimentPlanResult,
+    persist: false,
+  },
+  removeAccompanimentPlan: {
+    method: 'DELETE',
+    path: '/v1/accompaniment/plans/:id',
+    response: AccompanimentPlanRemoved,
     persist: false,
   },
 } as const;

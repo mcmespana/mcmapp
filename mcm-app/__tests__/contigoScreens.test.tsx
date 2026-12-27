@@ -26,6 +26,7 @@ import IndexScreen from '@/app/(tabs)/contigo/index';
 import OracionScreen from '@/app/(tabs)/contigo/oracion';
 import RevisionScreen from '@/app/(tabs)/contigo/revision';
 import BookmarksScreen from '@/app/(tabs)/contigo/bookmarks';
+import ResumenScreen from '@/app/(tabs)/contigo/resumen';
 import EvangelioScreen from '@/app/(tabs)/contigo/evangelio';
 import TimerResult from '@/components/contigo/prayer-timer/TimerResult';
 
@@ -99,6 +100,8 @@ const INITIAL_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
+
+const SIN_FALSEAR = ['nextTick', 'setImmediate', 'queueMicrotask'] as const;
 
 const trees: ReactTestRenderer[] = [];
 
@@ -427,6 +430,48 @@ describe('Examen del día', () => {
     expect(textos(tree)).not.toContain('no han ido tan bien');
   });
 
+  it('tras guardar, si pasas a otro día no te saca de la pantalla', async () => {
+    const back = jest.fn();
+    const router = jest
+      .spyOn(jest.requireMock('expo-router'), 'useRouter')
+      .mockReturnValue({ push: jest.fn(), replace: jest.fn(), back });
+    jest.useFakeTimers({ doNotFake: [...SIN_FALSEAR] });
+    try {
+      const tree = await montar(RevisionScreen);
+      const pulsar = (label: string) =>
+        act(async () => {
+          tree.root
+            .findAll(
+              (n) =>
+                n.props.accessibilityLabel === label &&
+                typeof n.props.onPress === 'function',
+            )[0]
+            .props.onPress();
+        });
+      await act(async () => {
+        tree.root
+          .findAll((n) => typeof n.props.onChangeText === 'function')[0]
+          .props.onChangeText('la familia');
+      });
+      await pulsar('Continuar');
+      await pulsar('Guardar revisión');
+      // El navegador de días va en la cabecera nativa (`headerTitle`).
+      const [pantalla] = tree.root.findAll(
+        (n) => typeof n.props.options?.headerTitle === 'function',
+      );
+      await act(async () => {
+        pantalla.props.options.headerTitle().props.onChange('2026-12-01');
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(back).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+      router.mockRestore();
+    }
+  });
+
   it('sin examen guardado no hay aviso', async () => {
     const tree = await montar(RevisionScreen);
     expect(textos(tree)).not.toContain('Ya hiciste el examen');
@@ -486,5 +531,40 @@ describe('Inicio', () => {
     const tree = await montar(IndexScreen);
     expect(textos(tree)).not.toContain('✨');
     expect(await AsyncStorage.getItem(DAY_COMPLETE_KEY)).toBeNull();
+  });
+});
+
+describe('Tu año', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('en enero, quien empezó este año puede pasar del año anterior (vacío) al suyo', async () => {
+    jest.useFakeTimers({
+      now: new Date(2027, 0, 5, 10),
+      doNotFake: [...SIN_FALSEAR],
+    });
+    await AsyncStorage.setItem(
+      '@contigo_habits',
+      JSON.stringify({
+        '2027-01-04': {
+          date: '2027-01-04',
+          readingDone: true,
+          prayerDone: false,
+          timestamp: 1,
+        },
+      }),
+    );
+    const tree = await montar(ResumenScreen);
+    expect(textos(tree)).toContain('2026');
+    const [flecha] = tree.root.findAll(
+      (n) =>
+        n.props.accessibilityLabel === 'Año siguiente' &&
+        typeof n.props.onPress === 'function',
+    );
+    expect(flecha.props.accessibilityState.disabled).toBe(false);
+    await act(async () => {
+      flecha.props.onPress();
+    });
+    expect(textos(tree)).toContain('2027');
+    expect(textos(tree)).toContain('días contigo');
   });
 });

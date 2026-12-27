@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     ...Platform.select({
-      web: { boxShadow: '0 12px 36px rgba(0,0,0,0.35)' } as any,
+      web: { boxShadow: '0 12px 36px rgba(0,0,0,0.35)' },
       default: {
         shadowColor: '#000',
         shadowOpacity: 0.35,
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(120, 80, 30, 0.45)',
     gap: 12,
     ...Platform.select({
-      web: { boxShadow: '0 14px 36px rgba(0,0,0,0.35)' } as any,
+      web: { boxShadow: '0 14px 36px rgba(0,0,0,0.35)' },
       default: {
         shadowColor: '#000',
         shadowOpacity: 0.35,

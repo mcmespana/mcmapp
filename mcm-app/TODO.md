@@ -105,7 +105,7 @@ fork se crea desde un `main` anterior, se traen con un parche
 > Orden y dependencias en `docs/planes/BACKLOG.md` §2.K. Live Activities va en la rama `claude/plan-live-activities`, no aquí. Cada plan acaba con
 > sus «🔒 Decisiones del usuario»: se preguntan antes de empezar.
 
-- [ ] **Pañuelo — intercambios: lo que queda** (`docs/planes/PLAN_PANUELO_INTERCAMBIOS.md`; fases 0-5 y 7 hechas el 2026-11-16). (a) Pegar el bloque de reglas `panueloTrades` en la consola de Firebase (`docs/desarrollo/FIREBASE_REGLAS.md` §8): sin eso no funciona; (b) probar con dos móviles (§7 del plan); (c) Fase 6 opcional, la pieza que sale volando (obliga a regenerar el visor).
+- [ ] **Pañuelo — intercambios: lo que queda** (`docs/planes/PLAN_PANUELO_INTERCAMBIOS.md`; fases 0-5 y 7 hechas el 2026-11-16). (a) Las reglas de `panueloTrades` se ponen con el despliegue entero (`docs/desarrollo/FIREBASE_REGLAS.md`); (b) probar con dos móviles (§7 del plan); (c) Fase 6 opcional, la pieza que sale volando (obliga a regenerar el visor).
 - [ ] **Pañuelo — piezas por asistencia y desvelado una a una** (`docs/planes/PLAN_PANUELO_ASISTENCIA.md`). La app, por OTA; necesita un endpoint en `comunicaMiddleware`, una Cloud Function y reglas. El desvelado se puede adelantar con datos simulados.
 - [ ] **Cantoral — cantos para el domingo: lo que queda** (`docs/planes/PLAN_CANTOS_DOMINGO.md`; fases 1-4 hechas el 2026-11-16). (a) Añadir `cantos-domingo` a `homeButtons` en `/profileConfig` de Firebase y en el Panel, o la tarjeta de Inicio no sale; (b) Fase 0: contar en el repo del cantoral qué canciones llevan etiqueta de tiempo litúrgico; (c) probar en móvil; (d) Fase 5, el estribillo del salmo en el scraper.
 
@@ -425,4 +425,4 @@ activa a propósito agitando el móvil, quien entre ahí es porque quiere).
 
 ## Ramas sin fusionar que merece la pena retomar (revisión del 9/12/2026)
 
-- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`). **Falta desplegarlas** siguiendo `docs/desarrollo/FIREBASE_REGLAS.md`.
+- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`); las de `tecnica` y `songs/cantoralConfig`, que faltaban, el 26/12/2026. **Falta desplegarlas**: un botón, cuando lo decida el usuario (`docs/desarrollo/FIREBASE_REGLAS.md`).

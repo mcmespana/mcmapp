@@ -12,7 +12,6 @@ import { renderHook } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import {
   getPageThemeColor,
-  updateThemeColor,
   useStatusBarTheme,
 } from '@/hooks/useStatusBarTheme';
 import { TabHeaderColors } from '@/constants/colors';
@@ -121,37 +120,5 @@ describe('useStatusBarTheme', () => {
     await rerender({ pathname: '/calendario' });
     expect(fakeDocument.__metas['theme-color']).toBe(metaRef);
     expect(metaRef.content).toBe('#31AADF');
-  });
-});
-
-describe('updateThemeColor', () => {
-  it('no hace nada fuera de web', () => {
-    Platform.OS = 'ios';
-    updateThemeColor('#000000');
-    expect(Object.keys(fakeDocument.__metas)).toHaveLength(0);
-  });
-
-  it('no revienta si los meta tags aún no existen', () => {
-    expect(() => updateThemeColor('#000000')).not.toThrow();
-  });
-
-  it('actualiza los meta tags existentes con el color y estilo dados', async () => {
-    await renderHook(() => useStatusBarTheme('/jubileo'));
-    updateThemeColor('#123456', 'black');
-    expect(fakeDocument.__metas['theme-color'].content).toBe('#123456');
-    expect(
-      fakeDocument.__metas['apple-mobile-web-app-status-bar-style'].content,
-    ).toBe('black');
-    expect(fakeDocument.__metas['msapplication-navbutton-color'].content).toBe(
-      '#123456',
-    );
-  });
-
-  it('usa "black-translucent" por defecto', async () => {
-    await renderHook(() => useStatusBarTheme('/jubileo'));
-    updateThemeColor('#ABCDEF');
-    expect(
-      fakeDocument.__metas['apple-mobile-web-app-status-bar-style'].content,
-    ).toBe('black-translucent');
   });
 });

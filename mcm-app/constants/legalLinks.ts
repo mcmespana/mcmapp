@@ -30,6 +30,3 @@ export const LEGAL_LINKS: LegalLink[] = [
     url: 'https://comunica.movimientoconsolacion.com/avisolegal/',
   },
 ];
-
-/** URL de la política de privacidad, que es la que piden las tiendas. */
-export const PRIVACY_POLICY_URL = LEGAL_LINKS[0].url;

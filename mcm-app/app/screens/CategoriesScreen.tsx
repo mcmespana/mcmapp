@@ -10,14 +10,7 @@ import {
 import { Stack } from 'expo-router';
 import { useIsFocused, useNavigation } from 'expo-router/react-navigation';
 import { openCantoral } from '@/utils/cantoralNavigation';
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useCallback,
-  useEffect,
-} from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import Animated from 'react-native-reanimated';
 import { useTabListScroll } from '@/components/tabs/useTabScroll';
 import ListSkeleton from '@/components/ListSkeleton';
@@ -59,12 +52,6 @@ import {
 } from '@/utils/cantoralOnboarding';
 import { tagCategoryId, type ResolvedTag } from '@/utils/songTags';
 import { h } from '@/utils/haptics';
-import {
-  consumePendingCloudPlaylistCode,
-  consumePendingChoirCode,
-  consumePendingOfflinePlaylist,
-  consumePendingChoirImport,
-} from '@/utils/pendingCloudPlaylist';
 import typography from '@/constants/typography';
 import spacing from '@/constants/spacing';
 
@@ -212,27 +199,6 @@ export default function CategoriesScreen() {
     h.formSuccess();
     toast.show({ variant: 'success', label: 'Sugerencia enviada' });
   };
-
-  // Deep link: si llegamos con algo pendiente de la nube (de /playlist?p=1234,
-  // /playlist?coro=<id> o /coro?coro=<id>), saltamos a la pantalla de
-  // seleccionadas con ese parámetro para que dispare el autoimport o auto-join.
-  useEffect(() => {
-    const pendingPlaylist = consumePendingCloudPlaylistCode();
-    const pendingChoir = consumePendingChoirCode();
-    const pendingOffline = consumePendingOfflinePlaylist();
-    const pendingChoirImport = consumePendingChoirImport();
-
-    if (pendingOffline) {
-      // setParams no funciona para una nueva pantalla; usamos navigate.
-      openCantoral('SelectedSongs', { d: pendingOffline });
-    } else if (pendingChoirImport) {
-      openCantoral('SelectedSongs', { coro: pendingChoirImport });
-    } else if (pendingPlaylist) {
-      openCantoral('SelectedSongs', { p: pendingPlaylist });
-    } else if (pendingChoir) {
-      openCantoral('SelectedSongs', { c: pendingChoir });
-    }
-  }, []);
 
   // ── Cabecera ─────────────────────────────────────────────────────────────
   // Fuera, solo lo que se usa de verdad: el CORO a la izquierda (un toque y
@@ -986,9 +952,6 @@ const createStyles = (
       backgroundColor: isDark ? colors.primary : KeyPillColors.borderLight,
       justifyContent: 'center',
       alignItems: 'center',
-    },
-    heroEmoji: {
-      fontSize: 30,
     },
     heroContent: {
       flex: 1,

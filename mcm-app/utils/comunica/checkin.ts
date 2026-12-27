@@ -42,7 +42,9 @@ import { addDays, madridTime } from './madrid';
 import { nameKey } from './nameKey';
 import { roomHeading, sortRooms } from './rooms';
 import { levelOrder, levelSectionKey } from './schoolLevels';
-import { fold } from './search';
+import { fold, matchesQuery } from './search';
+
+export { matchesQuery };
 
 // ── La cola ─────────────────────────────────────────────────────────────────
 
@@ -445,9 +447,9 @@ export interface DoorTotals {
   card: number;
   /** Cuántos han pagado en la puerta. */
   paidCount: number;
-  /** Han llegado (o entrado) sin pagar lo que deben. */
+  /** Han llegado sin pagar lo que deben. */
   unpaidCount: number;
-  /** Deben y aún no han llegado. */
+  /** Deben y aún no han llegado (sin los que no vienen). */
   owesCount: number;
 }
 
@@ -466,8 +468,12 @@ export function doorTotals(rows: readonly CheckinRowModel[]): DoorTotals {
       s.paidCount += 1;
       const k = r.pay.pay;
       s[k] = cents(s[k] + (r.pay.amount ?? 0));
-    } else if (r.pay.kind === 'unpaid') s.unpaidCount += 1;
-    else if (r.pay.kind === 'owes') s.owesCount += 1;
+    } else if (r.pay.kind !== 'none') {
+      // Por su llegada y no por el color de la fila: al deshacer la llegada
+      // de quien «entra sin pagar», la marca se queda pero ya no ha entrado.
+      if (r.eff.status === 'in') s.unpaidCount += 1;
+      else if (r.eff.status === 'pending') s.owesCount += 1;
+    }
   }
   return s;
 }
@@ -739,12 +745,6 @@ export function checkinRows(
 /** «Nefeli (C6)» o solo el nombre. */
 export const groupLabel = (g: { name: string; code: string | null }) =>
   g.code && g.code !== g.name ? `${g.name} (${g.code})` : g.name;
-
-/** Busca por trozos y sin tildes: «lu gar» encuentra a «Lucía García». */
-export function matchesQuery(haystack: string, query: string): boolean {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  return words.every((w) => haystack.includes(w));
-}
 
 const passes = (r: CheckinRowModel, f: CheckinFilter) =>
   f === 'all' || (!r.out && f === r.eff.status);

@@ -13,6 +13,8 @@
 //
 // Los parámetros de ruta viajan por URL: son TEXTO. Nada de objetos.
 
+import type { RelativePathString } from 'expo-router';
+
 /** Raíz de las rutas de cada stack que contiene pantallas de evento. */
 export const MAS_BASE = '/mas';
 export const VISITAPAPA_BASE = '/visitapapa';
@@ -69,12 +71,18 @@ export function toRouteParams(
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * Lo que se le pasa a `router`. Estas rutas se arman con texto y las rutas
+ * tipadas no pueden comprobarlas: `RelativePathString` es el tipo de ruta que
+ * expo-router deja pasar sin comprobar, y el cambio se hace aquí, una vez.
+ */
 export interface ScreenHref {
-  pathname: string;
+  pathname: RelativePathString;
   params?: Record<string, string>;
 }
 
-const join = (base: string, slug: string) => (slug ? `${base}/${slug}` : base);
+const join = (base: string, slug: string) =>
+  (slug ? `${base}/${slug}` : base) as RelativePathString;
 
 /** Ruta de una pantalla del stack de «Más». */
 export function masHref(
@@ -103,7 +111,7 @@ export function eventHref(
     screen === 'JubileoHome'
       ? base === MAS_BASE
         ? join(MAS_BASE, MAS_ONLY_SLUGS.JubileoHome)
-        : base
+        : join(base, '')
       : join(base, EVENT_SLUGS[screen]);
   return { pathname, ...(query && { params: query }) };
 }

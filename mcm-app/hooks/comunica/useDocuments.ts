@@ -5,25 +5,22 @@
 //     (reintentar sin duplicar). Nada va por la cola: el cuerpo y el archivo quedarían en el disco hasta subir.
 //   · Abrir: se baja con sesión a `comunica/open/` y se enseña en el visor (imagen; PDF en iOS) o en la hoja de compartir; la copia se borra al cerrar.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { getComunicaApi } from '@/services/comunica';
-import {
-  isComunicaApiError,
-  type UploadFile,
-} from '@/services/comunica/client';
+import type { UploadFile } from '@/services/comunica/client';
 import type { DocumentSummary } from '@/services/comunica/contract';
 import {
   clearOpenCopies,
   downloadToCache,
   shareLocalFile,
 } from '@/services/comunica/eventFiles';
-import { setViewingFile } from '@/services/comunica/fileViewer';
+import { getViewingFile, setViewingFile } from '@/services/comunica/fileViewer';
 import { isImageFile, isPdfFile } from '@/utils/comunica/files';
-import { uuidV4 } from '@/utils/comunica/uuid';
 import { areaKey, STALE, useAreaQuery } from './useAreaQuery';
+import { useClientId } from './useClientId';
 
 export const documentsKey = (pid: string) => ['documents', pid] as const;
 
@@ -51,22 +48,6 @@ export function useDocument(pid: string | null | undefined, id: string) {
   });
 }
 
-const retryable = (e: unknown) => isComunicaApiError(e) && e.retryable;
-
-/** Un `clientId` por acción: se conserva mientras el fallo sea de red o del CRM; se suelta al salir bien o con otro error. */
-function useClientId() {
-  const ref = useRef<string | null>(null);
-  return {
-    get: () => (ref.current ??= uuidV4()),
-    done: () => {
-      ref.current = null;
-    },
-    after: (e: unknown) => {
-      if (!retryable(e)) ref.current = null;
-    },
-  };
-}
-
 /** Subir, editar y borrar un documento del perfil: directos, con conexión. Lanzan el error; quien llama decide qué decir. */
 export function useDocumentWrites(pid: string) {
   const qc = useQueryClient();
@@ -87,7 +68,7 @@ export function useDocumentWrites(pid: string) {
       try {
         const r = await getComunicaApi().createProfileDocument(
           pid,
-          { ...fields, clientId: createId.get() },
+          { ...fields, clientId: createId.get([pid, fields, file]) },
           file,
         );
         createId.done();
@@ -100,8 +81,7 @@ export function useDocumentWrites(pid: string) {
         setBusy(null);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pid, refresh],
+    [pid, refresh, createId],
   );
   const edit = useCallback(
     async (
@@ -114,7 +94,7 @@ export function useDocumentWrites(pid: string) {
         await getComunicaApi().updateProfileDocument(
           pid,
           id,
-          { ...fields, clientId: editId.get() },
+          { ...fields, clientId: editId.get([pid, id, fields, file]) },
           file,
         );
         editId.done();
@@ -126,14 +106,17 @@ export function useDocumentWrites(pid: string) {
         setBusy(null);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pid, refresh],
+    [pid, refresh, editId],
   );
   const remove = useCallback(
     async (id: string) => {
       setBusy('delete');
       try {
-        await getComunicaApi().deleteProfileDocument(pid, id, deleteId.get());
+        await getComunicaApi().deleteProfileDocument(
+          pid,
+          id,
+          deleteId.get([pid, id]),
+        );
         deleteId.done();
         refresh();
       } catch (e) {
@@ -143,8 +126,7 @@ export function useDocumentWrites(pid: string) {
         setBusy(null);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pid, refresh],
+    [pid, refresh, deleteId],
   );
   return { create, edit, remove, busy };
 }
@@ -179,7 +161,7 @@ export function useOpenFile(pid: string | null | undefined) {
             fileName: r.fileName,
             title,
           });
-          router.push('/comunica/archivo' as never);
+          router.push('/comunica/archivo');
           return 'opened';
         }
         const shared = await shareLocalFile(r.uri, r.fileName);
@@ -216,12 +198,12 @@ export function useOpenFile(pid: string | null | undefined) {
   return { open, share, downloading };
 }
 
-/** Al volver la app a primer plano y al abrir Documentos se borra lo que se bajó para abrir. */
+/** Al volver la app a primer plano y al abrir Documentos se borra lo que se bajó para abrir; lo que se está viendo, no: lo borra el visor al cerrarse. */
 export function useClearOpenCopies() {
   useEffect(() => {
     void clearOpenCopies();
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void clearOpenCopies();
+      if (s === 'active' && !getViewingFile()) void clearOpenCopies();
     });
     return () => sub.remove();
   }, []);

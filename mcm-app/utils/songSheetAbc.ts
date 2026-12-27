@@ -87,7 +87,7 @@ export const ABC_CSS = `
 `;
 
 /**
- * Corre dentro del documento, después de abcjs. Pinta cada `.abc[data-abc]`
+ * Corre dentro del documento, aparte de abcjs. Pinta cada `.abc[data-abc]`
  * que aún no esté pintado; si abcjs no está o el ABC no da nada, enseña el
  * texto ABC tal cual (mejor eso que un hueco). Expone
  * `window.__SONG_ABC__.draw(force)` por si alguien necesita repintar.
@@ -104,6 +104,21 @@ export const ABC_DRAW_JS = `
       maxSpacing: 2.7,
       preferredMeasuresPerLine: width < 480 ? 2 : width < 800 ? 3 : 4
     };
+  }
+
+  // abcjs, la primera vez que hace falta (va en \`#abcjs-src\` como texto).
+  function abcjs() {
+    if (window.ABCJS) return window.ABCJS;
+    var holder = doc.getElementById('abcjs-src');
+    if (holder && !window.__abcjsTried) {
+      window.__abcjsTried = true;
+      try {
+        var s = doc.createElement('script');
+        s.text = holder.textContent;
+        (doc.head || doc.documentElement).appendChild(s);
+      } catch (e) {}
+    }
+    return window.ABCJS || null;
   }
 
   function raw(box, src) {
@@ -137,7 +152,7 @@ export const ABC_DRAW_JS = `
     el.setAttribute('data-w', String(width));
     watch(el);
     try {
-      var A = window.ABCJS;
+      var A = abcjs();
       if (!A || !A.renderAbc) throw new Error('sin abcjs');
       A.renderAbc(box, src, {
         responsive: 'resize',
@@ -183,7 +198,7 @@ export const ABC_DRAW_JS = `
     return !!(el.closest && el.closest('.abc-fold:not(.is-open)'));
   }
 
-  function drawAll(force) {
+  function drawAll(force, light) {
     var els = doc.querySelectorAll('.abc[data-abc]');
     var any = false;
     for (var i = 0; i < els.length; i++) {
@@ -191,13 +206,13 @@ export const ABC_DRAW_JS = `
       if (force || !els[i].getAttribute('data-drawn')) { draw(els[i]); any = true; }
     }
     // El pentagrama cambia el alto de la hoja: columnas y páginas otra vez.
-    if (any && window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
+    if (any && !light && window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
   }
 
   // Abrir o plegar una partitura abre o pliega las de SU instrumento (la
   // misma \`data-k\`) y se lo dice a la app, que lo recuerda para la
   // próxima canción (\`utils/abcFoldPref.ts\`).
-  function setOpen(key, open) {
+  function setOpen(key, open, box) {
     var folds = doc.querySelectorAll('.abc-fold');
     for (var i = 0; i < folds.length; i++) {
       if ((folds[i].getAttribute('data-k') || '') !== key) continue;
@@ -205,8 +220,11 @@ export const ABC_DRAW_JS = `
       var b = folds[i].querySelector('.abc-tog');
       if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
-    if (open) drawAll(false);
-    if (window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
+    // Abrir no maqueta la hoja entera (movía la letra de tamaño): se pinta
+    // y se le hace sitio con las mismas columnas (\`reflow\`).
+    if (open) drawAll(false, true);
+    var L = window.__SONG_LAYOUT__;
+    if (L) L.reflow(open ? box : null);
     var msg = JSON.stringify({ type: 'abc-fold', key: key, open: open });
     try {
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
@@ -222,7 +240,7 @@ export const ABC_DRAW_JS = `
     if (!b) return;
     var f = b.closest('.abc-fold');
     if (!f) return;
-    setOpen(f.getAttribute('data-k') || '', !f.classList.contains('is-open'));
+    setOpen(f.getAttribute('data-k') || '', !f.classList.contains('is-open'), f);
   }
   if (!doc.__abcFoldBound) {
     doc.__abcFoldBound = true;
@@ -266,9 +284,12 @@ export function abcSheetCss(hasAbc: boolean): string {
   return hasAbc ? ABC_CSS : '';
 }
 
-/** `<script>`s que se añaden a la hoja si lleva partituras (abcjs y el pintor). */
+/**
+ * `<script>`s que se añaden a la hoja si lleva partituras: abcjs como TEXTO
+ * (`#abcjs-src`, lo arranca el pintor cuando hace falta) y el pintor.
+ */
 export function abcSheetScripts(hasAbc: boolean): string {
   return hasAbc
-    ? `<script>${ABCJS_JS}</script><script>${ABC_DRAW_JS}</script>`
+    ? `<script type="text/plain" id="abcjs-src">${ABCJS_JS}</script><script>${ABC_DRAW_JS}</script>`
     : '';
 }

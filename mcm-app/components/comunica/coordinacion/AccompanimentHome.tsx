@@ -16,6 +16,7 @@ import type { Me } from '@/services/comunica/contract';
 import {
   useAccompaniment,
   useAccompanimentMoments,
+  useAccompanimentPlans,
   useCoordination,
 } from '@/hooks/comunica/coordination';
 import { useEvents } from '@/hooks/comunica/events';
@@ -28,6 +29,7 @@ import {
   progressLine,
   withoutCompanion,
 } from '@/utils/comunica/accompaniment';
+import { planStatus, plansWith } from '@/utils/comunica/accompanimentPlans';
 import { classifyEvents } from '@/utils/comunica/events';
 import { madridDay } from '@/utils/comunica/madrid';
 import { capitalize, scopeLabel } from '@/utils/comunica/scope';
@@ -43,11 +45,14 @@ import MemberHome from '../inicio/MemberHome';
 import HomeCertificateAlert from '../yo/HomeCertificateAlert';
 import AccompaniedRow from './AccompaniedRow';
 import { FORBIDDEN_ACCOMPANIED } from './AccompaniedScreen';
+import NewAccompaniment from './NewAccompaniment';
 
 /** Lo que comparten las dos: a quién llevo y cómo va. */
 function useMyAccompaniment(me: Me) {
   const overview = useAccompaniment();
   const moments = useAccompanimentMoments();
+  const planned = useAccompanimentPlans();
+  const plans = plansWith(planned.plans, me.personId);
   const map = momentsMap(moments.data);
   const ids =
     overview.data?.companions.find((c) => c.person.id === me.personId)
@@ -63,7 +68,7 @@ function useMyAccompaniment(me: Me) {
         ),
       )
     : null;
-  return { overview, moments, map, ids, progress };
+  return { overview, moments, planned, plans, map, ids, progress };
 }
 
 export default function AccompanimentHome({
@@ -75,7 +80,8 @@ export default function AccompanimentHome({
 }) {
   const t = useComunicaTheme();
   const router = useRouter();
-  const { overview, moments, map, ids, progress } = useMyAccompaniment(me);
+  const { overview, moments, planned, plans, map, ids, progress } =
+    useMyAccompaniment(me);
   const team = useCoordination();
   const events = useEvents();
   const eventsCount = events.data
@@ -91,7 +97,12 @@ export default function AccompanimentHome({
   return (
     <AreaScreen
       onRefresh={() =>
-        Promise.all([overview.refetch(), team.refetch(), moments.refetch()])
+        Promise.all([
+          overview.refetch(),
+          team.refetch(),
+          moments.refetch(),
+          planned.query.refetch(),
+        ])
       }
     >
       <DelegationSwitcher />
@@ -128,6 +139,11 @@ export default function AccompanimentHome({
           const free = withoutCompanion(team.data.team, overview.data).length;
           return (
             <>
+              <NewAccompaniment
+                team={team.data.team}
+                mineIds={ids}
+                plans={plans}
+              />
               {mine.length > 0 ? (
                 <View style={styles.block}>
                   <Section title={`Mis acompañados · ${mine.length}`}>
@@ -138,6 +154,7 @@ export default function AccompanimentHome({
                         dates={momentsOf(map, m.id, me.personId)}
                         goal={goal}
                         from="acompanados"
+                        plan={plans.find((p) => p.monitorId === m.id)}
                       />
                     ))}
                   </Section>
@@ -202,7 +219,10 @@ export default function AccompanimentHome({
 /** El bloque «Acompañamiento» en la portada del equipo. */
 export function AccompanimentEntry({ me }: { me: Me }) {
   const router = useRouter();
-  const { overview, ids, progress } = useMyAccompaniment(me);
+  const { overview, plans, ids, progress } = useMyAccompaniment(me);
+  const due = plans.filter(
+    (p) => planStatus(p, comunicaNow()) === 'due',
+  ).length;
   return (
     <Section title="Acompañamiento">
       <NavRow
@@ -212,7 +232,11 @@ export function AccompanimentEntry({ me }: { me: Me }) {
           overview.data
             ? ids.length === 0
               ? 'Elige a quién acompañas'
-              : [accompaniedCount(ids.length), progress]
+              : [
+                  due > 0 ? `${due} por apuntar` : null,
+                  accompaniedCount(ids.length),
+                  progress,
+                ]
                   .filter(Boolean)
                   .join(' · ')
             : 'Los monitores que acompañas'

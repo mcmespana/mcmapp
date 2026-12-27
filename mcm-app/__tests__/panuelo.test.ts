@@ -292,6 +292,39 @@ describe('mergePanuelo', () => {
     expect(mergePanuelo(remote, local).merged.color).toBe('yellow');
   });
 
+  it('móvil nuevo en el que se elige color antes de entrar: lo cosido en la nube sigue cosido', () => {
+    const local = state({ color: 'red', layoutAt: 900 });
+    const remote = state({
+      color: 'green',
+      items: { a: { at: 1, via: 'code' }, b: { at: 1, via: 'code' } },
+      layout: { a: placement },
+      layoutAt: 100,
+    });
+    const { merged } = mergePanuelo(local, remote);
+    expect(merged.color).toBe('red');
+    // `b` estaba sin poner, y así se queda.
+    expect(merged.layout).toEqual({ a: placement });
+  });
+
+  it('una pieza que el último en tocar no conocía se queda donde estaba, y se sube', () => {
+    const local = state({
+      items: { a: { at: 1, via: 'code' }, nueva: { at: 50, via: 'code' } },
+      layout: { a: placement, nueva: { u: 0.2, v: 0.5, rot: 0 } },
+      layoutAt: 50,
+    });
+    const remote = state({
+      items: { a: { at: 1, via: 'code' } },
+      layout: {},
+      layoutAt: 200,
+    });
+    const { merged, upload } = mergePanuelo(local, remote);
+    expect(merged.layout).toEqual({ nueva: { u: 0.2, v: 0.5, rot: 0 } });
+    expect(upload).toBe(true);
+    // Subido eso, la siguiente vez no se descose.
+    const cloud = { ...remote, items: merged.items };
+    expect(mergePanuelo(merged, cloud).merged.layout).toEqual(merged.layout);
+  });
+
   it('si la nube ya lo tiene todo, no hay nada que subir', () => {
     const same = state({ items: { a: { at: 1, via: 'all' } }, layoutAt: 5 });
     expect(mergePanuelo(same, same).upload).toBe(false);

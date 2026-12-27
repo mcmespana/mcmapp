@@ -9,7 +9,7 @@
  *
  * La clave de un instrumento es la etiqueta del bloque
  * (`{start_of_abc: Flauta}`) en minúsculas; las partituras sin etiqueta
- * comparten la clave `''`. La saca `abcFoldKey` (`utils/songSheet.ts`) y
+ * comparten la clave `''`. La saca `abcFoldKey` (`utils/abcFold.ts`) y
  * viaja tal cual en `data-k`.
  *
  * Vive en memoria (para pintar sin esperar) y en AsyncStorage (para la

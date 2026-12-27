@@ -32,11 +32,19 @@ export type BookmarkHighlights = Partial<
 export interface StoredBookmark {
   date: string;
   bookmarkedAt: number;
+  /** Último cambio (subrayar no toca `bookmarkedAt`, que ordena Guardados).
+   *  Lo guardado antes del 25/12/2026 no lo trae. */
+  updatedAt?: number;
   /** Texto completo de las lecturas — guardado para que el bookmark sobreviva
    *  al borrado a 30 días del nodo global de lecturas. */
   readings: DailyReadings | null;
   /** Frases subrayadas por el usuario, por fuente. */
   highlights?: BookmarkHighlights;
+}
+
+/** Cuándo cambió por última vez: decide qué copia gana entre móvil y nube. */
+export function bookmarkStamp(b: StoredBookmark): number {
+  return b.updatedAt ?? b.bookmarkedAt ?? 0;
 }
 
 /** ¿Tiene el bookmark al menos un subrayado? */
@@ -122,7 +130,7 @@ export async function removeLocalBookmark(
 }
 
 /** Funde los bookmarks remotos (RTDB, con texto completo) con los locales.
- *  Ante conflicto gana el más reciente (`bookmarkedAt` mayor). Persiste el
+ *  Ante conflicto gana el más reciente (`bookmarkStamp` mayor). Persiste el
  *  resultado y lo devuelve — así los guardados sobreviven a reinstalaciones y
  *  al borrado a 30 días del nodo global de lecturas. */
 export async function mergeRemoteBookmarks(
@@ -134,7 +142,7 @@ export async function mergeRemoteBookmarks(
     for (const b of local) byDate.set(b.date, b);
     for (const r of remote) {
       const existing = byDate.get(r.date);
-      if (!existing || (r.bookmarkedAt ?? 0) >= (existing.bookmarkedAt ?? 0)) {
+      if (!existing || bookmarkStamp(r) >= bookmarkStamp(existing)) {
         // Preferimos el remoto, pero conservamos las readings locales si el
         // remoto no las trae (por si un guardado antiguo iba sin texto).
         byDate.set(r.date, {

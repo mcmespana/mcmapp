@@ -7,6 +7,7 @@ import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MetronomeProvider, useMetronome } from '@/contexts/MetronomeContext';
+import { startMetronome } from '@/services/metronome/engine';
 
 const mockStop = jest.fn();
 jest.mock('@/services/metronome/engine', () => ({
@@ -84,4 +85,48 @@ it('«No» con «No volver a preguntar»: la próxima vez se para sola', async (
   await act(async () => result.current.sheetClosed());
   expect(result.current.asking).toBe(false);
   expect(result.current.playing).toBe(false);
+});
+
+describe('pararlo mientras se abre el audio', () => {
+  /** Toca «empezar» y deja el audio a medio abrir. */
+  async function abriendo() {
+    let abre: () => void = () => {};
+    (startMetronome as jest.Mock).mockImplementationOnce(
+      () => new Promise((r) => (abre = () => r({ stop: mockStop }))),
+    );
+    const hook = await renderHook(() => useMetronome(), { wrapper });
+    await act(async () => hook.result.current.toggle());
+    return { ...hook, abre: () => act(async () => abre()) };
+  }
+
+  it('dos toques seguidos lo dejan parado', async () => {
+    const { result, abre } = await abriendo();
+    await act(async () => result.current.toggle());
+    await abre();
+    expect(mockStop).toHaveBeenCalledTimes(1);
+    expect(result.current.playing).toBe(false);
+  });
+
+  it('tres toques, sonando', async () => {
+    const { result, abre } = await abriendo();
+    await act(async () => result.current.toggle());
+    await act(async () => result.current.toggle());
+    await abre();
+    expect(mockStop).not.toHaveBeenCalled();
+    expect(result.current.playing).toBe(true);
+  });
+
+  it('salir del cantoral no lo deja sonando por detrás', async () => {
+    const { unmount, abre } = await abriendo();
+    await unmount();
+    await abre();
+    expect(mockStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('cerrar la hoja también pregunta', async () => {
+    const { result, abre } = await abriendo();
+    await act(async () => result.current.sheetClosed());
+    await abre();
+    expect(result.current.asking).toBe(true);
+  });
 });

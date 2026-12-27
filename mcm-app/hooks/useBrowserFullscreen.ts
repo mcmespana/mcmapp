@@ -28,7 +28,7 @@ export interface FullscreenDocument {
 
 function webDocument(): FullscreenDocument | null {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
-  return document as unknown as FullscreenDocument;
+  return document as FullscreenDocument;
 }
 
 export function useBrowserFullscreen(

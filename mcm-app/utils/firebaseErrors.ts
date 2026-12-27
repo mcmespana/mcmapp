@@ -93,24 +93,3 @@ export function reportIfPermissionDenied(
   );
   return true;
 }
-
-/**
- * Envuelve una operación de Firebase para que las denegaciones de reglas se
- * reporten y NO se reintenten. Devuelve `null` si la operación fue denegada,
- * para que el llamante pueda seguir con lo que tuviera en caché.
- *
- * Cualquier otro error se relanza tal cual: los fallos de red los sigue
- * gestionando quien corresponda (`withRetry`).
- */
-export async function guardPermission<T>(
-  op: FirebaseOp,
-  path: string,
-  run: () => Promise<T>,
-): Promise<T | null> {
-  try {
-    return await run();
-  } catch (error) {
-    if (reportIfPermissionDenied(error, op, path)) return null;
-    throw error;
-  }
-}

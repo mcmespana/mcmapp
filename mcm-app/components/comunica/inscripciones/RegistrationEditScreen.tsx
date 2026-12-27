@@ -44,7 +44,7 @@ export default function RegistrationEditScreen({
     router.replace({
       pathname: '/comunica/inscripciones/[registrationId]',
       params: { registrationId },
-    } as never);
+    });
   const colors = {
     accentColor: t.accentText,
     titleColor: t.text,
@@ -62,7 +62,7 @@ export default function RegistrationEditScreen({
                 : 'Esta inscripción ya no está disponible'
             }
             actionLabel="Ver mis inscripciones"
-            onAction={() => router.replace('/comunica/inscripciones' as never)}
+            onAction={() => router.replace('/comunica/inscripciones')}
             {...colors}
           />
         ) : (
@@ -138,7 +138,7 @@ function Form({
     router.replace({
       pathname: '/comunica/inscripciones/[registrationId]',
       params: { registrationId: reg.id, ...(note ? { note } : {}) },
-    } as never);
+    });
 
   const onSave = async () => {
     if (missing) {

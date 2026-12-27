@@ -12,19 +12,6 @@ import typography from '@/constants/typography';
 
 export const styles = StyleSheet.create({
   safeArea: { flex: 1 } as ViewStyle,
-
-  // ── Header ──
-  headerWide: {
-    maxWidth: 900,
-    alignSelf: 'center',
-    width: '100%',
-  } as ViewStyle,
-  logoText: {
-    ...typography.h0,
-    fontWeight: '800',
-    letterSpacing: -1.4,
-    lineHeight: 38,
-  } as TextStyle,
   headerIconBtn: { padding: spacing.sm } as ViewStyle,
   headerBtn: {
     width: 36,
@@ -176,19 +163,6 @@ export const styles = StyleSheet.create({
     marginTop: spacing.sm + 2,
     flexWrap: 'wrap',
   } as ViewStyle,
-  destinationChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-  } as ViewStyle,
-  destinationChipText: {
-    fontSize: 10,
-    fontWeight: '700',
-  } as TextStyle,
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',

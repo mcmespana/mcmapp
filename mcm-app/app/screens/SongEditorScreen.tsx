@@ -67,14 +67,13 @@ import {
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { convertChord } from '@/utils/chordNotation';
 import { confirmAsync } from '@/utils/confirmDialog';
-import type { SongEntry, SongsData } from '@/utils/filterSongsData';
+import type { SongsData } from '@/utils/filterSongsData';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import {
   addChord,
   buildEdition,
   chordsUsed,
-  cleanLinks,
   composeSongContent,
   moveChord,
   normalizeTags,
@@ -83,11 +82,11 @@ import {
   renameChord,
   serializeEditorLine,
   splitSongHeader,
-  type MediaLink,
   type SongSnapshot,
+  snapshotOf,
 } from '@/utils/songEditor';
 import { lintChordPro } from '@/utils/chordProLint';
-import { cleanSongTitle, stripSongNumber } from '@/utils/songUtils';
+import { cleanSongTitle } from '@/utils/songUtils';
 import { toYouTubeEmbedUrl } from '@/utils/youtube';
 
 type Tab = 'chords' | 'text' | 'data' | 'preview';
@@ -117,35 +116,6 @@ const EMPTY: SongSnapshot = {
   otherLinks: [],
   tags: [],
 };
-
-function snapshotOf(song: SongEntry): SongSnapshot {
-  const raw = song as SongEntry & {
-    spotifyLinks?: MediaLink[];
-    driveLinks?: MediaLink[];
-    otherLinks?: MediaLink[];
-  };
-  return {
-    // En el catálogo el título lleva delante el número del fichero («03.
-    // Parenostre»): lo pone el generador del cantoral, no es parte del título.
-    title: stripSongNumber(song.title ?? ''),
-    author: song.author ?? '',
-    key: song.key ?? '',
-    capo: Number(song.capo) || 0,
-    info: song.info ?? '',
-    content: song.content ?? '',
-    album: song.album ?? '',
-    source: song.source ?? '',
-    rhythm: song.rhythm ?? '',
-    liturgicalTime: song.liturgicalTime ?? '',
-    videoEmbed: song.videoEmbed ?? '',
-    youtubeLinks: cleanLinks(song.youtubeLinks),
-    audioLinks: cleanLinks(song.audioLinks),
-    spotifyLinks: cleanLinks(raw.spotifyLinks),
-    driveLinks: cleanLinks(raw.driveLinks),
-    otherLinks: cleanLinks(raw.otherLinks),
-    tags: normalizeTags(song.tags),
-  };
-}
 
 export default function SongEditorScreen() {
   const params = useLocalSearchParams<{

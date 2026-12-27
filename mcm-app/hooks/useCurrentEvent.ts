@@ -58,7 +58,7 @@ export function useEventNavigation() {
   const base = useContext(EventBaseContext);
   const open = useCallback(
     (screen: EventAnyScreenName, params?: Record<string, unknown>) => {
-      router.push(eventHref(base, screen, params) as never);
+      router.push(eventHref(base, screen, params));
     },
     [base],
   );

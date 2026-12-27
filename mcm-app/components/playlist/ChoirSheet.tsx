@@ -26,6 +26,7 @@ import React, {
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
+import { songTitle } from '@/utils/songTitle';
 import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -458,7 +459,7 @@ const ChoirSheet: React.FC<Props> = ({
     // última» baja a una fila: unirte ya te trae la lista del líder).
     const liveToJoin = !!live && !leadingHere && !followingHere;
     const nowPlaying = live?.current
-      ? live.current.title || live.current.filename
+      ? songTitle(live.current.filename, live.current.title)
       : null;
     const renderLiveHero = () =>
       liveToJoin && live ? (

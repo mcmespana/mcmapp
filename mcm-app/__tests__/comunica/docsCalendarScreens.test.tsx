@@ -561,7 +561,8 @@ describe('la ficha de un documento', () => {
     expect(fake.writeCount).toBe(0);
     mockPick.mockResolvedValueOnce(picked('nuevo.pdf'));
     await pressLike(tree, /^Elegir un archivo$/);
-    await until(() => mockToast.mock.calls.length > 0);
+    // Ni la copia de la rechazada ni la de la subida se quedan en el móvil.
+    await until(() => mockDeleteCopy.mock.calls.length === 2);
     expect(
       (await fake.getProfileDocument(LUCIA, 'doc-aut')).document.fileName,
     ).toBe('nuevo.pdf');

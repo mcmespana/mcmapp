@@ -20,6 +20,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions/v2';
 import { initializeApp } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
+import { assertIcs, stableStringify } from './calendarFeed';
 import { parseICSPortable, type PortableEvent } from './generated/icsParser';
 
 initializeApp();
@@ -168,6 +169,7 @@ async function fetchCalendar(cfg: CalendarConfig): Promise<PortableEvent[]> {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
   const text = await res.text();
+  assertIcs(text);
   const events = parseICSPortable(text);
   if (events.length === 0) {
     // Un ICS vacío es sospechoso (el feed real trae ~150 eventos) pero no
@@ -246,7 +248,7 @@ export const cacheCalendarIcs = onSchedule(
 
     const calendarIds = Object.keys(data).sort();
     const hash = createHash('sha256')
-      .update(JSON.stringify(calendarIds.map((id) => [id, data[id]])))
+      .update(stableStringify(calendarIds.map((id) => [id, data[id]])))
       .digest('hex');
 
     const now = new Date().toISOString();

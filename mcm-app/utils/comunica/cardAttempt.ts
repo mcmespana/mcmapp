@@ -113,10 +113,6 @@ export function outcome(
   return { result: returned === 'ko' ? 'failed' : 'cancelled', ...ids };
 }
 
-/** ¿Hay que seguir preguntando? (mientras se confirma). */
-export const isPolling = (p: Phase) =>
-  p.kind === 'result' && p.result === 'confirming';
-
 // ── La vuelta del banco ─────────────────────────────────────────────────────
 
 /** `ok`/`ko` de una URL de vuelta (`<returnUrlPrefix><ok|ko>`); `null` si no es la de vuelta. Basura tras el prefijo: nada. */

@@ -5,6 +5,8 @@
  * key UNA sola vez, aunque `set()` se reintente varias.
  */
 import { push, set } from 'firebase/database';
+import { isOfflineError } from '@/utils/networkErrors';
+import { __setNetworkState } from '@/__mocks__/expo-network';
 import { pushWithRetry, setWithRetry } from '@/services/firebaseWrites';
 
 jest.useFakeTimers();
@@ -80,6 +82,21 @@ describe('setWithRetry', () => {
 
     expect(push).not.toHaveBeenCalled();
     expect(set).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin red falla al momento, sin dejar la escritura en cola', async () => {
+    // Así se comporta RTDB sin conexión: la promesa no termina nunca.
+    (set as jest.Mock).mockReturnValue(new Promise(() => {}));
+    __setNetworkState({ isConnected: false, isInternetReachable: false });
+    let error: unknown = null;
+    setWithRetry('surveys/x/respuestas/d', { a: 1 }).catch((e) => {
+      error = e;
+    });
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    __setNetworkState({ isConnected: true, isInternetReachable: true });
+
+    expect(isOfflineError(error)).toBe(true);
+    expect(set).not.toHaveBeenCalled();
   });
 
   it('reintenta hasta funcionar', async () => {

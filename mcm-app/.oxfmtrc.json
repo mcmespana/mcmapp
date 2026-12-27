@@ -4,5 +4,8 @@
   "trailingComma": "all",
   "printWidth": 80,
   "semi": true,
-  "experimentalSortPackageJson": false
+  "experimentalSortPackageJson": false,
+  "ignorePatterns": [
+    "assets/cantoral/semilla.json"
+  ]
 }

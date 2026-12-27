@@ -48,7 +48,7 @@ export const createStyles = (isDark: boolean) =>
       opacity: 0.01,
       color: 'transparent',
       // En web, dejamos un caret invisible para no ver doble cursor.
-      ...(Platform.OS === 'web' ? ({ caretColor: 'transparent' } as any) : {}),
+      ...(Platform.OS === 'web' ? { caretColor: 'transparent' } : {}),
       fontSize: 1,
     },
     cells: {

@@ -149,7 +149,7 @@ function Content({ embedded }: { embedded: boolean }) {
                 router.push({
                   pathname: '/comunica/datos/[pid]',
                   params: { pid: c.id },
-                } as never)
+                })
               }
             />
           ))}

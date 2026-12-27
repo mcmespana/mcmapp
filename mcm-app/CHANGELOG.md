@@ -4,6 +4,238 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 05:10 — La tarjeta de un monitor enseña lo que su delegación haya abierto
+
+Los datos delicados ya no tienen un «nunca» fijo: cada delegación decide en Comunica Tools. Si abre a los monitores la otra salud, la
+dirección, los certificados o los apuntes de otro monitor, llegan en su tarjeta (`more` de `GET /v1/monitors/:id/card`), por apartados.
+De partida no hay nada abierto. Nada de esto se guarda en el móvil.
+
+## 2026-12-27 00:40 — Comunica: cada delegación decide quién ve qué
+
+- **La app pinta solo lo que su delegación enseña.** La matriz se edita en Comunica Tools → Privacidad y la aplica el servidor: por cada
+  dato (teléfonos, correos, salud, dirección, documento, autorizaciones, avisos) y papel, «No», «Su grupo», «Su etapa» o «Toda la
+  delegación». Lo oculto se dice en una línea con candado, sin confundirlo con un dato que falta (`utils/comunica/privacy.ts`).
+- **La ficha de un monitor ya no se abre a sus compañeros**: sale una tarjeta con sus grupos y lo que la delegación enseñe
+  (`components/comunica/grupos/MonitorCard.tsx`).
+- **«Hoy le estoy cubriendo»**, en otro grupo y en sus fichas: abre teléfonos y salud hasta medianoche y queda apuntado (`CoverCard.tsx`).
+- Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
+- Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
+
+## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
+
+- **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
+  apellido ya encuentra a la persona (`matchesQuery`, `utils/comunica/search.ts`).
+- **Acompañamientos**: programar después de escribir en «Ya hemos hablado» no borra el texto (la hoja se queda abierta para guardarlo), y el
+  botón general programa otro aunque ya haya uno con esa persona, en vez de moverlo.
+- **Avisos de comportamiento** que el servidor rechaza: se pueden descartar, no solo reintentar.
+- **«Avisos en este móvil»**: salen también la sesión del sábado y los acompañamientos por apuntar, a quien le llegan. Sin interruptor: el
+  servidor aún no tiene una preferencia para ellos.
+- **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
+- Solo JS.
+
+## 2026-12-27 00:08 — Las Cloud Functions pasan a Node 22
+
+- `functions/package.json` y `firebase.json`: Google retiró Node 20 el 30/10/2026 y ya no deja desplegar con él. Sin este cambio no se podía
+  publicar el arreglo de `cacheCalendarIcs`. La app no cambia.
+
+## 2026-12-26 20:24 — Reglas de Firebase: se despliegan con un botón y vuelven atrás solas
+
+- **«Reglas de Firebase»** en GitHub Actions: `comprobar`, `desplegar` o `volver`. Guarda las de antes, enciende las banderas de `/_config`,
+  prueba como un móvil y como el panel, y si algo falla vuelve a poner las de antes. Después vigila una hora. El primer despliegue es siempre a
+  mano; los siguientes, al fusionar en `main`. Cada noche se comprueba que siguen puestas (`scripts/reglas-firebase.mjs`).
+- `npm run test:reglas` ensaya también el despliegue entero en el emulador (`scripts/ensayar-despliegue.mjs`) y cubre lo que hace el editor web.
+- Añadida la escritura de **`songs/version`**, con la que el editor web avisa a MCM App 2.8 y Cantoral 1.2 de que hay cambios.
+- Guía en `docs/desarrollo/FIREBASE_REGLAS.md`. La app no cambia y **las reglas siguen sin desplegar**.
+
+## 2026-12-26 04:40 — Reglas de Firebase: completas, sin desplegar
+
+- `database.rules.json` no cubría **`/tecnica`** (el área técnica de MCM Cantoral entera) ni la escritura de **`songs/cantoralConfig`** (Navidad
+  y Revisión del panel): desplegarlas las habría dejado sin funcionar. Añadidas.
+- **`npm run test:reglas`**: prueba las reglas con el emulador de Firebase, también lo que hacen las versiones antiguas desde la 2.0.0.
+- El proyecto del despliegue era el equivocado (`mcmapp-39b71`, sin base de datos): ahora `mcmappconsolacion`. El workflow **solo se lanza a
+  mano** y se para si `/_config` no está sembrado.
+- La app no cambia. Las reglas de verdad siguen como estaban.
+
+## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
+
+- **Pagar «en el navegador»** ya funciona: la hoja de la app cargaba a la vez la dirección del banco, que es de un solo uso
+  (`components/comunica/pagos/PayScreen.tsx`).
+- **Pasar lista**: las marcas descartadas ya no vuelven al abrir la lista, dos listas guardadas a la vez no se pisan el borrador, una lista
+  recién subida no se vuelve a anunciar ni pisa lo leído, y «Sin registro» no sale como «Pasada» en la portada.
+- **«Mis datos»**: lo escrito mientras se guarda no se pierde, y guardar no deshace lo que otra persona cambió en otros campos.
+- **Eventos**: «Deshacer» un reparto de habitaciones funciona también con la pantalla cerrada.
+- **Coordinación**: un monitor recién vinculado no vuelve a salir «Sin grupo»; un doble toque no crea dos seguimientos ni dos reuniones; al
+  dejar de invitar a alguien, el mensaje habla de la anulación; el aviso de listas sin subir distingue las rechazadas.
+- **Calendario y documentos**: una sesión que falla al cargar se puede reintentar, el calendario se pone al día al apuntarse, «Compartir» vale
+  tras volver a la app y las copias de los archivos se borran del móvil. La precarga de fichas se repite si se cortó.
+- **Cantoral**: «cuándo se cantó» cuenta la playlist recién guardada en el coro, y volver a tocar la categoría al ordenar canciones no deshace
+  lo movido.
+- Solo JS.
+
+## 2026-12-25 22:11 — Limpieza: fuera lo que ya nadie usaba
+
+- **`utils/pendingCloudPlaylist.ts` borrado**, con el efecto de `CategoriesScreen` que lo leía: los enlaces de playlists y del coro van
+  directos a «Tu selección» desde hace tiempo y nadie dejaba ya nada pendiente. En MCM Cantoral se sigue usando.
+- Fuera funciones sin uso (o que solo usaba su propio test) y unos 55 estilos huérfanos. En la zona espejo (`arrangements`,
+  `chordNotation`, `songEditor`, `songTags`) se quita lo mismo en MCM Cantoral.
+- La app se comporta igual. Comunica no se ha tocado. Solo JS.
+
+## 2026-12-25 21:55 — Caza de bugs (5): pagos, inscripciones, exportación de Contigo y calendarios
+
+- **Pagos**: «Ya tienes tu plaza» salía en otra inscripción sin pagar o en la de otro hijo, y al volver del banco sin red decía «Pago hecho»
+  aunque se hubiera rechazado. Ahora el aviso es solo de lo que se estaba pagando y, sin respuesta, se dice que se está esperando.
+- **Guardar tras un corte de red**: si se corregía algo (el IBAN, datos, un documento), la app decía «guardado» y quedaba lo primero. El
+  `clientId` cambia si cambia el contenido (`hooks/comunica/useClientId.ts`).
+- **Inscribir a dos hijos**: lo escrito para uno ya no pasa al otro al cambiar de persona.
+- **Documentos**: las fotos se suben a 2.000 px de ancho (iban a 800 y la letra pequeña no se leía), y elegir un segundo archivo que no vale ya
+  no estropea el primero.
+- **Lo pendiente de Comunica** no se pierde si se guarda algo nada más abrir. Tras un «no tienes permiso» (403) la app espera 5 minutos antes
+  de volver a pedirlo sola.
+- **Contigo**: la exportación trae las revisiones de la cuenta que el móvil no tiene, y avisa si no ha podido; «Añadir hora» funciona cerca de
+  medianoche; un día sin frase no deja sin frase a los demás avisos.
+- **Agenda**: una página de error o el portal de una wifi ya no la vacían. En la Cloud Function `cacheCalendarIcs`, también:
+  **pendiente de desplegar** (`functions/src/calendarFeed.ts`).
+- **Lecturas**: si Vida Nueva no trae el evangelio, se queda el de Dominicos (`scraper-lecturas/`).
+- **Cantoral**: borrar una playlist de la nube no borra la de otro coro si el código se ha vuelto a dar, y el metrónomo no arranca solo después
+  de pararlo. El globo de avisos ya no cuenta los borrados.
+- La app, solo JS.
+
+## 2026-12-25 22:05 — Rendimiento: arranque, listas, directo y datos
+
+- **Arranque**: cada módulo se ejecuta la primera vez que se usa, no al abrir la app (`inlineRequires`, `metro.config.js`). Lo que tiene que
+  correr al arrancar va en `utils/arranque.ts`; lo vigila `__tests__/arranqueImports.test.ts`. En web (móvil simulado), de 5,6 a 5,4 s.
+- **Web**: los bundles con hash ya guardados no se vuelven a pedir en cada visita (`public/sw.js`).
+- **Directo**: cada móvil que sigue late cada 30 s, y cada latido repintaba el directo entero en todos. Ahora los latidos se aplican como
+  mucho cada 15 s y lo demás (canción, avisos, quién entra) al momento (`utils/liveSessionDiff.ts`).
+- **Lista de canciones**: «mi coro» se lee del móvil una vez para toda la app, no una por canción (`hooks/useMyChoir.ts`).
+- **Contigo**: la portada pedía dos veces las lecturas del día; ahora una (`hooks/useDailyReadings.ts`).
+- Solo JS.
+
+## 2026-12-25 21:20 — Caza de bugs (4): pañuelo, Comunica y editor de canciones
+
+- **Pañuelo**: un intercambio ya no pierde piezas si se corta la red al proponer o si se ofrece otra antes de recoger la anterior
+  (`hooks/usePanueloTrade.ts`). Dato nuevo en el móvil: `owner` en `@panuelo_state`; al entrar otra cuenta, lo de la anterior se aparta en vez de
+  subirse a la suya. Elegir color en un móvil nuevo ya no descose el pañuelo.
+- **Carismochito**: atrapar uno sin red en un móvil nuevo bajaba el contador de la nube, y la colección se mezclaba entre cuentas
+  (`contexts/CarismochitoHuntContext.tsx`).
+- **Comunica, gestor de evento**: corregir la forma de pago ya no cambia lo cobrado, la caja no cuenta como dentro a quien no lo está y juntar a
+  varios en una habitación no cuenta dos veces a quien ya dormía en ella.
+- **Comunica, sesión**: en el texto del aviso se pueden poner espacios; el aviso dice bien «hoy» o «mañana» y sigue al título y al día si se
+  corrigen; una hora a medio escribir avisa en vez de perder ese momento; con una sola parte no se manda una actividad que no se ve.
+- **Comunica, pasar lista**: «Sin registro» se lleva las marcas, y una lectura antigua no pisa lo recién guardado. Un seguimiento a medio
+  escribir sobrevive a volver a la app sin cobertura.
+- **Cantoral**: los cambios de canciones sin enviar se perdían con la sesión caducada y sin red; cambiar el tono con un corchete raro (`[la-]`) daba
+  la pantalla de error; el editor repetía la cabecera; «Fadd9» y «CM7» se leían mal. Mismos arreglos que en MCM Cantoral.
+- Solo JS.
+
+## 2026-12-25 21:15 — Comunica: acompañamientos programados
+
+- **«Nuevo acompañamiento»**, arriba en la portada de quien acompaña, en «Mis acompañados» y en la ficha (sustituye a «Apuntar un
+  momento»). Una hoja con «Ya hemos hablado» y **«Programar»**: día, hora, lugar, de qué quieres hablar e invitación.
+- **En el CRM es un seguimiento «Programado»**, y escribir lo hablado completa ese mismo («Realizado»); quitarlo lo deja en «No realizado».
+- Lista **«Programados»** y pastilla en cada acompañado: azul, programado; violeta, hoy; ámbar, por apuntar. Un programado no cuenta como
+  momento hasta que se escribe lo hablado (40 letras o más).
+- **Aviso al día siguiente** (`accompaniment_due`) que abre la ficha con la hoja de ese día (`?apuntar=`). Se prueba en el Laboratorio.
+- **Invitación de calendario por correo** para quien lo programa y, si se quiere, para la otra persona, con o sin app.
+- Servidor: `/v1/accompaniment/plans` (comunicaMiddleware). Sin él desplegado (y su migración), la app solo ofrece
+  apuntar lo ya hablado. Solo JS.
+
+## 2026-12-25 20:15 — Comunica: los documentos y las fotos vuelven a subir desde el móvil
+
+- Documentos, certificados y foto de perfil no llegaban a salir del móvil: desde Expo 58 el `fetch` de la app no admite la forma
+  `{ uri, name, type }` de React Native, y se leía «Sin conexión con el servidor». Ahora se manda el contenido del archivo con su nombre
+  (`localFilePart`, `services/comunica/localFiles.ts`). En web no cambia nada. Guardarraíl: `__tests__/comunica/fileUploadBody.test.ts`.
+- Solo JS.
+
+## 2026-12-25 17:45 — Cantoral: acordes de paso, `[(Em)]`
+
+- Un acorde entre paréntesis es un acorde de paso (la forma de ChordPro): en Do Re Mi se lee «(mim)» y «(FA)», cuando antes salía «(em)» y «(F)»
+  (`passingChord` y `convertChord`, `utils/chordNotation.ts`). El editor ya no lo marca como error y traduce «(lam)». Mismo cambio que en MCM
+  Cantoral. Solo JS.
+
+## 2026-12-25 17:10 — Caza de bugs (3): playlists y coro en vivo del cantoral
+
+- **Relevo del coro**: si otra persona tomaba el mando, quien dirigía seguía publicando a la vez y, al salir, cerraba el directo de todos. Ahora
+  pasa a seguir (`contexts/ChoirSessionContext.tsx`).
+- **Tras pasar los cantos del domingo a «Tu selección»**, seguía enlazada a la playlist anterior (la del coro o la de «Mis playlists») y
+  ofrecía actualizarla: se podía machacar. Y «Subir a mi coro» desde ahí no abría la hoja (`hooks/usePlaylistLink.ts`, `SundaySongsScreen`).
+- **Abrir un `.mcm`** conserva tonos, cejillas y orden, y si abre la app no lo pisa la lista guardada (`hooks/useIncomingPlaylist.ts`,
+  `contexts/SelectedSongsContext.tsx`).
+- **QR sin conexión**: con dos canciones con el mismo número en una categoría llegaba la otra (`utils/offlinePlaylist.ts`).
+- **Sin red**, avisar de un error, sugerir una canción, subir o actualizar una playlist y ponerse a dirigir lo dicen al momento. El enlace de un
+  directo ya cerrado también.
+- Solo JS.
+
+## 2026-12-25 16:05 — Caza de bugs (2): avisos, agenda, cuenta y encuestas
+
+- **Tocar una notificación con la app cerrada abría Inicio**, no el aviso: ese toque llega antes que el listener y no se pedía
+  (`notifications/usePushNotifications.ts`). Espera a que haya navegador (bienvenida, mantenimiento, actualizar).
+- **Cancelar al «Eliminar cuenta» borraba igualmente los datos de la nube**: ahora se vuelve a entrar antes de borrar nada, y solo se borra la
+  cuenta pedida (`contexts/AuthContext.tsx`).
+- **Agenda**: un error de Google ya no la vacía, cambiar de delegación no deja la de la anterior, lo que acaba a medianoche no sale al día
+  siguiente, los eventos de Outlook y Apple ya no se descartan y **los que se repiten salen todos los días** (`RRULE`, `EXDATE` y sesiones
+  movidas o canceladas; `utils/icsParser.ts`). El nodo precacheado no cambia de forma, pero no trae las repeticiones hasta que se despliegue
+  la Cloud Function, que usa este mismo fichero.
+- **Encuestas, evaluaciones, muro y sugerencias sin red**: avisan en vez de quedarse en «Enviando…» (`assertOnline`, `services/firebaseWrites.ts`).
+- **Con la app abierta de un día para otro, Inicio y el Calendario seguían en ayer**: hook nuevo `hooks/useToday.ts`.
+- **Un evento restringido se quedaba en «comprobando»** si su regla llegaba durante otra comprobación (`contexts/EventAccessContext.tsx`).
+- **Al cerrar sesión se quedaba el nombre de la cuenta** y la siguiente persona firmaba con él.
+- **«Avisar de un error» en una canción con puntos en el título** no se mandaba (`components/ReportBugsModal.tsx`).
+- Solo JS.
+
+## 2026-12-25 15:01 — Cantoral: editar una canción en la web
+
+- **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
+  (administradores): abre esa canción en el editor web del cantoral. En el
+  móvil y el iPad, en el navegador del sistema dentro de la app, no en un
+  `WebView`, porque Google no deja iniciar sesión ahí; en web, en otra
+  pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
+- Solo JS.
+
+## 2026-12-25 11:13 — Contigo: caza de bugs (lo marcado, lo subrayado y el cambio de día)
+
+- **Lo marcado con mala red se desmarcaba solo**: la copia de la nube se fundía con lo leído antes de descargarla y la portada releía el disco
+  con un guardado a medias (`contexts/ContigoHabitsContext.tsx`).
+- **Con la app abierta de un día para otro, Contigo seguía en ayer**: «hoy» se revisa a medianoche y al volver a primer plano.
+- **Al pasar de día se quedaban las lecturas del anterior** (y «Guardar» las archivaba con la fecha nueva): `hooks/useDailyReadings.ts`.
+- **Lo subrayado sin red se borraba al reabrir con sesión**. Dato nuevo y opcional: `updatedAt` en `users/<uid>/contigo/bookmarks/<fecha>`; gana
+  la copia más reciente y se sube lo pendiente. Lo subrayado en un día futuro se recoloca por su frase cuando cambia el texto.
+- **«Tu año» en enero**: quien no tenía nada del año anterior se quedaba en él sin poder pasar al nuevo.
+- **Temporizador (Android)**: pausar desde la pantalla de bloqueo quita el aviso de fin, y reanudar lo pone a la hora nueva.
+- **Examen del día**: pasar a otro día nada más guardar ya no cierra la pantalla.
+- Solo JS.
+
+## 2026-12-25 10:56 — Cantoral: cambiar el tono de una canción con `{key: Aadd9}`
+
+- **Una canción con un acorde en `{key:}`** («Aadd9») daba la hoja de error al cambiarle el tono (Sentry MCMAPP-4C). `parseChordPro` se queda
+  con la nota («A»; sin nota, la canción va sin tono) y `transposeKey` ya sabe transportar «Aadd9». Test: `__tests__/songDocumentRareKey.test.ts`.
+- Solo JS.
+
+## 2026-12-25 02:20 — Cantoral, canción nueva: la foto vuelve a llegar a la IA, y también un PDF
+
+- **La foto no llegaba a salir del móvil**: desde Expo 58 el `fetch` de la app es el de Expo, que no admite la forma `{ uri, name, type }`
+  de React Native. Lanzaba antes de enviar nada y se leía «El cantoral no contesta». Ahora se manda el archivo de `expo-file-system`
+  (`services/songEditorService.ts`), y el motivo de verdad de un fallo queda en el registro. Guardarraíl: `__tests__/songEditorUpload.test.ts`.
+- **«Elegir un PDF»** en «Canción nueva» (el servidor ya los leía; la app no dejaba elegirlos). Se espera a la IA hasta 8 minutos.
+- Solo JS.
+
+## 2026-12-24 22:30 — Cantoral: lo que le faltaba de MCM Cantoral (hoja, coro, sin conexión, playlists)
+
+- **Coro en vivo**: empezar, cerrar o caducar una sesión **ya no borra los apuntes** que quien dirige dejó en el coro desde MCM
+  Cantoral (`services/choirSessionService.ts` escribe con `update` en las claves de coro, nunca con `set`).
+- **Hoja de canción**: si el sistema mata el WebView, se vuelve a montar sola (normal y pantalla completa); se maqueta una vez al abrir
+  y no tres; abcjs solo arranca al abrir una partitura; el último acorde ya no se corta por la derecha; los arreglos van más grandes y
+  pegados a la sección que anuncian; un estribillo plegado se despliega si el original no está a la vista.
+- **Siempre el título** de la canción, nunca el nombre del archivo (`utils/songTitle.ts`, guardarraíl `__tests__/songTitle.test.ts`).
+- **Sin conexión desde la primera vez**: la app lleva dentro una copia del cantoral (`assets/cantoral/semilla.json`, solo iOS y Android)
+  que se usa mientras no haya una más nueva guardada. La rehacen los workflows antes de cada OTA y build. Ver `docs/desarrollo/OTA.md`.
+- **Avisar de un fallo desde la línea**: mantener pulsada una línea abre el aviso con la línea citada y «Acorde · Letra · Otra cosa». En
+  `songs/fallitos` llegan además `line`, `lineText` y `kind`.
+- **Administradores**: mantener pulsado un arreglo lo cambia o lo quita, y desde «Tono» se guarda el tono en el cantoral. Los dos se
+  guardan por el editor de canciones (`saveSongContent`), ya no en `songs/ediciones`.
+- **Mis playlists**: varias playlists guardadas con nombre en el móvil, desde el menú ⋯ de «Tu selección».
+- Solo JS.
+
 ## 2026-12-24 17:50 — Cantoral web: las listas vuelven a hacer scroll con el dedo
 
 - En el móvil, por web, «Tu selección» (las dos pestañas) y las listas de canciones no se desplazaban: cada fila deslizable
@@ -11,6 +243,25 @@
   `touchAction="pan-y"` de su propio detector al aplicar la config del gesto. Parche `patches/react-native-gesture-handler+3.3.0.patch`
   (`touchAction: 'pan-y'` en la config del pan) y guardarraíl `__tests__/swipeableWebTouchAction.test.ts`.
 - Deslizar para quitar sigue funcionando. En nativo no cambia nada.
+
+## 2026-12-24 11:10 — Comunica: abrir la app ya no lo pide todo dos veces
+
+- Al abrir la app, las consultas del área **esperan a saber quién ha entrado y a recuperar lo guardado** (unos milisegundos;
+  `IsRestoringProvider` en `ComunicaAreaProvider`). Antes salía una tanda sin sesión, otra al entrar y otra más al vaciar la caché de
+  «la persona anterior»: unas 17 peticiones, y lo guardado hace un minuto no se aprovechaba. Era casi todo el gasto de CPU en Vercel.
+- Quién eres y tus grupos valen **una hora** al abrir (`STALE.identity`); lo de hoy y las listas, igual que antes (5 min y 30 s). Tirar
+  para refrescar lo relee siempre.
+- «¿A quién ves?»: tocar a un hijo antes de que termine de cargar quién eres ya no se pierde.
+- Solo JS.
+
+## 2026-12-24 00:40 — Listas: descartar tus cambios y ver siempre lo que marcan los demás
+
+- **Un borrador olvidado ya no tapa la lista** que otra persona ha guardado: lo que no has tocado sigue al servidor y lo tuyo se queda
+  encima, sin guardar. Vale para la lista de un grupo, la de monitores (sábados y reuniones) y la de un evento.
+- **«Descartar mis cambios»** en la barra de guardar y al salir. Si la lista ha cambiado desde que empezaste, la barra lo dice.
+- Arreglado: con la lista abierta, si otra persona la cambiaba salía «Cambios sin guardar» sin haber tocado nada, y guardar pisaba lo suyo.
+- Una subida rechazada (no solo la atascada) también se puede descartar, y en eventos ahora también.
+- Las listas se releen al abrirlas si tienen más de 30 s (antes 5 min).
 
 ## 2026-12-23 02:20 — Comunica: acompañamiento de monitores, de arriba abajo
 

@@ -44,12 +44,12 @@ export default function DocumentsScreen() {
   const today = madridDay(comunicaNow());
   const first = active ? firstNameOf(active) : '';
   const child = !isSelf && first ? first : null;
-  const toUpload = () => router.push('/comunica/documentos/subir' as never);
+  const toUpload = () => router.push('/comunica/documentos/subir');
   const toDoc = (id: string) =>
     router.push({
       pathname: '/comunica/documentos/[id]',
       params: { id },
-    } as never);
+    });
 
   return (
     <AreaScreen

@@ -8,7 +8,7 @@
  * mientras JS está ocupado decodificando fotogramas.
  */
 import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -118,11 +118,12 @@ function FrameCorner({
   }));
 
   // Posicionamiento estático (top/left/…) fuera del estilo animado.
-  const place: any = {};
-  if ('top' in corner) place.top = corner.top;
-  if ('bottom' in corner) place.bottom = (corner as any).bottom;
-  if ('left' in corner) place.left = (corner as any).left;
-  if ('right' in corner) place.right = (corner as any).right;
+  const place: ViewStyle = {
+    ...('top' in corner && { top: corner.top }),
+    ...('bottom' in corner && { bottom: corner.bottom }),
+    ...('left' in corner && { left: corner.left }),
+    ...('right' in corner && { right: corner.right }),
+  };
 
   const color = found ? OK_COLOR : IDLE_COLOR;
 

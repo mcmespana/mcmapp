@@ -31,6 +31,7 @@ import * as Network from 'expo-network';
 import {
   focusManager,
   hydrate,
+  IsRestoringProvider,
   onlineManager,
   QueryClient,
   QueryClientProvider,
@@ -42,6 +43,7 @@ import {
   isComunicaApiAvailable,
 } from '@/services/comunica';
 import type {
+  AccompanimentPlans,
   CheckinResult,
   DeviceRegistration,
   ManagedEventDetail,
@@ -60,6 +62,7 @@ import type {
   RollWriteResult,
   SetScarf,
 } from '@/services/comunica/contract';
+import { openPlans } from '@/utils/comunica/accompanimentPlans';
 import { createOutbox, type Outbox } from '@/services/comunica/outbox';
 import {
   getSessionState,
@@ -181,6 +184,14 @@ export default function ComunicaAreaProvider({
   const personId =
     session.status === 'signedIn' ? (session.me?.personId ?? null) : null;
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  // Hasta saber quién es y recuperar lo suyo, las consultas ESPERAN (unos
+  // milisegundos). Antes salían ya: una tanda sin sesión (401), otra al
+  // entrar y otra más al vaciar la caché de «la persona anterior», y nunca
+  // aprovechaban lo guardado aunque fuera de hace un minuto. Abrir la app eran
+  // unas 17 peticiones, cada una arrancando un servidor (24/12/2026).
+  const waiting =
+    available &&
+    (session.status === 'loading' || (!!personId && restoredFor !== personId));
 
   useEffect(() => wireManagers(), []);
 
@@ -243,7 +254,11 @@ export default function ComunicaAreaProvider({
         }
         setRestoredFor(personId);
       })
-      .catch((e) => logger.warn('[comunica] caché ilegible', e));
+      .catch((e) => {
+        logger.warn('[comunica] caché ilegible', e);
+        // Sin lo guardado se sigue igual: que nadie se quede esperando.
+        if (!cancelled) setRestoredFor(personId);
+      });
     const unsub = qc.getQueryCache().subscribe(() => {
       if (timer || cancelled) return;
       timer = setTimeout(() => {
@@ -367,10 +382,16 @@ export default function ComunicaAreaProvider({
       onApplied: (e, result) => {
         if (e.kind === 'roll') {
           const res = result as RollWriteResult;
-          qc.setQueryData(
-            areaKey(['pasar-lista', 'roll', e.meta.sessionId, e.meta.groupId]),
-            res.roll,
-          );
+          const rollKey = areaKey([
+            'pasar-lista',
+            'roll',
+            e.meta.sessionId,
+            e.meta.groupId,
+          ]);
+          // Una lectura que salió antes de subir (al volver la app salen las
+          // dos a la vez) y llega ahora traería la lista de antes.
+          void qc.cancelQueries({ queryKey: rollKey, exact: true });
+          qc.setQueryData(rollKey, res.roll);
           void qc.invalidateQueries({
             queryKey: areaKey(['pasar-lista', 'today']),
           });
@@ -417,7 +438,17 @@ export default function ComunicaAreaProvider({
               : old,
           );
           void qc.invalidateQueries({ queryKey: [...key, 'followUps'] });
-          // Puede ser un momento de acompañamiento más.
+          // Puede ser un momento de acompañamiento más, y cerrar el que estaba
+          // programado: se quita ya, sin que parpadee mientras se relee.
+          const plans = areaKey(['coordination', 'accompanimentPlans']);
+          const w = e.payload as FollowUpWrite;
+          if (w.type === 'accompaniment') {
+            const written = { ...w, monitorId: e.meta.monitorId };
+            qc.setQueryData<AccompanimentPlans>(plans, (old) =>
+              old ? { ...old, plans: openPlans(old.plans, [written]) } : old,
+            );
+            void qc.invalidateQueries({ queryKey: plans });
+          }
           void qc.invalidateQueries({
             queryKey: areaKey(['coordination', 'accompanimentMoments']),
           });
@@ -461,9 +492,8 @@ export default function ComunicaAreaProvider({
           void qc.invalidateQueries({ queryKey: key });
         }
         if (e.kind === 'membership-group') {
-          void qc.invalidateQueries({
-            queryKey: areaKey(['coordination', 'home']),
-          });
+          // La portada, la lista de monitores y la ficha de quien se vincula.
+          void qc.invalidateQueries({ queryKey: areaKey(['coordination']) });
           const { groupId } = e.payload as { groupId: string };
           qc.setQueryData<PeopleIndex>(
             areaKey(['grupos', 'people']),
@@ -523,7 +553,9 @@ export default function ComunicaAreaProvider({
 
   return (
     <QueryClientProvider client={qc}>
-      <AreaContext.Provider value={value}>{children}</AreaContext.Provider>
+      <IsRestoringProvider value={waiting}>
+        <AreaContext.Provider value={value}>{children}</AreaContext.Provider>
+      </IsRestoringProvider>
     </QueryClientProvider>
   );
 }

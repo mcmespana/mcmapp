@@ -45,7 +45,6 @@ import { settleSession } from '@/services/comunica/session';
  */
 
 export const PREVIEW_CHANNEL = 'preview';
-export const PRODUCTION_CHANNEL = 'production';
 export const CHANNEL_HEADER = 'expo-channel-name';
 
 /** `__DEV__` leído de `globalThis` para poder simularlo en tests. */

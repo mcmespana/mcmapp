@@ -125,13 +125,13 @@ export default function CalendarScreen({
       router.push({
         pathname: '/comunica/calendario/sesion/[id]',
         params: { id: i.id },
-      } as never);
+      });
     else if (i.kind === 'open')
       router.push({
         pathname: '/comunica/actividades/[eventId]',
         params: { eventId: i.eventId },
-      } as never);
-    else router.push('/comunica/inscripciones' as never);
+      });
+    else router.push('/comunica/inscripciones');
   };
 
   return (

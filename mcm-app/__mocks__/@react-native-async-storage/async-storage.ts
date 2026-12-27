@@ -25,6 +25,11 @@ const AsyncStorage = {
   }),
   // El área de Comunica busca sus claves para pasarlas a SQLite.
   getAllKeys: jest.fn(() => Promise.resolve(Object.keys(store))),
+  multiGet: jest.fn((keys: readonly string[]) =>
+    Promise.resolve(
+      keys.map((key): [string, string | null] => [key, store[key] ?? null]),
+    ),
+  ),
   multiSet: jest.fn((pairs: [string, string][]) => {
     pairs.forEach(([key, value]) => {
       store[key] = value;

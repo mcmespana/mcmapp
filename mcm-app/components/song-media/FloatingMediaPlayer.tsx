@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#111',
     zIndex: 70,
     ...Platform.select({
-      web: { boxShadow: '0 10px 30px rgba(0,0,0,0.4)' } as any,
+      web: { boxShadow: '0 10px 30px rgba(0,0,0,0.4)' },
       default: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 10 },

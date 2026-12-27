@@ -183,7 +183,7 @@ export function feelingsFromRecord(
     | undefined,
 ): string[] {
   // Firebase puede devolver una lista como objeto ({0: …, 1: …}).
-  const raw = rec?.prayerFeelings as unknown;
+  const raw = rec?.prayerFeelings;
   const stored: unknown[] = Array.isArray(raw)
     ? raw
     : raw && typeof raw === 'object'

@@ -4,7 +4,7 @@
  * UTC → local cuando el feed emite `Z`), y descarga en paralelo + ventana
  * de frescura del hook (Plan 008).
  */
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useCalendarEvents, {
   addDaysISO,
@@ -265,6 +265,109 @@ describe('useCalendarEvents — descarga en paralelo (Plan 008)', () => {
     expect((global.fetch as jest.Mock).mock.calls.length).toBeGreaterThan(
       callsAfterFirst,
     );
+  });
+});
+
+describe('useCalendarEvents — respuestas de error y listas distintas', () => {
+  const originalEnv = process.env.EXPO_PUBLIC_CORS_PROXY_URL;
+
+  beforeEach(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+    delete process.env.EXPO_PUBLIC_CORS_PROXY_URL;
+    __resetCalendarCacheForTests();
+    await AsyncStorage.clear();
+    (global as any).fetch = jest.fn();
+  });
+
+  afterAll(() => {
+    process.env.EXPO_PUBLIC_CORS_PROXY_URL = originalEnv;
+  });
+
+  it.each([
+    ['un 500 de Google (página HTML)', false, 500],
+    ['un 200 que no es un calendario (portal de una wifi)', true, 200],
+  ])('%s no vacía el calendario que ya se veía', async (_n, ok, status) => {
+    const calendars = [cal('A', 'https://a.example/err.ics')];
+    const cached = {
+      '2026-05-10': [
+        { startDate: '2026-05-10', title: 'Convivencia', calendarIndex: 0 },
+      ],
+    };
+    await AsyncStorage.setItem('calendar_events', JSON.stringify(cached));
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok,
+      status,
+      text: () => Promise.resolve('<html>Error</html>'),
+    } as Response);
+
+    const { result } = await renderHook(() => useCalendarEvents(calendars));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    expect(result.current.eventsByDate['2026-05-10']).toHaveLength(1);
+    expect(
+      JSON.parse((await AsyncStorage.getItem('calendar_events')) as string),
+    ).toEqual(cached);
+  });
+
+  it('cambiar de delegación y volver no deja la agenda de la otra lista', async () => {
+    const A = cal('A', 'https://a.example/vuelta.ics');
+    const B = cal('B', 'https://b.example/vuelta.ics');
+    (global.fetch as jest.Mock).mockImplementation((url: string) =>
+      okResponse(
+        url === A.url
+          ? icsWith('Evento A', '2026-05-10')
+          : icsWith('Evento B', '2026-05-11'),
+      ),
+    );
+    const mountAndRead = async (calendars: CalendarConfig[]) => {
+      const { result, unmount } = await renderHook(() =>
+        useCalendarEvents(calendars),
+      );
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      const events = Object.values(result.current.eventsByDate).flat();
+      await unmount();
+      return events.map((e) => `${e.title}:${e.calendarIndex}`).sort();
+    };
+
+    expect(await mountAndRead([A, B])).toEqual(['Evento A:0', 'Evento B:1']);
+    expect(await mountAndRead([B])).toEqual(['Evento B:0']);
+    // Dentro de los 5 min de frescura de la primera lista.
+    expect(await mountAndRead([A, B])).toEqual(['Evento A:0', 'Evento B:1']);
+  });
+
+  it('sin red, la agenda guardada conserva el color de cada calendario al cambiar el orden', async () => {
+    await AsyncStorage.setItem(
+      'calendar_events',
+      JSON.stringify({
+        '2026-05-10': [
+          { startDate: '2026-05-10', title: 'De A', calendarIndex: 0 },
+          { startDate: '2026-05-10', title: 'De B', calendarIndex: 1 },
+        ],
+      }),
+    );
+    await AsyncStorage.setItem(
+      'calendar_events_meta',
+      JSON.stringify({ nodeUpdatedAt: null, calendarIds: ['A', 'B'] }),
+    );
+    (global.fetch as jest.Mock).mockRejectedValue(new Error('sin red'));
+    const calendars = [
+      cal('B', 'https://b.example/orden.ics'),
+      cal('A', 'https://a.example/orden.ics'),
+    ];
+    const { result } = await renderHook(() => useCalendarEvents(calendars));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const byTitle = Object.fromEntries(
+      result.current.eventsByDate['2026-05-10'].map((e) => [
+        e.title,
+        e.calendarIndex,
+      ]),
+    );
+    expect(byTitle).toEqual({ 'De A': 1, 'De B': 0 });
   });
 });
 

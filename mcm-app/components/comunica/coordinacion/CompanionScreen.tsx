@@ -10,6 +10,7 @@ import { comunicaNow } from '@/services/comunica';
 import {
   useAccompaniment,
   useAccompanimentMoments,
+  useAccompanimentPlans,
   useCoordination,
 } from '@/hooks/comunica/coordination';
 import { useMe } from '@/hooks/comunica/useMe';
@@ -22,6 +23,7 @@ import {
   momentsOf,
   progressLine,
 } from '@/utils/comunica/accompaniment';
+import { planStatus, plansWith } from '@/utils/comunica/accompanimentPlans';
 import { madridDay } from '@/utils/comunica/madrid';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
 import AreaScreen from '../comun/AreaScreen';
@@ -42,6 +44,7 @@ export default function CompanionScreen({
   const q = useAccompaniment();
   const team = useCoordination();
   const moments = useAccompanimentMoments();
+  const planned = useAccompanimentPlans();
   const { me } = useMe();
   const [editing, setEditing] = useState(false);
   const query = q.data && !team.data ? team : q;
@@ -70,6 +73,10 @@ export default function CompanionScreen({
           }
           const isViewer = companion.person.id === me.personId;
           const map = momentsMap(moments.data);
+          // De otra persona, solo lo que está por venir: apuntar es cosa suya.
+          const plans = plansWith(planned.plans, companion.person.id).filter(
+            (x) => isViewer || planStatus(x, comunicaNow()) !== 'due',
+          );
           const members = membersOf(team.data.team, companion.monitorIds);
           const p = companionProgress(
             companion.monitorIds,
@@ -81,7 +88,12 @@ export default function CompanionScreen({
           return (
             <AreaScreen
               onRefresh={() =>
-                Promise.all([q.refetch(), team.refetch(), moments.refetch()])
+                Promise.all([
+                  q.refetch(),
+                  team.refetch(),
+                  moments.refetch(),
+                  planned.query.refetch(),
+                ])
               }
             >
               <View style={styles.identity}>
@@ -123,6 +135,7 @@ export default function CompanionScreen({
                       goal={q.data!.goal}
                       from={`acompanante:${companion.person.id}`}
                       isViewer={m.id === me.personId}
+                      plan={plans.find((x) => x.monitorId === m.id)}
                     />
                   ))}
                 </Section>

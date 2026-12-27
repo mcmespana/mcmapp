@@ -60,7 +60,7 @@ export default function PlaylistDeepLink() {
         // ignore
       }
     }
-    router.replace(target as never, { withAnchor: true });
+    router.replace(target, { withAnchor: true });
   }, [code, offline, choirId]);
 
   return (

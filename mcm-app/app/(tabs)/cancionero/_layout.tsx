@@ -231,7 +231,7 @@ function useChoirFollower() {
     if (slug === CANTORAL_SLUGS.SongDetail) {
       router.setParams({ firebaseCategory: undefined, ...params });
     } else {
-      router.push(cantoralHref('SongDetail', params) as never);
+      router.push(cantoralHref('SongDetail', params));
     }
     // Solo cuando el líder cambia de canción o la re-publica (`remoteKey`), o
     // al volver al cantoral con una pendiente. Leer `remote` entero aquí

@@ -301,21 +301,21 @@ export function usePrayerTimer() {
 
   const view: SessionView | null = session ? sessionView(session, now) : null;
 
+  /** Deja puesto el aviso de fin (la app no está delante). */
+  const armEndNotice = useCallback((s: PrayerSession) => {
+    const endsAt = sessionEndsAt(s, Date.now());
+    if (!endsAt) return;
+    noticeRef.current = true;
+    void schedulePrayerEndNotice(endsAt, s.config.minutes, s.config.sound);
+  }, []);
+
   // ── App al fondo / de vuelta ──
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       const s = sessionRef.current;
       if (!s || s.pausedAt !== null) return;
       if (state === 'background') {
-        const endsAt = sessionEndsAt(s, Date.now());
-        if (endsAt) {
-          noticeRef.current = true;
-          void schedulePrayerEndNotice(
-            endsAt,
-            s.config.minutes,
-            s.config.sound,
-          );
-        }
+        armEndNotice(s);
       } else if (state === 'active') {
         noticeRef.current = false;
         void cancelPrayerEndNotice();
@@ -326,7 +326,7 @@ export function usePrayerTimer() {
       }
     });
     return () => sub.remove();
-  }, [armAudio, tick]);
+  }, [armAudio, armEndNotice, tick]);
 
   // ── Acciones ──
   /** `phrase`: la frase del día, para la pantalla de bloqueo. */
@@ -359,6 +359,10 @@ export function usePrayerTimer() {
     sessionRef.current = p;
     persist(p);
     updatePrayerLive(p, Date.now());
+    // Pausado desde la pantalla de bloqueo, el aviso de fin ya estaba puesto y
+    // decía «ha terminado» con el rato a medias.
+    noticeRef.current = false;
+    void cancelPrayerEndNotice();
     h.tap();
   }, [persist]);
 
@@ -373,7 +377,9 @@ export function usePrayerTimer() {
     updatePrayerLive(r, Date.now());
     h.tap();
     void armAudio(r);
-  }, [persist, armAudio]);
+    // Reanudado con el móvil bloqueado: el aviso, para la hora nueva.
+    if (AppState.currentState === 'background') armEndNotice(r);
+  }, [persist, armAudio, armEndNotice]);
 
   /** «+1′»: un minuto más a este rato (no toca lo guardado para otra vez). */
   const addMinute = useCallback(() => {

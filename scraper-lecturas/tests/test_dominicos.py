@@ -176,3 +176,32 @@ class TestPayloadSelectors:
         assert payload is not None
         assert "dominicosCita" in payload
         assert "dominicosTexto" in payload
+
+
+class _Resp:
+    def __init__(self, status_code, text="", headers=None):
+        self.status_code = status_code
+        self.text = text
+        self.headers = headers or {}
+
+
+@pytest.mark.parametrize(
+    "retry_after, expected",
+    [
+        ("7", 7),
+        ("basura", 30),
+        (None, 30),
+        ("Wed, 21 Oct 2015 07:28:00 GMT", 0),
+        ("Wed, 21 Oct 2099 07:28:00 GMT", 300),
+    ],
+)
+def test_429_con_retry_after_en_segundos_o_en_fecha(retry_after, expected):
+    """Una fecha HTTP en Retry-After lanzaba ValueError y tiraba toda la pasada."""
+    headers = {"Retry-After": retry_after} if retry_after else {}
+    responses = [_Resp(429, headers=headers), _Resp(200, "<html/>")]
+    with patch("requests.Session.get", side_effect=responses), patch(
+        "scrapers.dominicos.time.sleep"
+    ) as sleep:
+        html, _ = DominicosScraper(fechas=[])._get_html("https://example.com")
+    assert html == "<html/>"
+    sleep.assert_called_once_with(expected)

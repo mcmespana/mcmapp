@@ -26,6 +26,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import colors, { Colors, themeColors } from '@/constants/colors';
 import { readableOn } from '@/utils/colorUtils';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
+import { useToast } from '@/contexts/AppToastContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
@@ -83,6 +84,7 @@ export default function EvaluationWizard({
   underTabBar = false,
 }: EvaluationWizardProps) {
   const navigation = useNavigation<any>();
+  const { toast } = useToast();
   const insets = useSafeAreaInsets();
   const tabBarClearance = useTabBarClearance();
   const scheme = useColorScheme();
@@ -234,7 +236,12 @@ export default function EvaluationWizard({
       setDone(true);
     } catch (e) {
       logger.error('Error enviando evaluación', e);
-      h.tap();
+      h.error();
+      // Las respuestas siguen ahí: se puede volver a intentar.
+      toast.show({
+        variant: 'danger',
+        label: 'No se ha podido enviar. Revisa la conexión.',
+      });
       setSubmitting(false);
     }
   };

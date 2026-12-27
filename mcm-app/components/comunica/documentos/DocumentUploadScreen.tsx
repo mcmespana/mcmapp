@@ -54,11 +54,12 @@ export default function DocumentUploadScreen({
   );
 
   const onPicked = (f: UploadFile | null, p: string | null) => {
-    if (copy.current && copy.current !== f?.uri) deleteLocalCopy(copy.current);
-    copy.current = f?.uri ?? null;
     setProblem(p);
     setError(null);
+    // Sin archivo nuevo, el de antes sigue elegido: su copia hace falta para subirlo.
     if (f) {
+      if (copy.current && copy.current !== f.uri) deleteLocalCopy(copy.current);
+      copy.current = f.uri;
       setFile(f);
       if (!name.trim()) setName(defaultDocumentName(f.name));
     }

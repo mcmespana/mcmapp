@@ -64,7 +64,7 @@ export default function EventDetailScreen({ eventId }: { eventId: string }) {
   const router = useRouter();
   const { active, isSelf } = useActiveProfile();
   const q = useEventDetail(active?.id, eventId);
-  const toList = () => router.replace('/comunica/actividades' as never);
+  const toList = () => router.replace('/comunica/actividades');
 
   if (isComunicaApiError(q.error) && q.error.code === 'not_found') {
     return (
@@ -169,7 +169,7 @@ function Detail({
     h.tap();
     void Linking.openURL(href).catch(() => undefined);
   };
-  const toList = () => router.replace('/comunica/actividades' as never);
+  const toList = () => router.replace('/comunica/actividades');
 
   // Los datos, en el orden del plugin. El primero de lugar es el botón del mapa.
   const facts: {

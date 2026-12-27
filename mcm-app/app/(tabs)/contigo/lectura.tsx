@@ -75,7 +75,7 @@ export default function LecturaScreen() {
             titleColor={W.text}
             subtitleColor={W.textSec}
             actionLabel="Ver todas las lecturas"
-            onAction={() => router.replace('/(tabs)/contigo/lecturas' as never)}
+            onAction={() => router.replace('/(tabs)/contigo/lecturas')}
           />
         ) : null}
       </View>
@@ -103,7 +103,7 @@ export default function LecturaScreen() {
     router.push({
       pathname: '/(tabs)/contigo/proponer-lectura',
       params: promote ? { id: book.id, promover: '1' } : { id: book.id },
-    } as never);
+    });
   };
 
   const remove = async () => {

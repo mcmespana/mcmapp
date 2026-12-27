@@ -86,9 +86,9 @@ export function useTabListScroll<T>(tabName: string | null, extraPadding = 0) {
     };
 
     const slot = scrollRef as { current: ScrollViewInstance | null };
-    slot.current = adapter as unknown as ScrollViewInstance;
+    slot.current = adapter as ScrollViewInstance;
     return () => {
-      if (slot.current === (adapter as unknown as ScrollViewInstance)) {
+      if (slot.current === (adapter as ScrollViewInstance)) {
         slot.current = null;
       }
     };

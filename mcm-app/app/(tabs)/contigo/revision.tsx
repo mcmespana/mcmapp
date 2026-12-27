@@ -268,6 +268,12 @@ export default function RevisionScreen() {
 
   // La háptica y el tope de «siguiente» los pone `DateNavigator`.
   const changeDate = (next: string) => {
+    // Recién guardado, la pantalla se cierra sola a los 2 s: si se pasa a otro
+    // día (para apuntar ayer, por ejemplo) ya no.
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
     setSelDate(next);
     setStep(0);
     setSaved(false);

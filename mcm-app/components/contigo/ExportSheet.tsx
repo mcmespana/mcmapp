@@ -1,6 +1,8 @@
 /**
  * Exportar lo tuyo de Contigo: qué (subrayados, revisiones) y cómo (PDF o
- * texto). Los datos no salen del móvil hasta que tú los compartes.
+ * texto). Los datos no salen del móvil hasta que tú los compartes. Con sesión,
+ * se traen también las revisiones de la cuenta que este móvil no tiene; si no
+ * se puede, se exporta lo del móvil y se dice que falta.
  */
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -13,13 +15,15 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useToast } from '@/contexts/AppToastContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import {
+  loadCloudRevisions,
   loadExportDays,
   shareExportPdf,
   shareExportText,
 } from '@/services/contigoExport';
-import type { ExportDay } from '@/utils/contigoExport';
+import type { ExportDay, StoredRevision } from '@/utils/contigoExport';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 
@@ -45,9 +49,30 @@ function Body({ onClose }: { onClose: () => void }) {
   const [days, setDays] = useState<ExportDay[] | null>(null);
   const [busy, setBusy] = useState<'pdf' | 'text' | null>(null);
 
+  // Las de la cuenta, una vez por apertura: `undefined` mientras llegan, `null`
+  // si no se han podido traer.
+  const { user, loading: authLoading } = useAuth();
+  const uid = user?.uid;
+  const [cloud, setCloud] = useState<StoredRevision[] | null>();
+  useEffect(() => {
+    if (authLoading || !uid) return;
+    let alive = true;
+    void loadCloudRevisions(uid).then((r) => {
+      if (!alive) return;
+      // Hasta rehacer la lista con ellas no se puede exportar la de antes.
+      setDays(null);
+      setCloud(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [uid, authLoading]);
+  const fetching = revisions && (authLoading || (!!uid && cloud === undefined));
+  const missing = revisions && !!uid && cloud === null;
+
   useEffect(() => {
     let alive = true;
-    loadExportDays({ highlights, revisions })
+    loadExportDays({ highlights, revisions }, cloud ?? [])
       .then((d) => alive && setDays(d))
       .catch((e) => {
         logger.warn('contigo export', e);
@@ -56,7 +81,7 @@ function Body({ onClose }: { onClose: () => void }) {
     return () => {
       alive = false;
     };
-  }, [highlights, revisions]);
+  }, [highlights, revisions, cloud]);
 
   const empty = days !== null && days.length === 0;
   const run = async (kind: 'pdf' | 'text') => {
@@ -90,26 +115,37 @@ function Body({ onClose }: { onClose: () => void }) {
         />
       </View>
       <Text style={[styles.count, { color: w.textSec }]}>
-        {days === null
-          ? ' '
-          : empty
-            ? 'Aún no hay nada que exportar.'
-            : days.length === 1
-              ? '1 día'
-              : `${days.length} días`}
+        {fetching
+          ? 'Buscando las revisiones de tu cuenta…'
+          : days === null
+            ? ' '
+            : empty
+              ? 'Aún no hay nada que exportar.'
+              : days.length === 1
+                ? '1 día'
+                : `${days.length} días`}
       </Text>
+      {missing && !fetching ? (
+        <Text
+          style={[styles.count, { color: w.textSec }]}
+          accessibilityRole="alert"
+        >
+          Solo sale lo de este móvil: sin conexión no se han podido traer las
+          revisiones de tu cuenta y puede faltar alguna.
+        </Text>
+      ) : null}
       <AppPrimaryButton
         label="PDF"
         icon="picture-as-pdf"
         color={w.accent}
-        disabled={!days?.length || busy !== null}
+        disabled={!days?.length || fetching || busy !== null}
         loading={busy === 'pdf'}
         onPress={() => void run('pdf')}
       />
       <PressableFeedback
         onPress={() => void run('text')}
-        isDisabled={!days?.length || busy !== null}
-        style={[styles.secondary, !days?.length && styles.off]}
+        isDisabled={!days?.length || fetching || busy !== null}
+        style={[styles.secondary, (!days?.length || fetching) && styles.off]}
         accessibilityRole="button"
         accessibilityLabel="Exportar como texto"
       >

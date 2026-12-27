@@ -35,7 +35,7 @@ export default function SurveyBanner({
   const handlePress = () => {
     h.tap();
     if (onPress) onPress();
-    else router.navigate(`/encuesta/${entry.id}` as never);
+    else router.navigate(`/encuesta/${entry.id}`);
   };
 
   if (compact) {

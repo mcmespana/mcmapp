@@ -15,6 +15,7 @@ import {
   fetchCloudPlaylist,
   uploadCloudPlaylist,
   changeCloudPlaylistCode,
+  codeReused,
 } from '@/services/cloudPlaylistService';
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import { __resetMockDb } from '@/__mocks__/firebase';
@@ -185,5 +186,27 @@ describe('allocateFreeCode', () => {
     jest.spyOn(Math, 'random').mockReturnValueOnce(0.0042);
     (get as jest.Mock).mockResolvedValueOnce(snapshot(null));
     await expect(allocateFreeCode()).resolves.toBe('0042');
+  });
+});
+
+describe('codeReused: «Borrar de la nube» no borra la lista de otro', () => {
+  const link = { choirId: 'coro-a', syncedAt: 1000 };
+
+  it.each([
+    ['la mía, tal cual', { createdAt: 900, choirId: 'coro-a' }, false],
+    ['la mía sin coro', { createdAt: 900 }, false],
+    ['de otro coro', { createdAt: 900, choirId: 'coro-b' }, true],
+    [
+      'otra del mismo coro, estrenada después',
+      { createdAt: 2000, choirId: 'coro-a' },
+      true,
+    ],
+    [
+      'subida desde este móvil',
+      { createdAt: 2000, choirId: 'coro-b', ownerDeviceId: 'yo' },
+      false,
+    ],
+  ])('%s', (_name, remote, reused) => {
+    expect(codeReused(link, remote, 'yo')).toBe(reused);
   });
 });

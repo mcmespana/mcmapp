@@ -99,7 +99,7 @@ function Coordination({
   const access = coordinationAccess(me?.roles);
   const today = useToday();
   const groups = useGroups();
-  const { pending, outbox } = useOutbox();
+  const { entries, outbox } = useOutbox();
   const [query, setQuery] = useState('');
   const [assignFor, setAssignFor] = useState<TeamMember | null>(null);
   const [outsideOpen, setOutsideOpen] = useState(false);
@@ -121,15 +121,17 @@ function Coordination({
   }, [navigation, nativeSearch, isDark]);
 
   // Lo que «Vincular» ya ha mandado a la cola: el monitor sale ya en su etapa.
+  // También lo que tiene el servidor sin confirmar (`queued`): si no, volvería a
+  // salir «Sin grupo».
   const assigning = useMemo(() => {
     const m = new Map<string, string>();
-    for (const e of pending) {
-      if (e.kind === 'membership-group') {
+    for (const e of entries) {
+      if (e.kind === 'membership-group' && e.status !== 'applied') {
         m.set(e.meta.membershipId, (e.payload as { groupId: string }).groupId);
       }
     }
     return m;
-  }, [pending]);
+  }, [entries]);
   const { team, pendingIds } = useMemo(
     () =>
       withPendingAssignments(data.team, assigning, groups.data?.groups ?? []),
@@ -149,7 +151,7 @@ function Coordination({
 
   const memberRow = (m: TeamMember, opts: { open: boolean }) => {
     const pendingAssign = pendingIds.has(m.id);
-    const entry = pending.find(
+    const entry = entries.find(
       (e) =>
         e.kind === 'membership-group' &&
         e.meta.personId === m.id &&

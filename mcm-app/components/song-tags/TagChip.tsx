@@ -180,7 +180,7 @@ const createStyles = (isDark: boolean, variant: TagChipVariant) => {
   const chipShadow =
     variant === 'cloud' && !isDark
       ? Platform.OS === 'web'
-        ? ({ boxShadow: '0 1px 2px rgba(0,0,0,0.04)' } as any)
+        ? { boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }
         : {
             shadowColor: '#000',
             shadowOffset: { width: 0, height: 1 },

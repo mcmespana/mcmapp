@@ -68,14 +68,14 @@ export default function VisitaPapaLayout() {
   });
 
   useEffect(() => {
-    const unsubscribeBlur = navigation.addListener('blur' as never, () => {
+    const unsubscribeBlur = navigation.addListener('blur', () => {
       wasBlurredRef.current = true;
     });
 
     // Cross-tab return (blur → focus): volver a la raíz desde JS. Pero si hay un
     // destino pendiente (p.ej. el banner "Evalúa" de la Home), navegamos a él
     // en vez de volver a la raíz.
-    const unsubscribeFocus = navigation.addListener('focus' as never, () => {
+    const unsubscribeFocus = navigation.addListener('focus', () => {
       const pendingScreen = takePendingEventScreen();
       if (pendingScreen) {
         wasBlurredRef.current = false;
@@ -85,7 +85,7 @@ export default function VisitaPapaLayout() {
               VISITAPAPA_BASE,
               pendingScreen.screen as never,
               pendingScreen.params,
-            ) as never,
+            ),
           );
         }, 0);
         return;
@@ -140,7 +140,7 @@ export default function VisitaPapaLayout() {
             router.push(
               eventHref(VISITAPAPA_BASE, 'Reflexiones', {
                 eventId: EVENT_ID,
-              }) as never,
+              }),
             )
           }
           showCompartiendo={activeSlug !== EVENT_SLUGS.Reflexiones}
@@ -154,7 +154,7 @@ export default function VisitaPapaLayout() {
               eventHref(VISITAPAPA_BASE, 'Reflexiones', {
                 eventId: EVENT_ID,
                 openComposer: '1',
-              }) as never,
+              }),
             );
           }}
         />

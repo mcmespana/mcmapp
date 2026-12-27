@@ -58,7 +58,12 @@ const run = (js: string) => {
   (0, eval)(js);
 };
 
-type W = Window & { ABCJS?: unknown; __SONG_ABC__?: unknown };
+type W = Window & {
+  ABCJS?: unknown;
+  __SONG_ABC__?: unknown;
+  __abcjsTried?: unknown;
+  __SONG_LAYOUT__?: unknown;
+};
 
 /** abcjs de mentira: deja un `<svg>` donde se le pide. */
 const fakeRender = (
@@ -72,6 +77,8 @@ const fakeRender = (
 afterEach(() => {
   delete (window as W).ABCJS;
   delete (window as W).__SONG_ABC__;
+  delete (window as W).__abcjsTried;
+  delete (window as W).__SONG_LAYOUT__;
 });
 
 it('pinta con renderAbc: ABC decodificado, visualTranspose y etiqueta', () => {
@@ -92,6 +99,9 @@ it('pinta con renderAbc: ABC decodificado, visualTranspose y etiqueta', () => {
 
 it('sin abcjs, enseña el ABC en texto', () => {
   load(html(0));
+  // abcjs va en el documento como texto (`#abcjs-src`) y se arranca al
+  // pintar: aquí no llega (como si fallara al cargar).
+  document.getElementById('abcjs-src')?.remove();
   run(ABC_DRAW_JS);
   expect(document.querySelector('.abc pre.abc-src')?.textContent).toBe(ABC);
 });
@@ -173,6 +183,20 @@ describe('partituras plegadas (la app)', () => {
       key: 'trompeta',
       open: false,
     });
+  });
+
+  it('abrir y plegar hace sitio sin maquetar la hoja entera', () => {
+    (window as W).ABCJS = { renderAbc: jest.fn(fakeRender) };
+    load(folded([]));
+    run(ABC_DRAW_JS);
+    const layout = { refit: jest.fn(), reflow: jest.fn() };
+    (window as W).__SONG_LAYOUT__ = layout;
+    const fold = document.querySelector('.abc-fold[data-k="flauta"]');
+    tog('flauta').click();
+    expect(layout.reflow).toHaveBeenLastCalledWith(fold);
+    tog('flauta').click();
+    expect(layout.reflow).toHaveBeenLastCalledWith(null);
+    expect(layout.refit).not.toHaveBeenCalled();
   });
 
   it('salen abiertas las del instrumento recordado, y se pintan', () => {

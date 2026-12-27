@@ -37,6 +37,7 @@ jest.mock('@/utils/contigoBookmarks', () => ({
   upsertLocalBookmark: jest.fn((b) => Promise.resolve([b])),
   removeLocalBookmark: jest.fn(() => Promise.resolve([])),
   mergeRemoteBookmarks: jest.fn((remote) => Promise.resolve(remote)),
+  bookmarkStamp: jest.requireActual('@/utils/contigoBookmarks').bookmarkStamp,
 }));
 
 const sampleBookmark = (date: string) => ({
@@ -77,6 +78,26 @@ describe('hidratación al montar', () => {
     expect(mergeRemoteBookmarks).toHaveBeenCalledWith([
       sampleBookmark('2026-08-19'),
     ]);
+  });
+
+  it('vuelve a subir lo que aquí es más nuevo que en la nube', async () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: { uid: 'u1' } });
+    const local = {
+      ...sampleBookmark('2026-08-19'),
+      updatedAt: 2000,
+      highlights: { evangelio: ['subrayado sin red'] },
+    };
+    (fetchContigoBookmarks as jest.Mock).mockResolvedValue([
+      sampleBookmark('2026-08-19'),
+      sampleBookmark('2026-08-18'),
+    ]);
+    (mergeRemoteBookmarks as jest.Mock).mockResolvedValue([
+      local,
+      sampleBookmark('2026-08-18'),
+    ]);
+    await renderHook(() => useReaderBookmarks());
+    await waitFor(() => expect(syncContigoBookmark).toHaveBeenCalledTimes(1));
+    expect(syncContigoBookmark).toHaveBeenCalledWith('u1', '2026-08-19', local);
   });
 
   it('con sesión pero sin nada remoto, no llama a mergeRemoteBookmarks', async () => {
@@ -172,6 +193,20 @@ describe('removeBookmark', () => {
 });
 
 describe('setHighlights', () => {
+  it('apunta cuándo se subrayó sin mover el guardado de sitio', async () => {
+    (loadLocalBookmarks as jest.Mock).mockResolvedValue([
+      sampleBookmark('2026-08-20'),
+    ]);
+    const { result } = await renderHook(() => useReaderBookmarks());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () =>
+      result.current.setHighlights('2026-08-20', 'evangelio', [], null),
+    );
+    const written = (upsertLocalBookmark as jest.Mock).mock.calls[0][0];
+    expect(written.bookmarkedAt).toBe(1000);
+    expect(written.updatedAt).toBeGreaterThan(1000);
+  });
+
   it('auto-crea el bookmark si el día no estaba guardado', async () => {
     const { result } = await renderHook(() => useReaderBookmarks());
     await waitFor(() => expect(result.current.isLoading).toBe(false));

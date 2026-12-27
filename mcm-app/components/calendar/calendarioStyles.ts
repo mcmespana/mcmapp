@@ -23,7 +23,6 @@ export const calendarInfoInk = (isDark: boolean) =>
 
 export const createStyles = (scheme: 'light' | 'dark') => {
   const isDark = scheme === 'dark';
-  const theme = Colors[scheme];
   const infoInk = calendarInfoInk(isDark);
 
   return StyleSheet.create({
@@ -69,14 +68,6 @@ export const createStyles = (scheme: 'light' | 'dark') => {
     },
     monthRightPane: {
       flex: 1,
-    },
-    subscribeIconBtn: {
-      width: 40,
-      height: 40,
-      borderRadius: radii.md,
-      backgroundColor: isDark ? '#2C2C2E' : '#E5E5EA',
-      justifyContent: 'center',
-      alignItems: 'center',
     },
 
     // Calendar
@@ -349,11 +340,6 @@ export const createStyles = (scheme: 'light' | 'dark') => {
     // Misc
     pastText: {
       color: isDark ? '#636366' : '#AEAEB2',
-    },
-    noEvents: {
-      ...typography.body,
-      color: theme.text,
-      fontStyle: 'italic',
     },
   });
 };

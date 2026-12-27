@@ -249,6 +249,11 @@ export default function SocialLoginSection({
   const handleSignOut = async () => {
     try {
       await signOut();
+      // El nombre lo puso la cuenta (efecto de arriba): si se queda, la
+      // siguiente persona que entre en este móvil firma con él.
+      if (user?.displayName && profile.name === user.displayName) {
+        setProfile({ name: '' });
+      }
       toast.show({ label: 'Sesión cerrada' });
     } catch {
       toast.show({ variant: 'danger', label: 'Error al cerrar sesión' });

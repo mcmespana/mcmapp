@@ -3,6 +3,7 @@ import { View, StyleSheet, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Spinner } from 'heroui-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { logger } from '@/utils/logger';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import type { SongStyleState } from '@/hooks/useSongProcessor';
 import { themeColors } from '@/constants/colors';
@@ -14,6 +15,13 @@ import {
   swapBodyScript,
   type SongView,
 } from '@/utils/songDisplayBridge';
+
+/** Ejecuta `js` en la página de la hoja (web). `Window` no declara `eval`. */
+function evalInFrame(frame: HTMLIFrameElement | null, js: string) {
+  (
+    frame?.contentWindow as (Window & { eval(js: string): unknown }) | null
+  )?.eval(js);
+}
 
 interface SongDisplayProps {
   songHtml: string;
@@ -70,7 +78,7 @@ function runScroll(
   if (iframe) {
     try {
       // srcDoc hereda el origen: el documento del iframe es accesible.
-      (iframe.contentWindow as any)?.eval(js);
+      evalInFrame(iframe, js);
     } catch {
       /* noop */
     }
@@ -113,7 +121,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   // Parse a raw message string coming from the page and relay it.
   const handleRawMessage = (raw: string) => {
     if (!raw) return;
-    let data: any;
+    let data;
     try {
       data = JSON.parse(raw);
     } catch {
@@ -161,7 +169,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     if (Platform.OS === 'web') {
       try {
         // srcDoc hereda el origen: el documento del iframe es accesible.
-        (iframeRef.current?.contentWindow as any)?.eval(js);
+        evalInFrame(iframeRef.current, js);
       } catch {
         /* noop */
       }
@@ -243,6 +251,18 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     );
   }, [useInset, topInset]);
 
+  // El sistema puede cerrar el proceso del WebView (mucho rato en segundo
+  // plano, iPad con poca memoria): la hoja se quedaba en blanco. Se vuelve a
+  // montar con lo que enseñaba.
+  const [webKey, setWebKey] = useState(0);
+  const reviveSheet = () => {
+    logger.info('[hoja] el sistema cerró el WebView de la letra: se recarga');
+    readyRef.current = false;
+    setReady(false);
+    setView((v) => ({ ...v, loaded: v.shown, swaps: 0 }));
+    setWebKey((k) => k + 1);
+  };
+
   if (isLoading) {
     return (
       <View
@@ -323,6 +343,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
       }
     >
       <WebView
+        key={webKey}
         ref={webViewRef}
         // El HTML se carga inline (`source={{html}}`) → resuelve como
         // about:blank; no hay navegación legítima dentro de la canción
@@ -353,6 +374,8 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
             }
           : {})}
         onMessage={(event) => handleRawMessage(event.nativeEvent.data)}
+        onContentProcessDidTerminate={reviveSheet}
+        onRenderProcessGone={reviveSheet}
         onLoadEnd={() => {
           readyRef.current = true;
           setReady(true);

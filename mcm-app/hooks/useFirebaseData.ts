@@ -1,4 +1,5 @@
 import { logger } from '@/utils/logger';
+import { catalogSeedFor } from '@/utils/catalogSeed';
 import { isRemoteUpdatedAtNewer } from '@/utils/updatedAt';
 import {
   isPermissionDenied,
@@ -381,6 +382,24 @@ export function useFirebaseData<T>(
               nodeCache.delete(storageKey);
               localUpdatedAt = null;
             }
+          }
+
+          // El cantoral que viaja en la app: solo si aquí no hay nada o si es
+          // más nuevo que lo guardado (meses sin abrir y sin red).
+          const seed = process.env.EXPO_PUBLIC_FIREBASE_FIXTURES
+            ? null
+            : catalogSeedFor(storageKey, hasLocalCache ? localUpdatedAt : null);
+          if (seed) {
+            const isHidden = localHiddenStr === 'true';
+            mergeCacheEntry(storageKey, {
+              parsed: seed.data,
+              updatedAt: seed.updatedAt,
+              hidden: isHidden,
+            });
+            applyParsed(seed.data, isHidden);
+            if (isMounted) setLoading(false);
+            hasLocalCache = true;
+            localUpdatedAt = seed.updatedAt;
           }
         }
 

@@ -9,6 +9,7 @@
  * mismo `foldForSearch` que el buscador de la lista.
  */
 import type { SongEntry, SongsData } from '@/utils/filterSongsData';
+import { songTitle } from '@/utils/songTitle';
 import { foldForSearch } from '@/utils/songTags';
 import {
   cleanSongTitle,
@@ -55,7 +56,7 @@ export function buildSongIndex(data: SongsData | null): IndexedSong[] {
       const filename = entry?.filename;
       if (!filename || seen.has(filename)) continue;
       seen.add(filename);
-      const title = cleanSongTitle(entry.title || filename);
+      const title = cleanSongTitle(songTitle(filename, entry.title));
       out.push({
         filename,
         title,

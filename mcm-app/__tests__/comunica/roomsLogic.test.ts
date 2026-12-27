@@ -199,6 +199,20 @@ describe('elegir habitación', () => {
     );
   });
 
+  it('a varios, quien ya duerme en ella no cuenta dos veces', () => {
+    // r1 y r2 ya están en la 2 y r5 no tiene: solo entra uno más.
+    const two = (moving: string[]) =>
+      roomOptions(occ, { adding: moving.length, moving }).find(
+        (x) => x.use.room.id === 'h2',
+      )!;
+    const taken = occ.get('h2')!.taken;
+    expect(two(['r1', 'r2', 'r5'])).toMatchObject({
+      after: taken + 1,
+      fits: true,
+      current: false,
+    });
+  });
+
   it('busca por código, por planta y, con varios alojamientos, por casa', () => {
     const codes = (query: string) =>
       roomOptions(occ, { query }).map((x) => x.use.room.code);

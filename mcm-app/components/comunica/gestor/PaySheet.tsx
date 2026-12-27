@@ -38,6 +38,8 @@ export interface PayTarget {
   arrive: boolean;
   /** Ya tiene un cobro apuntado: se ofrece quitarlo. */
   current?: DoorPay;
+  /** Lo que se cobró: al corregir la forma de pago, el importe es ese, no lo que debía. */
+  charged?: number;
 }
 
 /** «12,5» o «12.50» → 12.5; vacío o raro → undefined. */
@@ -95,7 +97,9 @@ function PayChooser({
   onClose: () => void;
 }) {
   const t = useComunicaTheme();
-  const [amount, setAmount] = useState(amountText(target.owed));
+  const [amount, setAmount] = useState(
+    amountText(target.charged ?? target.owed),
+  );
   const value = parseAmount(amount);
   const pick = (pay: DoorPay | null) => {
     if (pay === 'unpaid') h.error();
@@ -108,7 +112,11 @@ function PayChooser({
   return (
     <View style={styles.body}>
       <Text style={[styles.lead, { color: t.textSecondary }]}>
-        {target.owed > 0 ? `Debe ${euros(target.owed)}` : '¿Cómo paga?'}
+        {target.charged !== undefined
+          ? `Cobrado: ${euros(target.charged)}`
+          : target.owed > 0
+            ? `Debe ${euros(target.owed)}`
+            : '¿Cómo paga?'}
       </Text>
       <View style={styles.amountRow}>
         <Text style={[styles.amountLabel, { color: t.text }]}>Importe</Text>

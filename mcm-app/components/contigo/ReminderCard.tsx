@@ -108,7 +108,7 @@ export default function ReminderCard({
     >
       <View style={styles.head}>
         <View style={[styles.icon, { backgroundColor: bg }]}>
-          <MaterialIcons name={meta.icon as never} size={26} color={fg} />
+          <MaterialIcons name={meta.icon} size={26} color={fg} />
         </View>
         <View style={styles.headText}>
           <Text style={[styles.name, { color: W.text }]}>{meta.label}</Text>

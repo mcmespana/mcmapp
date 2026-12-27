@@ -110,17 +110,6 @@ export function retryUpload(kind: DocumentKind): Promise<void> {
   return send(kind);
 }
 
-/** Se olvida (y se borra la copia). */
-export function dismissUpload(kind: DocumentKind): void {
-  const e = entries.get(kind);
-  if (!e) return;
-  deleteLocalCopy(e.file.uri);
-  entries = new Map(entries);
-  entries.delete(kind);
-  onDone.delete(kind);
-  emit();
-}
-
 /** Salir o cambiar de persona: nada de antes sigue, ni sus copias. */
 export function clearUploads(): void {
   generation += 1;

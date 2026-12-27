@@ -9,6 +9,7 @@ import {
   upsertLocalBookmark,
   removeLocalBookmark,
   mergeRemoteBookmarks,
+  bookmarkStamp,
   type StoredBookmark,
   type BookmarkHighlights,
   type HighlightSource,
@@ -50,6 +51,16 @@ export function useReaderBookmarks() {
         if (remote.length > 0) {
           const merged = await mergeRemoteBookmarks(remote);
           if (mounted) setBookmarks(merged);
+          // Lo subrayado sin red no llegó a subir: se sube ahora. Solo de lo
+          // que la nube ya tiene; lo que le falta puede haberse quitado en
+          // otro móvil.
+          const inCloud = new Map(remote.map((r) => [r.date, r]));
+          for (const b of merged) {
+            const r = inCloud.get(b.date);
+            if (r && bookmarkStamp(b) > bookmarkStamp(r)) {
+              syncContigoBookmark(authUser.uid, b.date, b);
+            }
+          }
         }
       }
     })();
@@ -127,6 +138,7 @@ export function useReaderBookmarks() {
       await persist({
         date,
         bookmarkedAt: existing?.bookmarkedAt ?? Date.now(),
+        updatedAt: Date.now(),
         readings: existing?.readings ?? readings ?? null,
         highlights: Object.keys(highlights).length ? highlights : undefined,
       });

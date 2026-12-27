@@ -29,6 +29,12 @@ describe('sampleNoticeData', () => {
     expect(routeForComunicaNotice(changed, { nativeOn: true }).pathname).toBe(
       '/comunica/grupos/[groupId]',
     );
+    const due = sampleNoticeData(fake, 'accompaniment_due', SATURDAY_17);
+    expect(ComunicaPushData.safeParse(due).success).toBe(true);
+    expect(routeForComunicaNotice(due, { nativeOn: true })).toMatchObject({
+      pathname: '/comunica/coordinacion/monitor/[id]',
+      params: { id: due.monitorId, apuntar: due.planId },
+    });
     const outbox = sampleNoticeData(fake, 'outbox_pending');
     expect(routeForComunicaNotice(outbox, { nativeOn: true })).toEqual({
       pathname: '/comunica',

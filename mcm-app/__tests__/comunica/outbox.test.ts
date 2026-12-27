@@ -408,3 +408,70 @@ describe('la cola al salir (dispose)', () => {
     expect(box.disposed).toBe(true);
   });
 });
+
+describe('la cola se usa antes de terminar de leerla del móvil', () => {
+  const saved = (key: string) => ({
+    key,
+    kind: 'roll',
+    payload: 0,
+    clientId: `viejo-${key}`,
+    meta: { delegation: '' },
+    status: 'pending',
+    attempts: 0,
+    createdAt: 1,
+    updatedAt: 1,
+    nextAttemptAt: 0,
+  });
+  const offline = () =>
+    jest.fn().mockRejectedValue(new ComunicaApiError('network', 'sin red', 0));
+
+  it('lo pendiente de la vez anterior sigue guardado (y lo nuevo también)', async () => {
+    const be = memoryBackend();
+    setStorageBackend(be);
+    await writeDrawer('p1', 'outbox', [saved('ayer')]);
+    const { box } = setup(offline());
+    // Sin `load()` por delante: la pantalla guarda antes de que acabe.
+    await box.enqueue({ key: 'hoy', kind: 'roll', payload: 1, clientId: 'n' });
+    void box.load();
+    await box.flush();
+    const disk = await readDrawer<{ key: string }[]>('p1', 'outbox');
+    expect(disk?.map((e) => e.key).sort()).toEqual(['ayer', 'hoy']);
+    expect(
+      box
+        .entries()
+        .map((e) => e.key)
+        .sort(),
+    ).toEqual(['ayer', 'hoy']);
+  });
+
+  it('con la lectura lenta a medias: no se pierde nada del disco', async () => {
+    const be = memoryBackend();
+    let open: () => void = () => {};
+    const gate = new Promise<void>((r) => (open = r));
+    let slow = false;
+    setStorageBackend({
+      ...be,
+      getItem: async (k) => {
+        const raw = await be.getItem(k);
+        if (slow && k.endsWith('/outbox')) await gate;
+        return raw;
+      },
+    });
+    await writeDrawer('p1', 'outbox', [saved('ayer')]);
+    slow = true;
+    const { box } = setup(offline());
+    const loading = box.load();
+    const queued = box.enqueue({
+      key: 'hoy',
+      kind: 'roll',
+      payload: 1,
+      clientId: 'n',
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    open();
+    await Promise.all([loading, queued]);
+    await box.flush();
+    const disk = await readDrawer<{ key: string }[]>('p1', 'outbox');
+    expect(disk?.map((e) => e.key).sort()).toEqual(['ayer', 'hoy']);
+  });
+});

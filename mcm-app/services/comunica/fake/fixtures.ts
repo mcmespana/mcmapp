@@ -1181,12 +1181,6 @@ export const FAKE_TWO_MAILBOXES: { email: string; names: string[] }[] = [
 /** Este correo siempre da `rate_limited` (el tope de envíos). */
 export const FAKE_RATE_LIMITED_EMAIL = 'limite@ejemplo.org';
 
-/**
- * Igual que el servidor de verdad (31/10/2026): un correo que no está en Comunica se dice (`no_match`). Cualquiera que no esté en
- * `FAKE_EMAILS` no existe; este dominio es el que se usa a propósito para probarlo (`quien@noexiste.test`).
- */
-export const FAKE_NO_MATCH_DOMAIN = '@noexiste.test';
-
 /** Un DNI que tiene ficha pero no tiene correo: `no_email` («escribe a la oficina técnica»). Cualquier otro DNI que no esté en `FAKE_DNIS` no existe. */
 export const FAKE_NO_EMAIL_DNI = '00000000T';
 

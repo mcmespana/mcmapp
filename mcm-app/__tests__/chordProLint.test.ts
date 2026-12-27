@@ -115,3 +115,19 @@ it('también con las formas cortas {soa}/{eoa}', () => {
   expect(lintChordPro('{soa}\nA2 |]\n{eoa}\n[G]la')).toEqual([]);
   expect(lintChordPro('{start_of_tab}\ne|--0--|]\n{eot}')).toEqual([]);
 });
+
+describe('acordes de paso', () => {
+  it('(Em) es un acorde; lo que no lo es sigue sin serlo entre paréntesis', () => {
+    expect(['(Em)', '(D/F#)', '(G7(b9))'].map(isKnownChord)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(['(x2)', '()', '(Em', '(Do)'].map(isKnownChord)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+});

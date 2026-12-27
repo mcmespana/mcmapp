@@ -125,7 +125,7 @@ const createStyles = (scheme: 'light' | 'dark') => {
       marginBottom: spacing.sm,
     },
     label: {
-      ...(typography.button as any),
+      ...typography.button,
       color: '#fff',
       fontWeight: 'bold',
       textAlign: 'center',

@@ -306,4 +306,20 @@ describe('quien contesta', () => {
     await fireEvent.press(screen.getByText('Ver mi pañuelo'));
     expect(trade.close).toHaveBeenCalled();
   });
+
+  it('hecho, y era un regalo: no habla de una pieza que nadie ha dado', async () => {
+    await show(
+      value({
+        phase: 'done',
+        role: 'answer',
+        received: 'roja',
+        trade: {
+          ...proposed,
+          status: 'accepted',
+          answer: { uid: 'luis', itemId: null },
+        },
+      }),
+    );
+    expect(screen.getByText('Ya tienes «Roja».')).toBeTruthy();
+  });
 });
