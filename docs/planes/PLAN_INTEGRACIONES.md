@@ -233,12 +233,10 @@ Resumen para retomar. ✅ hecho · ⏳ pendiente.
 - ⏳ D1 · credencial de servidor en `api/_lib/push.ts` (`?auth=`) · [panel]
 - ⏳ D2 · auth real para escrituras del panel (Firebase Auth + `/admins`, o
   mover escrituras a `api/`) · [panel]
-- ⏳ D3 · completar `database.rules.json` (`/scheduledNotifications`, lecturas
-  del panel, `/users`) · [app]
-- ⏳ D4 · desplegar reglas + smoke test app y panel
+- ✅ D3 · `database.rules.json` completo y probado (26/12/2026) · [app]
+- ⏳ D4 · desplegar reglas: un botón, cuando diga el usuario
+  (`docs/desarrollo/FIREBASE_REGLAS.md`)
 - ⏳ D5 · verificar `CRON_SECRET` en Vercel
-- ⚠️ **No desplegar las reglas** (`deploy-firebase-rules.yml`) hasta completar
-  D1–D3: hoy romperían el panel entero (ver `docs/SEGURIDAD.md`).
 
 **Integración E — Cantoral**
 - ✅ E1 · resuelto con una variante de la opción (a): la edición NO se bloquea,
@@ -417,7 +415,11 @@ desincronización de delegationList.
 > añadirlo a la sesión. Orden real de ejecución y decisión bloqueante (D2) en
 > `docs/planes/BACKLOG.md` §1 y §4.
 
-**Contexto** (ver aviso en `docs/SEGURIDAD.md`): `mcm-app/database.rules.json`
+> **Al día (26/12/2026):** las reglas ya no rompen el panel y se despliegan con
+> un botón: `docs/desarrollo/FIREBASE_REGLAS.md`. Lo que sigue es el contexto
+> original.
+
+**Contexto**: `mcm-app/database.rules.json`
 asume que el panel escribe con Admin SDK, pero el panel usa el SDK cliente sin
 auth y sus funciones `api/` usan REST sin token. Hoy las reglas reales de
 producción están abiertas; desplegar las del repo rompería el panel entero.

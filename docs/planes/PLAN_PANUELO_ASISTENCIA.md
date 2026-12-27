@@ -97,7 +97,7 @@ Consecuencias que mandan en el diseño:
   alguien añadió una pieza en Firebase que no está en el seed, se pierde.
 - Reglas: `/panuelo` se lee por todos y solo se escribe con
   `_config/legacyPanelWrites`. La CLI de Firebase del propietario
-  (`firebase login`, proyecto `mcmapp-39b71` en `mcm-app/.firebaserc`) escribe
+  (`firebase login`, proyecto `mcmappconsolacion` en `mcm-app/.firebaserc`) escribe
   como administrador y no pasa por las reglas.
 - No hay ningún script de subida en `mcm-app/scripts/`.
 
@@ -479,7 +479,7 @@ en verde.
   `package.json`:
   - Recibe uno o varios ids. Lee el seed y saca **solo esas piezas**.
   - Escribe cada una con `firebase database:set
-/panuelo/data/items/<id> <fichero temporal> --project mcmapp-39b71` y
+/panuelo/data/items/<id> <fichero temporal> --project mcmappconsolacion` y
     después `/panuelo/updatedAt` con la hora actual. **Nunca** escribe
     `/panuelo` ni `/panuelo/data` enteros: no puede borrar otras piezas.
   - Antes, `firebase database:get /panuelo/data/items` para avisar si la pieza
