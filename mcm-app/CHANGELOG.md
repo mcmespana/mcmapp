@@ -4,6 +4,23 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 05:10 — La tarjeta de un monitor enseña lo que su delegación haya abierto
+
+Los datos delicados ya no tienen un «nunca» fijo: cada delegación decide en Comunica Tools. Si abre a los monitores la otra salud, la
+dirección, los certificados o los apuntes de otro monitor, llegan en su tarjeta (`more` de `GET /v1/monitors/:id/card`), por apartados.
+De partida no hay nada abierto. Nada de esto se guarda en el móvil.
+
+## 2026-12-27 00:40 — Comunica: cada delegación decide quién ve qué
+
+- **La app pinta solo lo que su delegación enseña.** La matriz se edita en Comunica Tools → Privacidad y la aplica el servidor: por cada
+  dato (teléfonos, correos, salud, dirección, documento, autorizaciones, avisos) y papel, «No», «Su grupo», «Su etapa» o «Toda la
+  delegación». Lo oculto se dice en una línea con candado, sin confundirlo con un dato que falta (`utils/comunica/privacy.ts`).
+- **La ficha de un monitor ya no se abre a sus compañeros**: sale una tarjeta con sus grupos y lo que la delegación enseñe
+  (`components/comunica/grupos/MonitorCard.tsx`).
+- **«Hoy le estoy cubriendo»**, en otro grupo y en sus fichas: abre teléfonos y salud hasta medianoche y queda apuntado (`CoverCard.tsx`).
+- Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
+- Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
+
 ## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
 
 - **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
@@ -20,6 +37,24 @@
 
 - `functions/package.json` y `firebase.json`: Google retiró Node 20 el 30/10/2026 y ya no deja desplegar con él. Sin este cambio no se podía
   publicar el arreglo de `cacheCalendarIcs`. La app no cambia.
+
+## 2026-12-26 20:24 — Reglas de Firebase: se despliegan con un botón y vuelven atrás solas
+
+- **«Reglas de Firebase»** en GitHub Actions: `comprobar`, `desplegar` o `volver`. Guarda las de antes, enciende las banderas de `/_config`,
+  prueba como un móvil y como el panel, y si algo falla vuelve a poner las de antes. Después vigila una hora. El primer despliegue es siempre a
+  mano; los siguientes, al fusionar en `main`. Cada noche se comprueba que siguen puestas (`scripts/reglas-firebase.mjs`).
+- `npm run test:reglas` ensaya también el despliegue entero en el emulador (`scripts/ensayar-despliegue.mjs`) y cubre lo que hace el editor web.
+- Añadida la escritura de **`songs/version`**, con la que el editor web avisa a MCM App 2.8 y Cantoral 1.2 de que hay cambios.
+- Guía en `docs/desarrollo/FIREBASE_REGLAS.md`. La app no cambia y **las reglas siguen sin desplegar**.
+
+## 2026-12-26 04:40 — Reglas de Firebase: completas, sin desplegar
+
+- `database.rules.json` no cubría **`/tecnica`** (el área técnica de MCM Cantoral entera) ni la escritura de **`songs/cantoralConfig`** (Navidad
+  y Revisión del panel): desplegarlas las habría dejado sin funcionar. Añadidas.
+- **`npm run test:reglas`**: prueba las reglas con el emulador de Firebase, también lo que hacen las versiones antiguas desde la 2.0.0.
+- El proyecto del despliegue era el equivocado (`mcmapp-39b71`, sin base de datos): ahora `mcmappconsolacion`. El workflow **solo se lanza a
+  mano** y se para si `/_config` no está sembrado.
+- La app no cambia. Las reglas de verdad siguen como estaban.
 
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
 
