@@ -33,6 +33,29 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
 - Solo JS.
 
+## 2026-12-27 00:08 — Las Cloud Functions pasan a Node 22
+
+- `functions/package.json` y `firebase.json`: Google retiró Node 20 el 30/10/2026 y ya no deja desplegar con él. Sin este cambio no se podía
+  publicar el arreglo de `cacheCalendarIcs`. La app no cambia.
+
+## 2026-12-26 20:24 — Reglas de Firebase: se despliegan con un botón y vuelven atrás solas
+
+- **«Reglas de Firebase»** en GitHub Actions: `comprobar`, `desplegar` o `volver`. Guarda las de antes, enciende las banderas de `/_config`,
+  prueba como un móvil y como el panel, y si algo falla vuelve a poner las de antes. Después vigila una hora. El primer despliegue es siempre a
+  mano; los siguientes, al fusionar en `main`. Cada noche se comprueba que siguen puestas (`scripts/reglas-firebase.mjs`).
+- `npm run test:reglas` ensaya también el despliegue entero en el emulador (`scripts/ensayar-despliegue.mjs`) y cubre lo que hace el editor web.
+- Añadida la escritura de **`songs/version`**, con la que el editor web avisa a MCM App 2.8 y Cantoral 1.2 de que hay cambios.
+- Guía en `docs/desarrollo/FIREBASE_REGLAS.md`. La app no cambia y **las reglas siguen sin desplegar**.
+
+## 2026-12-26 04:40 — Reglas de Firebase: completas, sin desplegar
+
+- `database.rules.json` no cubría **`/tecnica`** (el área técnica de MCM Cantoral entera) ni la escritura de **`songs/cantoralConfig`** (Navidad
+  y Revisión del panel): desplegarlas las habría dejado sin funcionar. Añadidas.
+- **`npm run test:reglas`**: prueba las reglas con el emulador de Firebase, también lo que hacen las versiones antiguas desde la 2.0.0.
+- El proyecto del despliegue era el equivocado (`mcmapp-39b71`, sin base de datos): ahora `mcmappconsolacion`. El workflow **solo se lanza a
+  mano** y se para si `/_config` no está sembrado.
+- La app no cambia. Las reglas de verdad siguen como estaban.
+
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica
 
 - **Pagar «en el navegador»** ya funciona: la hoja de la app cargaba a la vez la dirección del banco, que es de un solo uso

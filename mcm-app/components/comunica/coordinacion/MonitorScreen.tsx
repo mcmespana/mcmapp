@@ -450,6 +450,7 @@ function AccompanimentSection({
                   : null
               }
               goal={goal}
+              planned={own[0] ? planStatus(own[0], now) : undefined}
             />
             {overview.data ? (
               <View style={styles.companions}>

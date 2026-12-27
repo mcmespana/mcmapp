@@ -79,3 +79,6 @@ GoogleService-Info.plist
 
 # Cobertura de tests (npm run test:coverage)
 coverage/
+
+database-debug.log
+firebase-debug.log

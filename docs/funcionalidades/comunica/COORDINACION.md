@@ -61,7 +61,9 @@ monitor (§2-bis).
   - Con menos de `ACC_PLAN_WRITTEN_MIN` = 40 letras sigue «Por apuntar», la hoja lo dice y al volver salen las que hay
     para completarlas (o «Dejarlo así»). Si se escribe antes del día puesto, pregunta si era ese acompañamiento.
   - Con un servidor que aún no lo tiene (404), la hoja solo ofrece apuntar.
-  - **Colores**, siempre con su palabra: azul «Programado», violeta «Hoy», ámbar «Por apuntar».
+  - **En las filas de acompañados y en la ficha no hay etiqueta** (propietario, 27/12/2026): la barrita del siguiente
+    momento va en azul si hay día puesto y en ámbar si falta apuntarlo. El lector de pantalla sí lo dice.
+  - **Colores** en «Programados» y en la hoja, siempre con su palabra: azul «Programado», violeta «Hoy», ámbar «Por apuntar».
   - **Al día siguiente**, un aviso (`accompaniment_due`, sin nombres) abre la ficha con la hoja puesta
     (`?apuntar=<planId>`). Uno por programado, y ninguno si ya está escrito.
   - **Calendario**: «En mi calendario» (encendido) e «Invitar a…» (apagado) mandan por correo una invitación `.ics`,

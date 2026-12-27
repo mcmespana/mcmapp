@@ -85,17 +85,8 @@ Se puede desplegar antes o después de la build, en cualquier momento.
 **Las reglas NO hay que desplegarlas.** `database.rules.json` sigue sin
 desplegarse (las vivas son las antiguas, más abiertas), así que `/calendarEvents`
 ya es legible. El bloque que se añadió al fichero es para el día que se desplieguen
-de verdad, que es una decisión aparte con sus propios requisitos (sembrar
-`/_config` antes, y dos funciones del panel dejan de funcionar) — ver
-[`../SEGURIDAD.md`](../SEGURIDAD.md).
-
-> ⚠️ **Y un aviso para el §6 (merge a `production`).** El workflow
-> `deploy-firebase-rules.yml` despliega las reglas al mergear a `production` **si
-> cambió `database.rules.json`** — y este cambio lo cambió. Hoy se salta porque
-> no existe el secret `FIREBASE_SERVICE_ACCOUNT_MCMAPP`, pero si ese secret se
-> configura antes del merge, el merge dispararía el **primer despliegue completo
-> de reglas** de rebote. Que sea una decisión consciente, no un efecto colateral
-> de sacar la build.
+de verdad, que es una decisión aparte — ver
+[`FIREBASE_REGLAS.md`](FIREBASE_REGLAS.md).
 
 ---
 
