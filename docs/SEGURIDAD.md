@@ -1,11 +1,12 @@
 # SEGURIDAD.md — Reglas de seguridad de Firebase
 
 > Documentación de las reglas de seguridad de la **Realtime Database** del
-> proyecto `mcmapp-39b71` y de cómo desplegarlas. El fichero de reglas vive en
+> proyecto `mcmappconsolacion` y de cómo desplegarlas. El fichero de reglas vive en
 > [`mcm-app/database.rules.json`](../mcm-app/database.rules.json).
 
 La app no tiene otro backend: **todo es Firebase Realtime Database**. No se usa
-Firestore ni Storage de forma activa. La autenticación es Google/Apple Sign-In
+Firestore. En Storage solo están las imágenes que sube el panel, con sus propias
+reglas (consola → Storage → Reglas), que no están en este repo. La autenticación es Google/Apple Sign-In
 (opcional: la mayoría de la app funciona sin login).
 
 ---
@@ -25,30 +26,21 @@ Firestore ni Storage de forma activa. La autenticación es Google/Apple Sign-In
    reglas. Por eso `notifications`, `seccion_oracion`, `profileConfig`, etc.
    son solo-lectura desde la app.
 
-> ### ⚠️ ANTES DE DESPLEGAR: siembra `/_config`
+> ### Las banderas de `/_config`
 >
 > Los permisos que el MCM Panel necesita **no están repartidos por el fichero**:
-> cuelgan de dos banderas que viven en la propia base de datos,
-> `/_config/legacyPanelWrites` y `/_config/legacyNotificationsOpen`. Con las dos
-> en `true` el panel funciona exactamente igual que hoy; el día que tenga auth
-> real se ponen en `false` **desde la consola, sin desplegar reglas**.
+> cuelgan de `/_config/legacyPanelWrites` y `/_config/legacyNotificationsOpen`,
+> en la propia base de datos. Con las dos en `true` el panel funciona como
+> siempre; el día que tenga auth real se ponen en `false` **desde la consola, sin
+> desplegar reglas**. El despliegue las enciende solo si no existen.
 >
-> **Si `/_config` no existe, las banderas valen `null` y el panel se queda sin
-> permisos en el mismo instante del despliegue.** El nodo a importar está en
-> `mcm-app/firebase-seed/config.json`. La app no depende de ellas para nada.
+> `/_config` no lo lee ni lo escribe ningún cliente (salvo las contraseñas del
+> Cantoral, §3.1.ter): las reglas lo consultan con `root.child(...)`, que se
+> evalúa en el servidor.
 >
-> `/_config` no lo lee ni lo escribe ningún cliente: las reglas lo consultan con
-> `root.child(...)`, que se evalúa en el servidor. Solo se toca desde la consola.
->
-> Dos cosas del panel **dejan de funcionar** al desplegar, y no tienen bandera
-> porque abrirlas sería una fuga: la sección **Usuarios** (leer `/users` es leer
-> el diario de Contigo de todo el mundo — `.read` cascadea y no se puede revocar
-> más abajo) y el **contador de destinatarios** del composer (listar
-> `/pushTokens` es poder mandar push a todos por tu cuenta). Las dos avisan con
-> el modal *ERROR DE REGLAS DE FIREBASE* y las dos se arreglan con auth real en
-> el panel (decisión D2).
->
-> Guía completa de despliegue: `docs/desarrollo/FIREBASE_REGLAS.md`.
+> Leer `/users` desde el navegador se cierra sin bandera, porque es leer el
+> diario de Contigo de cada persona. La sección Usuarios del panel lo hace por
+> servidor.
 
 El fichero está **dividido por secciones comentadas**. Para **desactivar** una
 sección concreta (por si algo se descontrola), pon su `.read`/`.write` a `false`
@@ -62,6 +54,7 @@ o borra el bloque: el resto sigue funcionando.
 | ------------------------------------ | :-----: | ----------------------------------------------- | ----------------------- |
 | `/songs/data`                        | Pública | No (el editor de canciones de la app va por el admin del cantoral; ver `funcionalidades/EDITOR_CANCIONES.md`) | CI del cantoral         |
 | `/songs/updatedAt`                   | Pública | Sí (invalidar caché)                            | Admin local             |
+| `/songs/version`                     | Pública | No                                              | Editor web (sin llave)  |
 | `/songs/ediciones`                   | Pública | Sí (historial de ediciones)                     | Usuario/Admin           |
 | `/songs/solicitudes`                 | Pública | Sí (sugerir canción)                            | Usuario                 |
 | `/songs/fallitos`                    | Pública | Sí (reportar error)                             | Usuario                 |
@@ -89,7 +82,9 @@ o borra el bloque: el resto sigue funcionando.
 | `/playlistShares/<code>`             | Por código | Sí (compartir playlist)                      | Usuario                 |
 | `/choirSessions/<clave>`             | Por clave  | Sí (coro en vivo; clave = id de coro o código) | Usuario               |
 | `/choirs/<choirId>`                  | Pública    | Sí (crear coro y subirle playlists)          | Usuario                 |
-| `/montajes/lista/<id>`               | Pública    | Sí (equipo técnico de MCM Cantoral)          | Usuario (MCM Cantoral)  |
+| `/songs/cantoralConfig`              | Pública    | No (Navidad y modo revisión del Cantoral)    | mcmpanel (bandera)      |
+| `/tecnica/**`                        | Por apartado (la raíz no) | Sí, elemento a elemento (área técnica de MCM Cantoral) | Usuario (MCM Cantoral) |
+| `/montajes/lista/<id>` (antiguo)     | Pública    | Sí (equipo técnico de MCM Cantoral)          | Usuario (MCM Cantoral)  |
 | `/montajes/datos/<id>`               | Por id     | Sí (material, equipos y tareas del montaje)  | Usuario (MCM Cantoral)  |
 | `/users/<uid>/**`                    | Solo dueño (auth) | Solo dueño (auth)                     | Usuario autenticado     |
 
@@ -105,7 +100,8 @@ Notas:
   escritura es por coro (`$choirId`), nunca en la raíz, así que nadie puede
   borrar el directorio entero de una sentada. Ver
   `docs/funcionalidades/COROS.md`.
-- **`montajes` (MCM Cantoral, 05/12/2026)**: el área del equipo técnico. El
+- **`tecnica` y `montajes` (MCM Cantoral)**: el área del equipo técnico, que hoy
+  vive en `/tecnica` (`/montajes` es su ubicación antigua). El
   índice (`lista`: título, fecha, sitio) se lista como `choirs`; el contenido
   de cada montaje (`datos/<id>`) solo se lee por su id. Se escribe montaje a
   montaje, nunca la raíz. La app pide una contraseña compartida para entrar,
@@ -204,46 +200,8 @@ registrarse). El riesgo es **spam/basura**, no fuga de datos. Para mitigar:
 
 ## 4. Desplegar las reglas
 
-### 4.1. A mano (primera vez — recomendado)
-
-`firebase.json` ya apunta a `database.rules.json`. Desde `mcm-app/`:
-
-```bash
-# Requiere estar logueado: firebase login
-firebase deploy --only database --project mcmapp-pro
-```
-
-> **Primera vez, ve con cuidado:** estas reglas **sustituyen** por completo las
-> que haya ahora mismo en la consola de Firebase (que probablemente estén más
-> abiertas). Tras desplegar, abre la app y comprueba que el cantoral, eventos,
-> notificaciones, reflexiones y login funcionan. Si algo falla, revierte en la
-> consola de Firebase (pestaña Realtime Database → Reglas → historial).
-
-### 4.2. Automatizado (ligado a producción)
-
-Hay un workflow en
-[`.github/workflows/deploy-firebase-rules.yml`](../.github/workflows/deploy-firebase-rules.yml)
-que despliega las reglas **al mergear a `production`**, pero solo si cambió
-`database.rules.json` o `firebase.json` (no redespliega en cada merge). También
-se puede lanzar a mano desde la pestaña *Actions* (`workflow_dispatch`).
-
-Esto encaja con el flujo actual: `deploy-web.yml` y `ota-production.yml` ya se
-disparan con push a `production`; este workflow se suma a ellos.
-
-**Para activarlo (requisito único):**
-
-1. Crea una **cuenta de servicio** en el proyecto `mcmapp-39b71`:
-   Consola de Google Cloud → IAM → Cuentas de servicio → Crear. Rol
-   **"Firebase Realtime Database Admin"** (o "Editor"). Genera una clave JSON.
-2. En GitHub → repo → *Settings* → *Secrets and variables* → *Actions*, crea el
-   secret **`FIREBASE_SERVICE_ACCOUNT_MCMAPP`** y pega el JSON completo.
-3. Listo. El próximo merge a `production` que toque las reglas las desplegará.
-
-Mientras el secret **no** exista, el workflow no falla: avisa y termina, así que
-no bloquea `deploy-web` ni la OTA.
-
-> El workflow usa `GOOGLE_APPLICATION_CREDENTIALS` (cuenta de servicio), no el
-> `firebase login:ci --token` (en desuso).
+Con un botón en GitHub, que guarda las de antes y las devuelve solo si algo
+falla: [`docs/desarrollo/FIREBASE_REGLAS.md`](desarrollo/FIREBASE_REGLAS.md).
 
 ---
 
@@ -257,7 +215,7 @@ En `mcm-app/database.rules.json`, busca el bloque comentado de la sección y:
 - **Bloqueo total de emergencia**: deja solo la raíz `".read": false, ".write": false`
   y despliega. (Romperá la app, pero corta todo acceso al instante.)
 
-Tras editar, despliega (sección 4). Los cambios son inmediatos.
+Al fusionarlo en `main` se despliega solo (sección 4) y vale al momento.
 
 ---
 
@@ -266,8 +224,9 @@ Tras editar, despliega (sección 4). Los cambios son inmediatos.
 - [ ] **Quitar/rotar la contraseña `coco`** y, idealmente, migrar el panel
       secreto a Firebase Auth + allowlist `/admins` (ver §3.1). Es la mejora de
       seguridad con más impacto.
-- [ ] **Storage rules**: si en algún momento se sube contenido a Firebase
-      Storage (imágenes, audios), hará falta `storage.rules` (hoy no se usa).
+- [ ] **Storage rules**: el panel ya sube imágenes a Firebase Storage. Traer sus
+      reglas a este repo (`storage.rules`) y revisarlas: hoy solo están en la
+      consola.
 - [ ] **App Check**: para que SOLO la app oficial (no scripts) pueda hablar con
       la base de datos, activar Firebase App Check (DeviceCheck/Play Integrity/
       reCAPTCHA) y exigirlo. Es la defensa más fuerte contra el abuso de los

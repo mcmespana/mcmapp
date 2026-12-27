@@ -96,7 +96,7 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | Inicio de sesión (Google/Apple) y huellas SHA-1 de Android               | `docs/funcionalidades/LOGIN.md`                                              |
 | Modo tester: canal `preview` de EAS Update (Laboratorio Alpha)           | `docs/funcionalidades/CANAL_PREVIEW.md`                                      |
 | Enlaces de una canción (Spotify, partituras, webs)                       | `docs/funcionalidades/ENLACES_CANCION.md`                                    |
-| Reglas de Firebase RTDB: qué falta y cómo desplegarlas                   | `docs/desarrollo/FIREBASE_REGLAS.md`                                         |
+| Reglas de Firebase RTDB: desplegarlas con un botón y volver atrás        | `docs/desarrollo/FIREBASE_REGLAS.md`                                         |
 | **OTA: `main` → `preview` → `production`, cuándo no empujar y rollback** | `docs/desarrollo/OTA.md`                                                     |
 | Contrato de notificaciones con el panel                                  | `docs/contratos/NOTIFICACIONES_CONTRATO.md`                                  |
 | **Sentry**: qué llega (solo fallos reales), source maps de OTA, lentitud | `docs/desarrollo/SENTRY.md`                                                  |
