@@ -4,23 +4,6 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
-## 2026-12-27 05:10 — La tarjeta de un monitor enseña lo que su delegación haya abierto
-
-Los datos delicados ya no tienen un «nunca» fijo: cada delegación decide en Comunica Tools. Si abre a los monitores la otra salud, la
-dirección, los certificados o los apuntes de otro monitor, llegan en su tarjeta (`more` de `GET /v1/monitors/:id/card`), por apartados.
-De partida no hay nada abierto. Nada de esto se guarda en el móvil.
-
-## 2026-12-27 00:40 — Comunica: cada delegación decide quién ve qué
-
-- **La app pinta solo lo que su delegación enseña.** La matriz se edita en Comunica Tools → Privacidad y la aplica el servidor: por cada
-  dato (teléfonos, correos, salud, dirección, documento, autorizaciones, avisos) y papel, «No», «Su grupo», «Su etapa» o «Toda la
-  delegación». Lo oculto se dice en una línea con candado, sin confundirlo con un dato que falta (`utils/comunica/privacy.ts`).
-- **La ficha de un monitor ya no se abre a sus compañeros**: sale una tarjeta con sus grupos y lo que la delegación enseñe
-  (`components/comunica/grupos/MonitorCard.tsx`).
-- **«Hoy le estoy cubriendo»**, en otro grupo y en sus fichas: abre teléfonos y salud hasta medianoche y queda apuntado (`CoverCard.tsx`).
-- Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
-- Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
-
 ## 2026-12-27 05:10 — Expo Observe en marcha
 
 - `expo-observe` estaba instalado sin usar: ahora mide el arranque, la descarga de las OTA y los crashes nativos, en la pestaña Observe de expo.dev (`utils/observe.ts`, `docs/desarrollo/OBSERVE.md`).
@@ -44,6 +27,13 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
 - Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
 
+## 2026-12-27 00:50 — 2.8: avisos y sugerencias del cantoral, directos al Buzón del editor
+
+- **Avisar de un fallo y sugerir una canción** entran directamente en el Buzón del editor (`services/songReports.ts`), con copia en Firebase.
+  Si la web no contesta, van a Firebase con la misma clave: aunque llegue por los dos caminos, es un solo aviso.
+- El aviso que da la app sola cuando una canción no se puede leer sale una vez por canción mientras esté abierta, no cada vez que se entra.
+- Solo JS, pero sale con la 2.8.
+
 ## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
 
 - **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
@@ -55,6 +45,15 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
   servidor aún no tiene una preferencia para ellos.
 - **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
 - Solo JS.
+
+## 2026-12-26 23:53 — 2.8: coros y playlists, por la web del editor
+
+- **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
+  al momento, y al revés: quien tenga una versión anterior ve lo mismo y puede seguir cambiándolas. Si la web no contesta en 7 segundos se
+  hace como siempre contra Firebase, y ella lo recoge después.
+- Guardar en el coro es **una sola llamada** (la lista, su sitio en el coro y lo cantado): ya no puede quedarse a medias.
+- Las playlists de un coro ya no caducan a los seis meses. Renombrar o borrar un coro se hace en el editor, sección Coros.
+- El coro en vivo sigue en Firebase, que avisa al instante. Solo JS, pero sale con la 2.8.
 
 ## 2026-12-26 20:24 — Reglas de Firebase: se despliegan con un botón y vuelven atrás solas
 

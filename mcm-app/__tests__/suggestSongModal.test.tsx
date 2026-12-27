@@ -4,11 +4,9 @@ import SuggestSongModal from '@/components/SuggestSongModal';
 
 const mockSent: { path: string; data: { title: string } }[] = [];
 let mockOffline = false;
-jest.mock('@/services/firebaseWrites', () => ({
-  assertOnline: async () => {
+jest.mock('@/services/songReports', () => ({
+  sendSongReport: async (path: string, data: never) => {
     if (mockOffline) throw new Error('Network request failed (sin conexión)');
-  },
-  pushWithRetry: async (path: string, data: never) => {
     mockSent.push({ path, data });
   },
 }));
