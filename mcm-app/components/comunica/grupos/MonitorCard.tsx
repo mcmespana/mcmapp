@@ -1,12 +1,12 @@
 // La TARJETA de un monitor/a: lo que ve de él un compañero de equipo. Su ficha
 // (coordinacion/MonitorScreen) es de coordinación y acompañamiento; el resto,
 // esto: qué grupos lleva, cómo contactarle y sus alergias, si la delegación lo
-// enseña. Solo con conexión y sin guardar nada (`useMonitorCard`).
+// enseña, y lo delicado que haya abierto (`more`, casi siempre nada). Solo con conexión y sin guardar nada (`useMonitorCard`).
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Skeleton } from 'heroui-native';
-import BottomSheet from '@/components/BottomSheet';
+import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useMonitorCard } from '@/hooks/comunica/useGrupos';
@@ -31,6 +31,7 @@ export default function MonitorCardSheet({
 }) {
   // La última se queda mientras la hoja se cierra (como `HealthSheet`).
   const [shown, setShown] = useState(person);
+  const { height } = useWindowDimensions();
   if (person && person !== shown) setShown(person);
   return (
     <BottomSheet
@@ -38,7 +39,14 @@ export default function MonitorCardSheet({
       onClose={onClose}
       title={shown ? `${shown.firstName} ${shown.lastName}` : ''}
     >
-      {shown ? <MonitorCardBody monitorId={shown.id} /> : <View />}
+      {shown ? (
+        // Con lo delicado abierto (certificados, apuntes) puede ser larga.
+        <SheetScrollView style={{ maxHeight: height * 0.7 }}>
+          <MonitorCardBody monitorId={shown.id} />
+        </SheetScrollView>
+      ) : (
+        <View />
+      )}
     </BottomSheet>
   );
 }
@@ -121,6 +129,32 @@ export function MonitorCardBody({
           <Text style={[styles.text, { color: t.text }]}>{a.text}</Text>
         </View>
       ))}
+      {(d.more ?? []).map((section) => (
+        <View key={section.block} style={styles.section}>
+          <Text
+            style={[styles.title, { color: t.text }]}
+            accessibilityRole="header"
+          >
+            {section.title}
+          </Text>
+          {section.rows.length === 0 ? (
+            <Text style={[styles.text, { color: t.textSecondary }]}>
+              Nada anotado.
+            </Text>
+          ) : (
+            section.rows.map((r, i) => (
+              <View key={`${r.label}-${i}`} style={styles.row}>
+                <Text style={[styles.label, { color: t.textSecondary }]}>
+                  {r.label}
+                </Text>
+                <Text style={[styles.text, { color: t.text }]} selectable>
+                  {r.value}
+                </Text>
+              </View>
+            ))
+          )}
+        </View>
+      ))}
       <PrivacyNote text={hiddenMonitorText(d.hidden)} />
     </View>
   );
@@ -130,6 +164,9 @@ const styles = StyleSheet.create({
   body: { gap: 16, paddingBottom: 16 },
   block: { gap: 10 },
   item: { gap: 2, paddingHorizontal: 4 },
+  section: { gap: 10, paddingHorizontal: 4 },
+  row: { gap: 2 },
+  title: { ...typography.h3 },
   name: { ...typography.h2 },
   text: { ...typography.body },
   label: { ...typography.caption, fontWeight: '600' },

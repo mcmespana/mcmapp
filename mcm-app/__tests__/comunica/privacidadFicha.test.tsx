@@ -91,6 +91,14 @@ jest.mock('@/hooks/comunica/useGrupos', () => ({
         groups: [{ id: 'g-2', code: 'C2', name: 'Olas' }],
       },
       allergies: [{ kind: 'allergies', text: 'Marisco' }],
+      more: [
+        {
+          block: 'identity',
+          title: 'Dirección y nacimiento',
+          rows: [{ label: 'Fecha de nacimiento', value: '3/5/1999' }],
+        },
+        { block: 'health', title: 'Otra salud', rows: [] },
+      ],
       hidden: ['phones', 'mail'],
     },
     error: null,
@@ -239,6 +247,9 @@ it('quien también es monitor/a sale como tarjeta, no como «sin acceso»', () =
   expect(text).toContain('Berta Soler');
   expect(text).toContain('C2');
   expect(text).toContain('Marisco');
+  // Lo delicado, solo porque su delegación lo ha abierto.
+  expect(text).toContain('3/5/1999');
+  expect(text).toContain('Nada anotado.');
   expect(text).toContain('Tu delegación no te enseña su teléfono y su correo.');
   expect(text).not.toContain('No tienes acceso');
 });
