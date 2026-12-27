@@ -4,6 +4,17 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 00:40 — Comunica: cada delegación decide quién ve qué
+
+- **La app pinta solo lo que su delegación enseña.** La matriz se edita en Comunica Tools → Privacidad y la aplica el servidor: por cada
+  dato (teléfonos, correos, salud, dirección, documento, autorizaciones, avisos) y papel, «No», «Su grupo», «Su etapa» o «Toda la
+  delegación». Lo oculto se dice en una línea con candado, sin confundirlo con un dato que falta (`utils/comunica/privacy.ts`).
+- **La ficha de un monitor ya no se abre a sus compañeros**: sale una tarjeta con sus grupos y lo que la delegación enseñe
+  (`components/comunica/grupos/MonitorCard.tsx`).
+- **«Hoy le estoy cubriendo»**, en otro grupo y en sus fichas: abre teléfonos y salud hasta medianoche y queda apuntado (`CoverCard.tsx`).
+- Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
+- Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
+
 ## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
 
 - **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo

@@ -65,9 +65,11 @@ import SearchField from '../comun/SearchField';
 import SyncBadge from '../comun/SyncBadge';
 import UploadStatus, { type UploadState } from '../comun/UploadStatus';
 import { STAGE_COLOR } from '../comun/theme';
+import { coordinationAccess } from '@/utils/comunica/scope';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import AssignSheet from './AssignSheet';
 import HealthSheet from './HealthSheet';
+import MonitorCardSheet from './MonitorCard';
 import ListCell, { cellPosition, type CellPosition } from '../comun/ListCell';
 import { useAssignPreference } from './useAssignPreference';
 import {
@@ -169,6 +171,8 @@ function IndexList({ view, offline }: { view: GruposView; offline: boolean }) {
   const [assignOn, setAssignOn] = useAssignPreference();
   const [assignFor, setAssignFor] = useState<ParticipantRow | null>(null);
   const [healthFor, setHealthFor] = useState<ParticipantRow | null>(null);
+  // Un compañero monitor/a que además está de participante: su tarjeta.
+  const [cardFor, setCardFor] = useState<ParticipantRow | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const groupsData = groupsQ.data;
@@ -340,7 +344,11 @@ function IndexList({ view, offline }: { view: GruposView; offline: boolean }) {
     }
   };
 
-  const openFicha = (p: ParticipantRow) =>
+  const openFicha = (p: ParticipantRow) => {
+    if (p.isMonitor && !coordinationAccess(me?.roles).any) {
+      setCardFor(p);
+      return;
+    }
     router.push({
       pathname: '/comunica/grupos/persona/[personId]',
       params: {
@@ -349,6 +357,7 @@ function IndexList({ view, offline }: { view: GruposView; offline: boolean }) {
         from: view,
       },
     });
+  };
 
   const canAssign = (p: ParticipantRow) =>
     isCoordination && assignOn && !p.groupId && !!p.unassignedMembershipId;
@@ -685,6 +694,7 @@ function IndexList({ view, offline }: { view: GruposView; offline: boolean }) {
         onClose={() => setAssignFor(null)}
       />
       <HealthSheet person={healthFor} onClose={() => setHealthFor(null)} />
+      <MonitorCardSheet person={cardFor} onClose={() => setCardFor(null)} />
     </View>
   );
 }

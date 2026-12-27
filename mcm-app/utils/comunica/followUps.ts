@@ -51,8 +51,9 @@ export const FOLLOW_UP_META: Record<
   },
   accompaniment: {
     label: 'Acompañamiento',
-    help: 'Solo lo ve quien acompaña',
-    // La única que NO ve coordinación: por eso existe el papel aparte.
+    help: 'Lo que se habla al acompañar',
+    // La única que NO ve coordinación, salvo que la matriz de su delegación
+    // diga otra cosa (la aplica el servidor).
     read: ['accompaniment'],
     write: ['accompaniment'],
     tone: 'accent',
@@ -170,4 +171,4 @@ export function followUpsView<T extends Pick<FollowUp, 'date'>>(
 }
 
 export const ACCOMPANIMENT_WARNING =
-  'Las notas de acompañamiento solo las ve quien acompaña. Ni coordinación ni la propia persona.';
+  'La propia persona nunca ve estas notas. Quién más las lee, además de quien acompaña, lo decide tu delegación.';
