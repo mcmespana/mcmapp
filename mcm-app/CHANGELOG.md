@@ -68,6 +68,7 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
 - La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
 - Si el control antirrobots de Vercel corta un guardado, el cambio se queda en la cola del móvil y se envía después; antes se descartaba.
+- **De dónde salen las canciones**, en el Laboratorio Alpha (siete toques en la versión): «Neon · versión N» o «Neon no contesta».
 - Versión y `runtimeVersion` 2.8.0: va en build nativa.
 
 ## 2026-12-25 22:25 — Caza de bugs (6): lo que quedaba de Comunica

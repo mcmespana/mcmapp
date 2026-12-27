@@ -109,11 +109,36 @@ function isIndex(x: unknown): x is WebIndex {
   );
 }
 
+/**
+ * Cómo fue la última vez que se preguntó a la web: la versión que dio, o que
+ * no contestó (y lo que se ve es Firebase o lo guardado). Solo para enseñarlo.
+ */
+export type WebStatus = { ok: true; foto: string } | { ok: false };
+
+let status: WebStatus | null = null;
+const statusListeners = new Set<() => void>();
+
+function setStatus(next: WebStatus | null) {
+  status = next;
+  statusListeners.forEach((l) => l());
+}
+
+/** `null`: en esta sesión aún no se ha preguntado. */
+export const getWebStatus = (): WebStatus | null => status;
+
+export function subscribeWebStatus(listener: () => void): () => void {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
+}
+
 let recent: { at: number; index: Promise<WebIndex> } | null = null;
 
 /** Solo para tests. */
 export function __resetWebCatalogForTests() {
   recent = null;
+  setStatus(null);
 }
 
 /**
@@ -140,9 +165,16 @@ export async function fetchWebIndex(version?: string): Promise<WebIndex> {
   });
   const mine = { at: Date.now(), index };
   recent = mine;
-  index.catch(() => {
-    if (recent === mine) recent = null;
-  });
+  index.then(
+    (i) => {
+      if (recent === mine) setStatus({ ok: true, foto: i.foto });
+    },
+    () => {
+      if (recent !== mine) return;
+      recent = null;
+      setStatus({ ok: false });
+    },
+  );
   return index;
 }
 
@@ -183,11 +215,14 @@ export async function fetchWebNode(
   local?: { data?: unknown; partes?: Record<string, string> },
 ): Promise<WebNode> {
   try {
-    return await download(index, name, local);
+    return await download(index, name, local).catch(async (e) => {
+      if (!(e instanceof HttpError) || e.status !== 404) throw e;
+      // Han publicado entre medias y ese trozo ya no está.
+      return download(await fetchWebIndex(`t${Date.now()}`), name, local);
+    });
   } catch (e) {
-    if (!(e instanceof HttpError) || e.status !== 404) throw e;
-    // Han publicado entre medias y ese trozo ya no está.
-    return download(await fetchWebIndex(`t${Date.now()}`), name, local);
+    setStatus({ ok: false });
+    throw e;
   }
 }
 

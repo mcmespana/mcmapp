@@ -6,6 +6,7 @@ import {
   __resetWebCatalogForTests,
   fetchWebIndex,
   fetchWebNode,
+  getWebStatus,
   FIREBASE_SLACK_MS,
   isNewerNode,
   publishedVersion,
@@ -58,6 +59,20 @@ it('varias pantallas que preguntan a la vez hacen una sola petición', async () 
   served['?'] = index({ entrada: 'e2' }, '7');
   expect((await fetchWebIndex('7')).foto).toBe('7');
   expect(asked).toEqual(['', '?foto=7']);
+});
+
+it('sabe si lo último vino de la web y con qué versión', async () => {
+  expect(getWebStatus()).toBeNull();
+  await fetchWebIndex().catch(() => {});
+  expect(getWebStatus()).toEqual({ ok: false });
+
+  served[''] = index({ entrada: 'e1' }, '7');
+  const i = await fetchWebIndex();
+  expect(getWebStatus()).toEqual({ ok: true, foto: '7' });
+
+  // El índice llega, pero las canciones no: se tira de Firebase.
+  await expect(fetchWebNode(i, 'songs')).rejects.toThrow();
+  expect(getWebStatus()).toEqual({ ok: false });
 });
 
 it('con la versión que avisa Firebase solo se pregunta si es otra', async () => {
