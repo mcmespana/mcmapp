@@ -126,6 +126,7 @@ export function ComunicaLabPanel() {
             controls.cannotRegister && 'register',
             controls.seasonClosed && 'closed',
             controls.eventRereadFails && 'reread',
+            controls.strictPrivacy && 'privacy',
           ].filter(Boolean) as string[]
         }
         options={[
@@ -135,6 +136,7 @@ export function ComunicaLabPanel() {
           ['register', 'No se puede inscribir'],
           ['closed', 'Curso cerrado'],
           ['reread', 'Evento: la relectura falla'],
+          ['privacy', 'Privacidad estricta'],
         ]}
         onChange={(k) =>
           set(
@@ -148,7 +150,9 @@ export function ComunicaLabPanel() {
                     ? { cannotRegister: !controls.cannotRegister }
                     : k === 'closed'
                       ? { seasonClosed: !controls.seasonClosed }
-                      : { eventRereadFails: !controls.eventRereadFails },
+                      : k === 'privacy'
+                        ? { strictPrivacy: !controls.strictPrivacy }
+                        : { eventRereadFails: !controls.eventRereadFails },
           )
         }
       />

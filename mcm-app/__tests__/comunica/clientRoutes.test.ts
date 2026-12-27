@@ -111,6 +111,16 @@ const REQUESTS: [string, Call, string][] = [
     (a) => a.assignGroup('mem', w({ n: 1 })),
     'PUT /v1/memberships/mem/group',
   ],
+  [
+    '«Hoy le estoy cubriendo»',
+    (a) => a.coverGroup('gru'),
+    'POST /v1/groups/gru/cover',
+  ],
+  [
+    'la tarjeta de un monitor',
+    (a) => a.getMonitorCard('mon'),
+    'GET /v1/monitors/mon/card',
+  ],
   // Coordinación.
   [
     'la lista de monitores de una sesión',
@@ -351,7 +361,7 @@ describe('cada operación pide lo de quien toca', () => {
     expect(`${init.method} ${String(url).slice(BASE.length)}`).toBe(expected);
     expect(init.headers.Authorization).toBe('Bearer tok');
     // Las que escriben algo llevan su cuerpo tal cual.
-    if (init.body !== undefined && expected.indexOf('advanced-form') < 0) {
+    if (init.body !== undefined && !/advanced-form|cover$/.test(expected)) {
       expect(JSON.parse(init.body)).toEqual({ n: 1 });
     }
   });
@@ -424,6 +434,8 @@ describe('con un corte de red', () => {
     ['la salud de un inscrito', (a) => a.getManagedHealth('eve', 'per')],
     ['los datos personales', (a) => a.getPersonal('per')],
     ['los seguimientos', (a) => a.getFollowUps('mon')],
+    ['la tarjeta de un monitor', (a) => a.getMonitorCard('mon')],
+    ['cubrir un grupo', (a) => a.coverGroup('gru')],
   ])('%s se manda UNA vez y se dice que no hay red', async (_what, call) => {
     const f = cut();
     await expect(call(await connected(f))).rejects.toMatchObject({
