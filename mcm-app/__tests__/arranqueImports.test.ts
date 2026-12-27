@@ -20,6 +20,7 @@ it('el arranque es lo primero que importa el layout', () => {
 it('el arranque ejecuta esto, sin nombre y en este orden', () => {
   expect(importsOf('utils/arranque.ts')).toEqual([
     "import '@/utils/sentry';",
+    "import '@/utils/observe';",
     "import '@/services/backgroundOta';",
     "import '@/notifications/NotificationHandler';",
   ]);

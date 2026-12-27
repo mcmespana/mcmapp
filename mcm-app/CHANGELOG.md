@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 05:10 — Expo Observe en marcha
+
+- `expo-observe` estaba instalado sin usar: ahora mide el arranque, la descarga de las OTA y los crashes nativos, en la pestaña Observe de expo.dev (`utils/observe.ts`, `docs/desarrollo/OBSERVE.md`).
+- No mide pantalla por pantalla: mandaría los params de cada ruta, y en Comunica llevan ids de personas. Los errores de JS siguen yendo solo a Sentry.
+- EAS CLI 28.5 en los workflows (antes 21.0.2): lo pide la subida de símbolos de `eas.json`.
+
 ## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
 
 - **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
