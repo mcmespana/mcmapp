@@ -105,7 +105,7 @@ fork se crea desde un `main` anterior, se traen con un parche
 > Orden y dependencias en `docs/planes/BACKLOG.md` §2.K. Live Activities va en la rama `claude/plan-live-activities`, no aquí. Cada plan acaba con
 > sus «🔒 Decisiones del usuario»: se preguntan antes de empezar.
 
-- [ ] **Pañuelo — intercambios: lo que queda** (`docs/planes/PLAN_PANUELO_INTERCAMBIOS.md`; fases 0-5 y 7 hechas el 2026-11-16). (a) Las reglas de `panueloTrades` se ponen con el despliegue entero (`docs/desarrollo/FIREBASE_REGLAS.md`); (b) probar con dos móviles (§7 del plan); (c) Fase 6 opcional, la pieza que sale volando (obliga a regenerar el visor).
+- [ ] **Pañuelo — intercambios: lo que queda** (`docs/planes/PLAN_PANUELO_INTERCAMBIOS.md`; fases 0-5 y 7 hechas el 2026-11-16). (a) ✅ reglas de `panueloTrades` puestas el 27/12/2026; (b) probar con dos móviles (§7 del plan); (c) Fase 6 opcional, la pieza que sale volando (obliga a regenerar el visor).
 - [ ] **Pañuelo — piezas por asistencia y desvelado una a una** (`docs/planes/PLAN_PANUELO_ASISTENCIA.md`). La app, por OTA; necesita un endpoint en `comunicaMiddleware`, una Cloud Function y reglas. El desvelado se puede adelantar con datos simulados.
 - [ ] **Cantoral — cantos para el domingo: lo que queda** (`docs/planes/PLAN_CANTOS_DOMINGO.md`; fases 1-4 hechas el 2026-11-16). (a) Añadir `cantos-domingo` a `homeButtons` en `/profileConfig` de Firebase y en el Panel, o la tarjeta de Inicio no sale; (b) Fase 0: contar en el repo del cantoral qué canciones llevan etiqueta de tiempo litúrgico; (c) probar en móvil; (d) Fase 5, el estribillo del salmo en el scraper.
 
@@ -201,9 +201,8 @@ esto es lo que quedó fuera a propósito. El `id` es el del hallazgo en
 
 **Para hacer (sin decisión):**
 
-- [ ] Añadir a mano en la consola de Firebase `".indexOn": ["createdAt"]` en
-      `/notifications` y, después, la parte B de `perf-notificaciones-nodo-entero`
-      (suscripción con `limitToLast(100)`).
+- [ ] Parte B de `perf-notificaciones-nodo-entero` (suscripción con
+      `limitToLast(100)`): el índice de `/notifications` ya va en las reglas.
 - [ ] `web-bundle-asyncroutes` / `web-bundle-split-measure`: rutas asíncronas
       en web (el bundle inicial sigue en 6,7 MB).
 - [ ] `bug-app-screens-son-rutas`: `app/screens/*` se publican como rutas
@@ -425,4 +424,3 @@ activa a propósito agitando el móvil, quien entre ahí es porque quiere).
 
 ## Ramas sin fusionar que merece la pena retomar (revisión del 9/12/2026)
 
-- [ ] **Reglas de `montajes` y de las contraseñas del Cantoral** (`_config/cantoral/adminCodes` y `adminCodeHashes`): fusionadas en `main` el 10/12/2026 (rama `claude/serene-lovelace-shwwc7`); las de `tecnica` y `songs/cantoralConfig`, que faltaban, el 26/12/2026. **Falta desplegarlas**: un botón, cuando lo decida el usuario (`docs/desarrollo/FIREBASE_REGLAS.md`).

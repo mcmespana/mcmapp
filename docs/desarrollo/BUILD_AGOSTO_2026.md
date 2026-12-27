@@ -82,11 +82,8 @@ desplegar la función la app **funciona igual que antes**: nadie escribe el nodo
 cae al fallback de bajar los ICS directamente. Simplemente no se nota la mejora.
 Se puede desplegar antes o después de la build, en cualquier momento.
 
-**Las reglas NO hay que desplegarlas.** `database.rules.json` sigue sin
-desplegarse (las vivas son las antiguas, más abiertas), así que `/calendarEvents`
-ya es legible. El bloque que se añadió al fichero es para el día que se desplieguen
-de verdad, que es una decisión aparte — ver
-[`FIREBASE_REGLAS.md`](FIREBASE_REGLAS.md).
+**Las reglas** se despliegan aparte: están puestas desde el 27/12/2026, con el
+bloque de `/calendarEvents` dentro ([`FIREBASE_REGLAS.md`](FIREBASE_REGLAS.md)).
 
 ---
 

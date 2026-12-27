@@ -234,7 +234,7 @@ Resumen para retomar. ✅ hecho · ⏳ pendiente.
 - ⏳ D2 · auth real para escrituras del panel (Firebase Auth + `/admins`, o
   mover escrituras a `api/`) · [panel]
 - ✅ D3 · `database.rules.json` completo y probado (26/12/2026) · [app]
-- ⏳ D4 · desplegar reglas: un botón, cuando diga el usuario
+- ✅ D4 · reglas desplegadas el 27/12/2026
   (`docs/desarrollo/FIREBASE_REGLAS.md`)
 - ⏳ D5 · verificar `CRON_SECRET` en Vercel
 

@@ -517,6 +517,6 @@ Notas:
 }
 ```
 
-Pendiente: añadir a mano, en la consola de Firebase, `".indexOn": ["createdAt"]` en `/notifications` (no está desplegado; ver `mcm-app/TODO.md`).
+El índice `createdAt` de `/notifications` va en `mcm-app/database.rules.json` y se despliega solo.
 
 Nota: la escritura en `/notifications` se hace desde el backend con Firebase Admin SDK (bypasa rules).
