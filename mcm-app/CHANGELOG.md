@@ -33,6 +33,11 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - **Pagos**: el móvil recuerda cada intento por separado (lista en el cajón `payattempt`; lo guardado antes sigue valiendo).
 - Solo JS.
 
+## 2026-12-27 00:08 — Las Cloud Functions pasan a Node 22
+
+- `functions/package.json` y `firebase.json`: Google retiró Node 20 el 30/10/2026 y ya no deja desplegar con él. Sin este cambio no se podía
+  publicar el arreglo de `cacheCalendarIcs`. La app no cambia.
+
 ## 2026-12-26 20:24 — Reglas de Firebase: se despliegan con un botón y vuelven atrás solas
 
 - **«Reglas de Firebase»** en GitHub Actions: `comprobar`, `desplegar` o `volver`. Guarda las de antes, enciende las banderas de `/_config`,
