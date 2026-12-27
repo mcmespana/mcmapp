@@ -311,6 +311,7 @@ abajo y **cuenta inscripciones** (para el bug del parte de estado §1).
     con foco), Día (hoy; la fecha del hecho), «Qué pasó» («En dos líneas, para
     acordarse.»). Si puede escribir acompañamiento: «Las notas de acompañamiento
     solo las ve quien acompaña. Ni coordinación ni la propia persona.»
+    (Desde el 27/12/2026 lo decide la matriz de cada delegación y el aviso dice eso.)
 14. **Vincular**: se toca la relación, no la persona; grupo y relación de la
     delegación, comprobados en el servidor; solo coordinación.
 15. **Chip y alcance sin frase explicativa** (`design.md` del plugin §6.4): uno

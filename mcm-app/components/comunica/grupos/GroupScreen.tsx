@@ -13,11 +13,13 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import type { ParticipantRow } from '@/services/comunica/contract';
+import { comunicaNow } from '@/services/comunica';
 import { isComunicaApiError } from '@/services/comunica/client';
 import { useFollowGroupDelegation } from '@/hooks/comunica/useDelegation';
 import { useGroupDetail } from '@/hooks/comunica/useGrupos';
 import { useMe } from '@/hooks/comunica/useMe';
 import { coordinationAccess } from '@/utils/comunica/scope';
+import { coverToday } from '@/utils/comunica/privacy';
 import { h } from '@/utils/haptics';
 import { groupLabel } from '@/utils/comunica/marks';
 import {
@@ -35,7 +37,9 @@ import Section from '../comun/Section';
 import SyncBadge from '../comun/SyncBadge';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import SearchField from '../comun/SearchField';
+import CoverCard from './CoverCard';
 import HealthSheet from './HealthSheet';
+import MonitorCardSheet from './MonitorCard';
 import { SEARCH_EMPTY } from './copy';
 
 /** «1 ESO · 13 años»: dentro de un grupo, el código sobra. */
@@ -102,12 +106,23 @@ function Body({
   );
   const canSeeHealth = !!me?.canSeeHealth;
   const canOpenMonitors = coordinationAccess(me?.roles).any;
+  // Para el resto, de un monitor/a hay una tarjeta (también si además está de
+  // participante): la ficha es de coordinación y acompañamiento.
+  const [cardFor, setCardFor] = useState<Pick<
+    ParticipantRow,
+    'id' | 'firstName' | 'lastName'
+  > | null>(null);
   // Llegar de un grupo da anterior/siguiente en la ficha.
-  const open = (p: ParticipantRow) =>
+  const open = (p: ParticipantRow) => {
+    if (p.isMonitor && !canOpenMonitors) {
+      setCardFor(p);
+      return;
+    }
     router.push({
       pathname: '/comunica/grupos/persona/[personId]',
       params: { personId: p.id, groupId: group.id, from: 'group' },
     });
+  };
 
   return (
     <>
@@ -154,6 +169,8 @@ function Body({
         ) : null}
       </View>
 
+      <CoverCard groupId={group.id} cover={coverToday(data, comunicaNow())} />
+
       {placeholder ? (
         <Section title="Monitores">
           <View style={styles.skeletonRow} accessibilityLabel="Cargando">
@@ -177,19 +194,27 @@ function Body({
               </>
             );
             // Su ficha (plan 06): solo coordinación y acompañamiento; con
-            // anterior/siguiente sobre los monitores de este grupo.
-            return canOpenMonitors ? (
+            // anterior/siguiente sobre los monitores de este grupo. El resto
+            // del equipo, su tarjeta.
+            return (
               <PressableFeedback
                 key={m.id}
-                onPress={() =>
+                onPress={() => {
+                  if (!canOpenMonitors) {
+                    h.tap();
+                    setCardFor(m);
+                    return;
+                  }
                   router.push({
                     pathname: '/comunica/coordinacion/monitor/[id]',
                     params: { id: m.id, desde: `grupo:${group.id}` },
-                  })
-                }
+                  });
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`${m.firstName} ${m.lastName}, monitor`}
-                accessibilityHint="Abre su ficha"
+                accessibilityHint={
+                  canOpenMonitors ? 'Abre su ficha' : 'Abre su contacto'
+                }
                 style={styles.monitor}
               >
                 {body}
@@ -200,15 +225,6 @@ function Body({
                 />
                 <PressableFeedback.Highlight />
               </PressableFeedback>
-            ) : (
-              <View
-                key={m.id}
-                style={styles.monitor}
-                accessible
-                accessibilityLabel={`${m.firstName} ${m.lastName}, monitor`}
-              >
-                {body}
-              </View>
             );
           })}
         </Section>
@@ -265,6 +281,7 @@ function Body({
         <SyncBadge generatedAt={generatedAt} />
       </View>
       <HealthSheet person={healthFor} onClose={() => setHealthFor(null)} />
+      <MonitorCardSheet person={cardFor} onClose={() => setCardFor(null)} />
     </>
   );
 }
