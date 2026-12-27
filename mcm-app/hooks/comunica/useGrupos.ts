@@ -8,7 +8,7 @@
 //   · Con conexión se precargan las fichas y fotos de TUS grupos, de cuatro en
 //     cuatro: el sábado sin cobertura se abren sin haberlas visitado.
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   onlineManager,
   useQueryClient,
@@ -38,6 +38,7 @@ export const GRUPOS_KEYS = {
   person: (pid: string) => ['grupos', 'person', pid],
   personal: (pid: string) => ['grupos', 'personal', pid],
   health: (pid: string) => ['grupos', 'health', pid],
+  monitorCard: (id: string) => ['grupos', 'monitorCard', id],
 } as const;
 
 /** Lo que nunca se guarda vive en memoria un minuto. */
@@ -124,6 +125,52 @@ export function useHealth(personId: string, enabled: boolean) {
     enabled: enabled && !!personId,
     retry: false,
   });
+}
+
+/**
+ * La tarjeta de un monitor/a: lo que un compañero puede ver de él. Puede
+ * llevar alergias, así que va como la salud: con conexión y nunca en el móvil.
+ */
+export function useMonitorCard(monitorId: string) {
+  return useAreaQuery({
+    key: GRUPOS_KEYS.monitorCard(monitorId),
+    route: 'monitorCard',
+    fetch: () => getComunicaApi().getMonitorCard(monitorId),
+    gcTime: SECRET_GC_MS,
+    staleTime: STALE.fresh,
+    enabled: !!monitorId,
+    retry: false,
+  });
+}
+
+/**
+ * «Hoy le estoy cubriendo»: abre los datos del grupo, solo hoy. No va por la
+ * cola (sin conexión no abriría nada): o sale, o se dice. Al salir, se vuelve
+ * a pedir lo de ese grupo.
+ */
+export function useCoverGroup(groupId: string) {
+  const qc = useQueryClient();
+  const [covering, setCovering] = useState(false);
+  const cover = useCallback(async (): Promise<boolean> => {
+    setCovering(true);
+    try {
+      await getComunicaApi().coverGroup(groupId);
+      await Promise.all(
+        [
+          GRUPOS_KEYS.group(groupId),
+          ['grupos', 'person'],
+          ['grupos', 'personal'],
+          ['grupos', 'health'],
+        ].map((k) => qc.invalidateQueries({ queryKey: areaKey(k) })),
+      );
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setCovering(false);
+    }
+  }, [qc, groupId]);
+  return { cover, covering };
 }
 
 // ── Escrituras (por la cola) ────────────────────────────────────────────────

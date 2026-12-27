@@ -134,6 +134,11 @@ export const Me = z.object({
    * no. No pide papel de equipo: un gestor puede no ser monitor.
    */
   managesEvents: z.boolean().optional(),
+  /**
+   * La huella de la matriz de privacidad de la delegación de trabajo: si
+   * cambia, la app borra las fichas que tenga guardadas. Solo con papel.
+   */
+  privacyTag: z.string().optional(),
 });
 export type Me = z.infer<typeof Me>;
 
@@ -1287,6 +1292,11 @@ export const ParticipantRow = PersonSummary.omit({ schoolLevel: true }).extend({
   groupId: Id.nullable(),
   /** Sin grupo: la relación a la que se le puede poner grupo. */
   unassignedMembershipId: Id.optional(),
+  /**
+   * También es monitor/a de la delegación: su ficha solo la abren coordinación
+   * y acompañamiento; al resto, su tarjeta (`GET /v1/monitors/:id/card`).
+   */
+  isMonitor: z.boolean().optional(),
 });
 export type ParticipantRow = z.infer<typeof ParticipantRow>;
 
@@ -1318,8 +1328,33 @@ export const GroupDetail = read({
   group: GroupSummary,
   monitors: z.array(MonitorRow),
   participants: z.array(ParticipantRow),
+  /**
+   * «Hoy le estoy cubriendo» (`POST /v1/groups/:id/cover`): `available` = no es
+   * tu grupo y te falta algo de sus participantes; `today` = ya lo estás
+   * cubriendo hoy. Sin el campo, no hay botón.
+   */
+  cover: z.enum(['available', 'today']).optional(),
 });
 export type GroupDetail = z.infer<typeof GroupDetail>;
+
+/**
+ * `POST /v1/groups/:id/cover` — «Hoy le estoy cubriendo»: abre los teléfonos y
+ * la salud de los participantes de ese grupo, solo ese día (de Madrid). Queda
+ * apuntado y coordinación lo ve. Sin cuerpo; repetirlo no hace nada.
+ */
+export const CoverResult = z.object({ day: Day });
+export type CoverResult = z.infer<typeof CoverResult>;
+
+/**
+ * Lo que la delegación no deja ver a quien pide (la matriz de privacidad de
+ * Comunica Tools). El dato NO viaja; esto solo dice que está oculto, para no
+ * confundirlo con «no está en el CRM». Claves de un participante: `allergies`,
+ * `treatments`, `conditions`, `phones`, `mail`, `address`, `document`,
+ * `consents`, `notices`; de un monitor: `phones`, `mail`, `allergies`,
+ * `health`, `identity`, `paperwork`, `assessments`, `accompaniment`. Texto
+ * libre a propósito: una clave nueva no puede romper una app vieja.
+ */
+export const Hidden = z.array(z.string());
 
 export const Guardian = z.object({
   id: Id,
@@ -1591,6 +1626,13 @@ export const ParticipantProfile = read({
       reasons: z.record(Id, z.string()),
     })
     .nullable(),
+  /**
+   * Lo oculto a quien pide: `consents` viene entonces todo a `null`, `notices`
+   * y `guardians` vacíos, y los teléfonos no vienen.
+   */
+  hidden: Hidden.optional(),
+  /** Parte de esto lo ve solo hoy (cubre el grupo, o un evento): no se guarda. */
+  temporary: z.boolean().optional(),
 });
 export type ParticipantProfile = z.infer<typeof ParticipantProfile>;
 
@@ -1622,6 +1664,7 @@ export const PersonalData = read({
   stageLabel: z.string().optional(),
   comLevelLabel: z.string().optional(),
   personNumber: z.string().optional(),
+  hidden: Hidden.optional(),
 });
 export type PersonalData = z.infer<typeof PersonalData>;
 
@@ -2270,8 +2313,34 @@ export const MonitorDetail = read({
     academic: z.string().optional(),
     personal: z.array(LabelValue),
   }),
+  /** Lo oculto a quien pide: esas listas del papeleo vienen vacías. */
+  hidden: Hidden.optional(),
 });
 export type MonitorDetail = z.infer<typeof MonitorDetail>;
+
+/**
+ * `GET /v1/monitors/:id/card` — la tarjeta de un monitor/a de la delegación:
+ * lo que un compañero puede ver (la ficha es de coordinación y acompañamiento).
+ * Puede llevar alergias: nunca se guarda en el móvil.
+ */
+export const MonitorCard = read({
+  monitor: MonitorRow.extend({
+    /** Los grupos que lleva y pasan lista. */
+    groups: z.array(
+      z.object({ id: Id, code: z.string().nullable(), name: z.string() }),
+    ),
+  }),
+  mobile: Phone.optional(),
+  otherPhone: Phone.optional(),
+  email: z.string().optional(),
+  /** Ha pedido que no se le llame (solo si se ve su teléfono). */
+  doNotCall: z.boolean().optional(),
+  allergies: z.array(
+    z.object({ kind: z.enum(['allergies', 'intolerances']), text: z.string() }),
+  ),
+  hidden: Hidden,
+});
+export type MonitorCard = z.infer<typeof MonitorCard>;
 
 export const FOLLOW_UP_TYPES = [
   'incident',
@@ -2584,6 +2653,8 @@ export const HEALTH_KINDS_OTHER: readonly HealthKind[] = ['illnesses', 'other'];
 export const HealthNote = read({
   personId: Id,
   items: z.array(z.object({ kind: HealthKind, text: z.string() })),
+  /** Lo oculto a quien pide (`allergies`, `treatments`, `conditions`). */
+  hidden: Hidden.optional(),
 });
 export type HealthNote = z.infer<typeof HealthNote>;
 
@@ -3214,6 +3285,12 @@ export const ROUTES = {
     response: GroupPeople,
     persist: true,
   },
+  coverGroup: {
+    method: 'POST',
+    path: '/v1/groups/:id/cover',
+    response: CoverResult,
+    persist: false,
+  },
   person: {
     method: 'GET',
     path: '/v1/people/:id',
@@ -3363,6 +3440,13 @@ export const ROUTES = {
     path: '/v1/monitors/:id',
     response: MonitorDetail,
     persist: true,
+  },
+  monitorCard: {
+    method: 'GET',
+    path: '/v1/monitors/:id/card',
+    response: MonitorCard,
+    // Puede llevar alergias: como la salud, nunca al disco.
+    persist: false,
   },
   followUps: {
     method: 'GET',

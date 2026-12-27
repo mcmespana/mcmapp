@@ -329,6 +329,7 @@ describe('servidor falso', () => {
       people: await s.getPeople(),
       group: await s.getGroupDetail(gid),
       groupPeople: await s.getGroupPeople(gid),
+      coverGroup: await s.coverGroup(gid),
       person: await s.getPerson(roll.entries[0].person.id),
       personal: await s.getPersonal(roll.entries[0].person.id),
       createNotice: await s.createNotice(roll.entries[0].person.id, {
@@ -405,6 +406,7 @@ describe('servidor falso', () => {
         },
       ),
       monitor: await s.getMonitor(s.data.groups[0].monitorIds[0]),
+      monitorCard: await s.getMonitorCard(s.data.groups[0].monitorIds[0]),
       followUps: await s.getFollowUps(s.data.groups[0].monitorIds[0]),
       createFollowUp: await s.createFollowUp(s.data.groups[0].monitorIds[0], {
         clientId: CLIENT(25),
