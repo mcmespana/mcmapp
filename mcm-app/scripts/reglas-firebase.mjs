@@ -514,13 +514,27 @@ async function intentos(horas) {
     s.points.reduce((n, p) => n + Number(p.value.int64Value ?? 0), 0);
   di(`Reglas en las últimas ${horas} h:`);
   if (!series.length) di('· Google no tiene datos de ese rato.');
+  // Lo permitido en ese minuto ayuda a saber quién era: un repaso del editor lee
+  // cientos de cosas seguidas; una persona, unas pocas.
+  const permitidas = new Map();
+  for (const s of series) {
+    if (s.metric?.labels?.result !== 'ALLOW') continue;
+    for (const p of s.points) {
+      const k = p.interval.startTime;
+      permitidas.set(k, (permitidas.get(k) ?? 0) + Number(p.value.int64Value));
+    }
+  }
   for (const s of series) {
     const { result, request_method: metodo } = s.metric?.labels ?? {};
     di(`· ${result} ${metodo}: ${suma(s)}`);
     if (result === 'ALLOW') continue;
     for (const p of [...s.points].reverse()) {
       const n = Number(p.value.int64Value ?? 0);
-      if (n) di(`    ${hora(Date.parse(p.interval.startTime))}: ${n}`);
+      const cuando = p.interval.startTime;
+      if (!n) continue;
+      di(
+        `    ${hora(Date.parse(cuando))}: ${n} (y ${permitidas.get(cuando) ?? 0} permitidas)`,
+      );
     }
   }
 }
