@@ -12,6 +12,9 @@
   Audio API 1.0.3 y los avisos de seguridad que se arreglan sin saltos. `expo-doctor`: 20 de 20. Lleva código nativo.
 - **heroui-native 1.1.2** ya trae el arreglo de la web que llevábamos en un parche: el parche se quita.
 - `npm run eas:build*` baja antes las canciones de hoy, para que la app recién instalada no salga con las de hace meses.
+- **Sentry revisado antes de la build**: «Continuar con Apple» se reintenta si el iPhone aún no estaba listo para enseñarlo (MCMAPP-1X), y
+  quitar el temporizador de oración de la pantalla de bloqueo ya no cuenta como fallo (MCMAPP-4E). Audio API 1.0.3 trae el arreglo del cierre
+  de la app al cambiar la salida de audio (MCMAPP-3W).
 
 ## 2026-12-27 21:31 — Reglas de Firebase desplegadas
 

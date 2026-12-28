@@ -8,7 +8,7 @@
 
 import { routeNameForTab } from '@/utils/tabRoutes';
 import { View, StyleSheet } from 'react-native';
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 
 import type { TabConfig } from '@/constants/tabsCatalog';
 import CompactTabBar from '@/components/tabs/CompactTabBar';

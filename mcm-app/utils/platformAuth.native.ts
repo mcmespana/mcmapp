@@ -155,6 +155,24 @@ export async function isAppleSignInAvailable(): Promise<boolean> {
   }
 }
 
+/**
+ * iOS a veces no tiene aún ventana activa donde enseñar la hoja de Apple (al
+ * arrancar o con otra hoja cerrándose): «no active window is available»
+ * (Sentry MCMAPP-1X, en los aparatos con los que Apple revisa la app). Un
+ * reintento un poco después, como las hojas (`presentWithRetry`).
+ */
+const APPLE_RETRY_MS = 600;
+
+async function appleSignInWithRetry<T>(present: () => Promise<T>): Promise<T> {
+  try {
+    return await present();
+  } catch (err) {
+    if (!/no active window/i.test(String((err as Error)?.message))) throw err;
+    await new Promise((resolve) => setTimeout(resolve, APPLE_RETRY_MS));
+    return present();
+  }
+}
+
 export async function doAppleSignIn(auth: Auth): Promise<UserCredential> {
   try {
     if (Platform.OS !== 'ios') {
@@ -165,12 +183,14 @@ export async function doAppleSignIn(auth: Auth): Promise<UserCredential> {
     }
 
     const AppleAuthentication = getAppleAuthentication();
-    const appleCredential = await AppleAuthentication.signInAsync({
-      requestedScopes: [
-        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-      ],
-    });
+    const appleCredential = await appleSignInWithRetry(() =>
+      AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+      }),
+    );
 
     if (!appleCredential.identityToken) {
       throw new AuthError(

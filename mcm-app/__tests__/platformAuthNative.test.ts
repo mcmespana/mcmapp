@@ -290,6 +290,22 @@ describe('Apple Sign-In', () => {
     expect(mockSignInWithCredential).toHaveBeenCalledTimes(1);
   });
 
+  it('reintenta una vez si iOS aún no tiene ventana activa', async () => {
+    const auth = await loadPlatformAuth('ios');
+    mockAppleSignInAsync
+      .mockReset()
+      .mockRejectedValueOnce(
+        new Error(
+          "Couldn't present the Sign in with Apple sheet because no active window is available",
+        ),
+      )
+      .mockResolvedValueOnce({ identityToken: 'apple-token' });
+
+    await auth.doAppleSignIn(fakeAuth);
+
+    expect(mockAppleSignInAsync).toHaveBeenCalledTimes(2);
+  });
+
   it('normaliza la cancelación de Apple (ERR_REQUEST_CANCELED)', async () => {
     const auth = await loadPlatformAuth('ios');
     mockAppleSignInAsync.mockRejectedValue(
