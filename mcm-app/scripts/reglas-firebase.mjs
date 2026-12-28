@@ -8,7 +8,7 @@
  *   node scripts/reglas-firebase.mjs vigilar --minutos=60
  *   node scripts/reglas-firebase.mjs volver      # las que había antes
  *   node scripts/reglas-firebase.mjs diario      # ¿siguen siendo las del repo?
- *   node scripts/reglas-firebase.mjs intentos    # bloqueos por hora (Google)
+ *   node scripts/reglas-firebase.mjs intentos    # bloqueos por minuto (Google)
  *
  * Lo normal es lanzarlo desde GitHub (`deploy-firebase-rules.yml`). La llave
  * sale de `FIREBASE_SERVICE_ACCOUNT_JSON` (Actions) o de `FIREBASE_DB_SECRET`;
@@ -471,7 +471,7 @@ async function diario() {
 }
 
 /**
- * Cuántas operaciones ha bloqueado Firebase, hora a hora. Lo apunta Google
+ * Cuántas operaciones ha bloqueado Firebase, minuto a minuto. Lo apunta Google
  * (Cloud Monitoring, unas seis semanas) y no dice ni la ruta ni quién: eso solo
  * se ve en directo, con `vigilar`.
  */
@@ -491,7 +491,7 @@ async function intentos(horas) {
       'metric.type="firebasedatabase.googleapis.com/rules/evaluation_count"',
     'interval.startTime': new Date(ahora - horas * 3600e3).toISOString(),
     'interval.endTime': new Date(ahora).toISOString(),
-    'aggregation.alignmentPeriod': '3600s',
+    'aggregation.alignmentPeriod': '60s',
     'aggregation.perSeriesAligner': 'ALIGN_SUM',
     'aggregation.crossSeriesReducer': 'REDUCE_SUM',
   };
@@ -520,7 +520,7 @@ async function intentos(horas) {
     if (result === 'ALLOW') continue;
     for (const p of [...s.points].reverse()) {
       const n = Number(p.value.int64Value ?? 0);
-      if (n) di(`    hasta ${hora(Date.parse(p.interval.endTime))}: ${n}`);
+      if (n) di(`    ${hora(Date.parse(p.interval.startTime))}: ${n}`);
     }
   }
 }
