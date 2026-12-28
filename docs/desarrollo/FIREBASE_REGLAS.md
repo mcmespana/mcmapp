@@ -15,7 +15,8 @@
    - **En rojo**: no ha cambiado nada, se han vuelto a poner solas las de antes.
 
 «Vigilar una hora» sigue sola después. Si a alguien se le deniega algo que
-necesita, vuelve a poner las de antes y GitHub manda un correo.
+necesita, GitHub manda un correo, pero las reglas se quedan puestas: volver a
+las de antes lo decide una persona con el botón.
 
 **Si aun así algo va raro**: el mismo botón con **volver**. Tarda unos segundos.
 
@@ -187,8 +188,8 @@ propósito** en vez de aprobarla en silencio.
 
 `vigilar` escucha una hora lo que se permite y lo que se deniega. Lo que es
 normal que se deniegue está en `NORMALES`, dentro del script; cualquier otra
-cosa hace volver atrás. **Una ruta que deba quedar cerrada y que alguna app
-antigua siga pidiendo se añade ahí**, o el despliegue se deshará solo.
+cosa sale en rojo y avisa, sin tocar las reglas. **Una ruta que deba quedar
+cerrada y que alguna app antigua siga pidiendo se añade ahí**, o avisará siempre.
 
 El workflow (`.github/workflows/deploy-firebase-rules.yml`):
 

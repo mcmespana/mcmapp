@@ -429,17 +429,11 @@ async function exigeSinDenegadas(segundos) {
   normales.slice(0, 200).forEach((n) => di(`  ${n}`));
 }
 
+/** Solo avisa (sale en rojo y GitHub manda un correo): no toca las reglas. */
 async function vigilar(segundos) {
   if (abiertas(await leeReglas()))
     return di('· No hay reglas puestas que vigilar.');
-  try {
-    await exigeSinDenegadas(segundos);
-  } catch (e) {
-    const anterior = (await lee('_config/reglas'))?.anterior;
-    if (!anterior || !(e instanceof Fallo)) throw e;
-    await deshaz(anterior);
-    throw new Fallo(`${e.message}\n  He vuelto a poner las reglas de antes.`);
-  }
+  await exigeSinDenegadas(segundos);
 }
 
 async function volver() {

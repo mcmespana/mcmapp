@@ -173,7 +173,7 @@ const ENSAYOS = [
     },
   ],
   [
-    'vigilando: si a alguien se le deniega algo que nadie había previsto, vuelve',
+    'vigilando: si a alguien se le deniega algo que nadie había previsto, avisa y no toca las reglas',
     async (ns) => {
       await prepara(ns);
       const f = sin('surveyReports');
@@ -194,7 +194,7 @@ const ENSAYOS = [
         r.codigo === 1 &&
         r.salida.includes('/surveyReports/…/data') &&
         !r.salida.includes('/users') &&
-        (await iguales(ns, ABIERTAS))
+        (await iguales(ns, fs.readFileSync(f, 'utf8')))
       );
     },
   ],
