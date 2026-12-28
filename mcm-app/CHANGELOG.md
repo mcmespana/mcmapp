@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-27 21:31 — Reglas de Firebase desplegadas
+
+- **Puestas en producción el 27/12/2026 a las 21:29.** Los datos de cada persona (`/users`) solo los lee ella, y nadie puede hacerse
+  administrador. Las dos banderas de `/_config` están encendidas: el panel sigue igual, menos **Usuarios**, que necesita `FIREBASE_DB_SECRET`
+  en Vercel.
+- Desde ahora, lo que cambie en `database.rules.json` se despliega solo al entrar en `main`. No se tocan a mano en la consola.
+- `/notifications` lleva índice por `createdAt`.
+- La app no cambia.
+
 ## 2026-12-27 05:10 — Expo Observe en marcha
 
 - `expo-observe` estaba instalado sin usar: ahora mide el arranque, la descarga de las OTA y los crashes nativos, en la pestaña Observe de expo.dev (`utils/observe.ts`, `docs/desarrollo/OBSERVE.md`).

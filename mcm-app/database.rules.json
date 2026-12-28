@@ -470,7 +470,8 @@
      * ------------------------------------------------------------------ */
     "notifications": {
       ".read": true,
-      ".write": "root.child('_config/legacyNotificationsOpen').val() === true"
+      ".write": "root.child('_config/legacyNotificationsOpen').val() === true",
+      ".indexOn": ["createdAt"]
     },
 
     /* ------------------------------------------------------------------ *

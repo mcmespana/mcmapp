@@ -178,6 +178,8 @@ export function comunicaTheme(isDark: boolean) {
     ),
     warningText: isDark ? brand.yellow : base.text,
     warningIcon: ToastColors.warning,
+    /** Lo que está puesto pero aún no hecho (el momento programado). */
+    plannedFill: brand.info,
     /** Rojo legible como texto («3 ausencias seguidas»), en los dos modos. */
     dangerText: readableOn(SwipeColors.remove, base.card),
     /** Chips: fondo suave + texto legible por tono. */
