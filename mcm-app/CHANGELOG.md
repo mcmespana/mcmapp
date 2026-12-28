@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-28 22:21 — Reglas de Firebase: la vigilancia avisa y no las quita
+
+- Si en la hora siguiente a un despliegue se bloquea algo necesario, GitHub avisa y las reglas se quedan puestas. Volver a las de antes
+  es siempre cosa de una persona, con el botón. Un despliegue que falla al momento sí deja las que había.
+- `comprobar` cuenta lo permitido y lo bloqueado en las últimas 48 horas, y la vigilancia apunta qué zona se bloqueó.
+- La app no cambia.
+
 ## 2026-12-27 21:31 — Reglas de Firebase desplegadas
 
 - **Puestas en producción el 27/12/2026 a las 21:29.** Los datos de cada persona (`/users`) solo los lee ella, y nadie puede hacerse
