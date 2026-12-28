@@ -8,6 +8,7 @@
  *   node scripts/reglas-firebase.mjs vigilar --minutos=60
  *   node scripts/reglas-firebase.mjs volver      # las que había antes
  *   node scripts/reglas-firebase.mjs diario      # ¿siguen siendo las del repo?
+ *   node scripts/reglas-firebase.mjs intentos    # bloqueos por hora (Google)
  *
  * Lo normal es lanzarlo desde GitHub (`deploy-firebase-rules.yml`). La llave
  * sale de `FIREBASE_SERVICE_ACCOUNT_JSON` (Actions) o de `FIREBASE_DB_SECRET`;
@@ -44,15 +45,17 @@ const di = (...x) => console.log(...x);
 
 // ── La llave ────────────────────────────────────────────────────────────────
 
+const AMBITO =
+  'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email';
+
 /** Cambia la cuenta de servicio por un pase de una hora. */
-async function paseDeCuenta(json) {
+async function paseDeCuenta(json, scope = AMBITO) {
   const cuenta = JSON.parse(json);
   const ahora = Math.floor(Date.now() / 1000);
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const sinFirma = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
     iss: cuenta.client_email,
-    scope:
-      'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
+    scope,
     aud: 'https://oauth2.googleapis.com/token',
     iat: ahora,
     exp: ahora + 3600,
@@ -240,11 +243,32 @@ const tapa = (ruta) =>
     .map((t) => (/\d{4}|^.{16,}$/.test(t) ? '…' : t))
     .join('/');
 
-/** Escucha a Firebase `segundos` y devuelve lo que se ha denegado sin querer. */
+const hora = (ms) =>
+  new Date(ms).toLocaleString('es-ES', {
+    timeZone: 'Europe/Madrid',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+/** Qué clase de programa ha sido, sin nada que señale a una persona. */
+function desdeDonde(cliente) {
+  const quien = String(cliente?.userAgent?.userAgentString ?? '');
+  if (/curl|python|node|undici|wget|go-http/i.test(quien)) return 'un programa';
+  if (/okhttp|cfnetwork|darwin|dalvik|expo/i.test(quien)) return 'un móvil';
+  if (/mozilla/i.test(quien)) return 'un navegador';
+  return 'sin identificar';
+}
+
+/**
+ * Escucha a Firebase `segundos` y devuelve lo que se ha denegado: sin querer
+ * (`inesperadas`) y como debe ser (`normales`, para poder contar quién llama).
+ */
 async function vigila(segundos) {
   const inesperadas = new Map();
+  const normales = [];
   let operaciones = 0;
-  let normales = 0;
   const corta = new AbortController();
   const fin = Date.now() + segundos * 1000;
   let reloj = setTimeout(() => corta.abort(), segundos * 1000);
@@ -255,7 +279,13 @@ async function vigila(segundos) {
     if (suceso.allowed !== false) return;
     const ruta = suceso.path.join('/');
     if (esNormal(String(suceso.name), ruta)) {
-      normales += 1;
+      // De lo cerrado, solo la primera parte: detrás van uid y códigos.
+      const zona = /^(users|panueloTrades)\//.test(ruta)
+        ? `${suceso.path[0]}/…`
+        : tapa(ruta);
+      normales.push(
+        `${hora(suceso.timestamp ?? Date.now())} · /${zona} (${suceso.name}) · ${desdeDonde(suceso.client)}`,
+      );
       return;
     }
     if (inesperadas.size === 0) {
@@ -394,8 +424,9 @@ async function exigeSinDenegadas(segundos) {
     );
   }
   di(
-    `✓ ${operaciones} operaciones de verdad en ${Math.round(segundos / 60)} min, ninguna denegada sin querer (${normales} bien denegadas).`,
+    `✓ ${operaciones} operaciones de verdad en ${Math.round(segundos / 60)} min, ninguna denegada sin querer (${normales.length} bien denegadas).`,
   );
+  normales.slice(0, 200).forEach((n) => di(`  ${n}`));
 }
 
 async function vigilar(segundos) {
@@ -439,6 +470,61 @@ async function diario() {
   di('✓ Las reglas puestas son las del repositorio y todo se lee bien.');
 }
 
+/**
+ * Cuántas operaciones ha bloqueado Firebase, hora a hora. Lo apunta Google
+ * (Cloud Monitoring, unas seis semanas) y no dice ni la ruta ni quién: eso solo
+ * se ve en directo, con `vigilar`.
+ */
+async function intentos(horas) {
+  const json = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!json) return di('· Los intentos solo se pueden contar desde GitHub.');
+  const pase = await paseDeCuenta(
+    json,
+    'https://www.googleapis.com/auth/monitoring.read',
+  );
+  const url = new URL(
+    `https://monitoring.googleapis.com/v3/projects/${JSON.parse(json).project_id}/timeSeries`,
+  );
+  const ahora = Date.now();
+  const pregunta = {
+    filter:
+      'metric.type="firebasedatabase.googleapis.com/rules/evaluation_count"',
+    'interval.startTime': new Date(ahora - horas * 3600e3).toISOString(),
+    'interval.endTime': new Date(ahora).toISOString(),
+    'aggregation.alignmentPeriod': '3600s',
+    'aggregation.perSeriesAligner': 'ALIGN_SUM',
+    'aggregation.crossSeriesReducer': 'REDUCE_SUM',
+  };
+  for (const [k, v] of Object.entries(pregunta)) url.searchParams.set(k, v);
+  for (const campo of ['metric.label.result', 'metric.label.request_method']) {
+    url.searchParams.append('aggregation.groupByFields', campo);
+  }
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${pase}` },
+  });
+  const cuerpo = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const porque = cuerpo.error?.details?.find((d) => d.reason)?.reason;
+    return di(
+      `· Google no deja contar los intentos (${res.status} ${porque ?? cuerpo.error?.status ?? ''}).`,
+    );
+  }
+  const series = cuerpo.timeSeries ?? [];
+  const suma = (s) =>
+    s.points.reduce((n, p) => n + Number(p.value.int64Value ?? 0), 0);
+  di(`Reglas en las últimas ${horas} h:`);
+  if (!series.length) di('· Google no tiene datos de ese rato.');
+  for (const s of series) {
+    const { result, request_method: metodo } = s.metric?.labels ?? {};
+    di(`· ${result} ${metodo}: ${suma(s)}`);
+    if (result === 'ALLOW') continue;
+    for (const p of [...s.points].reverse()) {
+      const n = Number(p.value.int64Value ?? 0);
+      if (n) di(`    hasta ${hora(Date.parse(p.interval.endTime))}: ${n}`);
+    }
+  }
+}
+
 // ── Arranque ────────────────────────────────────────────────────────────────
 
 const [orden, ...opciones] = process.argv.slice(2);
@@ -455,6 +541,12 @@ const ORDENES = {
   vigilar: () => vigilar(minutos * 60),
   volver,
   diario,
+  intentos: () =>
+    intentos(
+      Number(
+        opciones.find((o) => o.startsWith('--horas='))?.split('=')[1] ?? 24,
+      ),
+    ),
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

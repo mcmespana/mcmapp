@@ -69,6 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node scripts/reglas-firebase.mjs comprobar
+      - run: node scripts/reglas-firebase.mjs intentos --horas=48
 
   desplegar:
     name: Desplegar
