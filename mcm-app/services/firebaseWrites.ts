@@ -9,7 +9,7 @@
  * decidiendo su ruta y forma de payload.
  */
 import * as Network from 'expo-network';
-import { getDatabase, ref, push, set } from 'firebase/database';
+import { getDatabase, onValue, ref, push, set } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { withRetry } from '@/hooks/useFirebaseData';
 import { isPermissionDenied } from '@/utils/firebaseErrors';
@@ -31,6 +31,26 @@ export async function assertOnline(): Promise<void> {
   }
   // El texto lo reconoce `isOfflineError`: no va a Sentry como si fuera fallo.
   if (offline) throw new Error('Network request failed (sin conexión)');
+}
+
+/**
+ * Avisa cuando hay conexión con Firebase: al apuntarse, si ya la hay, y cada
+ * vez que se recupera. Devuelve cómo dejar de escuchar.
+ */
+export function onConnected(cb: () => void): () => void {
+  const failed = (e: unknown) => logger.warn('firebase: conexión', e);
+  try {
+    return onValue(
+      ref(getDatabase(getFirebaseApp()), '.info/connected'),
+      (snap) => {
+        if (snap.val() === true) cb();
+      },
+      failed,
+    );
+  } catch (e) {
+    failed(e);
+    return () => {};
+  }
 }
 
 /** RTDB rechaza `undefined`; lo quitamos igual que ya hacían los servicios

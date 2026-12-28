@@ -4,14 +4,22 @@
  */
 let mockGetIdToken: () => Promise<string>;
 let mockSignedIn = true;
+/** Lo que hace la sesión guardada mientras se lee del móvil. */
+let mockAuthReady: () => Promise<void>;
+let mockConnected: (yes: boolean) => void;
 jest.mock('firebase/database', () => ({
   getDatabase: jest.fn(),
   ref: jest.fn(),
   get: jest.fn(async () => ({ val: () => 'https://cantoral.test' })),
+  onValue: (_ref: unknown, next: (snap: { val(): unknown }) => void) => {
+    mockConnected = (yes) => next({ val: () => yes });
+    return () => {};
+  },
 }));
 jest.mock('@/utils/firebaseApp', () => ({ getFirebaseApp: jest.fn() }));
 jest.mock('@/utils/firebaseAuth', () => ({
   getFirebaseAuth: () => ({
+    authStateReady: () => mockAuthReady(),
     currentUser: mockSignedIn ? { getIdToken: () => mockGetIdToken() } : null,
   }),
 }));
@@ -55,6 +63,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   await AsyncStorage.setItem(KEY, JSON.stringify([queued('uno')]));
   mockSignedIn = true;
+  mockAuthReady = async () => {};
   mockGetIdToken = async () => 'pase';
   received = [];
   answer = async () => 200;
@@ -119,6 +128,23 @@ it('el control antirrobots de Vercel no es un rechazo: nada se pierde', async ()
   expect(await service.flushOutbox()).toBe(1);
   expect((await save('dos')).where).toBe('queued');
   expect(await stored()).toEqual(['uno', 'dos']);
+});
+
+it('lo pendiente sale solo al haber conexión, sin abrir el editor', async () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  // Recién abierta la app: la sesión aún se está leyendo.
+  mockSignedIn = false;
+  mockAuthReady = async () => {
+    mockSignedIn = true;
+  };
+  service.flushOutboxWhenOnline();
+  mockConnected(false);
+  await tick();
+  expect(received).toEqual([]);
+  mockConnected(true);
+  await tick();
+  expect(received).toEqual(['uno']);
+  expect(await stored()).toEqual([]);
 });
 
 describe('dos cosas a la vez', () => {

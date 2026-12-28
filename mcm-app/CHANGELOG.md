@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2026-12-28 22:50 — Repaso antes de la build 2.8
+
+- **Los cambios de canciones guardados sin red salen solos.** La app decía «se enviará solo en cuanto vuelva», pero solo lo intentaba con el
+  editor de canciones abierto. Ahora lo hace al abrir la app, al volver a ella y al recuperar la conexión (`flushOutboxWhenOnline`).
+- **Dependencias al día** para una build que dura meses: Expo 58.1.5 y lo que pide (Router 58.1, Worklets 0.13.3), Firebase 13.5,
+  Audio API 1.0.3 y los avisos de seguridad que se arreglan sin saltos. `expo-doctor`: 20 de 20. Lleva código nativo.
+- **heroui-native 1.1.2** ya trae el arreglo de la web que llevábamos en un parche: el parche se quita.
+- `npm run eas:build*` baja antes las canciones de hoy, para que la app recién instalada no salga con las de hace meses.
+
 ## 2026-12-27 21:31 — Reglas de Firebase desplegadas
 
 - **Puestas en producción el 27/12/2026 a las 21:29.** Los datos de cada persona (`/users`) solo los lee ella, y nadie puede hacerse

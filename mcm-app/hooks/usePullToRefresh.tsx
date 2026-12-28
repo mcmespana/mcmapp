@@ -11,9 +11,12 @@ export function usePullToRefresh(refresh: () => Promise<void>, tint: string) {
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await refresh();
-    h.tap();
-    setRefreshing(false);
+    try {
+      await refresh();
+      h.tap();
+    } finally {
+      setRefreshing(false);
+    }
   }, [refresh]);
   const refreshControl =
     Platform.OS === 'web' ? undefined : (

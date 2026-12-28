@@ -4,12 +4,11 @@
  * (de Firebase si no contesta; las dos son de lectura pública) y las deja en `assets/cantoral/semilla.json`, para que la
  * primera vez sin internet el cantoral no salga vacío (`utils/catalogSeed.ts`).
  *
- * La lanzan los workflows de OTA y de build; a mano, `node
- * scripts/snapshot-cantoral.mjs`. No es un script de `package.json` a
- * propósito: tocar ese fichero marca la OTA como cambio nativo.
+ * La lanzan los workflows de OTA y de build y `npm run eas:build*`. Si el
+ * cantoral llega vacío falla y deja la semilla que hubiera; con `--si-se-puede`
+ * (la build a mano) lo avisa y sigue con esa.
  *
- * Necesita `EXPO_PUBLIC_FIREBASE_DATABASE_URL` en el entorno. Si el cantoral
- * llega vacío falla y deja la semilla que hubiera.
+ * `EXPO_PUBLIC_FIREBASE_DATABASE_URL` solo hace falta si la web no contesta.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,6 +26,7 @@ const base = (process.env.EXPO_PUBLIC_FIREBASE_DATABASE_URL ?? '').replace(
 );
 
 async function read(path) {
+  if (!base) throw new Error('falta EXPO_PUBLIC_FIREBASE_DATABASE_URL');
   const res = await fetch(`${base}/${path}.json`, {
     signal: AbortSignal.timeout(60_000),
   });
@@ -91,7 +91,6 @@ const fromFirebase = () =>
   Promise.all([node('songs'), node('songs/tags').catch(() => undefined)]);
 
 async function main() {
-  if (!base) throw new Error('falta EXPO_PUBLIC_FIREBASE_DATABASE_URL');
   const [songs, songTags] = await fromWeb().catch((e) => {
     process.stderr.write(`${e.message}: la semilla sale de Firebase.
 `);
@@ -118,5 +117,6 @@ async function main() {
 
 main().catch((e) => {
   process.stderr.write(`snapshot-cantoral: ${e.message}\n`);
-  process.exit(1);
+  if (!process.argv.includes('--si-se-puede')) process.exit(1);
+  process.stderr.write('Se sigue con la semilla que ya había.\n');
 });

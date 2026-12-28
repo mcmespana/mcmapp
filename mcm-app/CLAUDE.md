@@ -518,9 +518,8 @@ la hoja está abierta o cerrándose. `onCloseComplete` llega una sola vez al
 acabar de cerrarse (para abrir otra cosa detrás). No uses el `BottomSheet` de
 heroui a pelo.
 
-> ⚠️ heroui 1.1.1 necesita `patches/heroui-native+1.1.1.patch` para no tumbar
-> la web (`Platform.constants` no existe en react-native-web; test
-> `herouiWebPlatformConstants`). En web las clases BEM de heroui no se aplican:
+> heroui 1.1.2 ya trae el arreglo de `Platform.constants` en web (antes iba en
+> un parche nuestro); lo vigila el test `herouiWebPlatformConstants`. En web las clases BEM de heroui no se aplican:
 > el padding de la hoja va por `style`.
 
 **Accordion** (custom en esta app — ver ProfundizaScreen.tsx):
