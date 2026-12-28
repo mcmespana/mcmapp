@@ -69,6 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node scripts/reglas-firebase.mjs comprobar
+      - run: node scripts/reglas-firebase.mjs intentos --horas=48
 
   desplegar:
     name: Desplegar
@@ -88,7 +89,7 @@ jobs:
 
   # Aparte, para que «Desplegar» salga en verde en un minuto y no en una hora.
   vigilar:
-    name: Vigilar una hora (y deshacer si algo se deniega)
+    name: Vigilar una hora (solo avisa)
     needs: desplegar
     if: needs.desplegar.outputs.desplegado == 'si'
     runs-on: ubuntu-latest

@@ -16,6 +16,13 @@
   quitar el temporizador de oración de la pantalla de bloqueo ya no cuenta como fallo (MCMAPP-4E). Audio API 1.0.3 trae el arreglo del cierre
   de la app al cambiar la salida de audio (MCMAPP-3W).
 
+## 2026-12-28 22:21 — Reglas de Firebase: la vigilancia avisa y no las quita
+
+- Si en la hora siguiente a un despliegue se bloquea algo necesario, GitHub avisa y las reglas se quedan puestas. Volver a las de antes
+  es siempre cosa de una persona, con el botón. Un despliegue que falla al momento sí deja las que había.
+- `comprobar` cuenta lo permitido y lo bloqueado en las últimas 48 horas, y la vigilancia apunta qué zona se bloqueó.
+- La app no cambia.
+
 ## 2026-12-27 21:31 — Reglas de Firebase desplegadas
 
 - **Puestas en producción el 27/12/2026 a las 21:29.** Los datos de cada persona (`/users`) solo los lee ella, y nadie puede hacerse
