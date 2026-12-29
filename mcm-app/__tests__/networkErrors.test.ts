@@ -50,6 +50,7 @@ describe('isOfflineError — mensajes de iOS traducidos', () => {
       'Error encountered while fetching Expo token: Error: fetch failed: La conexión a internet parece estar desactivada..',
       'Error encountered while fetching Expo token: Error: fetch failed: La connexió a internet sembla desactivada..',
       'Error encountered while fetching Expo token: Error: fetch failed: La connexió de xarxa s’ha perdut..',
+      'Failed to check for update: Unknown error: La conexión segura ha fallado debido a un error de TLS.',
     ]) {
       expect(isOfflineError(new Error(msg))).toBe(true);
     }

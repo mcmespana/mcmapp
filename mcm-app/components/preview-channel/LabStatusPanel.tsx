@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -11,6 +12,7 @@ import type {
   PreviewChannelStatus,
 } from '@/contexts/PreviewChannelContext';
 import type { UnsupportedReason } from '@/services/previewChannel';
+import { getWebStatus, subscribeWebStatus } from '@/utils/webCatalog';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 
@@ -97,6 +99,7 @@ export function LabStatusPanel({
 }) {
   const copy = statusCopy(status, enabled);
   const busy = status.kind === 'switching';
+  const web = useSyncExternalStore(subscribeWebStatus, getWebStatus);
 
   return (
     <View style={styles.wrap}>
@@ -156,6 +159,17 @@ export function LabStatusPanel({
             diagnostics.isEmbeddedLaunch
               ? 'el de la build (sin OTA aún)'
               : (diagnostics.updateId?.slice(0, 8) ?? '—')
+          }
+        />
+        {/* De dónde salen las canciones: la web del editor (Neon) o la reserva. */}
+        <DiagRow
+          label="canciones"
+          value={
+            web
+              ? web.ok
+                ? `Neon · versión ${web.foto}`
+                : 'Neon no contesta'
+              : 'entra en el Cantoral'
           }
         />
       </View>

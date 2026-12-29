@@ -23,7 +23,23 @@ de coro ya no ofrece QR: solo las sueltas por código.
 
 ---
 
-## Modelo de datos (Firebase RTDB)
+## Dónde está
+
+Desde la 2.8, los coros y las playlists viven en la base de datos del editor web
+del cantoral y la app habla con él (`utils/webChoirs.ts`). La web los tiene
+siempre igual en Firebase, en los dos sentidos, con la forma de aquí abajo: las
+versiones anteriores siguen leyendo y guardando allí sin notar nada. Si la web
+no contesta, la app hace lo mismo contra Firebase y la web lo recoge después.
+Cómo se ponen de acuerdo: `docs/BASE_DE_DATOS.md` de `mcmapp-cantoral`.
+
+Los coros se gestionan en la sección **Coros** del editor: nombre, playlists,
+fechas, lo que se ha cantado, borrar y recuperar. El **coro en vivo**
+(`/choirSessions`) va solo por Firebase: avisa al instante.
+
+En septiembre de 2027 se valora apagar la copia de Firebase. La web contestará
+`copia: false` y la app dejará de usarla de respaldo sin publicar otra versión.
+
+## Modelo de datos (la forma en Firebase)
 
 ```
 /choirs/{choirId}                       ← el coro (el índice, ligero)
@@ -41,7 +57,7 @@ de coro ya no ofrece QR: solo las sueltas por código.
       ownerDeviceId: "..."              ← para no pedirle contraseña al dueño
 
 /playlistShares/{code}                  ← el CONTENIDO (sin duplicar)
-  v: 2, songs: [...], name, createdAt, updatedAt, expiresAt (+6 meses)
+  v: 2, songs: [...], name, createdAt, updatedAt, expiresAt (+6 meses; las de un coro, en el año 2100)
   choirId?, choirName?, by?, ownerDeviceId?
 
 /choirSessions/{choirId | code}         ← coro EN VIVO (tiempo real)
@@ -265,21 +281,6 @@ leyendo su contenido una vez por playlist (`hooks/useChoirHistory.ts`). Una
 canción cuenta una vez por día. El panel puede borrar apuntes viejos de
 `log` sin romper nada.
 
-## Panel de administración (lo que falta fuera de este repo)
-
-El nodo `/choirs` está pensado para poder gestionarse desde `mcmpanel`:
-
-- **Listar coros** con `name`, `createdAt`, `createdBy.deviceId/name` y número
-  de playlists.
-- **Borrar un coro** (`remove /choirs/{id}`). El contenido de sus playlists
-  sigue en `/playlistShares` hasta que caduca a los 6 meses.
-- **Renombrar** un coro (`name` + `nameKey`, que debe recalcularse con las
-  mismas reglas de `choirNameKey`: sin acentos, minúsculas, guiones).
-- **Retocar playlists**: cambiar `name` y, sobre todo, `updatedAt` — que es lo
-  que ordena el histórico y decide cuál es «la última».
-
-Se esperan **5-10 coros**, así que la lista se lee entera sin paginar.
-
 ## Reglas de seguridad
 
 En `mcm-app/database.rules.json`:
@@ -298,6 +299,7 @@ login, grupo pequeño y conocido. Ver `docs/SEGURIDAD.md`.
 | -------------------------------------------------- | -------------------------------------------------------------------------- |
 | `utils/choirIds.ts`                                | Id/slug/nombre de un coro (lógica pura)                                    |
 | `utils/playlistSync.ts`                            | Firma de la playlist, orden del histórico, fechas relativas                |
+| `utils/webChoirs.ts`                               | La web del editor, y cuándo se va a Firebase (igual en MCM Cantoral)       |
 | `services/choirDirectoryService.ts`                | CRUD de `/choirs` y su índice de playlists                                 |
 | `services/cloudPlaylistService.ts`                 | Contenido en `/playlistShares` + `allocateFreeCode`                        |
 | `services/choirSessionService.ts`                  | Sesión en vivo, caducidad (12 h + 12 h con actividad), identidad del líder |

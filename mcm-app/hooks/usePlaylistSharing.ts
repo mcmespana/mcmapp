@@ -38,7 +38,6 @@ import {
 import {
   fetchChoir,
   choirLatestPlaylist,
-  upsertChoirPlaylist,
   type ChoirPlaylistEntry,
 } from '@/services/choirDirectoryService';
 import {
@@ -294,28 +293,15 @@ export function usePlaylistSharing(opts: {
       choir: MyChoir;
       createdAt?: number;
     }) => {
-      const now = Date.now();
-      await uploadCloudPlaylist(args.code, selectedSongs, {
+      const sent = await uploadCloudPlaylist(args.code, selectedSongs, {
         name: args.name,
         createdAt: args.createdAt,
         choirId: args.choir.id,
         choirName: args.choir.name,
+        toChoir: true,
         by: identity.name,
         ownerDeviceId: identity.deviceId,
       });
-      await upsertChoirPlaylist(
-        args.choir.id,
-        {
-          code: args.code,
-          name: args.name,
-          createdAt: args.createdAt ?? now,
-          updatedAt: now,
-          songCount: selectedSongs.length,
-          ...(identity.name ? { by: identity.name } : {}),
-          ownerDeviceId: identity.deviceId,
-        },
-        selectedSongs.map((song) => song.filename),
-      );
       invalidateChoirHistory(args.choir.id);
       const nextLink: PlaylistLink = {
         code: args.code,
@@ -323,7 +309,7 @@ export function usePlaylistSharing(opts: {
         choirId: args.choir.id,
         choirName: args.choir.name,
         signature: playlistSignature(selectedSongs),
-        syncedAt: now,
+        syncedAt: sent.updatedAt,
         owned: true,
       };
       setLink(nextLink);

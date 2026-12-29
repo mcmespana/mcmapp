@@ -11,7 +11,7 @@
 import { Linking, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
-export const WEB_EDITOR_URL = 'https://cantoral-editor.vercel.app';
+export const WEB_EDITOR_URL = 'https://cantoraladmin.movimientoconsolacion.com';
 
 /**
  * `category` es la clave del catálogo (`entrada`), no el nombre de la carpeta

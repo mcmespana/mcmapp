@@ -28,3 +28,7 @@ export function wrapRoot(
 ): React.ComponentType<Record<string, unknown>> {
   return Root;
 }
+
+export function resolveEnvironment(): string {
+  return __DEV__ ? 'development' : 'production';
+}

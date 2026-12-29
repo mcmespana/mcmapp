@@ -35,6 +35,7 @@ const OFFLINE_PATTERNS = [
   'la connexió a internet sembla desactivada', // ca, -1009
   'ha esgotat el temps', // ca, -1001 («S’ha esgotat el temps de la sol·licitud»)
   'a tls error caused the secure connection to fail', // iOS -1200 (wifi con portal)
+  'error de tls', // es y ca, -1200 (Sentry MCMAPP-4D)
   'software caused connection abort', // Android: se corta el socket
 ];
 

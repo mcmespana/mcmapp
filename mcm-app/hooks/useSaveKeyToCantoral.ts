@@ -99,7 +99,7 @@ export function useSaveKeyToCantoral({
         variant: 'success',
         label:
           res.where === 'sent'
-            ? `Guardada en ${to || 'este tono'}: el cantoral la publica en un par de minutos.`
+            ? `Guardada en ${to || 'este tono'}: ya está publicada en el cantoral.`
             : 'Guardada en este móvil: va al cantoral en cuanto haya conexión.',
       });
     } catch (e) {

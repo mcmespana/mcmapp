@@ -67,7 +67,7 @@ jobs:
 
       - name: Instalar EAS CLI
         # Mismo pin que las OTA: subirlo a propósito, nunca @latest.
-        run: npm install -g eas-cli@21.0.2
+        run: npm install -g eas-cli@28.5.0
 
       - name: Instalar dependencias
         working-directory: ./mcm-app

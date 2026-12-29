@@ -106,16 +106,14 @@ export default function SongReorderScreen() {
     if (!category || !dirty || saving) return;
     setSaving(true);
     try {
-      const res = await reorderCategory(
+      await reorderCategory(
         category,
         rows.map((r) => r.filename),
       );
       h.formSuccess();
       toast.show({
         variant: 'success',
-        label: res.pushed
-          ? 'Orden enviado al cantoral. Se verá al volver a abrir la app, en un par de minutos'
-          : 'Orden guardado en el cantoral. Aún no ha podido subirlo',
+        label: 'Orden guardado en el cantoral',
       });
       router.back();
     } catch (e) {

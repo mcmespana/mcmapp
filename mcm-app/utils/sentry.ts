@@ -52,7 +52,7 @@ const DEBUG_MODE = process.env.EXPO_PUBLIC_SENTRY_DEBUG === '1';
  * es lo que de verdad distingue una build de otra en runtime; en dev local no
  * hay canal y se marca como `development`.
  */
-function resolveEnvironment(): string {
+export function resolveEnvironment(): string {
   const channel =
     (Constants.expoConfig as { updates?: { channel?: string } } | null)?.updates
       ?.channel ??
