@@ -13,9 +13,6 @@ export const HEALTH_LABEL: Record<HealthKind, string> = {
 
 export const HEALTH_OFFLINE = 'Sin conexión. La salud solo se ve con conexión.';
 export const HEALTH_EMPTY = 'Sin detalle en su ficha.';
-/** La marca se ve siempre; el detalle, quien diga la delegación. */
-export const HEALTH_HIDDEN =
-  'Tu delegación no te enseña el detalle. Pregunta a quien lleva su grupo.';
 export const HEALTH_ERROR = 'No se ha podido cargar. Mira su ficha.';
 
 /** ¿El fallo es de red? (o el CRM no contesta: para la persona, lo mismo). */

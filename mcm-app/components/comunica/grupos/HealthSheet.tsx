@@ -18,7 +18,6 @@ import { useComunicaTheme } from '../comun/useComunicaTheme';
 import {
   HEALTH_EMPTY,
   HEALTH_ERROR,
-  HEALTH_HIDDEN,
   HEALTH_LABEL,
   HEALTH_OFFLINE,
   isOfflineError,
@@ -83,7 +82,7 @@ function HealthView({ q }: { q: ReturnType<typeof useHealth> }) {
     body =
       q.data.items.length === 0 ? (
         <Text style={[styles.note, { color: t.textSecondary }]}>
-          {q.data.hidden?.length ? HEALTH_HIDDEN : HEALTH_EMPTY}
+          {hiddenParticipantText(q.data.hidden) ?? HEALTH_EMPTY}
         </Text>
       ) : (
         <>

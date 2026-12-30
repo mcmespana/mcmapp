@@ -56,7 +56,11 @@ import {
   withNames,
   type TrackView,
 } from '@/utils/comunica/monitorDetail';
-import { hiddenMonitorText, isHidden } from '@/utils/comunica/privacy';
+import {
+  HIDDEN_TEXT,
+  hiddenMonitorText,
+  isHidden,
+} from '@/utils/comunica/privacy';
 import { coordinationAccess } from '@/utils/comunica/scope';
 import { shortDate } from '@/utils/comunica/sessions';
 import { neighborsOf, teamOrder } from '@/utils/comunica/team';
@@ -330,7 +334,7 @@ function Ficha({
     <AreaScreen onRefresh={refetch}>
       {identity}
       <MonitorContact monitor={m} />
-      <PrivacyNote text={hiddenMonitorText(data.hidden)} />
+      <PrivacyNote text={hiddenMonitorText(data.hidden) && HIDDEN_TEXT} />
       {companion ? (
         <AccompanimentSection monitor={m} openPlan={openPlan} />
       ) : null}

@@ -18,6 +18,7 @@ import {
   writeDrawer,
 } from '@/services/comunica/storage';
 import {
+  HIDDEN_TEXT,
   coverToday,
   hiddenMonitorText,
   hiddenParticipantText,
@@ -41,29 +42,27 @@ const someoneIn = (s: ReturnType<typeof strict>, gid: string) =>
   s.data.groups.find((g) => g.id === gid)!.participantIds[0];
 
 describe('las frases', () => {
-  it('junta la salud entera en una palabra y calla lo que no conoce', () => {
+  const de = (hidden?: string[]) => hiddenParticipantText(hidden);
+
+  it('nombra tres como mucho, lo más relevante, y calla lo que no conoce', () => {
     expect(
-      hiddenParticipantText([
-        'phones',
-        'allergies',
-        'treatments',
-        'conditions',
-        'notices',
-        'algo_nuevo',
-      ]),
-    ).toBe('Tu delegación no te enseña los teléfonos, la salud y los avisos.');
-    expect(hiddenParticipantText(['conditions'])).toBe(
-      'Tu delegación no te enseña otras patologías.',
-    );
-    expect(hiddenParticipantText(['algo_nuevo'])).toBeNull();
-    expect(hiddenParticipantText([])).toBeNull();
-    expect(hiddenParticipantText(undefined)).toBeNull();
+      de(['address', 'phones', 'mail', 'treatments', 'conditions', 'notices']),
+    ).toBe(`${HIDDEN_TEXT} (teléfonos, correos, tratamientos…)`);
+    expect(
+      de(['phones', 'allergies', 'treatments', 'conditions', 'notices', 'x']),
+    ).toBe(`${HIDDEN_TEXT} (teléfonos, salud, avisos)`);
+    expect(de(['conditions'])).toBe(`${HIDDEN_TEXT} (otras patologías)`);
+    expect(de(['algo_nuevo'])).toBeNull();
+    expect(de([])).toBeNull();
+    expect(de(undefined)).toBeNull();
   });
 
-  it('de un monitor/a', () => {
-    expect(hiddenMonitorText(['phones', 'mail'])).toBe(
-      'Tu delegación no te enseña su teléfono y su correo.',
+  it('de un monitor/a, sin nombrar las notas de acompañamiento', () => {
+    expect(hiddenMonitorText(['phones', 'mail', 'accompaniment'])).toBe(
+      `${HIDDEN_TEXT} (teléfono, correo)`,
     );
+    expect(hiddenMonitorText(['accompaniment'])).toBe(HIDDEN_TEXT);
+    expect(hiddenMonitorText([])).toBeNull();
   });
 
   it('cubrir solo se ofrece si falta algo de lo que abre', () => {

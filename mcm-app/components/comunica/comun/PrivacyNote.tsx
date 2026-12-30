@@ -1,4 +1,4 @@
-// «Tu delegación no te enseña…»: una línea gris con un candado, no un aviso.
+// «No se muestran algunos datos por privacidad»: una línea gris con un candado, no un aviso.
 // Dice que el dato está oculto para que nadie crea que falta en el CRM. Sin
 // texto, no sale.
 

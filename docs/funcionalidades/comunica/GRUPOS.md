@@ -14,7 +14,7 @@ fichas» (el índice, con tres vistas) y la ficha del participante, que también
   tienes acceso a esta ficha.»), sin decir si existe. Las fotos de fuera, 403 y no 404.
 - **Qué dato ve cada papel lo decide su delegación** en Comunica Tools → Privacidad (No, su grupo, su etapa o toda la
   delegación) y lo aplica el servidor (`comunicaMiddleware:docs/PRIVACIDAD.md`). La app no calcula permisos: pinta lo que le
-  llega y, de lo que falta, dice «Tu delegación no te enseña…» (`hidden`, `utils/comunica/privacy.ts`).
+  llega y, de lo que falta, dice «No se muestran algunos datos por privacidad» y, entre paréntesis, tres cosas como mucho (`hidden`, `utils/comunica/privacy.ts`).
 - **Salud**: solo con `Me.canSeeHealth`, solo con conexión y solo lo que deje la delegación.
 - **Vincular a un grupo** («Asignar grupos»): solo `coordination` (acompañamiento no). Al resto se le dice «Vincularlos
   es cosa de coordinación.»

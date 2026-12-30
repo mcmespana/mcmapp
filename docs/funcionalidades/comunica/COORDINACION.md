@@ -21,7 +21,7 @@ monitor (§2-bis).
   grupos de tu alcance.»
 - **Contacto, papeleo, valoraciones y notas de acompañamiento** de un monitor salen según la matriz de privacidad de su
   delegación (Comunica Tools → Privacidad, `comunicaMiddleware:docs/PRIVACIDAD.md`). Lo que no, en una línea con candado:
-  «Tu delegación no te enseña…».
+  «No se muestran algunos datos por privacidad», sin detallar qué en la ficha del monitor.
 - La coordinación de una delegación no vale en otra: con varias delegaciones se elige la de trabajo (plan 17).
 - Quien solo tiene relaciones de monitor en grupos que no pasan lista (casilla `ajmcm_pasar_lista_c`) **no es monitor**:
   lo decide el middleware al calcular los papeles. En «Tu equipo» esos salen plegados al final («Monitores de grupos que

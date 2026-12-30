@@ -3,7 +3,7 @@
 // Lo que la delegación no deja ver (la matriz de privacidad de Comunica Tools),
 // dicho con palabras. El servidor NO manda el dato: manda qué bloques están
 // ocultos (`hidden`), para no confundir «no lo puedes ver» con «no está en el
-// CRM». Una clave que esta app no conoce no se nombra, y no rompe nada.
+// CRM». Una clave que esta app no conoce se ignora, y no rompe nada.
 
 import type { GroupDetail } from '@/services/comunica/contract';
 import { madridDay } from './madrid';
@@ -23,44 +23,47 @@ const anyOf = (hidden: HiddenList, blocks: readonly string[]) =>
 export const missesCover = (hidden: HiddenList) =>
   anyOf(hidden, ['phones', ...HEALTH]);
 
-function joined(words: readonly string[]): string {
-  if (words.length < 2) return words[0] ?? '';
-  return `${words.slice(0, -1).join(', ')} y ${words[words.length - 1]}`;
+/** La frase sola, sin decir qué falta: la de la ficha de un monitor/a (acompañamiento). */
+export const HIDDEN_TEXT = 'No se muestran algunos datos por privacidad';
+
+/** Cuántas cosas se nombran como mucho; si hay más, puntos suspensivos. */
+const MAX_NAMED = 3;
+
+function say(words: readonly string[]): string {
+  if (!words.length) return HIDDEN_TEXT;
+  const more = words.length > MAX_NAMED ? '…' : '';
+  return `${HIDDEN_TEXT} (${words.slice(0, MAX_NAMED).join(', ')}${more})`;
 }
 
-const say = (words: readonly string[]) =>
-  words.length ? `Tu delegación no te enseña ${joined(words)}.` : null;
-
-/** «Tu delegación no te enseña los teléfonos, la salud y los avisos.» */
+/** «No se muestran… (teléfonos, correos, salud…)»: van de más a menos relevante. */
 export function hiddenParticipantText(hidden: HiddenList): string | null {
   const has = (b: string) => isHidden(hidden, b);
   const words: string[] = [];
-  if (has('phones')) words.push('los teléfonos');
-  if (has('mail')) words.push('los correos');
-  if (HEALTH.every(has)) words.push('la salud');
+  if (has('phones')) words.push('teléfonos');
+  if (has('mail')) words.push('correos');
+  if (HEALTH.every(has)) words.push('salud');
   else {
-    if (has('allergies')) words.push('las alergias');
-    if (has('treatments')) words.push('los tratamientos');
+    if (has('allergies')) words.push('alergias');
+    if (has('treatments')) words.push('tratamientos');
     if (has('conditions')) words.push('otras patologías');
   }
-  if (has('address')) words.push('la dirección');
-  if (has('document')) words.push('el documento');
-  if (has('consents')) words.push('las autorizaciones');
-  if (has('notices')) words.push('los avisos');
-  return say(words);
+  if (has('notices')) words.push('avisos');
+  if (has('consents')) words.push('autorizaciones');
+  if (has('document')) words.push('documento');
+  if (has('address')) words.push('dirección');
+  return words.length ? say(words) : null;
 }
 
-/** La misma frase sobre un monitor/a (su ficha o su tarjeta). */
+/** Lo mismo en la tarjeta de un monitor/a. Las notas de acompañamiento no se nombran. */
 export function hiddenMonitorText(hidden: HiddenList): string | null {
   const has = (b: string) => isHidden(hidden, b);
   const words: string[] = [];
-  if (has('phones')) words.push('su teléfono');
-  if (has('mail')) words.push('su correo');
-  if (has('allergies')) words.push('sus alergias');
-  if (has('paperwork')) words.push('su papeleo');
-  if (has('assessments')) words.push('sus valoraciones');
-  if (has('accompaniment')) words.push('sus notas de acompañamiento');
-  return say(words);
+  if (has('phones')) words.push('teléfono');
+  if (has('mail')) words.push('correo');
+  if (has('allergies')) words.push('alergias');
+  if (has('paperwork')) words.push('papeleo');
+  if (has('assessments')) words.push('valoraciones');
+  return words.length || has('accompaniment') ? say(words) : null;
 }
 
 /**
