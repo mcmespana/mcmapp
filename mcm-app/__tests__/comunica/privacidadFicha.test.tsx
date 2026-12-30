@@ -201,7 +201,9 @@ it('sin nada oculto, sale todo como siempre', () => {
 
 it('lo oculto no se pinta ni se dice que falta; las marcas siguen', () => {
   const text = shown({ hidden: LOCKED });
-  expect(text).toContain('No se muestran algunos datos por privacidad');
+  expect(text).toContain(
+    'No se muestran algunos datos por privacidad (teléfonos, correos, salud…)',
+  );
   expect(text).not.toContain('Avisa a coordinación');
   expect(text).not.toContain('Contacto');
   expect(text).not.toContain('LOS AVISOS');
@@ -248,6 +250,8 @@ it('quien también es monitor/a sale como tarjeta, no como «sin acceso»', () =
   // Lo delicado, solo porque su delegación lo ha abierto.
   expect(text).toContain('3/5/1999');
   expect(text).toContain('Nada anotado.');
-  expect(text).toContain('No se muestran algunos datos por privacidad');
+  expect(text).toContain(
+    'No se muestran algunos datos por privacidad (teléfono, correo)',
+  );
   expect(text).not.toContain('No tienes acceso');
 });

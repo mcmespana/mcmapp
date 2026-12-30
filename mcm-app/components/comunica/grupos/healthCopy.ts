@@ -2,7 +2,6 @@
 
 import type { HealthKind } from '@/services/comunica/contract';
 import { isComunicaApiError } from '@/services/comunica/client';
-import { HIDDEN_TEXT } from '@/utils/comunica/privacy';
 
 export const HEALTH_LABEL: Record<HealthKind, string> = {
   allergies: 'Alergias',
@@ -14,8 +13,6 @@ export const HEALTH_LABEL: Record<HealthKind, string> = {
 
 export const HEALTH_OFFLINE = 'Sin conexión. La salud solo se ve con conexión.';
 export const HEALTH_EMPTY = 'Sin detalle en su ficha.';
-/** La marca se ve siempre; el detalle, quien diga la delegación. */
-export const HEALTH_HIDDEN = HIDDEN_TEXT;
 export const HEALTH_ERROR = 'No se ha podido cargar. Mira su ficha.';
 
 /** ¿El fallo es de red? (o el CRM no contesta: para la persona, lo mismo). */
