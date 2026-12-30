@@ -18,6 +18,7 @@ import {
   writeDrawer,
 } from '@/services/comunica/storage';
 import {
+  HIDDEN_TEXT,
   coverToday,
   hiddenMonitorText,
   hiddenParticipantText,
@@ -41,7 +42,7 @@ const someoneIn = (s: ReturnType<typeof strict>, gid: string) =>
   s.data.groups.find((g) => g.id === gid)!.participantIds[0];
 
 describe('las frases', () => {
-  it('junta la salud entera en una palabra y calla lo que no conoce', () => {
+  it('es siempre la misma, y calla lo que no conoce', () => {
     expect(
       hiddenParticipantText([
         'phones',
@@ -51,19 +52,15 @@ describe('las frases', () => {
         'notices',
         'algo_nuevo',
       ]),
-    ).toBe('Tu delegación no te enseña los teléfonos, la salud y los avisos.');
-    expect(hiddenParticipantText(['conditions'])).toBe(
-      'Tu delegación no te enseña otras patologías.',
-    );
+    ).toBe(HIDDEN_TEXT);
+    expect(hiddenParticipantText(['conditions'])).toBe(HIDDEN_TEXT);
     expect(hiddenParticipantText(['algo_nuevo'])).toBeNull();
     expect(hiddenParticipantText([])).toBeNull();
     expect(hiddenParticipantText(undefined)).toBeNull();
   });
 
   it('de un monitor/a', () => {
-    expect(hiddenMonitorText(['phones', 'mail'])).toBe(
-      'Tu delegación no te enseña su teléfono y su correo.',
-    );
+    expect(hiddenMonitorText(['phones', 'mail'])).toBe(HIDDEN_TEXT);
   });
 
   it('cubrir solo se ofrece si falta algo de lo que abre', () => {
