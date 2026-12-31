@@ -28,8 +28,11 @@ la terminal: `eas observe:metrics-summary`.
 - **No se mide pantalla por pantalla, a propósito**: la integración de
   `expo-router` manda los params de cada ruta, y en Comunica llevan ids de
   personas y códigos de acceso. Solo se pueden ocultar nombrándolos uno a uno.
-- `uploadSourceMaps` y `uploadDebugSymbols` (`eas.json`, perfil `production`)
-  suben lo que hace falta para leer los fallos con nombres. Piden EAS CLI 28.3
-  o más: es lo que fijan los workflows.
+- `uploadSourceMaps` y `ios.uploadDebugSymbols` (`eas.json`, perfil
+  `production`) suben lo que hace falta para leer los fallos con nombres.
+- **`android.uploadDebugSymbols` no se pone**: lo admite EAS CLI desde la 28.3,
+  pero al lanzar la 1.2 el 31/12/2026 Expo rechazó con él todo el `eas.json`
+  («is not allowed», igual que la 28.2). Los fallos de Java y Kotlin se leen
+  con nombres en Play Console, que recibe el mapa dentro del `.aab`.
 - Al publicar, las fichas de privacidad de App Store y Play tienen que
   declarar **datos de rendimiento y de fallos**, no vinculados a la persona.
