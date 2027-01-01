@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 23:50 — Las canciones de «Cantos para el domingo» se abren con su letra
+
+Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
+entera, como desde cualquier lista, y un test lo vigila.
+
 ## 2027-01-01 22:52 — Contigo: lo guardado en el móvil es de cada cuenta
 
 Al entrar otra persona en el mismo móvil veía los hábitos, el examen y los guardados de la anterior, y los hábitos podían subirse a su cuenta.
