@@ -1,5 +1,5 @@
 // «Sesión» (plan 16, regla C8; `single_stic_sessions`): el nombre, «sábado 25 de octubre», «17:30 – 19:00» (si no hay fin o cruza la medianoche, solo el inicio),
-// el estado en chip, el evento (tocar lleva a su ficha) y la descripción. Sin inscripción activa al evento: «Esta sesión ya no está disponible» (403).
+// el estado en chip (si no hay marca, sin chip), el evento (tocar lleva a su ficha) y la descripción. Sin inscripción activa al evento: «Esta sesión ya no está disponible» (403).
 // Sin conexión, la sesión sale del calendario guardado.
 
 import React from 'react';
@@ -14,8 +14,8 @@ import { useSessionDetail } from '@/hooks/comunica/useCalendar';
 import {
   CALENDAR_TEXT as TXT,
   sessionState,
-  STATE_LABEL,
   STATE_TONE,
+  stateLabel,
   timeRange,
 } from '@/utils/comunica/calendar';
 import { longDay } from '@/utils/comunica/dates';
@@ -29,7 +29,7 @@ import { useComunicaTheme } from '../comun/useComunicaTheme';
 export default function SessionScreen({ id }: { id: string }) {
   const t = useComunicaTheme();
   const router = useRouter();
-  const { active } = useActiveProfile();
+  const { active, isSelf } = useActiveProfile();
   const q = useSessionDetail(active?.id, id);
   if (
     isComunicaApiError(q.error) &&
@@ -74,15 +74,13 @@ export default function SessionScreen({ id }: { id: string }) {
     );
   }
   const state = sessionState(s, comunicaNow().getTime());
+  const label = stateLabel(state, !isSelf);
   const day = madridDay(new Date(s.startsAt));
   return (
     <AreaScreen>
       <Stack.Screen options={{ title: 'Sesión' }} />
       <View style={styles.hero}>
-        <StatusChip
-          label={STATE_LABEL[state]}
-          tone={STATE_TONE[state] === 'info' ? 'info' : STATE_TONE[state]}
-        />
+        {label ? <StatusChip label={label} tone={STATE_TONE[state]} /> : null}
         <Text
           accessibilityRole="header"
           style={[styles.name, { color: t.text }]}

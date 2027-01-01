@@ -92,6 +92,7 @@ export type FamilySection =
   | 'events'
   | 'registrations'
   | 'calendar'
+  | 'attendance'
   | 'payments'
   | 'documents';
 
@@ -106,6 +107,7 @@ const DESTINATION_SECTION: Record<string, FamilySection> = {
   single_stic_activities_calendar: 'calendar',
   single_stic_sessions: 'calendar',
   list_stic_sessions: 'calendar',
+  list_stic_attendances: 'attendance',
   list_stic_payments: 'payments',
   single_stic_payments: 'payments',
   single_stic_payment_form: 'payments',
@@ -133,12 +135,13 @@ export function sectionOfDestination(
 
 /**
  * `sticpa_visible_sections`: el familiar a secas (`guardian`), viéndose a sí mismo, solo tiene lo suyo y lo que se cobra de su cuenta (datos y pagos).
- * `member` y `child` tienen todo.
+ * `member` y `child` tienen todo, menos la asistencia, que es de un hijo.
  */
 export function sectionVisible(
   audience: Audience,
   section: FamilySection,
 ): boolean {
+  if (section === 'attendance') return audience === 'child';
   return (
     audience !== 'guardian' || section === 'profile' || section === 'payments'
   );
@@ -379,6 +382,7 @@ export const SECTION_PAGE: Record<FamilySection, string> = {
   events: 'list_stic_events',
   registrations: 'list_stic_registrations',
   calendar: 'single_stic_activities_calendar',
+  attendance: 'list_stic_attendances',
   payments: 'list_stic_payments',
   documents: 'list_stic_documents',
 };
