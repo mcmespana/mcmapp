@@ -1,6 +1,5 @@
 import React, { Suspense } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   useWindowDimensions,
   TouchableOpacity,
@@ -24,7 +23,30 @@ import { logger } from '@/utils/logger';
  * primera vez que se pinta un `FormattedContent`; en nativo el módulo va en
  * el binario igual, pero no se evalúa al arrancar.
  */
-const RenderHTML = React.lazy(() => import('react-native-render-html'));
+type Renderer = (typeof import('react-native-render-html'))['default'];
+let ready: Renderer | null = null;
+const loadRenderer = () =>
+  import('react-native-render-html').then((m) => {
+    ready = m.default;
+    return m;
+  });
+const LazyRenderHTML = React.lazy(loadRenderer);
+
+/**
+ * Pide el trozo ya, a la vez que los datos de la pantalla: así el texto sale
+ * con formato a la primera.
+ */
+export function preloadFormattedContent() {
+  loadRenderer().catch((e) => logger.warn('render-html no ha cargado', e));
+}
+
+/** El mismo texto sin formato, para ocupar su sitio mientras tanto. */
+const plainText = (html: string) =>
+  html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .trim();
 
 /**
  * Un `[url=…]` o `[btn-primary=…]` a la propia app
@@ -287,15 +309,16 @@ export default function FormattedContent({
     </TouchableOpacity>
   );
 
+  // Ya cargado se usa directamente: `lazy` pinta siempre una vez el relleno, y
+  // ese fotograma movía lo de debajo.
+  const RenderHTML = ready ?? LazyRenderHTML;
+
   return (
     <Suspense
       fallback={
-        <ActivityIndicator
-          size="small"
-          color={themeColors(scheme === 'dark').textMuted}
-          style={{ alignSelf: 'flex-start', marginVertical: 8 * fontScale }}
-          accessibilityLabel="Cargando contenido"
-        />
+        // Era un spinner de 20 px: al llegar el texto, todo lo de debajo
+        // (los desplegables de Profundiza) bajaba más de 500.
+        <Text style={dynamicTagsStyles.body}>{plainText(html)}</Text>
       }
     >
       <RenderHTML

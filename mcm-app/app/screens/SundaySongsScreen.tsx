@@ -13,11 +13,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useTabListScroll } from '@/components/tabs/useTabScroll';
 import CandidatesSheet from '@/components/song-sunday/CandidatesSheet';
 import SundayReadingsSheet from '@/components/playlist/SundayReadingsSheet';
 import MomentBlock from '@/components/song-sunday/MomentBlock';
-import ListSkeleton from '@/components/ListSkeleton';
 import SongListItem from '@/components/SongListItem';
 import EmptyState from '@/components/ui/EmptyState';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
@@ -318,17 +318,10 @@ export default function SundaySongsScreen() {
     </View>
   );
 
-  if ((sunday.loading && !sunday.hasSongs) || !sunday.ready) {
-    return (
-      <ListSkeleton
-        isDark={isDark}
-        label="Preparando los cantos"
-        maxWidth={layout.isWide ? layout.contentMaxWidth : undefined}
-      />
-    );
-  }
+  // La fecha, el día y las lecturas no esperan al cantoral: se pintan ya.
+  const waiting = (sunday.loading && !sunday.hasSongs) || !sunday.ready;
 
-  if (!sunday.hasSongs) {
+  if (!waiting && !sunday.hasSongs) {
     return (
       <View style={[styles.container, styles.centered]}>
         <EmptyState
@@ -350,11 +343,25 @@ export default function SundaySongsScreen() {
         ref={listRef}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        data={mass}
+        data={waiting ? [] : mass}
         keyExtractor={(m) => m.moment}
         renderItem={renderItem}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
+        ListFooterComponent={waiting ? undefined : footer}
+        ListEmptyComponent={
+          waiting ? (
+            <View accessible accessibilityLabel="Preparando los cantos">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <View key={i} style={styles.blockGap}>
+                  <View style={styles.titleGap}>
+                    <Skeleton style={styles.titleBar} />
+                  </View>
+                  <Skeleton style={styles.cardGap} />
+                </View>
+              ))}
+            </View>
+          ) : undefined
+        }
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -414,7 +421,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: TOUCH + spacing.sm,
+    // Con sitio para la cita del evangelio, que llega después.
+    minHeight: TOUCH + spacing.md,
     marginTop: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -434,6 +442,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   footer: { marginTop: spacing.lg, gap: spacing.sm },
+  // Un momento de la misa: su rótulo (con botones de 44) y la canción.
+  blockGap: { marginTop: spacing.md },
+  titleGap: { height: TOUCH, justifyContent: 'center' },
+  titleBar: { height: 12, width: 110, borderRadius: radii.xs },
+  cardGap: { height: 64, borderRadius: radii.lg },
   secondary: {
     minHeight: TOUCH,
     alignItems: 'center',

@@ -89,7 +89,7 @@ export default function MonitorDataScreen() {
   if (!q.data) {
     return (
       <AreaScreen onRefresh={() => q.refetch()}>
-        <AreaState query={q} skeleton="cards">
+        <AreaState skeleton="form" query={q}>
           {() => null}
         </AreaState>
       </AreaScreen>

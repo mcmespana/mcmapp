@@ -72,7 +72,12 @@ export function MySessionsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Sesión del sábado' }} />
-      <AreaState query={q} forbidden={FORBIDDEN}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'sections', lead: [48] }}
+        query={q}
+        forbidden={FORBIDDEN}
+      >
         {(data) => {
           const today = madridDay(comunicaNow());
           const next = upcoming(data.plans, today);
@@ -138,7 +143,12 @@ export function MySessionPlanScreen({ planId }: { planId: string }) {
   return (
     <>
       <Stack.Screen options={{ title: 'Sesión' }} />
-      <AreaState query={q} forbidden={FORBIDDEN}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'sections', lead: [48] }}
+        query={q}
+        forbidden={FORBIDDEN}
+      >
         {(data) => {
           const plan = data.plans.find((p) => p.id === planId);
           return plan ? (

@@ -287,12 +287,19 @@ export const subscribeToNotifications = (
   // Sin la variable, esta rama no existe y todo va a Firebase.
   if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { devNotificationsFixture } = require('@/utils/devFirebaseFixtures');
-    callback(
-      (devNotificationsFixture() as Array<Record<string, unknown>>).map((v) =>
-        normalizeNotificationRecord(String(v.id), v),
-      ),
-    );
+    const fixtures = require('@/utils/devFirebaseFixtures');
+    const send = () =>
+      callback(
+        (
+          fixtures.devNotificationsFixture() as Array<Record<string, unknown>>
+        ).map((v) => normalizeNotificationRecord(String(v.id), v)),
+      );
+    const ms = fixtures.devFixtureDelay('notifications');
+    if (ms) {
+      const timer = setTimeout(send, ms);
+      return () => clearTimeout(timer);
+    }
+    send();
     return () => {};
   }
   try {

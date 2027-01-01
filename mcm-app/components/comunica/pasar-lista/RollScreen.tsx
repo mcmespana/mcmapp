@@ -84,6 +84,9 @@ import SaveRollButton, { SAVED_LABEL } from './SaveRollButton';
 import ScreenState from './ScreenState';
 import SessionPicker from './SessionPicker';
 
+/** Título y avisos, «Han venido todos» y la lista. */
+const ROLL_SKELETON = { kind: 'list', lead: [108, 48] } as const;
+
 export default function RollScreen({
   groupId,
   sessionId,
@@ -175,7 +178,7 @@ export default function RollScreen({
           ),
         }}
       />
-      <ScreenState query={groups}>
+      <ScreenState query={groups} skeleton={ROLL_SKELETON}>
         {() =>
           !group ? (
             <Message text="No tienes acceso a esto." />
@@ -190,6 +193,7 @@ export default function RollScreen({
           ) : (
             <ScreenState
               query={roll}
+              skeleton={ROLL_SKELETON}
               empty={{
                 title:
                   'Este grupo no tiene a nadie apuntado este curso todavía.',

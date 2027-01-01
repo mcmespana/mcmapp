@@ -15,6 +15,7 @@ import spacing from '@/constants/spacing';
 import { parseHorarioDate } from '@/utils/dateUtils';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
+import SkeletonOf from '@/components/ui/SkeletonOf';
 
 const MONTHS = [
   'enero',
@@ -133,6 +134,36 @@ export default function DateSelector({
   );
 }
 
+/** Los días mientras llegan, con el alto exacto de los de verdad. */
+export function DateSelectorSkeleton() {
+  const scheme = useColorScheme();
+  const styles = React.useMemo(
+    () => createStyles(scheme, colors.accent),
+    [scheme],
+  );
+  return (
+    <View style={[styles.list, styles.skeletonRow]}>
+      {[0, 1, 2, 3].map((i) => (
+        <SkeletonOf key={i} radius={radii.lg}>
+          <View style={styles.item}>
+            <Text style={styles.dayNum} allowFontScaling={false}>
+              00
+            </Text>
+            <View>
+              <Text style={styles.monthText} allowFontScaling={false}>
+                octubre
+              </Text>
+              <Text style={styles.weekdayText} allowFontScaling={false}>
+                sábado
+              </Text>
+            </View>
+          </View>
+        </SkeletonOf>
+      ))}
+    </View>
+  );
+}
+
 const createStyles = (scheme: 'light' | 'dark', accent: string) => {
   const isDark = scheme === 'dark';
   const theme = Colors[scheme ?? 'light'];
@@ -142,6 +173,7 @@ const createStyles = (scheme: 'light' | 'dark', accent: string) => {
       paddingHorizontal: spacing.lg,
       gap: spacing.sm + 2,
     },
+    skeletonRow: { flexDirection: 'row', overflow: 'hidden' },
     listCentered: {
       flexGrow: 1,
       justifyContent: 'center',

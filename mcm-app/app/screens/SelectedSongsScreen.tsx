@@ -53,7 +53,7 @@ import {
 } from '@/utils/liturgicalDay';
 import { songRouteParams } from '@/utils/songNavList';
 import { choirCurrentSongParams } from '@/utils/choirNowPlaying';
-import ProgressWithMessage from '@/components/ProgressWithMessage';
+import { FlatRows } from '@/components/ListSkeleton';
 
 import { h } from '@/utils/haptics';
 import PlaylistRow from '@/components/playlist/PlaylistRow';
@@ -1913,9 +1913,9 @@ const SelectedSongsScreen: React.FC = () => {
 
   const isEmpty = selectedSongs.length === 0;
 
-  if (loading && selectedSongs.length === 0 && isHydrated) {
-    return <ProgressWithMessage message="Cargando canciones..." />;
-  }
+  // Hasta leer lo guardado no se sabe si hay selección: ni «Sin canciones» ni
+  // lista. Y el vacío no espera al cantoral, que no le hace falta.
+  if (!isHydrated) return <View style={styles.container} />;
 
   return (
     <View style={styles.container}>
@@ -1956,6 +1956,11 @@ const SelectedSongsScreen: React.FC = () => {
           renderItem={renderCategoryGroup}
           keyExtractor={(it) => it.categoryKey}
           ListHeaderComponent={headerComponent}
+          ListEmptyComponent={
+            loading ? (
+              <FlatRows rows={selectedSongs.length} rowHeight={64} />
+            ) : undefined
+          }
           contentContainerStyle={[styles.listContentContainer, listBottom]}
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}

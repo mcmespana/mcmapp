@@ -6,7 +6,8 @@ import { PressableFeedback } from 'heroui-native';
 import Animated from 'react-native-reanimated';
 import { MaterialIcons } from '@/components/ui/icons';
 import EmptyState from '@/components/ui/EmptyState';
-import ListSkeleton from '@/components/ListSkeleton';
+import { FlatRows } from '@/components/ListSkeleton';
+import SkeletonOf from '@/components/ui/SkeletonOf';
 import LoginSheet from '@/components/LoginSheet';
 import BookCover, { coverWidth } from '@/components/contigo/lecturas/BookCover';
 import ReaccionesBar from '@/components/contigo/lecturas/ReaccionesBar';
@@ -125,7 +126,23 @@ export default function LecturasScreen() {
           Estantería del MCM
         </Text>
         {!loaded ? (
-          <ListSkeleton isDark={isDark} rows={3} />
+          <View style={styles.grid}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={[styles.cell, { width: cellW }]}>
+                <SkeletonOf radius={radii.sm}>
+                  <BookCover title="" size="md" />
+                  <Text style={styles.cellTitle}>{'Título\n '}</Text>
+                  <Text style={styles.cellAuthor}>Autor</Text>
+                  <ReaccionesBar
+                    compact
+                    counts={{ ...contadores(null, '', null), gusta: 1 }}
+                    tipo={RECURSO_TIPOS.libro}
+                    isDark={isDark}
+                  />
+                </SkeletonOf>
+              </View>
+            ))}
+          </View>
         ) : oficiales.length ? (
           <View style={styles.grid}>
             {oficiales.map((b) => (
@@ -192,6 +209,11 @@ export default function LecturasScreen() {
               { backgroundColor: W.bgCard, borderColor: W.border },
             ]}
           >
+            {!loaded ? (
+              <View style={styles.rowsGap}>
+                <FlatRows rows={2} rowHeight={98} />
+              </View>
+            ) : null}
             {propuestas.map((b, i) => (
               <ProposalRow
                 key={b.id}
@@ -308,6 +330,7 @@ const styles = StyleSheet.create({
   },
   cellAuthor: { ...typography.micro, textAlign: 'center' },
   none: { ...typography.subhead },
+  rowsGap: { paddingHorizontal: spacing.md },
   list: {
     borderRadius: radii.xl,
     borderWidth: 1,

@@ -59,6 +59,13 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     fontStyle: 'italic',
   },
+  // 6 + 2 × 15 y 4 + 2 × 16: dos líneas del día y dos de su título.
+  diaBox: { minHeight: 72, alignItems: 'center' },
+  // Carga
+  tabsGap: { height: 42 },
+  citaGap: { width: 110, height: 28 },
+  lineGap: { justifyContent: 'center' },
+  line: { height: 12, borderRadius: radii.xs },
   // States
   stateContainer: {
     paddingVertical: 80,

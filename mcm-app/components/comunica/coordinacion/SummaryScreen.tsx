@@ -65,8 +65,9 @@ export default function SummaryScreen() {
     <>
       <Stack.Screen options={{ title: 'Resumen de grupos' }} />
       <AreaState
+        screen
+        skeleton={{ kind: 'cards', lead: [88], label: true }}
         query={q}
-        skeleton="cards"
         empty={{
           title: 'No hay grupos de tu delegación en este curso.',
           isEmpty: (d) =>
@@ -506,7 +507,7 @@ const styles = StyleSheet.create({
   block: { gap: 8 },
   cards: { flexDirection: 'row', gap: 8 },
   pad: { paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
-  big: { ...typography.h3 },
+  big: { ...typography.h3, fontVariant: ['tabular-nums'] },
   body: { ...typography.body },
   small: { ...typography.caption },
   link: { ...typography.button },

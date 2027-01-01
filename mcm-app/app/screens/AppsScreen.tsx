@@ -8,13 +8,8 @@ import {
   Text,
 } from 'react-native';
 import { Image } from 'expo-image';
-import {
-  Chip,
-  Button,
-  Dialog,
-  PressableFeedback,
-  Skeleton,
-} from 'heroui-native';
+import { Chip, Button, Dialog, PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import colors, { Colors, themeColors } from '@/constants/colors';
@@ -100,6 +95,16 @@ export default function AppsScreen() {
     [appsData],
   );
 
+  // También durante la carga: es un texto fijo y su alto no se adivina.
+  const intro = (
+    <Text style={styles.introSubtext}>
+      {Platform.OS === 'web'
+        ? 'Toca una app para abrirla, o el botón de la derecha para elegir iOS o Android.'
+        : 'Toca una app para abrirla o ir a su tienda.'}{' '}
+      Las marcadas con una estrella son necesarias.
+    </Text>
+  );
+
   if (!appsData || appsData.length === 0) {
     const showSkeleton = loading && !appsData;
     return (
@@ -118,11 +123,12 @@ export default function AppsScreen() {
               }}
             >
               <ScreenHero title="Apps" hideOnWeb floatingHeaderInset />
+              {intro}
               <View style={{ gap: spacing.sm }}>
                 {[0, 1, 2, 3, 4].map((i) => (
                   <Skeleton
                     key={i}
-                    style={{ height: 72, borderRadius: radii.lg }}
+                    style={{ height: 88, borderRadius: radii.lg }}
                   />
                 ))}
               </View>
@@ -150,13 +156,7 @@ export default function AppsScreen() {
           }}
         >
           <ScreenHero title="Apps" hideOnWeb floatingHeaderInset />
-          {/* Antes decía «Para el Jubileo» en cualquier evento. */}
-          <Text style={styles.introSubtext}>
-            {Platform.OS === 'web'
-              ? 'Toca una app para abrirla, o el botón de la derecha para elegir iOS o Android.'
-              : 'Toca una app para abrirla o ir a su tienda.'}{' '}
-            Las marcadas con una estrella son necesarias.
-          </Text>
+          {intro}
 
           {apps.map((app, idx) => (
             // La fila NO es un único botón: dentro va el botón de descargar,

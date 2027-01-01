@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View, Text } from 'react-native';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { MaterialIcons } from '@/components/ui/icons';
 import { h } from '@/utils/haptics';
-import FormattedContent from '@/components/FormattedContent';
+import FormattedContent, {
+  preloadFormattedContent,
+} from '@/components/FormattedContent';
 import colors, { Colors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useTabBarPaddingBottom } from '@/hooks/useTabBarClearance';
@@ -123,6 +126,8 @@ export default function ProfundizaScreen() {
     getEventCacheKey(event, 'profundiza'),
   );
 
+  useEffect(preloadFormattedContent, []);
+
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   const secciones = normalizeSecciones(profundizaData ?? null);
@@ -143,6 +148,8 @@ export default function ProfundizaScreen() {
           >
             <ScreenHero title="Profundiza" hideOnWeb floatingHeaderInset />
             <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 12 }}>
+              {/* La introducción y, debajo, los desplegables. */}
+              <Skeleton style={{ height: 200, borderRadius: radii.md }} />
               {[0, 1, 2, 3].map((i) => (
                 <Skeleton
                   key={i}

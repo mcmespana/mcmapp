@@ -96,8 +96,8 @@ export default function RoomsScreen({ eventId }: { eventId: string }) {
     return (
       <AreaScreen onRefresh={() => q.refetch()}>
         <AreaState
+          skeleton={{ kind: 'list', lead: [100, 44], label: true }}
           query={q}
-          skeleton="list"
           forbidden={{ title: FORBIDDEN_MANAGED }}
         >
           {() => null}

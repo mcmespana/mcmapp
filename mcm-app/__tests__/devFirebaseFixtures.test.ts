@@ -3,7 +3,12 @@
  * Son la prueba de regresión de la tanda 1: si alguien los «simplifica»,
  * la pasada siguiente vuelve a mirar la app con datos amables.
  */
-import { devFixtureFor, devFixtureMode } from '@/utils/devFirebaseFixtures';
+import {
+  devFixtureDelay,
+  devFixtureFor,
+  devFixtureMode,
+  devFixtureWait,
+} from '@/utils/devFirebaseFixtures';
 
 type Cat = { categoryTitle: string; songs: { title: string }[] };
 
@@ -61,5 +66,26 @@ describe('devFixtureFor', () => {
 
   it('un nodo sin datos de prueba se va a Firebase', () => {
     expect(devFixtureFor('profileConfig', 'worst')).toBeUndefined();
+  });
+});
+
+// Sin retraso los datos llegan antes del primer fotograma y ningún salto de
+// pantalla se ve: así se midió CLS 0 con la app llena de saltos.
+describe('devFixtureDelay', () => {
+  it('sin variable no retrasa nada, ni un turno', () => {
+    expect(devFixtureDelay('songs', undefined)).toBe(0);
+    expect(devFixtureDelay('songs', '0')).toBe(0);
+    expect(devFixtureWait('songs')).toBeUndefined();
+  });
+
+  it('cada nodo tarda entre una y dos veces la base, y siempre lo mismo', () => {
+    const paths = ['songs', 'albums', 'frases', 'calendars', 'recursos'];
+    const delays = paths.map((p) => devFixtureDelay(p, '1000'));
+    for (const ms of delays) {
+      expect(ms).toBeGreaterThanOrEqual(1000);
+      expect(ms).toBeLessThan(2000);
+    }
+    expect(new Set(delays).size).toBeGreaterThan(1);
+    expect(paths.map((p) => devFixtureDelay(p, '1000'))).toEqual(delays);
   });
 });

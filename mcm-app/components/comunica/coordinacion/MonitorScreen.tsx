@@ -122,7 +122,12 @@ export default function MonitorScreen({
             : 'Ficha',
         }}
       />
-      <AreaState query={q} skeleton="cards" forbidden={FORBIDDEN_MONITOR}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'form', lead: [72] }}
+        query={q}
+        forbidden={FORBIDDEN_MONITOR}
+      >
         {(data) => (
           <Ficha
             data={data}

@@ -9,7 +9,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
-import { Skeleton } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';

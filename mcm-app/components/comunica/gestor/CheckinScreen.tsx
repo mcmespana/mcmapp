@@ -136,7 +136,14 @@ export default function CheckinScreen({ eventId }: { eventId: string }) {
               titleColor={t.text}
             />
           ) : (
-            <AreaState query={q} skeleton="list">
+            <AreaState
+              skeleton={{
+                kind: 'list',
+                lead: [132, 44, 44, 68, 44],
+                label: true,
+              }}
+              query={q}
+            >
               {() => null}
             </AreaState>
           )}
@@ -896,7 +903,7 @@ const styles = StyleSheet.create({
   block: { paddingHorizontal: 16, paddingTop: 12, gap: 12 },
   meta: { ...typography.subhead },
   figureBlock: { gap: 8 },
-  figure: { ...typography.h0 },
+  figure: { ...typography.h0, fontVariant: ['tabular-nums'] },
   figureText: { ...typography.title, letterSpacing: 0 },
   track: { height: 8, borderRadius: radii.xs, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radii.xs },

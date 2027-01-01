@@ -59,10 +59,11 @@ function start() {
   // Datos de prueba en desarrollo, como `useFirebaseData`.
   if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fx = require('@/utils/devFirebaseFixtures').devFixtureFor(
-      RECURSOS_PATH,
-    );
-    emit(fromRaw(fx));
+    const fixtures = require('@/utils/devFirebaseFixtures');
+    const fx = fixtures.devFixtureFor(RECURSOS_PATH);
+    const ms = fixtures.devFixtureDelay(RECURSOS_PATH);
+    if (ms) setTimeout(() => emit(fromRaw(fx)), ms);
+    else emit(fromRaw(fx));
     unsubscribe = () => {};
     return;
   }

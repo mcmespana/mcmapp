@@ -295,10 +295,10 @@ function refreshRemote(
     // `EXPO_PUBLIC_FIREBASE_FIXTURES=1`. Sin la variable, esta rama no existe.
     if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const fixture = require('@/utils/devFirebaseFixtures').devFixtureFor(
-        path,
-      );
+      const fixtures = require('@/utils/devFirebaseFixtures');
+      const fixture = fixtures.devFixtureFor(path);
       if (fixture !== undefined) {
+        if (fixtures.devFixtureDelay(path)) await fixtures.devFixtureWait(path);
         await AsyncStorage.setItem(
           `${storageKey}_data`,
           JSON.stringify(fixture),

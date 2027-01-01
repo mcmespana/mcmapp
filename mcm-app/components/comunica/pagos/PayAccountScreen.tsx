@@ -70,7 +70,7 @@ export default function PayAccountScreen() {
             subtitleColor={t.textSecondary}
           />
         ) : (
-          <AreaSkeleton kind="cards" />
+          <AreaSkeleton kind="sections" lead={[38]} />
         )}
       </AreaScreen>
     );

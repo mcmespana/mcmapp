@@ -54,8 +54,8 @@ export default function EventsIndexScreen() {
   return (
     <AreaScreen onRefresh={() => q.refetch()}>
       <AreaState
+        skeleton={{ kind: 'cards', lead: [17, 44], label: true }}
         query={q}
-        skeleton="cards"
         empty={{
           title: 'Tu delegación no tiene eventos este curso.',
           subtitle: 'Las sesiones de los sábados están en Pasar lista.',
