@@ -395,6 +395,28 @@ export function devFixtureMode(
   return 'demo';
 }
 
+/**
+ * Cuánto tarda en llegar un nodo de prueba, en ms. De serie, nada: por eso
+ * los saltos de pantalla al cargar NO se ven con datos de prueba. Para
+ * buscarlos, `EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY=1500`: cada nodo tarda eso y
+ * un pico distinto (siempre el mismo), como con mala cobertura.
+ */
+export function devFixtureDelay(
+  path: string,
+  raw: string | undefined = process.env.EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY,
+): number {
+  const base = Number(raw) || 0;
+  let sum = 0;
+  for (const c of path) sum += c.charCodeAt(0);
+  return Math.round(base * (1 + (sum % 5) / 5));
+}
+
+/** Espera `devFixtureDelay`; sin la variable no espera ni un turno. */
+export const devFixtureWait = (path: string): Promise<void> | undefined => {
+  const ms = devFixtureDelay(path);
+  return ms ? new Promise((resolve) => setTimeout(resolve, ms)) : undefined;
+};
+
 const cho = (title: string, key: string, body: string, extra = '') =>
   `{title: ${title}}\n{key: ${key}}\n${extra}\n${body}`;
 

@@ -3,7 +3,7 @@
 // máximo en iPad y web, y hueco abajo para la barra flotante (y para la
 // `BottomActionBar` si la hay).
 
-import React, { useCallback, useState } from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import PageContainer from '@/components/ui/PageContainer';
@@ -16,6 +16,9 @@ import {
 import ActiveProfileBar from '../perfiles/ActiveProfileBar';
 import type { FamilySection, ProfileScope } from '@/utils/comunica/profiles';
 import { useComunicaTheme } from './useComunicaTheme';
+
+/** Lo que `AreaState screen` pone arriba del todo: «Sin conexión…». */
+export const AreaNoticeContext = createContext<React.ReactNode>(null);
 
 interface Props {
   children: React.ReactNode;
@@ -40,6 +43,7 @@ export default function AreaScreen({
   profileBar,
 }: Props) {
   const t = useComunicaTheme();
+  const notice = useContext(AreaNoticeContext);
   // La `BottomActionBar` mide lo que ocupa (con el hueco de la barra de
   // pestañas dentro); aquí se reserva eso, y nunca menos del mínimo.
   const [footerHeight, setFooterHeight] = useState<number | null>(null);
@@ -94,7 +98,10 @@ export default function AreaScreen({
         }
       >
         <PageContainer>
-          <View style={styles.content}>{children}</View>
+          <View style={styles.content}>
+            {notice}
+            {children}
+          </View>
         </PageContainer>
       </Animated.ScrollView>
       <BottomActionBarHeightContext.Provider value={setFooterHeight}>

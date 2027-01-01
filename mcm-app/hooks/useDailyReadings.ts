@@ -90,9 +90,13 @@ export function useDailyReadings(dateStr: string) {
       // lecturas para cualquier día (o ninguna, en el modo `empty`).
       if (process.env.EXPO_PUBLIC_FIREBASE_FIXTURES) {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const fx = require('@/utils/devFirebaseFixtures').devFixtureFor(
-          'lecturas',
-        ) as DailyReadings | undefined;
+        const fixtures = require('@/utils/devFirebaseFixtures');
+        if (fixtures.devFixtureDelay('lecturas')) {
+          await fixtures.devFixtureWait('lecturas');
+        }
+        const fx = fixtures.devFixtureFor('lecturas') as
+          | DailyReadings
+          | undefined;
         if (isMounted) {
           setReadings(fx ?? null);
           setIsLoading(false);

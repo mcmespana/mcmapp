@@ -22,6 +22,9 @@ import {
   useMyProfiles,
 } from '@/hooks/comunica/useActiveProfile';
 import { useMe } from '@/hooks/comunica/useMe';
+import { useCalendar } from '@/hooks/comunica/useCalendar';
+import { useFirstAnswers } from '@/hooks/comunica/useFirstAnswers';
+import { useManagedEvents } from '@/hooks/comunica/managedEvents';
 import { useOpenLegacy } from '@/hooks/comunica/useOpenLegacy';
 import {
   dataTitle,
@@ -34,7 +37,7 @@ import {
   type FamilySection,
 } from '@/utils/comunica/profiles';
 import AreaHero from '../comun/AreaHero';
-import AreaState from '../comun/AreaState';
+import AreaState, { AreaSkeleton } from '../comun/AreaState';
 import NavRow, { type NavIcon } from '../comun/NavRow';
 import Section from '../comun/Section';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
@@ -72,6 +75,9 @@ export function useOpenSection() {
   };
 }
 
+/** El saludo y, debajo, los bloques de filas. */
+const SKELETON = { kind: 'sections', lead: [108] } as const;
+
 export default function MemberHome({
   embedded = false,
 }: {
@@ -81,7 +87,7 @@ export default function MemberHome({
   // Debajo de lo del equipo, un fallo o una espera no estropean la portada: simplemente no sale.
   if (embedded && !query.data) return null;
   return (
-    <AreaState query={query} skeleton="list">
+    <AreaState query={query} skeleton={SKELETON}>
       {() => <Content embedded={embedded} />}
     </AreaState>
   );
@@ -94,12 +100,22 @@ function Content({ embedded }: { embedded: boolean }) {
   const { me } = meQuery;
   const { ready, profiles, active, isSelf, audience } = useActiveProfile();
   const openSection = useOpenSection();
+  // Los eventos que gestionas, la asistencia y las próximas actividades salen
+  // ENTRE lo demás: si llegan después, empujan las filas justo al ir a tocarlas
+  // (230 px). Se espera a que contesten, con el saludo ya puesto.
+  const managed = useManagedEvents(!embedded && !!me?.managesEvents);
+  const calendar = useCalendar(audience === 'guardian' ? null : active?.id);
+  const answered = useFirstAnswers(
+    { isLoading: !ready && !meQuery.error },
+    managed,
+    calendar,
+  );
   // Sin `me` (falló y no había nada guardado) la portada se quedaba en blanco:
   // ahora sale el esqueleto o el error con «Reintentar». Debajo de lo del
   // equipo, simplemente no sale.
   if (!me) {
     return embedded ? null : (
-      <AreaState query={meQuery} skeleton="list">
+      <AreaState query={meQuery} skeleton={SKELETON}>
         {() => null}
       </AreaState>
     );
@@ -114,6 +130,21 @@ function Content({ embedded }: { embedded: boolean }) {
   const sectionsTitle =
     embedded && audience === 'member' ? 'Mis actividades' : sections.title;
 
+  const hero = showGreeting ? (
+    <AreaHero
+      title={greeting(me)}
+      body={greetingIntro(audience, activeFirst)}
+    />
+  ) : null;
+  if (!answered) {
+    return embedded ? null : (
+      <View style={styles.wrap}>
+        {hero}
+        <AreaSkeleton kind="sections" />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.wrap}>
       {/* Debajo de lo del equipo, una raya: de aquí para abajo, lo tuyo. */}
@@ -127,12 +158,7 @@ function Content({ embedded }: { embedded: boolean }) {
       {/* Solo debajo de lo del equipo: en la portada de familia la barra va
           FIJA arriba (`AreaScreen profileBar`). */}
       {embedded ? <ActiveProfileBar scope="personal" /> : null}
-      {showGreeting ? (
-        <AreaHero
-          title={greeting(me)}
-          body={greetingIntro(audience, activeFirst)}
-        />
-      ) : null}
+      {hero}
 
       {/* Plan 18: un gestor puede no ser del equipo. */}
       {!embedded ? <ManagedHomeEntry /> : null}

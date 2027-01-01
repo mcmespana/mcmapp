@@ -66,7 +66,7 @@ export default function RegistrationEditScreen({
             {...colors}
           />
         ) : (
-          <AreaSkeleton kind="cards" />
+          <AreaSkeleton kind="form" />
         )}
       </AreaScreen>
     );

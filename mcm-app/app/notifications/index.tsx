@@ -7,6 +7,7 @@ import { Colors, themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useNotifications } from '@/contexts/NotificationsContext';
 import { useNotificationsInbox } from '@/hooks/useNotificationsInbox';
 import { h } from '@/utils/haptics';
 import { confirmAsync } from '@/utils/confirmDialog';
@@ -39,6 +40,9 @@ export default function NotificationsScreen() {
   const roles = themeColors(isDark);
   const insets = useSafeAreaInsets();
   const inbox = useNotificationsInbox();
+  // Sin nada guardado y sin respuesta aún: «No hay notificaciones» no es verdad.
+  const { pending } = useNotifications();
+  const waiting = inbox.loading || (pending && inbox.items.length === 0);
   // `null` = la persona aún no ha elegido: manda el estado de la bandeja.
   const [chosen, setChosen] = useState<Filter | null>(null);
 
@@ -155,11 +159,14 @@ export default function NotificationsScreen() {
         }}
       />
 
-      {inbox.loading ? (
+      {waiting ? (
         <ListSkeleton
           isDark={isDark}
+          background={Colors[scheme].background}
+          lead={[36, 12]}
           rows={6}
-          rowHeight={72}
+          rowHeight={104}
+          flat
           label="Cargando notificaciones"
         />
       ) : (

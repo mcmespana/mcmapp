@@ -18,6 +18,8 @@ import type { DayRecord } from '@/hooks/useContigoHabits';
 import { styles } from '@/components/contigo/homeWidgetsStyles';
 import ProgressRing from '@/components/ui/ProgressRing';
 import PressableScale from '@/components/ui/PressableScale';
+import SkeletonOf from '@/components/ui/SkeletonOf';
+import { radii } from '@/constants/uiStyles';
 import { h } from '@/utils/haptics';
 
 /** El color del anillo según cuántos hábitos van hoy. */
@@ -211,6 +213,7 @@ export function EvangelioTeaserCard({
   titulo,
   cita,
   texto,
+  loading = false,
   readingDone,
   onOpen,
   isDark,
@@ -218,6 +221,8 @@ export function EvangelioTeaserCard({
   titulo?: string;
   cita?: string;
   texto?: string;
+  /** Aún no han contestado las lecturas: se guarda su sitio. */
+  loading?: boolean;
   readingDone: boolean;
   onOpen: () => void;
   isDark: boolean;
@@ -251,6 +256,10 @@ export function EvangelioTeaserCard({
                 >
                   {titulo || cita}
                 </Text>
+              ) : loading ? (
+                <SkeletonOf radius={radii.xs}>
+                  <Text style={styles.teaserTitle}>Evangelio</Text>
+                </SkeletonOf>
               ) : null}
             </View>
             {cita ? (
@@ -299,6 +308,10 @@ export function EvangelioTeaserCard({
                 pointerEvents="none"
               />
             </View>
+          ) : loading ? (
+            <SkeletonOf radius={radii.sm} style={styles.teaserPreviewWrap}>
+              <Text style={styles.teaserPreview}>{'\n\n '}</Text>
+            </SkeletonOf>
           ) : (
             // Sin lecturas (aún no han llegado las de hoy): la tarjeta se
             // quedaba en el título y un botón que llevaba a «No se

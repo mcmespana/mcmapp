@@ -170,6 +170,9 @@ export const createStyles = (scheme: 'light' | 'dark') => {
       marginTop: 1,
     },
 
+    /** Un evento mientras llegan. */
+    eventGap: { height: 88, borderRadius: radii.lg },
+
     // Event card
     eventCard: {
       flexDirection: 'row',

@@ -6,13 +6,19 @@
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Skeleton } from 'heroui-native';
 import EmptyState from '@/components/ui/EmptyState';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { radii } from '@/constants/uiStyles';
 import typography from '@/constants/typography';
 import { isComunicaApiError } from '@/services/comunica/client';
+import AreaScreen, { AreaNoticeContext } from './AreaScreen';
+import AreaSkeleton, {
+  type SkeletonKind,
+  type SkeletonShape,
+} from './AreaSkeleton';
 import { useComunicaTheme } from './useComunicaTheme';
+
+export { AreaSkeleton };
 
 interface QueryLike<T> {
   data: T | undefined;
@@ -24,7 +30,15 @@ interface QueryLike<T> {
 interface Props<T> {
   query: QueryLike<T>;
   children: (data: T) => React.ReactNode;
-  skeleton?: 'cards' | 'list';
+  /** Qué forma tiene lo que va a llegar (`AreaSkeleton`). */
+  skeleton?: SkeletonKind | SkeletonShape;
+  /**
+   * Esto ES la pantalla: `children` trae su propia `AreaScreen`. Entonces la
+   * carga, el vacío y los errores se pintan también dentro de una. Sueltos
+   * salían pegados al borde, con otro fondo y, en iOS, bajo la cabecera
+   * transparente; al llegar los datos todo se movía.
+   */
+  screen?: boolean;
   /** Si se da y `isEmpty(data)`, se pinta el vacío. */
   empty?: { title: string; subtitle?: string; isEmpty: (data: T) => boolean };
   /** El 403 con sus palabras («Esta pantalla es de coordinación.»). */
@@ -46,13 +60,34 @@ export const isServerTrouble = (e: unknown) =>
   (e.code === 'crm_unavailable' ||
     (e.code === 'network' && e.reason === 'timeout'));
 
-export default function AreaState<T>({
+export default function AreaState<T>({ screen = false, ...props }: Props<T>) {
+  const { data, error, refetch } = props.query;
+  if (!screen) return <States {...props} />;
+  if (data !== undefined && !props.empty?.isEmpty(data)) {
+    return (
+      <AreaNoticeContext.Provider
+        value={
+          error && isNetwork(error) ? <OfflineNotice error={error} /> : null
+        }
+      >
+        {props.children(data)}
+      </AreaNoticeContext.Provider>
+    );
+  }
+  return (
+    <AreaScreen onRefresh={async () => refetch()}>
+      <States {...props} />
+    </AreaScreen>
+  );
+}
+
+function States<T>({
   query,
   children,
   skeleton = 'cards',
   empty,
   forbidden,
-}: Props<T>) {
+}: Omit<Props<T>, 'screen'>) {
   const t = useComunicaTheme();
   const { data, error, isPending, refetch } = query;
 
@@ -75,7 +110,13 @@ export default function AreaState<T>({
     );
   }
 
-  if (isPending && !error) return <AreaSkeleton kind={skeleton} />;
+  if (isPending && !error) {
+    return (
+      <AreaSkeleton
+        {...(typeof skeleton === 'string' ? { kind: skeleton } : skeleton)}
+      />
+    );
+  }
 
   if (isComunicaApiError(error) && error.code === 'forbidden') {
     return (
@@ -159,38 +200,6 @@ export function OfflineNotice({ error }: { error?: unknown } = {}) {
   );
 }
 
-export function AreaSkeleton({ kind = 'cards' }: { kind?: 'cards' | 'list' }) {
-  const t = useComunicaTheme();
-  // El gris por defecto de heroui se pierde sobre el fondo hundido del área.
-  const tone = { backgroundColor: t.separator };
-  return (
-    <View
-      style={styles.skeleton}
-      accessible
-      accessibilityLabel="Cargando"
-      accessibilityState={{ busy: true }}
-    >
-      {kind === 'cards' ? (
-        <>
-          <Skeleton style={[styles.block, styles.hero, tone]} />
-          <Skeleton style={[styles.block, styles.card, tone]} />
-          <Skeleton style={[styles.block, styles.card, tone]} />
-        </>
-      ) : (
-        [0, 1, 2, 3, 4, 5].map((i) => (
-          <View key={i} style={styles.listRow}>
-            <Skeleton style={[styles.avatar, tone]} />
-            <View style={styles.listText}>
-              <Skeleton style={[styles.block, styles.lineLong, tone]} />
-              <Skeleton style={[styles.block, styles.lineShort, tone]} />
-            </View>
-          </View>
-        ))
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   notice: {
     flexDirection: 'row',
@@ -201,13 +210,4 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   noticeText: { ...typography.caption, flex: 1 },
-  skeleton: { gap: 16 },
-  block: { borderRadius: radii.md },
-  hero: { height: 180, borderRadius: radii.lg },
-  card: { height: 96, borderRadius: radii.lg },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 40, height: 40, borderRadius: radii.pillFull },
-  listText: { flex: 1, gap: 6 },
-  lineLong: { height: 14, width: '70%' },
-  lineShort: { height: 12, width: '40%' },
 });

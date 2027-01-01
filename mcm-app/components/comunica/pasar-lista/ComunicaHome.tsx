@@ -23,11 +23,11 @@
 // Con conexión, precarga las listas del atajo y de lo que falta (cinco como
 // mucho), para el sábado sin red.
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
-import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import typography from '@/constants/typography';
 import {
   comunicaNow,
@@ -43,7 +43,11 @@ import { nativeHrefFor, type Destination } from '@/services/comunica/links';
 import { areaKey, STALE } from '@/hooks/comunica/useAreaQuery';
 import { useEvents, usePrefetchEventRolls } from '@/hooks/comunica/events';
 import { useManagedEvents } from '@/hooks/comunica/managedEvents';
-import { useSessionPlans } from '@/hooks/comunica/sessionPlans';
+import {
+  useMySessionPlans,
+  useSessionPlans,
+} from '@/hooks/comunica/sessionPlans';
+import { useFirstAnswers } from '@/hooks/comunica/useFirstAnswers';
 import { useMe } from '@/hooks/comunica/useMe';
 import { useMyProfiles } from '@/hooks/comunica/useActiveProfile';
 import { TEAM_ROLES } from '@/services/comunica/contract';
@@ -97,6 +101,9 @@ import AccompanimentHome, {
   AccompanimentEntry,
 } from '../coordinacion/AccompanimentHome';
 import SessionPlanHomeEntry from '../sesion/SessionPlanHomeEntry';
+
+/** «Pasar lista» con su línea y, debajo, las tarjetas. */
+const HOME_SKELETON = { kind: 'cards', lead: [45] } as const;
 
 /** Listas que se precargan como mucho. */
 const PREFETCH_MAX = 5;
@@ -155,18 +162,15 @@ function TeamHome() {
   const groups = useGroups();
   const today = useToday();
   useFlushOutboxOnMount();
-  // Las tarjetas de arriba (eventos de hoy y los que gestionas) llegan en
+  // Las tarjetas de arriba (eventos de hoy, los que gestionas y la sesión del
+  // sábado) llegan en
   // otras consultas: pintar sin ellas y meterlas luego empujaba la lista
   // 285 px (CLS 0,44). La portada espera a que contesten —o fallen— y, una
   // vez pintada, ya no vuelve al esqueleto (pasada Emil, `fix-layout-shift`).
   const events = useEvents();
   const managed = useManagedEvents(!!me.me?.managesEvents);
-  const [extrasShown, setExtrasShown] = useState(false);
-  // Mientras se recupera lo guardado no hay nada pedido (`isLoading` es falso)
-  // y tampoco nada que enseñar.
-  const restoring = useIsRestoring();
-  if (!restoring && !extrasShown && !events.isLoading && !managed.isLoading)
-    setExtrasShown(true);
+  const session = useMySessionPlans();
+  const extrasShown = useFirstAnswers(events, managed, session);
   const ready = extrasShown && !groups.isLoading && !today.isLoading;
 
   return (
@@ -179,7 +183,7 @@ function TeamHome() {
       <DelegationSwitcher />
       <AreaState
         query={groups}
-        skeleton="cards"
+        skeleton={HOME_SKELETON}
         empty={{
           title: 'No hay grupos de tu delegación en este curso.',
           subtitle: 'Si crees que es un error, avisa a coordinación.',
@@ -187,12 +191,12 @@ function TeamHome() {
         }}
       >
         {(g) => (
-          <AreaState query={today} skeleton="cards">
+          <AreaState query={today} skeleton={HOME_SKELETON}>
             {(td) =>
               extrasShown ? (
                 <HomeContent groups={g} today={td} me={me.me} />
               ) : (
-                <AreaSkeleton />
+                <AreaSkeleton {...HOME_SKELETON} />
               )
             }
           </AreaState>

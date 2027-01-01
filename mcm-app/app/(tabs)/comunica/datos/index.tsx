@@ -18,7 +18,7 @@ export default function ComunicaDataOfActive() {
   if (!pid) {
     return (
       <AreaScreen>
-        <AreaSkeleton kind="cards" />
+        <AreaSkeleton kind="form" />
       </AreaScreen>
     );
   }

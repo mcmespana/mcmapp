@@ -5,10 +5,12 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import {
   useActiveProfile,
+  useMyProfiles,
   useProfileScope,
 } from '@/hooks/comunica/useActiveProfile';
 import {
@@ -18,7 +20,9 @@ import {
   type ProfileScope,
 } from '@/utils/comunica/profiles';
 import { h } from '@/utils/haptics';
+import { radii } from '@/constants/uiStyles';
 import CardSurface from '../comun/CardSurface';
+import { useArea } from '../comun/ComunicaAreaProvider';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import ProfileInitial from './ProfileInitial';
 import ProfileSwitcherSheet from './ProfileSwitcherSheet';
@@ -35,6 +39,24 @@ export default function ActiveProfileBar({
   const { ready, profiles, active, isSelf } = useActiveProfile();
   const switchProfile = useProfileScope(scope, section);
   const [open, setOpen] = useState(false);
+  const roles = useArea().session.me?.roles;
+  const guardian = !!roles?.includes('guardian');
+  const query = useMyProfiles(guardian);
+  // Quien tiene hijos va a ver la barra: se le guarda el sitio mientras llega.
+  // Aparecer tarde bajaba la pantalla entera 58 px. Si falla o no hay red, no.
+  if (!ready && guardian && !query.error && query.fetchStatus !== 'paused') {
+    const tone = { backgroundColor: t.separator };
+    return (
+      <CardSurface accessible accessibilityLabel="Cargando">
+        <View style={styles.bar}>
+          <Skeleton style={[styles.initialGap, tone]} />
+          <View style={styles.text}>
+            <Skeleton style={[styles.lineGap, tone]} />
+          </View>
+        </View>
+      </CardSurface>
+    );
+  }
   // Sin hijos no hay a quién cambiar: la barra no se pinta.
   if (!ready || !profiles || !active || profiles.children.length === 0)
     return null;
@@ -89,6 +111,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   text: { flex: 1 },
+  initialGap: { width: 36, height: 36, borderRadius: radii.pillFull },
+  lineGap: { width: '45%', height: 12, borderRadius: radii.xs },
   caption: { ...typography.caption },
   who: { ...typography.body, fontWeight: '600' },
   change: { ...typography.subhead, fontWeight: '600' },

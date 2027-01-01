@@ -43,7 +43,12 @@ export default function MeetingsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Reuniones de programación' }} />
-      <AreaState query={q} skeleton="cards" forbidden={FORBIDDEN_COORDINATION}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'cards', lead: [48], label: true }}
+        query={q}
+        forbidden={FORBIDDEN_COORDINATION}
+      >
         {(data) => (
           <MeetingsList
             meetings={data.meetings}

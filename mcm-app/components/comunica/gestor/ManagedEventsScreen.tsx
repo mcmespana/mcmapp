@@ -162,8 +162,8 @@ export default function ManagedEventsScreen() {
   return (
     <AreaScreen onRefresh={() => q.refetch()}>
       <AreaState
+        skeleton={{ kind: 'cards', lead: [54], label: true }}
         query={q}
-        skeleton="cards"
         empty={{
           title: 'Ahora mismo no gestionas ningún evento.',
           subtitle:

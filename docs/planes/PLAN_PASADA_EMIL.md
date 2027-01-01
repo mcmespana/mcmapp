@@ -161,6 +161,10 @@ el informe dice qué se vio y qué se dedujo.
   y capturas, sin vídeo.
 - Arreglo en la causa (alto reservado, skeleton del mismo tamaño,
   `tabular-nums`, imagen con dimensiones). **Nunca** fundidos para tapar.
+- Medir **con `EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY`**: la primera pasada dio CLS 0
+  porque los datos de prueba llegaban al instante. Y no fiarse solo del número:
+  cambiar un esqueleto por contenido no cuenta como salto para el navegador, así
+  que se comparan además las capturas «cargando» y «final».
 
 ### 5.3 `mobile-native`
 

@@ -110,7 +110,11 @@ export default function GruposIndexScreen({ view }: { view: GruposView }) {
           <DelegationSwitcher />
           <AreaState
             query={main}
-            skeleton={view === 'groups' ? 'cards' : 'list'}
+            skeleton={
+              view === 'groups'
+                ? { kind: 'sections', lead: [35, 17, 44] }
+                : { kind: 'list', lead: [35, 17, 44] }
+            }
           >
             {() => null}
           </AreaState>

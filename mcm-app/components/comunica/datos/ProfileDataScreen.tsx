@@ -127,7 +127,7 @@ export default function ProfileDataScreen({
             subtitleColor={t.textSecondary}
           />
         ) : (
-          <AreaSkeleton kind="cards" />
+          <AreaSkeleton kind="form" />
         )}
       </AreaScreen>
     );

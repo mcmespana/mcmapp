@@ -44,7 +44,7 @@ export default function LooseScreen() {
       <Stack.Screen options={{ title: 'Sin grupo', headerLargeTitle: false }} />
       {/* Los estados, dentro de `AreaScreen` (cabecera de iOS y barra). */}
       <AreaScreen onRefresh={() => people.refetch()}>
-        <AreaState query={people} skeleton="list">
+        <AreaState skeleton={{ kind: 'list', lead: [84] }} query={people}>
           {(d) => <Body data={d} generatedAt={people.generatedAt} />}
         </AreaState>
       </AreaScreen>

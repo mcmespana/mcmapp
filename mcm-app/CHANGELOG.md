@@ -4,6 +4,18 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-02 00:30 — Las pantallas ya no saltan al cargar
+
+Con conexión lenta, lo que llegaba tarde empujaba lo que ya se estaba leyendo o a punto de tocar (hasta 500 px en Profundiza y 330 en
+Acompañamiento). Ahora el sitio se reserva desde el principio.
+
+- **Esqueletos con la forma de lo que llega** en Comunica, Contigo, cantoral, fotos, calendario, avisos y las pantallas de un evento. Los spinners a
+  pantalla completa desaparecen (`ProgressWithMessage` ya no existe).
+- **Las portadas de Comunica esperan a todas sus consultas** antes de pintar los bloques (`hooks/comunica/useFirstAnswers.ts`).
+- **Calendario**: el mes se pinta ya y las semanas miden siempre lo mismo, con o sin eventos.
+- **Contigo**: la frase del día y el aviso de iniciar sesión, si llegan tarde, esperan a la siguiente visita en vez de meterse arriba.
+- **Para medirlo**: `EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY` (solo desarrollo) retrasa los datos de prueba. Solo JS.
+
 ## 2027-01-01 23:58 — «Letra y vista» y la bienvenida del cantoral, simplificadas
 
 - **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%) y los acordes. Fuente, estribillo, números, aire y mapa
