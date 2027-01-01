@@ -12,9 +12,12 @@ import SongFontBottomSheet, {
 import { DEFAULT_FONT_SIZE_EM, SONG_FONTS } from '@/constants/songFonts';
 
 jest.mock('heroui-native', () => {
-  const PressableFeedback = ({ children }: { children: React.ReactNode }) =>
-    children;
-  PressableFeedback.Highlight = () => null;
+  function PressableFeedback({ children }: { children: React.ReactNode }) {
+    return children;
+  }
+  PressableFeedback.Highlight = function Highlight() {
+    return null;
+  };
   return { PressableFeedback };
 });
 jest.mock('@/components/BottomSheet', () => {
