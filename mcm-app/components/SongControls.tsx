@@ -349,7 +349,11 @@ const SongControls: React.FC<SongControlsProps> = ({
 
   const handleOpenTransposeBottomSheet = () =>
     setShowTransposeBottomSheet(true);
-  const handleOpenFontPanel = () => setShowFontPanel(true);
+  // Cierra el menú: la hoja es baja y la canción de detrás es la muestra.
+  const handleOpenFontPanel = () => {
+    setMenuOpen(false);
+    setShowFontPanel(true);
+  };
 
   const handleReportSuccess = () => {
     // Enviar un aviso es ocasional: se confirma también con la mano.

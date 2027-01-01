@@ -1,26 +1,45 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
+/**
+ * La hoja «Letra y vista» de una canción: la MISMA en MCM Cantoral y en MCM
+ * App (zona espejo: este fichero es idéntico en los dos repos). Los colores y
+ * el aspecto de cada app salen de sus piezas (`sheetKit`, `SegmentedControl`),
+ * no de aquí; lo que solo tiene una app llega por `view` y, si no llega, no
+ * sale.
+ *
+ * A la vista, lo que se toca cantando: el tamaño y, en el Cantoral, la
+ * pantalla y las columnas. Lo que se elige una vez o nunca (fuente,
+ * estribillo, números, aire, mapa) va plegado en «Más ajustes» (usuario,
+ * 1/1/2027: casi todo el mundo se queda con lo de serie).
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Platform,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import BottomSheet from './BottomSheet';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import SheetScroll from '@/components/ui/SheetScroll';
 import {
   HoldStepButton,
-  SheetCard,
   sheetPalette,
   useValueFeedback,
-  valueBoxStyle,
+  type SheetPalette,
 } from '@/components/song-sheet/sheetKit';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import { themeColors, UIColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import {
   DEFAULT_FONT_SIZE_EM,
   type SongSettings,
 } from '@/contexts/SettingsContext';
 import { CHORUS_STYLES, type ChorusStyle } from '@/utils/songSheetLayout';
-import { UIColors } from '@/constants/colors';
-import type { SheetPalette } from '@/components/song-sheet/sheetKit';
 import { getNativeFontFamily } from '@/utils/fontUtils';
 import { h } from '@/utils/haptics';
 
@@ -41,11 +60,14 @@ interface Props {
   view?: SheetViewOptions;
 }
 
+type SheetTheme = 'auto' | 'stage' | 'sun';
+type SheetColumns = 0 | 1 | 2 | 3;
+
 export type SheetViewPatch = Partial<
   Pick<
     SongSettings,
     'chorusStyle' | 'chorusLabel' | 'verseNumbers' | 'airy' | 'songMap'
-  >
+  > & { sheetTheme: SheetTheme; sheetColumns: SheetColumns }
 >;
 
 export interface SheetViewOptions {
@@ -62,8 +84,39 @@ export interface SheetViewOptions {
    * el ajuste no sale (canciones sin estribillo ni puente que ubicar).
    */
   songMap?: { available: boolean; on: boolean };
+  /** Tema del Atril (MCM Cantoral). Sin definir, no sale. */
+  sheetTheme?: SheetTheme;
+  /**
+   * Columnas de la hoja (MCM Cantoral, pantallas anchas). Sin definir, no
+   * sale (en el móvil no caben dos).
+   */
+  columns?: SheetColumns;
   onChange: (patch: SheetViewPatch) => void;
 }
+
+/** Temas del Atril: Escenario es negro real y Sol, contraste máximo. */
+const SHEET_THEMES: { value: SheetTheme; label: string }[] = [
+  { value: 'auto', label: 'Sistema' },
+  { value: 'stage', label: 'Escenario' },
+  { value: 'sun', label: 'Sol' },
+];
+
+/** Columnas del Atril: «Auto» = las que quepan (y en páginas si no cabe). */
+const SHEET_COLUMNS: { value: `${SheetColumns}`; label: string }[] = [
+  { value: '0', label: 'Auto' },
+  { value: '1', label: 'Una' },
+  { value: '2', label: 'Dos' },
+  { value: '3', label: 'Tres' },
+];
+
+/** Lo de serie de lo que va en «Más ajustes», para poder volver. */
+const VIEW_DEFAULTS = {
+  chorusStyle: 'negrita',
+  chorusLabel: true,
+  verseNumbers: true,
+  airy: false,
+  songMap: false,
+} as const satisfies SheetViewPatch;
 
 const MIN_SIZE = 0.6;
 const MAX_SIZE = 2.0;
@@ -81,226 +134,396 @@ export default function SongFontBottomSheet({
   onSetFontFamily,
   view,
 }: Props) {
-  const isDark = useColorScheme() === 'dark';
-  const p = sheetPalette(isDark);
+  const p = sheetPalette(useColorScheme() === 'dark');
+
+  // «Más ajustes» empieza plegado cada vez que se abre la hoja (ajuste
+  // durante el render, el patrón de React para «cambió una prop»).
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setMoreOpen(false);
+  }
 
   const defaultFamily = availableFonts[0]?.cssValue ?? currentFontFamily;
-  const isSizeModified =
-    Math.abs(currentFontSize - DEFAULT_FONT_SIZE_EM) > 0.001;
-  const isFontModified = currentFontFamily !== defaultFamily;
-  const atMin = currentFontSize <= MIN_SIZE + 0.001;
-  const atMax = currentFontSize >= MAX_SIZE - 0.001;
-  const percentage = Math.round((currentFontSize / DEFAULT_FONT_SIZE_EM) * 100);
-  const currentFontName =
-    availableFonts.find((f) => f.cssValue === currentFontFamily)?.name ??
-    'Personalizada';
+  const isMoreModified =
+    currentFontFamily !== defaultFamily ||
+    (!!view &&
+      (view.chorusStyle !== VIEW_DEFAULTS.chorusStyle ||
+        view.chorusLabel !== VIEW_DEFAULTS.chorusLabel ||
+        view.verseNumbers !== VIEW_DEFAULTS.verseNumbers ||
+        view.airy !== VIEW_DEFAULTS.airy ||
+        (view.songMap?.on ?? false) !== VIEW_DEFAULTS.songMap));
+
+  const resetMore = () => {
+    h.tap();
+    onSetFontFamily(defaultFamily);
+    view?.onChange(VIEW_DEFAULTS);
+  };
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose} title="Letra y vista">
+      <SheetScroll contentContainerStyle={styles.container}>
+        <SizeRow palette={p} value={currentFontSize} onChange={onSetFontSize} />
+
+        {view?.sheetTheme !== undefined && (
+          <Field palette={p} label="Pantalla">
+            <SegmentedControl
+              options={SHEET_THEMES}
+              value={view.sheetTheme}
+              onChange={(sheetTheme) => view.onChange({ sheetTheme })}
+              accessibilityLabel="Pantalla"
+            />
+          </Field>
+        )}
+        {view?.columns !== undefined && (
+          <Field palette={p} label="Columnas">
+            <SegmentedControl
+              options={SHEET_COLUMNS}
+              value={`${view.columns}`}
+              onChange={(c) =>
+                view.onChange({ sheetColumns: Number(c) as SheetColumns })
+              }
+              accessibilityLabel="Columnas"
+            />
+          </Field>
+        )}
+
+        <PressableFeedback
+          style={styles.moreRow}
+          onPress={() => {
+            h.tap();
+            setMoreOpen((v) => !v);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: moreOpen }}
+          accessibilityLabel="Más ajustes"
+        >
+          <PressableFeedback.Highlight />
+          <Text style={[styles.rowText, styles.grow, { color: p.text }]}>
+            Más ajustes
+          </Text>
+          <MaterialIcons
+            name={moreOpen ? 'expand-less' : 'expand-more'}
+            size={24}
+            color={p.textSecondary}
+          />
+        </PressableFeedback>
+
+        {moreOpen && (
+          <>
+            <Field palette={p} label="Fuente">
+              <Choices
+                palette={p}
+                group="Fuente"
+                options={availableFonts.map((f) => ({
+                  id: f.cssValue,
+                  name: f.name,
+                }))}
+                value={currentFontFamily}
+                onChange={onSetFontFamily}
+                renderSample={(cssValue, color) => {
+                  const fontFamily = getNativeFontFamily(cssValue);
+                  return (
+                    <Text
+                      style={[
+                        styles.fontSample,
+                        { color },
+                        fontFamily ? { fontFamily } : null,
+                      ]}
+                    >
+                      Aa
+                    </Text>
+                  );
+                }}
+              />
+            </Field>
+            {view && <ViewFields palette={p} view={view} />}
+            {isMoreModified && (
+              <PressableFeedback
+                style={styles.reset}
+                onPress={resetMore}
+                accessibilityRole="button"
+              >
+                <PressableFeedback.Highlight />
+                <Text style={[styles.rowText, { color: p.active.fg }]}>
+                  Dejarlo como venía
+                </Text>
+              </PressableFeedback>
+            )}
+          </>
+        )}
+      </SheetScroll>
+    </BottomSheet>
+  );
+}
+
+/**
+ * El tamaño: «A» pequeña, lo que hay y «A» grande. Tocar el porcentaje
+ * vuelve al original. Sin muestra: la hoja es baja y la canción se ve detrás.
+ */
+function SizeRow({
+  palette: p,
+  value,
+  onChange,
+}: {
+  palette: SheetPalette;
+  value: number;
+  onChange: (size: number) => void;
+}) {
+  const isModified = Math.abs(value - DEFAULT_FONT_SIZE_EM) > 0.001;
+  const atMin = value <= MIN_SIZE + 0.001;
+  const atMax = value >= MAX_SIZE - 0.001;
+  const percentage = Math.round((value / DEFAULT_FONT_SIZE_EM) * 100);
 
   // Igual que el tono: al repetir manteniendo pulsado el prop llega con un
   // frame de retraso, y sin el ref se perdían pasos.
-  const sizeRef = useRef(currentFontSize);
+  const sizeRef = useRef(value);
   useEffect(() => {
-    sizeRef.current = currentFontSize;
-  }, [currentFontSize]);
+    sizeRef.current = value;
+  }, [value]);
 
-  const size = useValueFeedback(percentage);
-  const stepSize = (delta: number) => {
+  const feedback = useValueFeedback(percentage);
+  const step = (delta: number) => {
     const next = round1(
       Math.min(MAX_SIZE, Math.max(MIN_SIZE, sizeRef.current + delta)),
     );
     if (next === round1(sizeRef.current)) return;
     sizeRef.current = next;
     h.select();
-    onSetFontSize(next);
+    onChange(next);
   };
-  const sizeBlocked = () => {
+  const blocked = () => {
     h.limit();
-    size.nudge();
+    feedback.nudge();
   };
-
-  const resetAll = () => {
-    h.tap();
-    onSetFontSize(DEFAULT_FONT_SIZE_EM);
-    onSetFontFamily(defaultFamily);
-  };
-
-  const previewFamily = getNativeFontFamily(currentFontFamily);
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Letra y vista">
-      <View style={styles.container}>
-        {/* ━━━━━━━━━━━━━━ TAMAÑO ━━━━━━━━━━━━━━ */}
-        <SheetCard
-          palette={p}
-          label="Tamaño"
-          status={isSizeModified ? 'Modificado' : 'Original'}
-          statusActive={isSizeModified}
-          onReset={() => {
-            h.tap();
-            onSetFontSize(DEFAULT_FONT_SIZE_EM);
-          }}
-          resetLabel="Volver al tamaño original"
-        >
-          <View style={styles.row}>
-            <HoldStepButton
-              palette={p}
-              onStep={() => stepSize(-STEP)}
-              onBlocked={sizeBlocked}
-              disabled={atMin}
-              accessibilityLabel="Letra más pequeña"
-            >
-              <Text
-                style={[
-                  styles.stepA,
-                  styles.stepASmall,
-                  { color: atMin ? p.disabled : p.text },
-                ]}
-              >
-                A
-              </Text>
-            </HoldStepButton>
+    <View style={styles.sizeRow}>
+      <HoldStepButton
+        palette={p}
+        style={{ backgroundColor: p.group }}
+        onStep={() => step(-STEP)}
+        onBlocked={blocked}
+        disabled={atMin}
+        accessibilityLabel="Letra más pequeña"
+      >
+        <Text style={[styles.smallA, { color: atMin ? p.disabled : p.text }]}>
+          A
+        </Text>
+      </HoldStepButton>
 
-            <Animated.View
-              style={[
-                styles.valueBox,
-                valueBoxStyle(p, isSizeModified),
-                size.style,
-              ]}
-              accessibilityLiveRegion="polite"
-              accessibilityLabel={`Tamaño de letra al ${percentage} por ciento`}
-            >
-              <Animated.Text
-                style={[
-                  styles.percent,
-                  size.popStyle,
-                  { color: isSizeModified ? p.active.fg : p.text },
-                ]}
-              >
-                {percentage}%
-              </Animated.Text>
-              {/* Muestra de verdad: la letra de la canción a su tamaño, con la
-                  fuente elegida. Recortada a la caja para que no la rompa. */}
-              <View style={styles.previewWrap}>
-                <Text
-                  style={[
-                    styles.preview,
-                    {
-                      color: p.textSecondary,
-                      transform: [
-                        {
-                          scale: Math.min(
-                            1.4,
-                            Math.max(
-                              0.6,
-                              currentFontSize / DEFAULT_FONT_SIZE_EM,
-                            ),
-                          ),
-                        },
-                      ],
-                    },
-                    previewFamily ? { fontFamily: previewFamily } : null,
-                  ]}
-                >
-                  Aa
-                </Text>
-              </View>
-            </Animated.View>
-
-            <HoldStepButton
-              palette={p}
-              onStep={() => stepSize(STEP)}
-              onBlocked={sizeBlocked}
-              disabled={atMax}
-              accessibilityLabel="Letra más grande"
-            >
-              <Text
-                style={[
-                  styles.stepA,
-                  styles.stepALarge,
-                  { color: atMax ? p.disabled : p.text },
-                ]}
-              >
-                A
-              </Text>
-            </HoldStepButton>
-          </View>
-        </SheetCard>
-
-        {/* ━━━━━━━━━━━━━━ FUENTE ━━━━━━━━━━━━━━ */}
-        <SheetCard
-          palette={p}
-          label="Fuente"
-          status={currentFontName}
-          statusActive={isFontModified}
-          onReset={() => {
-            h.tap();
-            onSetFontFamily(defaultFamily);
-          }}
-          resetLabel="Volver a la fuente original"
-        >
-          <View style={styles.fontGrid} accessibilityRole="radiogroup">
-            {availableFonts.map((font) => {
-              const isActive = font.cssValue === currentFontFamily;
-              const nativeFamily = getNativeFontFamily(font.cssValue);
-              const color = isActive ? p.active.fg : p.text;
-              return (
-                <PressableFeedback
-                  key={font.cssValue}
-                  style={[styles.fontChip, valueBoxStyle(p, isActive)]}
-                  onPress={() => {
-                    if (isActive) return;
-                    h.select();
-                    onSetFontFamily(font.cssValue);
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={font.name}
-                >
-                  <PressableFeedback.Highlight />
-                  <Text
-                    style={[
-                      styles.fontChipPreview,
-                      { color },
-                      nativeFamily ? { fontFamily: nativeFamily } : null,
-                    ]}
-                  >
-                    Aa
-                  </Text>
-                  <Text
-                    style={[
-                      styles.fontChipLabel,
-                      {
-                        color: isActive ? p.active.fg : p.textSecondary,
-                        fontWeight: isActive ? '700' : '500',
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {font.name}
-                  </Text>
-                </PressableFeedback>
-              );
-            })}
-          </View>
-        </SheetCard>
-
-        {/* ━━━━━━━━━━━━━━ VISTA ━━━━━━━━━━━━━━ */}
-        {view && <ViewCard palette={p} view={view} />}
-
-        {(isSizeModified || isFontModified) && (
-          <PressableFeedback
-            style={[styles.resetAll, { backgroundColor: p.group }]}
-            onPress={resetAll}
-            accessibilityRole="button"
+      <PressableFeedback
+        style={styles.sizeValue}
+        isDisabled={!isModified}
+        onPress={() => {
+          h.tap();
+          onChange(DEFAULT_FONT_SIZE_EM);
+        }}
+        accessibilityRole="button"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={`Tamaño de letra al ${percentage} por ciento`}
+        accessibilityHint={
+          isModified ? 'Toca para volver al tamaño original' : undefined
+        }
+      >
+        <PressableFeedback.Highlight />
+        <Animated.View style={feedback.style}>
+          <Animated.Text
+            style={[styles.percent, feedback.popStyle, { color: p.text }]}
           >
-            <PressableFeedback.Highlight />
-            <MaterialIcons name="refresh" size={16} color={p.textSecondary} />
-            <Text style={[styles.resetAllText, { color: p.textSecondary }]}>
-              Restablecer todo
-            </Text>
-          </PressableFeedback>
+            {percentage}%
+          </Animated.Text>
+        </Animated.View>
+        {isModified && (
+          <Text style={[styles.sizeReset, { color: p.textSecondary }]}>
+            Volver al 100%
+          </Text>
+        )}
+      </PressableFeedback>
+
+      <HoldStepButton
+        palette={p}
+        style={{ backgroundColor: p.group }}
+        onStep={() => step(STEP)}
+        onBlocked={blocked}
+        disabled={atMax}
+        accessibilityLabel="Letra más grande"
+      >
+        <Text style={[styles.largeA, { color: atMax ? p.disabled : p.text }]}>
+          A
+        </Text>
+      </HoldStepButton>
+    </View>
+  );
+}
+
+/** El estribillo y los interruptores: lo que la canción tenga. */
+function ViewFields({
+  palette: p,
+  view,
+}: {
+  palette: SheetPalette;
+  view: SheetViewOptions;
+}) {
+  return (
+    <>
+      {view.hasChorus && (
+        <Field palette={p} label="Estribillo">
+          <Choices
+            palette={p}
+            group="Estribillo"
+            options={CHORUS_STYLES}
+            value={view.chorusStyle}
+            onChange={(chorusStyle) => view.onChange({ chorusStyle })}
+            renderSample={(id, color) => (
+              <ChorusPreview id={id} color={color} />
+            )}
+          />
+        </Field>
+      )}
+      <View>
+        {view.hasChorus && (
+          <ToggleRow
+            palette={p}
+            name="Poner «Estribillo» encima"
+            on={view.chorusLabel}
+            onChange={(chorusLabel) => view.onChange({ chorusLabel })}
+          />
+        )}
+        {view.hasVerseNumbers && (
+          <ToggleRow
+            palette={p}
+            name="Números de estrofa"
+            on={view.verseNumbers}
+            onChange={(verseNumbers) => view.onChange({ verseNumbers })}
+          />
+        )}
+        <ToggleRow
+          palette={p}
+          name="Más aire entre líneas"
+          on={view.airy}
+          onChange={(airy) => view.onChange({ airy })}
+        />
+        {view.songMap?.available && (
+          <ToggleRow
+            palette={p}
+            name="Mapa de la canción"
+            on={view.songMap.on}
+            onChange={(songMap) => view.onChange({ songMap })}
+          />
         )}
       </View>
-    </BottomSheet>
+    </>
+  );
+}
+
+/** Un ajuste: su nombre y, debajo, lo que se elige. Sin caja. */
+function Field({
+  palette: p,
+  label,
+  children,
+}: {
+  palette: SheetPalette;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.fieldLabel, { color: p.textSecondary }]}>
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** Opciones que se eligen viendo una muestra. Solo la elegida lleva fondo. */
+function Choices<T extends string>({
+  palette: p,
+  group,
+  options,
+  value,
+  onChange,
+  renderSample,
+}: {
+  palette: SheetPalette;
+  group: string;
+  options: readonly { id: T; name: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  renderSample: (id: T, color: string) => React.ReactNode;
+}) {
+  return (
+    <View style={styles.choices} accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const isActive = o.id === value;
+        return (
+          <PressableFeedback
+            key={o.id}
+            style={[
+              styles.choice,
+              isActive && { backgroundColor: p.active.bg },
+            ]}
+            onPress={() => {
+              if (isActive) return;
+              h.select();
+              onChange(o.id);
+            }}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={`${group}: ${o.name}`}
+          >
+            <PressableFeedback.Highlight />
+            {renderSample(o.id, isActive ? p.active.fg : p.text)}
+            <Text
+              style={[
+                styles.choiceLabel,
+                { color: isActive ? p.active.fg : p.textSecondary },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {o.name}
+            </Text>
+          </PressableFeedback>
+        );
+      })}
+    </View>
+  );
+}
+
+function ToggleRow({
+  palette: p,
+  name,
+  on,
+  onChange,
+}: {
+  palette: SheetPalette;
+  name: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const off = themeColors(useColorScheme() === 'dark').separator;
+  return (
+    <View style={styles.toggleRow}>
+      <Text style={[styles.rowText, styles.grow, { color: p.text }]}>
+        {name}
+      </Text>
+      <Switch
+        value={on}
+        onValueChange={(next) => {
+          h.toggle();
+          onChange(next);
+        }}
+        trackColor={{ false: off, true: UIColors.accentYellow }}
+        thumbColor="#fff"
+        // En web, el botón encendido va aparte (si no, sale verde azulado).
+        {...(Platform.OS === 'web' ? { activeThumbColor: '#fff' } : null)}
+        accessibilityLabel={name}
+      />
+    </View>
   );
 }
 
@@ -335,235 +558,95 @@ export function ChorusPreview({
   );
 }
 
-/**
- * Cómo se ve la hoja: variante del estribillo, su etiqueta, los números de
- * estrofa y el aire entre bloques. Todo se aplica en vivo (sin recargar).
- */
-function ViewCard({
-  palette: p,
-  view,
-}: {
-  palette: SheetPalette;
-  view: SheetViewOptions;
-}) {
-  const toggles: {
-    key: string;
-    icon: keyof typeof MaterialIcons.glyphMap;
-    name: string;
-    on: boolean;
-    patch: SheetViewPatch;
-  }[] = [];
-  if (view.hasChorus) {
-    toggles.push({
-      key: 'label',
-      icon: 'label-outline',
-      name: 'Etiqueta',
-      on: view.chorusLabel,
-      patch: { chorusLabel: !view.chorusLabel },
-    });
-  }
-  if (view.hasVerseNumbers) {
-    toggles.push({
-      key: 'nums',
-      icon: 'format-list-numbered',
-      name: 'Números',
-      on: view.verseNumbers,
-      patch: { verseNumbers: !view.verseNumbers },
-    });
-  }
-  toggles.push({
-    key: 'airy',
-    icon: 'format-line-spacing',
-    name: 'Más aire',
-    on: view.airy,
-    patch: { airy: !view.airy },
-  });
-  if (view.songMap?.available) {
-    toggles.push({
-      key: 'map',
-      icon: 'linear-scale',
-      name: 'Mapa',
-      on: view.songMap.on,
-      patch: { songMap: !view.songMap.on },
-    });
-  }
-  return (
-    <SheetCard palette={p} label="Vista">
-      {view.hasChorus && (
-        <>
-          <Text style={[styles.subLabel, { color: p.label }]}>Estribillo</Text>
-          <View style={styles.chipWrap} accessibilityRole="radiogroup">
-            {CHORUS_STYLES.map((c) => {
-              const isActive = c.id === view.chorusStyle;
-              const color = isActive ? p.active.fg : p.text;
-              return (
-                <PressableFeedback
-                  key={c.id}
-                  style={[
-                    styles.fontChip,
-                    styles.gridChip,
-                    valueBoxStyle(p, isActive),
-                  ]}
-                  onPress={() => {
-                    if (isActive) return;
-                    h.select();
-                    view.onChange({ chorusStyle: c.id });
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={`Estribillo: ${c.name}`}
-                >
-                  <PressableFeedback.Highlight />
-                  <ChorusPreview id={c.id} color={color} />
-                  <Text
-                    style={[
-                      styles.fontChipLabel,
-                      {
-                        color: isActive ? p.active.fg : p.textSecondary,
-                        fontWeight: isActive ? '700' : '500',
-                      },
-                    ]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.8}
-                  >
-                    {c.name}
-                  </Text>
-                </PressableFeedback>
-              );
-            })}
-          </View>
-        </>
-      )}
-      <View style={styles.fontGrid}>
-        {toggles.map((t) => (
-          <PressableFeedback
-            key={t.key}
-            style={[styles.fontChip, valueBoxStyle(p, t.on)]}
-            onPress={() => {
-              h.toggle();
-              view.onChange(t.patch);
-            }}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: t.on }}
-            accessibilityLabel={t.name}
-          >
-            <PressableFeedback.Highlight />
-            <MaterialIcons
-              name={t.icon}
-              size={22}
-              color={t.on ? p.active.fg : p.text}
-            />
-            <Text
-              style={[
-                styles.fontChipLabel,
-                {
-                  color: t.on ? p.active.fg : p.textSecondary,
-                  fontWeight: t.on ? '700' : '500',
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {t.name}
-            </Text>
-          </PressableFeedback>
-        ))}
-      </View>
-    </SheetCard>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
-    gap: 12,
+    gap: spacing.md,
   },
-  row: {
+  sizeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing.sm,
   },
   // Los ± del tamaño son una «A» pequeña y una grande: dicen qué hacen sin
   // tener que leer nada, como en los lectores de iOS.
-  stepA: {
-    fontWeight: '700',
-  },
-  stepASmall: {
+  smallA: {
     ...typography.subhead,
     fontWeight: '700',
   },
-  stepALarge: {
+  largeA: {
     ...typography.h2,
     fontWeight: '700',
   },
-  valueBox: {
+  sizeValue: {
     flex: 1,
-    height: 64,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flexDirection: 'row',
+    minHeight: 64,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+    borderRadius: radii.md,
   },
   percent: {
     ...typography.h2,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
-    letterSpacing: -0.5,
   },
-  previewWrap: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+  // Fuera del flujo: el número se queda centrado, aparezca o no.
+  sizeReset: {
+    ...typography.micro,
+    position: 'absolute',
+    bottom: 0,
   },
-  preview: {
-    ...typography.h3,
-    fontWeight: '600',
-  },
-  fontGrid: {
-    flexDirection: 'row',
+  field: {
     gap: spacing.sm,
   },
-  fontChip: {
+  fieldLabel: {
+    ...typography.caption,
+    fontWeight: '600',
+  },
+  rowText: {
+    ...typography.body,
+  },
+  grow: { flex: 1 },
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    borderRadius: radii.md,
+  },
+  choices: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  choice: {
     flex: 1,
     minHeight: 64,
-    paddingVertical: 10,
-    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
     borderRadius: radii.md,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
-  fontChipPreview: {
-    ...typography.h2,
-    fontWeight: '700',
-    lineHeight: 26,
-  },
-  fontChipLabel: {
+  choiceLabel: {
     ...typography.micro,
     textAlign: 'center',
   },
-  subLabel: {
-    ...typography.micro,
-    fontWeight: '600',
-    marginBottom: -spacing.xs,
+  fontSample: {
+    ...typography.h3,
+    fontWeight: '700',
   },
-  chipWrap: {
+  toggleRow: {
     flexDirection: 'row',
-    // Más juntos que el resto: así «Sangrado» cabe entero también en web,
-    // que no encoge el texto (adjustsFontSizeToFit es solo nativo).
-    gap: spacing.xs,
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
   },
-  // Las cinco variantes en una fila, como en el onboarding: antes iban
-  // 3 + 2 y la segunda fila quedaba coja.
-  gridChip: {
-    flex: 1,
-    paddingHorizontal: spacing.xs,
+  reset: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.md,
   },
   chorusPreview: {
     height: 26,
@@ -579,17 +662,5 @@ const styles = StyleSheet.create({
   },
   chorusPreviewText: {
     ...typography.h3,
-  },
-  resetAll: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    borderRadius: radii.md,
-    gap: 6,
-  },
-  resetAllText: {
-    ...typography.caption,
-    fontWeight: '600',
   },
 });

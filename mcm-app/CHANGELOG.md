@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 23:58 — «Letra y vista» y la bienvenida del cantoral, simplificadas
+
+- **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%). Fuente, estribillo, números, aire y mapa
+  siguen estando, plegados en «Más ajustes», con un «Dejarlo como venía» que los devuelve a lo de serie.
+- La hoja ocupa bastante menos, así que la canción de detrás se ve cambiar.
+- **Es el mismo fichero en MCM Cantoral y aquí** (`components/SongFontBottomSheet.tsx`, zona espejo): lo que solo tiene una app le llega por props.
+- Al abrirla se cierra el menú de la canción, que tapaba la letra.
+- **«Personaliza tu cantoral» ya no son cinco pasos seguidos**: se elige si tocas o cantas y «Listo». Lo demás queda en «Más ajustes»,
+  opcional, como en MCM Cantoral. Solo JS.
+
 ## 2027-01-01 22:52 — Contigo: lo guardado en el móvil es de cada cuenta
 
 Al entrar otra persona en el mismo móvil veía los hábitos, el examen y los guardados de la anterior, y los hábitos podían subirse a su cuenta.
