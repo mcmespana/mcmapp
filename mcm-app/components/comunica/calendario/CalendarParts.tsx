@@ -6,11 +6,12 @@ import { PressableFeedback } from 'heroui-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
+import { useActiveProfile } from '@/hooks/comunica/useActiveProfile';
 import {
   dayTitle,
   itemLine,
   itemTone,
-  LEGEND,
+  legend,
   type DayItem,
   type Tone,
 } from '@/utils/comunica/calendar';
@@ -19,7 +20,7 @@ import CardSurface from '../comun/CardSurface';
 import { MARK_FILL } from '../comun/theme';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 
-/** El color sólido de un puntito: asistió, no asistió, próxima (informativo), sin registrar (neutro), abierto (el acento) y con plaza. */
+/** El color sólido de un puntito: asistió, no asistió, próxima (informativo), sin marca (neutro), abierto (el acento) y con plaza. */
 export function useToneColor() {
   const t = useComunicaTheme();
   return (tone: Tone): string =>
@@ -37,9 +38,10 @@ export function useToneColor() {
 export function Legend() {
   const t = useComunicaTheme();
   const color = useToneColor();
+  const { active, isSelf } = useActiveProfile();
   return (
     <View style={styles.legend} accessibilityLabel="Leyenda del calendario">
-      {LEGEND.map((l) => (
+      {legend(!!active && !isSelf).map((l) => (
         <View key={l.key} style={styles.legendItem}>
           <View style={[styles.dot, { backgroundColor: color(l.tone) }]} />
           <Text style={[styles.legendText, { color: t.textSecondary }]}>
@@ -60,6 +62,8 @@ export function DayRow({
 }) {
   const t = useComunicaTheme();
   const color = useToneColor();
+  const { active, isSelf } = useActiveProfile();
+  const line = itemLine(item, !!active && !isSelf);
   return (
     <PressableFeedback
       onPress={() => {
@@ -67,7 +71,7 @@ export function DayRow({
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}. ${itemLine(item)}`}
+      accessibilityLabel={`${item.name}. ${line}`}
     >
       <CardSurface style={styles.row}>
         <View
@@ -85,7 +89,7 @@ export function DayRow({
             style={[styles.rowLine, { color: t.textSecondary }]}
             numberOfLines={2}
           >
-            {itemLine(item)}
+            {line}
           </Text>
         </View>
         <IconSymbol name="chevron.right" size={16} color={t.textSecondary} />

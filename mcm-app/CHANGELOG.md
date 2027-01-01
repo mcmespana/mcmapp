@@ -4,6 +4,15 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 16:30 — Asistencia para las familias
+
+- **Comunica, viendo a un hijo:** la portada dice a cuántas sesiones ha venido y qué pasó la última vez; al tocar, pantalla nueva «Asistencia» con
+  un sello por sesión, mes a mes (`/comunica/asistencia`).
+- **Solo cuentan las sesiones acabadas y con lista pasada.** De las demás no se dice nada: desaparece «Sin registrar» del calendario, de su
+  leyenda y de la sesión.
+- **La inscripción ya no enseña el porcentaje del CRM**, que no sale de las sesiones con lista y quedaba muy por debajo; ahora dice «9 de 11 sesiones».
+- En el calendario de un hijo pone «Vino» y «No vino» en vez de «Asististe». Solo JS.
+
 ## 2026-12-27 05:10 — La tarjeta de un monitor enseña lo que su delegación haya abierto
 
 Los datos delicados ya no tienen un «nunca» fijo: cada delegación decide en Comunica Tools. Si abre a los monitores la otra salud, la

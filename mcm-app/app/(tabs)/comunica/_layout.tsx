@@ -228,6 +228,10 @@ export default function ComunicaLayout() {
           />
           <Stack.Screen name="archivo" options={{ title: 'Documento' }} />
           <Stack.Screen
+            name="asistencia/index"
+            options={{ title: 'Asistencia' }}
+          />
+          <Stack.Screen
             name="calendario/index"
             options={{ title: 'Calendario' }}
           />

@@ -190,7 +190,7 @@ const NATIVE: Record<string, (d: Destination) => NativeHref | null> = {
     pathname: '/comunica/pagos',
     params: { nota: 'error' },
   }),
-  // Documentos y calendario (plan 16). Borrar NUNCA es un enlace: lo del plugin que borraba llega a la ficha. `list_stic_sessions` es la agenda; la asistencia es el color del mes.
+  // Documentos y calendario (plan 16). Borrar NUNCA es un enlace: lo del plugin que borraba llega a la ficha. `list_stic_sessions` es la agenda; la asistencia, su pantalla (viéndose a uno mismo, el calendario).
   list_stic_documents: () => ({ pathname: '/comunica/documentos' }),
   single_stic_documents: (d): NativeHref =>
     d.action === 'create'
@@ -207,7 +207,7 @@ const NATIVE: Record<string, (d: Destination) => NativeHref | null> = {
     pathname: '/comunica/calendario',
     params: { vista: 'agenda' },
   }),
-  list_stic_attendances: () => ({ pathname: '/comunica/calendario' }),
+  list_stic_attendances: () => ({ pathname: '/comunica/asistencia' }),
   // Mis datos (plan 12). El plugin no lleva a quién: con la persona que se ve ahora; la ficha del laico (retirada) y la del familiar
   // son de uno mismo (`yo=1`).
   single_stic_comunica_perfil: () => ({ pathname: '/comunica/datos' }),

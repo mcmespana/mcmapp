@@ -519,7 +519,7 @@ Todo cuelga de `/v1/profiles/:pid/…` (403 con un `pid` ajeno). Un familiar que
 - `GET /v1/profiles/:pid/sessions/:id` → `{ session }` (+ `description`). Solo con inscripción activa a su evento; si no, 403.
 - Los archivos de un evento van por la ruta del plan 13 (`…/events/:eventId/documents/:documentId`), nunca por la de documentos.
 
-Color de una sesión (regla C4): si empieza después de ahora, «Próxima»; si no, `yes` «Asististe», `no_unjustified` «No asististe», sin marca «Sin registrar»; **«parcial» y «justificada» se juntan con las otras dos** (constante `JOIN_PARTIAL_AND_JUSTIFIED`, decisión `calendario-marcas`).
+Color de una sesión (regla C4): si empieza después de ahora, «Próxima»; si no, `yes` «Asististe», `no_unjustified` «No asististe», sin marca no se dice nada (desde el 1/1/2027); **«parcial» y «justificada» se juntan con las otras dos** (constante `JOIN_PARTIAL_AND_JUSTIFIED`, decisión `calendario-marcas`).
 
 La app: `DocumentsScreen` (`/comunica/documentos`), `DocumentDetailScreen` (`…/[id]`), `DocumentUploadScreen` (`…/subir`), `FileViewerScreen` (`/comunica/archivo`, compartido con el plan 13), `CalendarScreen` (`/comunica/calendario`) y `SessionScreen` (`…/sesion/[id]`); `utils/comunica/{files,documents,calendar}.ts`, `useDocuments` y `useCalendar`. Los archivos se bajan a `comunica/open/` con la sesión y se borran al cerrar el visor, al volver la app a primer plano, al abrir Documentos y al salir.
 
