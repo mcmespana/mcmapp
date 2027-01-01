@@ -130,6 +130,7 @@ export default function CantoralOnboarding({
   }
   const step = steps[Math.min(index, steps.length - 1)];
   const isLast = index >= steps.length - 1;
+  const isFirst = index === 0;
 
   const preview = useMemo(() => pickPreviewSong(songsData), [songsData]);
   const { songHtml, isLoadingSong, styleState } = useSongProcessor({
@@ -241,22 +242,33 @@ export default function CantoralOnboarding({
                 </Text>
               </PressableFeedback>
             </View>
+            {/* El progreso cuenta solo los ajustes opcionales: la primera
+                pregunta ya basta para empezar. La fila se queda (vacía) para
+                que nada salte al entrar. */}
             <View
               style={styles.dots}
-              accessibilityLabel={`Paso ${index + 1} de ${steps.length}`}
+              accessibilityElementsHidden={index === 0}
+              importantForAccessibility={
+                index === 0 ? 'no-hide-descendants' : 'auto'
+              }
+              accessibilityLabel={
+                index > 0 ? `Ajuste ${index} de ${steps.length - 1}` : undefined
+              }
             >
-              {steps.map((s, i) => (
-                <View
-                  key={s}
-                  style={[
-                    styles.dot,
-                    {
-                      backgroundColor:
-                        i <= index ? UIColors.accentYellow : t.separator,
-                    },
-                  ]}
-                />
-              ))}
+              {index > 0
+                ? steps.slice(1).map((s, i) => (
+                    <View
+                      key={s}
+                      style={[
+                        styles.dot,
+                        {
+                          backgroundColor:
+                            i < index ? UIColors.accentYellow : t.separator,
+                        },
+                      ]}
+                    />
+                  ))
+                : null}
             </View>
           </View>
 
@@ -298,11 +310,27 @@ export default function CantoralOnboarding({
                     <MaterialIcons name="arrow-back" size={22} color={t.link} />
                   </PressableFeedback>
                 ) : null}
+                {/* Decir si tocas o cantas, y a cantar. Lo demás es opcional
+                    y no se le pone delante a nadie (igual que en MCM
+                    Cantoral): casi todos se quedan con lo de serie. */}
+                {isFirst ? (
+                  <PressableFeedback
+                    onPress={next}
+                    style={styles.moreBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Más ajustes de cómo se ve la letra (opcional)"
+                  >
+                    <PressableFeedback.Highlight />
+                    <Text style={[styles.moreText, { color: t.link }]}>
+                      Más ajustes
+                    </Text>
+                  </PressableFeedback>
+                ) : null}
                 <AppPrimaryButton
-                  label={isLast ? 'Listo' : 'Siguiente'}
-                  icon={isLast ? 'check' : 'arrow-forward'}
-                  iconPosition={isLast ? 'left' : 'right'}
-                  onPress={next}
+                  label={isLast || isFirst ? 'Listo' : 'Siguiente'}
+                  icon={isLast || isFirst ? 'check' : 'arrow-forward'}
+                  iconPosition={isLast || isFirst ? 'left' : 'right'}
+                  onPress={isFirst ? onClose : next}
                   style={styles.nextBtn}
                 />
               </View>
@@ -808,5 +836,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  moreBtn: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    borderRadius: radii.pillFull,
+    overflow: 'hidden',
+  },
+  moreText: { ...typography.body, fontWeight: '600' },
   nextBtn: { flex: 1 },
 });
