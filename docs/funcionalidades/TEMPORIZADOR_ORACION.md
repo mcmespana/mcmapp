@@ -102,15 +102,36 @@ reproducción con progreso y «pausa / seguir». Detalle y pasos de la build en
 `docs/planes/PLAN_LIVE_ACTIVITIES.md` §5-bis (Uso C).
 
 **Quién hace sonar el final (desde la 2.7).** Al irse la app al fondo se
-programa SIEMPRE el aviso de fin. Si la app sigue viva, justo antes del final
-mira si la campana va a sonar de verdad (`bellAudioState` en
-`utils/prayerCapabilities.ts`): solo si el audio está corriendo y al día quita
-el aviso. Si otra app (música, una llamada, Siri) se ha quedado con el audio,
-intenta reanudarlo (`wake`), reprograma las campanas si el reloj del audio se
-quedó atrás (`lag`) y **deja el aviso**, que es lo único que va a sonar. Hasta
-el 4/12 el aviso se quitaba sin comprobarlo y el final podía no sonar. Ojo:
-con el móvil en silencio el aviso no suena (lo decide iOS); la campana de la
-app sí.
+programa SIEMPRE el aviso de fin. Si la app sigue viva, en los últimos 3 s mira
+si la campana va a sonar de verdad (`bellAudioState` en
+`utils/prayerCapabilities.ts`) y solo entonces quita el aviso:
+
+| Qué ve            | Qué significa                                    | Qué hace                                  |
+| ----------------- | ------------------------------------------------ | ----------------------------------------- |
+| `ok`              | el audio corre, va a su hora y tiene volumen     | quita el aviso: suena la campana          |
+| `wake`            | el audio está parado (llamada, Siri, otra app)   | intenta reanudarlo cada 2 s; aviso puesto |
+| `rearm`           | estuvo parado y el reloj se quedó atrás (`lag`)  | reprograma las campanas; aviso puesto     |
+| `quiet`           | volumen multimedia por debajo del 20 %           | aviso puesto y «Sube el volumen…»         |
+| `silent`          | campana «Vibración»                              | aviso puesto (sin sonido)                 |
+
+Si la campana falla con el aviso ya quitado, se da en el momento. Reglas que
+costaron un final en silencio:
+
+- **No te fíes de `ctx.state`** (Audio API 1.0.x): cuando iOS para el audio sigue
+  diciendo `running`. Lo único que no miente es que `currentTime` avance
+  (`isRunning` en `services/prayerTimer/audio.ts`).
+- **`mixWithOthers`**: sin él, cualquier app que ponga sonido nos quita el audio
+  y desde el fondo iOS no deja recuperarlo. A cambio, la música sigue sonando.
+- **Al acabar no se cancela el aviso que va a sonar**: sale en ese mismo instante.
+- La sesión de audio es una para toda la app: se pide y se suelta con
+  `services/audioSession.ts`, no con `setAudioSessionActivity(false)`.
+
+**Cuándo sigue sin sonar.** Si iOS cierra la app del todo (o la cierras tú), o si
+el rato acaba en plena llamada, solo queda el aviso, y ese NO suena con el móvil
+en silencio o en un modo de concentración: lo decide iOS. La campana de la app
+sí suena en silencio. Saltarse eso pide AlarmKit (iOS 26, código nativo). En
+Sentry Logs, «[oración] el rato ha acabado sin campana» dice cuántas veces pasa
+y por qué (`motivo`, `tardeS`).
 
 ## Datos
 

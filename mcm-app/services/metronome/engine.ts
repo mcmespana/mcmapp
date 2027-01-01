@@ -14,6 +14,7 @@
  */
 import { Platform } from 'react-native';
 import { AudioContext, AudioManager } from 'react-native-audio-api';
+import { holdAudioSession } from '@/services/audioSession';
 import { logger } from '@/utils/logger';
 import { beatsUntil, type BeatCursor } from '@/utils/metronome';
 
@@ -88,6 +89,7 @@ export async function startMetronome(
 
   const ctx = new AudioContext();
   if (ctx.state === 'suspended') await ctx.resume();
+  const releaseSession = holdAudioSession();
 
   let cursor: BeatCursor = {
     nextTime: ctx.currentTime + START_DELAY_S,
@@ -136,11 +138,7 @@ export async function startMetronome(
       pending.clear();
       void ctx
         .close()
-        .then(() => {
-          if (Platform.OS !== 'web') {
-            return AudioManager.setAudioSessionActivity(false);
-          }
-        })
+        .finally(releaseSession)
         .catch((e) => logger.warn('metronome: stop failed', e));
     },
   };

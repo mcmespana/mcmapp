@@ -19,6 +19,18 @@
 - **La inscripción ya no enseña el porcentaje del CRM**, que no sale de las sesiones con lista y quedaba muy por debajo; ahora dice «9 de 11 sesiones».
 - En el calendario de un hijo pone «Vino» y «No vino» en vez de «Asististe». Solo JS.
 
+## 2027-01-01 12:33 — Temporizador de oración: el final no puede acabar en silencio
+
+Con el móvil bloqueado el rato podía acabar sin campana y sin aviso sonoro, y al volver ya salía «terminado».
+
+- **La app creía que la campana iba a sonar cuando no.** Si iOS paraba el audio (una llamada, Siri, otra app), `ctx.state` seguía diciendo
+  `running`: no se intentaba recuperar y se quitaba el aviso de fin. Ahora se mira si el reloj del audio avanza (`services/prayerTimer/audio.ts`).
+- **Otra app con sonido ya no nos quita el audio**: se mezclan (`mixWithOthers`). Si tenías música puesta al empezar, sigue sonando.
+- **El aviso de fin ya no se borra justo al salir**, y si la campana falla en los últimos segundos, sale en el momento.
+- **Volumen multimedia casi a cero**: el aviso se queda (va con el volumen del timbre) y en el rato sale «Sube el volumen para oír la campana».
+- Cerrar el temporizador, el metrónomo o el afinador ya no apaga el audio de los otros (`services/audioSession.ts`).
+- Sentry Logs: «[oración] el rato ha acabado sin campana», con el motivo. Solo JS.
+
 ## 2026-12-28 22:50 — Repaso antes de la build 2.8
 
 - **Los cambios de canciones guardados sin red salen solos.** La app decía «se enviará solo en cuanto vuelva», pero solo lo intentaba con el

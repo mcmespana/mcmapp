@@ -43,6 +43,7 @@ import {
   pauseSession,
   pendingBells,
   resumeSession,
+  sessionElapsedMs,
   sessionEndsAt,
   sessionView,
   startSession,
@@ -107,6 +108,10 @@ export function usePrayerTimer() {
   const firedRef = useRef<number>(-1);
   /** Hay un aviso de fin programado (la app está en el fondo). */
   const noticeRef = useRef(false);
+  /** Se quitó el aviso fiándose de la campana: si esta falla, hay que darlo. */
+  const trustedBellRef = useRef(false);
+  /** El móvil tiene el volumen tan bajo que la campana no se va a oír. */
+  const [lowVolume, setLowVolume] = useState(false);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -243,8 +248,16 @@ export function usePrayerTimer() {
       audioRef.current?.stopAmbient(completed ? 9 : 0);
       endPrayerLive(minutesToRecord(prayedMs));
       void keepScreenAwake(false);
+      // Al acabar el tiempo con el aviso puesto NO se quita: es lo que va a
+      // sonar, y sale justo ahora (quitarlo aquí lo mataba antes de salir).
+      const noticeIsTheBell = completed && noticeRef.current;
       noticeRef.current = false;
-      void cancelPrayerEndNotice();
+      trustedBellRef.current = false;
+      if (!noticeIsTheBell) void cancelPrayerEndNotice();
+      setLowVolume(false);
+      // Ya, sin esperar al repintado: otro tic lo cerraría por segunda vez (y
+      // esa sí quitaría el aviso).
+      sessionRef.current = null;
       setSession(null);
       persist(null);
     },
@@ -275,10 +288,17 @@ export function usePrayerTimer() {
     const audio = audioRef.current;
     const bell = bellAudioState(
       s.config.sound,
-      audio ? { running: audio.isRunning(), lag: audio.lag() } : null,
+      audio
+        ? {
+            running: audio.isRunning(),
+            lag: audio.lag(),
+            volume: audio.volume(),
+          }
+        : null,
     );
     if (bell === 'wake') audio?.wake();
     if (bell === 'rearm') void armAudio(s);
+    setLowVolume(bell === 'quiet');
     const ringsOnTime = bell === 'ok';
     // Con audio en segundo plano (binario 2.7) la app sigue viva con el móvil
     // bloqueado y la campana suena sola: el aviso de fin, que también trae el
@@ -287,9 +307,29 @@ export function usePrayerTimer() {
     // la app se hubiera dormido, este código no corre y el aviso suena.
     if (noticeRef.current && v.remainingMs < 3000 && ringsOnTime) {
       noticeRef.current = false;
+      trustedBellRef.current = true;
       void cancelPrayerEndNotice();
     }
-    if (v.phase === 'done') endSession(s, v.prayedMs, true);
+    if (v.phase === 'done') {
+      // La campana falló en los últimos segundos, con el aviso ya quitado.
+      const bellFailed = trustedBellRef.current && !ringsOnTime;
+      endSession(s, v.prayedMs, true);
+      if (bellFailed) {
+        void schedulePrayerEndNotice(t, s.config.minutes, s.config.sound);
+      }
+      // Cuántos ratos acaban sin campana, y por qué. `tardeS`: si es grande,
+      // el sistema había dormido la app y no hemos mirado hasta volver.
+      if (!ringsOnTime && bell !== 'silent') {
+        logger.observe('[oración] el rato ha acabado sin campana', {
+          motivo: bell,
+          tardeS: Math.round(
+            (sessionElapsedMs(s, t) -
+              (s.config.prepSeconds + s.config.minutes * 60) * 1000) /
+              1000,
+          ),
+        });
+      }
+    }
   }, [endSession, armAudio]);
 
   const running = !!session && session.pausedAt === null;
@@ -306,6 +346,7 @@ export function usePrayerTimer() {
     const endsAt = sessionEndsAt(s, Date.now());
     if (!endsAt) return;
     noticeRef.current = true;
+    trustedBellRef.current = false;
     void schedulePrayerEndNotice(endsAt, s.config.minutes, s.config.sound);
   }, []);
 
@@ -318,6 +359,7 @@ export function usePrayerTimer() {
         armEndNotice(s);
       } else if (state === 'active') {
         noticeRef.current = false;
+        trustedBellRef.current = false;
         void cancelPrayerEndNotice();
         tick();
         // El audio pudo dormirse con la app en el fondo: se reprograma con lo
@@ -362,6 +404,8 @@ export function usePrayerTimer() {
     // Pausado desde la pantalla de bloqueo, el aviso de fin ya estaba puesto y
     // decía «ha terminado» con el rato a medias.
     noticeRef.current = false;
+    trustedBellRef.current = false;
+    setLowVolume(false);
     void cancelPrayerEndNotice();
     h.tap();
   }, [persist]);
@@ -422,6 +466,8 @@ export function usePrayerTimer() {
     endPrayerLive(null);
     void keepScreenAwake(false);
     noticeRef.current = false;
+    trustedBellRef.current = false;
+    setLowVolume(false);
     void cancelPrayerEndNotice();
     setSession(null);
     persist(null);
@@ -467,6 +513,8 @@ export function usePrayerTimer() {
     setConfig,
     session,
     view,
+    /** La campana no se va a oír: el volumen del móvil está muy bajo. */
+    lowVolume,
     result,
     start,
     pause,

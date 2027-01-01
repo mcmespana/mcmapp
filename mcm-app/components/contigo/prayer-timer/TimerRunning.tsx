@@ -32,6 +32,7 @@ export default function TimerRunning({
   view,
   config,
   phrase,
+  lowVolume,
   topInset,
   bottomInset,
   onPause,
@@ -43,6 +44,8 @@ export default function TimerRunning({
   view: SessionView;
   config: PrayerTimerConfig;
   phrase: TimerPhrase | null;
+  /** El móvil tiene el volumen tan bajo que la campana no se va a oír. */
+  lowVolume: boolean;
   topInset: number;
   bottomInset: number;
   onPause: () => void;
@@ -108,6 +111,15 @@ export default function TimerRunning({
             </Text>
           </View>
         </View>
+
+        {lowVolume ? (
+          <View style={styles.lowVolume} accessibilityLiveRegion="polite">
+            <MaterialIcons name="volume-up" size={18} color={N.accent} />
+            <Text style={styles.lowVolumeText}>
+              Sube el volumen para oír la campana
+            </Text>
+          </View>
+        ) : null}
 
         {phrase ? (
           <View style={styles.phraseWrap}>
@@ -187,6 +199,8 @@ const styles = StyleSheet.create({
     color: N.textSec,
     marginTop: -spacing.xs,
   },
+  lowVolume: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  lowVolumeText: { ...typography.subhead, color: N.accent, flexShrink: 1 },
   phraseWrap: { alignItems: 'center', maxWidth: 420, gap: spacing.sm },
   phrase: {
     ...typography.h3,

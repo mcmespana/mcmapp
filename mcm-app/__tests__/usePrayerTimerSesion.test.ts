@@ -33,6 +33,7 @@ let mockCampanas: { kind: string; inSeconds: number }[] = [];
 let mockFondo: string | null = null;
 let mockAudioCorre = true;
 let mockAudioRetraso = 0;
+let mockVolumen = 1;
 
 jest.mock('@/services/prayerTimer/audio', () => ({
   createPrayerAudio: jest.fn(() =>
@@ -47,6 +48,7 @@ jest.mock('@/services/prayerTimer/audio', () => ({
       },
       isRunning: () => mockAudioCorre,
       lag: () => mockAudioRetraso,
+      volume: () => mockVolumen,
       wake: jest.fn(),
       startAmbient: (id: string) => {
         mockFondo = id;
@@ -157,6 +159,7 @@ beforeEach(async () => {
   mockFondo = null;
   mockAudioCorre = true;
   mockAudioRetraso = 0;
+  mockVolumen = 1;
   mockRegistros = {};
   mockApuntes = 0;
   mockHoy = HOY;
@@ -382,6 +385,41 @@ describe('móvil bloqueado o app en el fondo', () => {
     mockAudioCorre = false;
     await pasa(5 * MIN - 1000);
     expect(mockAviso?.at).toBe(T0 + 5 * MIN);
+  });
+
+  it('sin audio, llegar al final con la app viva no mata el aviso antes de que salga', async () => {
+    const r = await monta();
+    await empieza(r, { minutes: 5, prepSeconds: 0 });
+    await app('background');
+    mockAudioCorre = false;
+    await pasa(5 * MIN + 1000);
+    expect(r.result.current.result).toMatchObject({ completed: true });
+    expect(mockAviso?.at).toBe(T0 + 5 * MIN);
+  });
+
+  it('si la campana falla con el aviso ya quitado, el aviso se da en el momento', async () => {
+    const r = await monta();
+    await empieza(r, { minutes: 5, prepSeconds: 0 });
+    await app('background');
+    await pasa(5 * MIN - 2000);
+    expect(mockAviso).toBeNull();
+    mockAudioCorre = false; // entra una llamada a dos segundos del final
+    await pasa(2000);
+    expect(mockAviso?.at).toBe(T0 + 5 * MIN);
+  });
+
+  it('con el volumen del móvil a cero el aviso se queda, y se dice en pantalla', async () => {
+    const r = await monta();
+    await empieza(r, { minutes: 5, prepSeconds: 0 });
+    await pasa(1000);
+    expect(r.result.current.lowVolume).toBe(false);
+    mockVolumen = 0;
+    await pasa(1000);
+    expect(r.result.current.lowVolume).toBe(true);
+    await app('background');
+    await pasa(5 * MIN);
+    expect(mockAviso?.at).toBe(T0 + 5 * MIN);
+    expect(r.result.current.lowVolume).toBe(false);
   });
 
   it('en «solo vibración» el aviso también se queda (el audio no va a sonar)', async () => {
