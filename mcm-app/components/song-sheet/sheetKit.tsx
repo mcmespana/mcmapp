@@ -184,6 +184,13 @@ export function HoldStepButton({
   const repeatTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const { scale, onPressIn, onPressOut } = usePressScale(!disabled);
 
+  // `onStep` suele cerrar sobre el valor del render: la repetición llama
+  // SIEMPRE al último, o la cejilla no pasaría del primer traste.
+  const onStepRef = useRef(onStep);
+  useEffect(() => {
+    onStepRef.current = onStep;
+  });
+
   const stop = () => {
     if (delayTimer.current) clearTimeout(delayTimer.current);
     if (repeatTimer.current) clearInterval(repeatTimer.current);
@@ -208,8 +215,16 @@ export function HoldStepButton({
           }
           onPressIn();
           onStep();
+          // Lo primero, parar lo del toque anterior: con toques rápidos
+          // `Pressable` se salta el `onPressOut` (lo retrasa 130 ms y el
+          // toque siguiente lo cancela). Sin esto quedaba un temporizador
+          // suelto y el tono recorría los 12 semitonos sin parar.
+          stop();
           delayTimer.current = setTimeout(() => {
-            repeatTimer.current = setInterval(onStep, HOLD_INTERVAL_MS);
+            repeatTimer.current = setInterval(
+              () => onStepRef.current(),
+              HOLD_INTERVAL_MS,
+            );
           }, HOLD_DELAY_MS);
         }}
         onPressOut={() => {
