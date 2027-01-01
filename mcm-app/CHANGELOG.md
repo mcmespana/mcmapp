@@ -9,6 +9,12 @@
 Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
 entera, como desde cualquier lista, y un test lo vigila.
 
+## 2027-01-01 23:47 — El tono y la cejilla ya no se quedan cambiando solos
+
+- **Toques rápidos en − / +** (tono, cejilla y tamaño de letra): podía quedarse un temporizador suelto y el valor cambiaba sin parar, hasta
+  recorrer los 12 tonos. Ahora cada toque para el anterior (`HoldStepButton`, test `holdStepButton.test.tsx`).
+- **Mantener pulsada la cejilla** avanza traste a traste (antes solo movía uno) y se para en el 11, el mismo tope que el editor.
+
 ## 2027-01-01 22:52 — Contigo: lo guardado en el móvil es de cada cuenta
 
 Al entrar otra persona en el mismo móvil veía los hábitos, el examen y los guardados de la anterior, y los hábitos podían subirse a su cuenta.
