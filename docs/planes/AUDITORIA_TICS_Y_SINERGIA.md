@@ -257,7 +257,7 @@ Cada código es `mcp-Claude_Code_iOS_Simulator-blob-<id>.png` bajo esa carpeta. 
 
 Lo que quedaba de §5 y se **decide dejar así** (no hace falta re-abrirlo):
 
-- **Hoja «Letra y vista»:** el estado en el centro y las celdas dentro del grupo son el patrón de ajustes agrupados de iOS que documenta `components/song-sheet/sheetKit.tsx`; no es «tarjeta dentro de tarjeta» por descuido.
+- **Hoja «Letra y vista»:** el estado en el centro y las celdas dentro del grupo son el patrón de ajustes agrupados de iOS que documenta `components/song-sheet/sheetKit.tsx`; no es «tarjeta dentro de tarjeta» por descuido. **Cambiado el 1/1/2027** a petición del usuario: sin cajas, con lo esencial a la vista y el resto en «Más ajustes».
 - **Calendario sin título:** es raíz de pestaña con el selector Mes/Agenda en la cabecera; el título lo hace el propio selector.
 - **«Evento» en la cabecera de Comunica:** se queda genérico; el nombre del evento va grande justo debajo.
 - **Visita Papa (hero con degradado):** el evento está archivado y su pestaña oculta; se revisa si se reactiva.

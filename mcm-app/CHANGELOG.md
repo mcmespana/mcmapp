@@ -16,6 +16,18 @@ Acompañamiento). Ahora el sitio se reserva desde el principio.
 - **Contigo**: la frase del día y el aviso de iniciar sesión, si llegan tarde, esperan a la siguiente visita en vez de meterse arriba.
 - **Para medirlo**: `EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY` (solo desarrollo) retrasa los datos de prueba. Solo JS.
 
+## 2027-01-01 23:58 — «Letra y vista» y la bienvenida del cantoral, simplificadas
+
+- **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%) y los acordes. Fuente, estribillo, números, aire y mapa
+  siguen estando, plegados en «Más ajustes», con un «Dejarlo como venía» que los devuelve a lo de serie.
+- **Los acordes se quitan y se ponen también aquí**, además de en el menú de la canción.
+- **Otro aspecto**: tamaño y acordes en un solo bloque, como los ajustes de lectura del iPhone.
+- La hoja ocupa bastante menos, así que la canción de detrás se ve cambiar.
+- **Es el mismo fichero en MCM Cantoral y aquí** (`components/SongFontBottomSheet.tsx`, zona espejo): lo que solo tiene una app le llega por props.
+- Al abrirla se cierra el menú de la canción, que tapaba la letra.
+- **«Personaliza tu cantoral» ya no son cinco pasos seguidos**: se elige si tocas o cantas y «Listo». Lo demás queda en «Más ajustes»,
+  opcional, como en MCM Cantoral. Solo JS.
+
 ## 2027-01-01 23:50 — Las canciones de «Cantos para el domingo» se abren con su letra
 
 Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
