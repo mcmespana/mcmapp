@@ -8,11 +8,15 @@ import React, {
   useState,
 } from 'react';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/contexts/AuthContext';
 import { syncContigoHabit, fetchContigoHabits } from '@/utils/authHelpers';
 import { mergeContigoHabits } from '@/utils/contigoMerge';
 import { localISO } from '@/utils/localDate';
+import {
+  claimContigoStorage,
+  readContigoItem,
+  saveContigoItem,
+} from '@/utils/contigoOwner';
 import { computeStreak } from '@/utils/contigoStreak';
 import { CONTIGO_HABITS_KEY } from '@/constants/contigoStorage';
 import { syncContigoReminders } from '@/services/contigoReminders';
@@ -139,9 +143,16 @@ export function ContigoHabitsProvider({
   // pueden intercalar sus setItem (una cola de promesas, no Promise.all).
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  const readLocalRecords = async (): Promise<Record<string, DayRecord>> => {
+  // Mientras se pone en el móvil lo de la cuenta que entra: lo que se marque
+  // entonces espera, que si no partiría de los hábitos de la anterior.
+  const openingRef = useRef<Promise<void> | null>(null);
+  const uidRef = useRef<string | null>(null);
+
+  const readLocalRecords = async (
+    uid: string | null,
+  ): Promise<Record<string, DayRecord>> => {
     try {
-      const stored = await AsyncStorage.getItem(STORAGE_KEY);
+      const stored = await readContigoItem(uid, STORAGE_KEY);
       return stored ? JSON.parse(stored) : {};
     } catch (err) {
       logger.error('Failed to load contigo habits:', err);
@@ -154,9 +165,10 @@ export function ContigoHabitsProvider({
   const load = async () => {
     // Con un guardado a medias, lo del disco va por detrás de la memoria:
     // leerlo ya desmarcaba en pantalla lo que se acababa de hacer.
+    await openingRef.current;
     await writeQueueRef.current;
     const before = recordsRef.current;
-    const stored = await readLocalRecords();
+    const stored = await readLocalRecords(uidRef.current);
     if (recordsRef.current === before) commitRecords(stored);
     setIsLoading(false);
   };
@@ -168,13 +180,23 @@ export function ContigoHabitsProvider({
   // provider esto corre UNA vez por sesión de auth, no una vez por pantalla.
   useEffect(() => {
     let mounted = true;
+    const uid = authUser?.uid ?? null;
+    const open = async () => {
+      await writeQueueRef.current;
+      if (uid) await claimContigoStorage(uid);
+      const localRecords = await readLocalRecords(uid);
+      if (!mounted) return;
+      uidRef.current = uid;
+      commitRecords(localRecords);
+      setIsLoading(false);
+    };
+    // Detrás de la apertura anterior, si aún no ha acabado.
+    const opening = (openingRef.current ?? Promise.resolve()).then(open);
+    openingRef.current = opening;
     (async () => {
-      const localRecords = await readLocalRecords();
-      if (mounted) {
-        commitRecords(localRecords);
-        setIsLoading(false);
-      }
-      if (!authUser) return;
+      await opening;
+      if (openingRef.current === opening) openingRef.current = null;
+      if (!mounted || !authUser) return;
       const remoteRecords = await fetchContigoHabits(authUser.uid);
       if (!mounted || Object.keys(remoteRecords).length === 0) return;
       // Se funde con lo que hay AHORA, no con lo leído antes de la descarga:
@@ -185,7 +207,9 @@ export function ContigoHabitsProvider({
       );
       commitRecords(merged);
       writeQueueRef.current = writeQueueRef.current
-        .then(() => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(merged)))
+        .then(() =>
+          saveContigoItem(authUser.uid, STORAGE_KEY, JSON.stringify(merged)),
+        )
         .catch((err) => {
           logger.error('Failed to persist merged contigo habits:', err);
         });
@@ -208,7 +232,12 @@ export function ContigoHabitsProvider({
   // resultado. La mutación en sí es síncrona (commitRecords); solo la
   // escritura a AsyncStorage/sync remoto queda en la cola de promesas.
   const mutateRecords = useCallback(
-    (date: string, updater: (rec: DayRecord) => DayRecord): Promise<void> => {
+    async (
+      date: string,
+      updater: (rec: DayRecord) => DayRecord,
+    ): Promise<void> => {
+      while (openingRef.current) await openingRef.current;
+      const uid = uidRef.current;
       const base: DayRecord = recordsRef.current[date] || {
         date,
         readingDone: false,
@@ -220,9 +249,9 @@ export function ContigoHabitsProvider({
 
       const write = writeQueueRef.current
         .then(async () => {
-          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-          if (authUser) {
-            syncContigoHabit(authUser.uid, date, next[date]);
+          await saveContigoItem(uid, STORAGE_KEY, JSON.stringify(next));
+          if (uid) {
+            syncContigoHabit(uid, date, next[date]);
           }
           // Recordatorios: si el hábito de hoy ya está hecho, no le quedan
           // avisos hoy. Va DESPUÉS del setItem: el servicio lee de ahí. Sin
@@ -236,7 +265,7 @@ export function ContigoHabitsProvider({
       writeQueueRef.current = write;
       return write;
     },
-    [authUser],
+    [],
   );
 
   const getRecord = (date: string): DayRecord | null => records[date] || null;

@@ -4,6 +4,16 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 22:52 — Contigo: lo guardado en el móvil es de cada cuenta
+
+Al entrar otra persona en el mismo móvil veía los hábitos, el examen y los guardados de la anterior, y los hábitos podían subirse a su cuenta.
+
+- **Al entrar otra cuenta, lo de la anterior se aparta** en el móvil y vuelve entero cuando vuelve a entrar (`utils/contigoOwner.ts`), como ya hacían
+  el pañuelo y Carismochito.
+- **Al actualizar no se mueve nada**: lo que ya había pasa a nombre de la cuenta que esté dentro; sin sesión, de la primera que entre.
+- **Cerrar sesión no borra ni esconde nada**, y lo que se marque entonces sigue siendo de la última cuenta.
+- Lo que ya se hubiera mezclado antes no se puede separar. Un test avisa si se añade una clave de Contigo sin decir si es personal. Solo JS.
+
 ## 2027-01-01 18:20 — Última puesta al día antes de la build 2.8
 
 - Dependencias con arreglo pequeño dentro de su versión: React Query 5.109, `chordsheetjs` 18.0.1, Radix (solo web) y los avisos de

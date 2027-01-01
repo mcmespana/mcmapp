@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import { CONTIGO_REVISION_PREFIX } from '@/constants/contigoStorage';
 import { loadLocalBookmarks } from '@/utils/contigoBookmarks';
 import {
   collectExportDays,
@@ -21,11 +22,9 @@ import { logger } from '@/utils/logger';
 import { printWhenReady } from '@/utils/printWhenReady';
 import { shareText } from '@/utils/shareText';
 
-const REVISION_PREFIX = '@contigo_revision_';
-
 export async function loadRevisions(): Promise<StoredRevision[]> {
   const keys = (await AsyncStorage.getAllKeys()).filter((k) =>
-    k.startsWith(REVISION_PREFIX),
+    k.startsWith(CONTIGO_REVISION_PREFIX),
   );
   if (!keys.length) return [];
   const pairs = await AsyncStorage.multiGet(keys);
@@ -36,7 +35,7 @@ export async function loadRevisions(): Promise<StoredRevision[]> {
       const data = JSON.parse(raw) as StoredRevision;
       out.push({
         ...data,
-        date: data.date || key.slice(REVISION_PREFIX.length),
+        date: data.date || key.slice(CONTIGO_REVISION_PREFIX.length),
       });
     } catch {
       // Una entrada rota no tumba la exportación.
