@@ -7,8 +7,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToday } from '@/hooks/useToday';
 import { syncContigoHabit, fetchContigoHabits } from '@/utils/authHelpers';
 import { mergeContigoHabits } from '@/utils/contigoMerge';
 import { localISO } from '@/utils/localDate';
@@ -102,31 +102,8 @@ export function ContigoHabitsProvider({
   const [isLoading, setIsLoading] = useState(true);
   const { user: authUser } = useAuth();
 
-  // «Hoy» es estado, no un cálculo del render: con la app abierta de un día
-  // para otro nada volvía a pintar, y por la mañana Contigo seguía en ayer
-  // (con el evangelio y los hábitos de ayer). Se mira a medianoche y al volver
-  // a primer plano, que en el fondo los temporizadores no corren.
-  const [todayStr, setTodayStr] = useState(() => localISO());
-  useEffect(() => {
-    const check = () => setTodayStr(localISO());
-    const now = new Date();
-    const midnight = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + 1,
-      0,
-      0,
-      1,
-    );
-    const timer = setTimeout(check, midnight.getTime() - now.getTime());
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') check();
-    });
-    return () => {
-      clearTimeout(timer);
-      sub.remove();
-    };
-  }, [todayStr]);
+  // «Hoy» es estado, no un cálculo del render (ver `useToday`).
+  const todayStr = useToday();
 
   // Fuente de verdad síncrona para las mutaciones: usar SIEMPRE
   // `recordsRef.current`, nunca el `records` cerrado en un closure de

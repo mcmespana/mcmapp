@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-02 00:15 — Proponer o quitar una lectura sin red avisa al momento
+
+En «Lecturas para seguir creciendo», proponer, editar, promocionar o quitar una lectura sin conexión se quedaba esperando sin decir nada. Ahora
+avisa de que no se ha podido y deja volver a probar. Las reacciones siguen como antes: se ven al momento y suben cuando vuelve la red.
+
 ## 2027-01-01 23:50 — Las canciones de «Cantos para el domingo» se abren con su letra
 
 Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
