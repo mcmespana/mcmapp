@@ -16,6 +16,11 @@ Acompañamiento). Ahora el sitio se reserva desde el principio.
 - **Contigo**: la frase del día y el aviso de iniciar sesión, si llegan tarde, esperan a la siguiente visita en vez de meterse arriba.
 - **Para medirlo**: `EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY` (solo desarrollo) retrasa los datos de prueba. Solo JS.
 
+## 2027-01-02 00:15 — Proponer o quitar una lectura sin red avisa al momento
+
+En «Lecturas para seguir creciendo», proponer, editar, promocionar o quitar una lectura sin conexión se quedaba esperando sin decir nada. Ahora
+avisa de que no se ha podido y deja volver a probar. Las reacciones siguen como antes: se ven al momento y suben cuando vuelve la red.
+
 ## 2027-01-01 23:58 — «Letra y vista» y la bienvenida del cantoral, simplificadas
 
 - **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%) y los acordes. Fuente, estribillo, números, aire y mapa
