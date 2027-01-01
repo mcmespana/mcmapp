@@ -23,9 +23,11 @@ import {
   useRegistrationWrites,
 } from '@/hooks/comunica/useRegistrations';
 import { useActiveProfile } from '@/hooks/comunica/useActiveProfile';
+import { useFamilyAttendance } from '@/hooks/comunica/useFamilyAttendance';
 import { usePayLink } from '@/hooks/comunica/usePayLink';
 import { useResumedAttempt } from '@/hooks/comunica/usePayments';
 import { isPast } from '@/utils/comunica/activityList';
+import { attendanceSentence } from '@/utils/comunica/familyAttendance';
 import { fullDay } from '@/utils/comunica/dates';
 import { euro, paymentLine, payAction } from '@/utils/comunica/paymentLine';
 import { whenLine } from '@/utils/comunica/registrationList';
@@ -171,6 +173,7 @@ function Detail({
   const t = useComunicaTheme();
   const router = useRouter();
   const { cancel, busy } = useRegistrationWrites(pid, reg.id);
+  const { events } = useFamilyAttendance();
   const { pay, view } = usePayLink();
   // Si la app se cerró a mitad de un pago, aquí se comprueba y se dice una vez cómo acabó.
   const resumed = useResumedAttempt(pid, {
@@ -222,11 +225,20 @@ function Detail({
       label: 'Tipo de participación',
       value: reg.participation,
     });
-  if (reg.attendancePercent != null && reg.attendancePercent > 0)
+  // No es `reg.attendancePercent`, el del CRM: no sale de las sesiones con lista y queda muy por debajo. Aquí, lo mismo que
+  // en «Asistencia»; sin ninguna sesión marcada, no se dice nada.
+  const attendance = events?.find((e) => e.eventId === reg.eventId);
+  if (attendance)
     facts.push({
       icon: 'chart.pie',
       label: 'Asistencia',
-      value: `${reg.attendancePercent} %`,
+      value: `${attendance.came} de ${attendance.counted} ${attendance.counted === 1 ? 'sesión' : 'sesiones'}`,
+      ...(child
+        ? {
+            onPress: () => router.push('/comunica/asistencia'),
+            actionLabel: `Asistencia. ${attendanceSentence(attendance)}. Ver cada sesión`,
+          }
+        : {}),
     });
   if (reg.attendees > 1)
     facts.push({

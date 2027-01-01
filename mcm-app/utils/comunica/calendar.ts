@@ -3,8 +3,8 @@
 // El calendario (plan 16, `stic-calendar.php`), lógica pura: el color de una sesión, las bandas de los eventos, los puntitos de cada día, la lista del día, la
 // agenda y el mes. Sin React, sin hex: los colores salen de los tonos de `theme.ts`.
 //
-//   C4. Una sesión que empieza DESPUÉS de ahora es «Próxima», tenga la marca que tenga; si no, `yes` «Asististe», `no_unjustified` «No asististe», sin marca
-//       «Sin registrar»; `partial` y `no_justified` se juntan con esos dos (`JOIN_PARTIAL_AND_JUSTIFIED`; es una constante por si se cambia).
+//   C4. Una sesión que empieza DESPUÉS de ahora es «Próxima», tenga la marca que tenga; cuando ACABA, `yes` «Asististe», `no_unjustified` «No asististe» (viendo
+//       a un hijo, «Vino» y «No vino»). Sin marca, o aún en curso, no se dice nada: ni «sin registrar» ni que no se ha pasado lista (usuario, 1/1/2027); `partial` y `no_justified` se juntan con esos dos (`JOIN_PARTIAL_AND_JUSTIFIED`; es una constante por si se cambia).
 //   C5. Bandas de día completo: «Con plaza» y «Abierto a inscripción», SALVO si el evento ya aporta sesiones. Un evento de varios días marca TODOS sus días.
 //   C6. Mes desde el lunes, sin semanas de relleno ni días de otros meses; hasta 4 puntitos por día.
 
@@ -22,12 +22,21 @@ export const JOIN_PARTIAL_AND_JUSTIFIED = true;
 export type SessionState = 'upcoming' | 'attended' | 'missed' | 'unmarked';
 export type Tone = 'info' | 'positive' | 'negative' | 'neutral' | 'accent';
 
-export const STATE_LABEL: Record<SessionState, string> = {
+/** `null` = no se dice nada. */
+const STATE_LABEL: Record<SessionState, string | null> = {
   upcoming: 'Próxima',
   attended: 'Asististe',
   missed: 'No asististe',
-  unmarked: 'Sin registrar',
+  unmarked: null,
 };
+const CHILD_STATE_LABEL: typeof STATE_LABEL = {
+  ...STATE_LABEL,
+  attended: 'Vino',
+  missed: 'No vino',
+};
+/** Lo que se dice de una sesión: a ti («Asististe») o de tu hijo (`child`, «Vino»). */
+export const stateLabel = (s: SessionState, child = false): string | null =>
+  (child ? CHILD_STATE_LABEL : STATE_LABEL)[s];
 export const STATE_TONE: Record<SessionState, Tone> = {
   upcoming: 'info',
   attended: 'positive',
@@ -35,12 +44,26 @@ export const STATE_TONE: Record<SessionState, Tone> = {
   unmarked: 'neutral',
 };
 
+/** ¿Ha acabado? Sin hora de fin, cuando pasa su día. */
+export function isOver(
+  s: { startsAt: string; endsAt?: string | null },
+  nowMs: number,
+): boolean {
+  return s.endsAt
+    ? new Date(s.endsAt).getTime() <= nowMs
+    : madridDay(new Date(s.startsAt)) < madridDay(new Date(nowMs));
+}
+
 /** `nowMs` es el instante de ahora. */
 export function sessionState(
-  s: Pick<CalendarSession, 'startsAt' | 'attendance'>,
+  s: Pick<CalendarSession, 'startsAt' | 'attendance'> & {
+    endsAt?: string | null;
+  },
   nowMs: number,
 ): SessionState {
   if (new Date(s.startsAt).getTime() > nowMs) return 'upcoming';
+  // En curso: un «no vino» a las 17:31 puede ser solo que llega tarde.
+  if (!isOver(s, nowMs)) return 'unmarked';
   switch (s.attendance) {
     case 'yes':
       return 'attended';
@@ -168,10 +191,10 @@ export const dotsOf = (items: readonly DayItem[]): Tone[] =>
  * «17:30 · Curso · Asististe» o «Todo el día · Con plaza». El evento solo se dice si no es ya el título de la fila (las bandas, y las
  * sesiones del curso, que el CRM llama como su evento): repetirlo era leer «COM | Curso 2026-2027 · BU» dos veces seguidas.
  */
-export function itemLine(i: DayItem): string {
+export function itemLine(i: DayItem, child = false): string {
   const what =
     i.kind === 'session'
-      ? STATE_LABEL[i.state]
+      ? stateLabel(i.state, child)
       : i.kind === 'registered'
         ? 'Con plaza'
         : 'Abierto a inscripción';
@@ -179,7 +202,7 @@ export function itemLine(i: DayItem): string {
     i.eventName.trim() && i.eventName.trim() !== i.name.trim()
       ? ` · ${i.eventName}`
       : '';
-  return `${i.time ?? 'Todo el día'}${event} · ${what}`;
+  return `${i.time ?? 'Todo el día'}${event}${what ? ` · ${what}` : ''}`;
 }
 
 /** «14 de octubre, 2 actividades» para el lector de pantalla. */
@@ -274,12 +297,17 @@ export function monthWeeks(month: string): (string | null)[][] {
 export const dayOnMonthChange = (month: string, today: string): string =>
   today.startsWith(`${month}-`) ? today : `${month}-01`;
 
-/** Las leyendas bajo la rejilla, sin frase. */
-export const LEGEND: { key: string; label: string; tone: Tone }[] = [
+/** Las leyendas bajo la rejilla, sin frase. Lo que no tiene marca no se explica: es una actividad más. */
+export const legend = (
+  child = false,
+): { key: string; label: string; tone: Tone }[] => [
   { key: 'upcoming', label: 'Próxima', tone: 'info' },
-  { key: 'attended', label: 'Asististe', tone: 'positive' },
-  { key: 'missed', label: 'No asististe', tone: 'negative' },
-  { key: 'unmarked', label: 'Sin registrar', tone: 'neutral' },
+  { key: 'attended', label: child ? 'Vino' : 'Asististe', tone: 'positive' },
+  {
+    key: 'missed',
+    label: child ? 'No vino' : 'No asististe',
+    tone: 'negative',
+  },
   { key: 'open', label: 'Abierto a inscripción', tone: 'accent' },
   { key: 'registered', label: 'Con plaza', tone: 'positive' },
 ];

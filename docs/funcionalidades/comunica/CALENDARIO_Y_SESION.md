@@ -53,7 +53,8 @@ sin red. Apuntarse a un evento invalida la caché del calendario.
 ## 5. Reglas que no se rompen
 
 - **Color de una sesión** (`sessionState`): si empieza después de ahora es «Próxima», tenga la marca que tenga; si no,
-  «Asististe» (`yes`), «No asististe» (`no_unjustified`) o «Sin registrar» (sin marca). «Parcial» se junta con
+  cuando acaba, «Asististe» (`yes`) o «No asististe» (`no_unjustified`); viendo a un hijo, «Vino» y «No vino». **Sin
+  marca, o aún en curso, no se dice nada** (ni en la leyenda): nunca que falta la lista (usuario, 1/1/2027). «Parcial» se junta con
   «Asististe» y «Justificada» con «No asististe» (`JOIN_PARTIAL_AND_JUSTIFIED`, decisión `calendario-marcas`, como el
   plugin).
 - **Bandas de evento** («Con plaza», «Abierto a inscripción»): no se pintan si el evento ya aporta sesiones; un evento
@@ -66,7 +67,8 @@ sin red. Apuntarse a un evento invalida la caché del calendario.
   nombre y el dominio.
 - La pantalla de bloqueo **nunca enseña el horario entero**, solo la fase y cuánto queda (lo vigila
   `__tests__/sesionActivityRender.test.ts`; detalle en SESION_MONITORES.md).
-- No se inventan sesiones ni listados que el plugin tiene desactivados («Mis sesiones», «Mis asistencias»,
+- La asistencia de un hijo tiene su pantalla: [ASISTENCIA.md](ASISTENCIA.md).
+- No se inventan sesiones ni listados que el plugin tiene desactivados («Mis sesiones»,
   crear/editar sesiones, suscripción `.ics`).
 
 ## 6. Ficheros clave y tests

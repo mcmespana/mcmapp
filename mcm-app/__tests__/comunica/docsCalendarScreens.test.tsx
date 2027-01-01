@@ -106,6 +106,7 @@ import DocumentsScreen from '@/components/comunica/documentos/DocumentsScreen';
 import DocumentUploadScreen from '@/components/comunica/documentos/DocumentUploadScreen';
 import FileViewerScreen from '@/components/comunica/documentos/FileViewerScreen';
 import SwipeableMonthCalendar from '@/components/calendar/SwipeableMonthCalendar';
+import AttendanceScreen from '@/components/comunica/asistencia/AttendanceScreen';
 import CalendarScreen from '@/components/comunica/calendario/CalendarScreen';
 import MemberHome from '@/components/comunica/inicio/MemberHome';
 import SessionScreen from '@/components/comunica/calendario/SessionScreen';
@@ -803,13 +804,13 @@ describe('«Calendario»', () => {
     expect(texts(tree)).toContain('Martes, 10 de noviembre');
     for (const l of [
       'Próxima',
-      'Asististe',
-      'No asististe',
-      'Sin registrar',
+      'Vino',
+      'No vino',
       'Abierto a inscripción',
       'Con plaza',
     ])
       expect(texts(tree)).toContain(l);
+    expect(texts(tree)).not.toContain('Sin registrar');
     // Hoy hay una sesión del curso.
     expect(hasLike(tree, /(?:^| )10 de noviembre, 1 actividad$/)).toBe(true);
     expect(texts(tree)).toContain('Sesión 11');
@@ -824,7 +825,7 @@ describe('«Calendario»', () => {
     await pressDay(tree, /(?:^| )3 de noviembre, 1 actividad$/);
     expect(texts(tree)).toContain('Martes, 3 de noviembre');
     expect(texts(tree)).toContain(
-      '17:30 – 19:00 · Curso de Catequesis MIC · No asististe',
+      '17:30 – 19:00 · Curso de Catequesis MIC · No vino',
     );
     await pressDay(tree, /(?:^| )5 de noviembre, sin actividades$/);
     expect(texts(tree)).toContain('No hay actividades este día');
@@ -902,6 +903,50 @@ describe('«Calendario»', () => {
   });
 });
 
+describe('«Asistencia» de un hijo', () => {
+  it('la frase, los sellos de lo marcado (tocar uno abre la sesión) y nada de lo que no tiene lista ni de lo que viene', async () => {
+    const { tree } = await setup('family', <AttendanceScreen />, {
+      activeId: LUCIA,
+      controls: CLOCK,
+    });
+    await until(() => texts(tree).includes('Sesión a sesión'));
+    // Diez sesiones pasadas del falso: una sin marcar (la 6) no cuenta.
+    expect(texts(tree)).toContain('Lucía ha venido a 6 de 9 sesiones');
+    expect(texts(tree)).toContain('67 %');
+    expect(hasLike(tree, /^Martes 3 de noviembre, no vino$/)).toBe(true);
+    expect(hasLike(tree, /^Martes 6 de octubre/)).toBe(false);
+    expect(hasLike(tree, /^Martes (10|17) de noviembre/)).toBe(false);
+    await pressLike(tree, /^Martes 3 de noviembre, no vino$/);
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/comunica/calendario/sesion/[id]',
+      params: { id: 'ses-f-hijo-lucia-10' },
+    });
+  });
+  it('en la portada, con el hijo elegido; sin sesiones, no sale', async () => {
+    const { tree } = await setup('family', <MemberHome />, {
+      activeId: LUCIA,
+      controls: CLOCK,
+    });
+    await until(() =>
+      hasLike(tree, /^Asistencia\. Ha venido a 6 de 9 sesiones/),
+    );
+    const other = await setup('family', <MemberHome />, {
+      activeId: NICO,
+      controls: CLOCK,
+    });
+    await until(() => texts(other.tree).includes('Inscripciones'));
+    await wait(100);
+    expect(hasLike(other.tree, /^Asistencia/)).toBe(false);
+  });
+  it('sin nada marcado: un vacío tranquilo, sin decir que falte nada', async () => {
+    const { tree } = await setup('family', <AttendanceScreen />, {
+      activeId: NICO,
+      controls: CLOCK,
+    });
+    await until(() => texts(tree).includes('Aquí verás la asistencia'));
+  });
+});
+
 describe('la sesión y el visor', () => {
   it('con inscripción: el nombre, el día, «17:30 – 19:00», el estado, el evento (a su ficha) y la descripción', async () => {
     const { tree } = await setup(
@@ -911,7 +956,7 @@ describe('la sesión y el visor', () => {
     );
     await until(() => texts(tree).includes('Sesión 1'));
     const t = texts(tree);
-    expect(t).toContain('Asististe');
+    expect(t).toContain('Vino');
     expect(t).toContain('17:30 – 19:00');
     expect(t).toContain('Curso de Catequesis MIC');
     expect(t).toContain('Sesión semanal: lectura, oración y un rato de juego.');

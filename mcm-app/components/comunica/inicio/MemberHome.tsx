@@ -3,6 +3,7 @@
 //   1. «Viendo a · Lucía ▾» (solo con hijos).
 //   2. El saludo (sin ×: siempre dice a quién se ve). No sale debajo de lo del equipo, que ya empieza con su propio encabezado.
 //   2b. A quien es gestor/a de un evento (plan 18), «Eventos que gestionas» (debajo de lo del equipo ya sale allí).
+//   2c. Viendo a un hijo, «Asistencia»: a cuántas sesiones ha venido y qué pasó la última vez (`AttendanceHomeEntry`).
 //   3. «A quién tienes a cargo» (solo el familiar a secas): las mismas tarjetas de «¿A quién ves?» con «Ver su ficha».
 //   4. «Actividades» (o «Tus pagos» para el familiar a secas), con la descripción de cada sección. Debajo de lo del equipo, con una
 //      raya antes, «Mis actividades»: ahí ya empieza lo tuyo como participante, no lo de monitor (usuario, 4/12/2026).
@@ -39,6 +40,7 @@ import Section from '../comun/Section';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import ActiveProfileBar from '../perfiles/ActiveProfileBar';
 import ProfileCard from '../perfiles/ProfileCard';
+import AttendanceHomeEntry from '../asistencia/AttendanceHomeEntry';
 import UpcomingAgenda from './UpcomingAgenda';
 import ManagedHomeEntry from '../gestor/ManagedHomeEntry';
 
@@ -47,6 +49,7 @@ const ICON: Record<FamilySection, NavIcon> = {
   events: 'ticket',
   registrations: 'list.bullet.clipboard',
   calendar: 'calendar',
+  attendance: 'checkmark.circle.fill',
   payments: 'creditcard',
   documents: 'doc.text',
 };
@@ -133,6 +136,8 @@ function Content({ embedded }: { embedded: boolean }) {
 
       {/* Plan 18: un gestor puede no ser del equipo. */}
       {!embedded ? <ManagedHomeEntry /> : null}
+
+      {audience === 'child' ? <AttendanceHomeEntry /> : null}
 
       {audience === 'guardian' && profiles.children.length > 0 ? (
         <Section title="A quién tienes a tu cargo" bare>
