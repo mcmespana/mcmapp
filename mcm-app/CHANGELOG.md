@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 23:47 — El tono y la cejilla ya no se quedan cambiando solos
+
+- **Toques rápidos en − / +** (tono, cejilla y tamaño de letra): podía quedarse un temporizador suelto y el valor cambiaba sin parar, hasta
+  recorrer los 12 tonos. Ahora cada toque para el anterior (`HoldStepButton`, test `holdStepButton.test.tsx`).
+- **Mantener pulsada la cejilla** avanza traste a traste (antes solo movía uno) y se para en el 11, el mismo tope que el editor.
+
 ## 2027-01-01 16:30 — Asistencia para las familias
 
 - **Comunica, viendo a un hijo:** la portada dice a cuántas sesiones ha venido y qué pasó la última vez; al tocar, pantalla nueva «Asistencia» con
