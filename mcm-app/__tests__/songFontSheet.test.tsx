@@ -39,6 +39,7 @@ const baseView: SheetViewOptions = {
 function render(view: Partial<SheetViewOptions> = {}, size?: number) {
   const onSetFontSize = jest.fn();
   const onSetFontFamily = jest.fn();
+  const onToggleChords = jest.fn();
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(
@@ -56,6 +57,8 @@ function render(view: Partial<SheetViewOptions> = {}, size?: number) {
           currentFontFamily={SONG_FONTS[0].cssValue}
           onSetFontSize={onSetFontSize}
           onSetFontFamily={onSetFontFamily}
+          chordsVisible
+          onToggleChords={onToggleChords}
           view={{ ...baseView, ...view }}
         />
       </SafeAreaProvider>,
@@ -69,10 +72,17 @@ function render(view: Partial<SheetViewOptions> = {}, size?: number) {
         .find((n) => n.props.onPress)!
         .props.onPress();
     });
-  return { tree, find, press, onSetFontSize, onSetFontFamily };
+  return {
+    tree,
+    find,
+    press,
+    onSetFontSize,
+    onSetFontFamily,
+    onToggleChords,
+  };
 }
 
-it('de entrada solo sale el tamaño; lo demás, al abrir «Más ajustes»', () => {
+it('de entrada solo salen el tamaño y los acordes; lo demás, al abrir «Más ajustes»', () => {
   const { find, press } = render();
   expect(find('Letra más grande').length).toBeGreaterThan(0);
   expect(find('Estribillo: Raya')).toHaveLength(0);
@@ -84,10 +94,31 @@ it('de entrada solo sale el tamaño; lo demás, al abrir «Más ajustes»', () =
   expect(find('Mapa de la canción')).toHaveLength(0);
 });
 
+it('los acordes se quitan desde aquí, sin abrir «Más ajustes»', () => {
+  const { find, onToggleChords } = render();
+  const sw = find('Acordes').find((n) => n.props.onValueChange)!;
+  expect(sw.props.value).toBe(true);
+  act(() => sw.props.onValueChange(false));
+  expect(onToggleChords).toHaveBeenCalledTimes(1);
+});
+
 it('pantalla y columnas solo salen si la app las pasa', () => {
-  expect(render().find('Pantalla')).toHaveLength(0);
-  const { find } = render({ sheetTheme: 'auto', columns: 0 });
-  expect(find('Pantalla').length).toBeGreaterThan(0);
+  expect(render().find('Pantalla: Sol')).toHaveLength(0);
+  const sun = {
+    id: 'sun',
+    name: 'Sol',
+    bg: 'a',
+    text: 'b',
+    chord: 'c',
+  } as const;
+  const onChange = jest.fn();
+  const { find, press } = render({
+    sheetTheme: { value: 'auto', options: [sun] },
+    columns: 0,
+    onChange,
+  });
+  press('Pantalla: Sol');
+  expect(onChange).toHaveBeenCalledWith({ sheetTheme: 'sun' });
   expect(find('Columnas').length).toBeGreaterThan(0);
 });
 

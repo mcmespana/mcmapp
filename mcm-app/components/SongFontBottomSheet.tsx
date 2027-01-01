@@ -5,8 +5,8 @@
  * no de aquí; lo que solo tiene una app llega por `view` y, si no llega, no
  * sale.
  *
- * A la vista, lo que se toca cantando: el tamaño y, en el Cantoral, la
- * pantalla y las columnas. Lo que se elige una vez o nunca (fuente,
+ * A la vista, lo que se toca cantando: el tamaño, los acordes y, en el
+ * Cantoral, la pantalla y las columnas. Lo que se elige una vez o nunca (fuente,
  * estribillo, números, aire, mapa) va plegado en «Más ajustes» (usuario,
  * 1/1/2027: casi todo el mundo se queda con lo de serie).
  */
@@ -56,12 +56,24 @@ interface Props {
   currentFontFamily: string;
   onSetFontSize: (size: number) => void;
   onSetFontFamily: (family: string) => void;
+  /** Los acordes: aquí también, que en el menú no se encontraban. */
+  chordsVisible: boolean;
+  onToggleChords: () => void;
   /** Cómo se ve la hoja (estribillo, números, aire). Sin definir, no sale. */
   view?: SheetViewOptions;
 }
 
 type SheetTheme = 'auto' | 'stage' | 'sun';
 type SheetColumns = 0 | 1 | 2 | 3;
+
+/** Un tema de la hoja con sus colores de verdad, para enseñarlo. */
+export interface SheetThemeOption {
+  id: SheetTheme;
+  name: string;
+  bg: string;
+  text: string;
+  chord: string;
+}
 
 export type SheetViewPatch = Partial<
   Pick<
@@ -85,7 +97,7 @@ export interface SheetViewOptions {
    */
   songMap?: { available: boolean; on: boolean };
   /** Tema del Atril (MCM Cantoral). Sin definir, no sale. */
-  sheetTheme?: SheetTheme;
+  sheetTheme?: { value: SheetTheme; options: SheetThemeOption[] };
   /**
    * Columnas de la hoja (MCM Cantoral, pantallas anchas). Sin definir, no
    * sale (en el móvil no caben dos).
@@ -93,13 +105,6 @@ export interface SheetViewOptions {
   columns?: SheetColumns;
   onChange: (patch: SheetViewPatch) => void;
 }
-
-/** Temas del Atril: Escenario es negro real y Sol, contraste máximo. */
-const SHEET_THEMES: { value: SheetTheme; label: string }[] = [
-  { value: 'auto', label: 'Sistema' },
-  { value: 'stage', label: 'Escenario' },
-  { value: 'sun', label: 'Sol' },
-];
 
 /** Columnas del Atril: «Auto» = las que quepan (y en páginas si no cabe). */
 const SHEET_COLUMNS: { value: `${SheetColumns}`; label: string }[] = [
@@ -132,6 +137,8 @@ export default function SongFontBottomSheet({
   currentFontFamily,
   onSetFontSize,
   onSetFontFamily,
+  chordsVisible,
+  onToggleChords,
   view,
 }: Props) {
   const p = sheetPalette(useColorScheme() === 'dark');
@@ -164,17 +171,28 @@ export default function SongFontBottomSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Letra y vista">
       <SheetScroll contentContainerStyle={styles.container}>
-        <SizeRow palette={p} value={currentFontSize} onChange={onSetFontSize} />
+        <Group palette={p}>
+          <SizeRow
+            palette={p}
+            value={currentFontSize}
+            onChange={onSetFontSize}
+          />
+          <ToggleRow
+            palette={p}
+            icon="music-note"
+            name="Acordes"
+            on={chordsVisible}
+            onChange={onToggleChords}
+          />
+        </Group>
 
-        {view?.sheetTheme !== undefined && (
-          <Field palette={p} label="Pantalla">
-            <SegmentedControl
-              options={SHEET_THEMES}
-              value={view.sheetTheme}
-              onChange={(sheetTheme) => view.onChange({ sheetTheme })}
-              accessibilityLabel="Pantalla"
-            />
-          </Field>
+        {view?.sheetTheme && (
+          <ThemeSwatches
+            palette={p}
+            options={view.sheetTheme.options}
+            value={view.sheetTheme.value}
+            onChange={(sheetTheme) => view.onChange({ sheetTheme })}
+          />
         )}
         {view?.columns !== undefined && (
           <Field palette={p} label="Columnas">
@@ -189,26 +207,32 @@ export default function SongFontBottomSheet({
           </Field>
         )}
 
-        <PressableFeedback
-          style={styles.moreRow}
-          onPress={() => {
-            h.tap();
-            setMoreOpen((v) => !v);
-          }}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: moreOpen }}
-          accessibilityLabel="Más ajustes"
-        >
-          <PressableFeedback.Highlight />
-          <Text style={[styles.rowText, styles.grow, { color: p.text }]}>
-            Más ajustes
-          </Text>
-          <MaterialIcons
-            name={moreOpen ? 'expand-less' : 'expand-more'}
-            size={24}
-            color={p.textSecondary}
-          />
-        </PressableFeedback>
+        <Group palette={p}>
+          <PressableFeedback
+            style={styles.moreRow}
+            onPress={() => {
+              h.tap();
+              setMoreOpen((v) => !v);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: moreOpen }}
+            accessibilityLabel="Más ajustes"
+          >
+            <PressableFeedback.Highlight />
+            {/* La fila va dentro: en web el resalte ocuparía un hueco. */}
+            <View style={styles.moreContent}>
+              <MaterialIcons name="tune" size={22} color={p.textSecondary} />
+              <Text style={[styles.rowText, styles.grow, { color: p.text }]}>
+                Más ajustes
+              </Text>
+              <MaterialIcons
+                name={moreOpen ? 'expand-less' : 'expand-more'}
+                size={24}
+                color={p.textSecondary}
+              />
+            </View>
+          </PressableFeedback>
+        </Group>
 
         {moreOpen && (
           <>
@@ -259,7 +283,7 @@ export default function SongFontBottomSheet({
 }
 
 /**
- * El tamaño: «A» pequeña, lo que hay y «A» grande. Tocar el porcentaje
+ * El tamaño: «A» pequeña, lo que hay y «A» grande, en una sola pieza. Tocar el porcentaje
  * vuelve al original. Sin muestra: la hoja es baja y la canción se ve detrás.
  */
 function SizeRow({
@@ -302,7 +326,7 @@ function SizeRow({
     <View style={styles.sizeRow}>
       <HoldStepButton
         palette={p}
-        style={{ backgroundColor: p.group }}
+        style={styles.stepBtn}
         onStep={() => step(-STEP)}
         onBlocked={blocked}
         disabled={atMin}
@@ -344,7 +368,7 @@ function SizeRow({
 
       <HoldStepButton
         palette={p}
-        style={{ backgroundColor: p.group }}
+        style={styles.stepBtn}
         onStep={() => step(STEP)}
         onBlocked={blocked}
         disabled={atMax}
@@ -382,7 +406,7 @@ function ViewFields({
           />
         </Field>
       )}
-      <View>
+      <Group palette={p}>
         {view.hasChorus && (
           <ToggleRow
             palette={p}
@@ -413,8 +437,96 @@ function ViewFields({
             onChange={(songMap) => view.onChange({ songMap })}
           />
         )}
-      </View>
+      </Group>
     </>
+  );
+}
+
+/**
+ * Un grupo de filas, como en los ajustes de iOS: una superficie y una raya
+ * fina entre fila y fila. Nada con caja propia dentro.
+ */
+function Group({
+  palette: p,
+  children,
+}: {
+  palette: SheetPalette;
+  children: React.ReactNode;
+}) {
+  const line = themeColors(useColorScheme() === 'dark').separator;
+  return (
+    <View style={[styles.group, { backgroundColor: p.group }]}>
+      {React.Children.toArray(children).map((row, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <View style={[styles.line, { backgroundColor: line }]} />}
+          {row}
+        </React.Fragment>
+      ))}
+    </View>
+  );
+}
+
+/** Los temas de la hoja, cada uno pintado con sus colores. */
+function ThemeSwatches({
+  palette: p,
+  options,
+  value,
+  onChange,
+}: {
+  palette: SheetPalette;
+  options: SheetThemeOption[];
+  value: SheetTheme;
+  onChange: (id: SheetTheme) => void;
+}) {
+  const line = themeColors(useColorScheme() === 'dark').separator;
+  return (
+    <View style={styles.swatches} accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const isActive = o.id === value;
+        return (
+          <PressableFeedback
+            key={o.id}
+            style={styles.swatchItem}
+            onPress={() => {
+              if (isActive) return;
+              h.select();
+              onChange(o.id);
+            }}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={`Pantalla: ${o.name}`}
+          >
+            {/* El aro va por fuera: elegir no mueve ni encoge la muestra. */}
+            <View
+              style={[
+                styles.swatchRing,
+                { borderColor: isActive ? p.active.fg : 'transparent' },
+              ]}
+            >
+              <View
+                style={[
+                  styles.swatch,
+                  { backgroundColor: o.bg, borderColor: line },
+                ]}
+              >
+                <Text style={[styles.swatchChord, { color: o.chord }]}>DO</Text>
+                <Text style={[styles.swatchText, { color: o.text }]}>Aa</Text>
+              </View>
+            </View>
+            <Text
+              style={[
+                styles.swatchName,
+                { color: isActive ? p.text : p.textSecondary },
+                isActive && styles.swatchNameActive,
+              ]}
+              numberOfLines={1}
+            >
+              {o.name}
+            </Text>
+          </PressableFeedback>
+        );
+      })}
+    </View>
   );
 }
 
@@ -496,11 +608,13 @@ function Choices<T extends string>({
 
 function ToggleRow({
   palette: p,
+  icon,
   name,
   on,
   onChange,
 }: {
   palette: SheetPalette;
+  icon?: keyof typeof MaterialIcons.glyphMap;
   name: string;
   on: boolean;
   onChange: (on: boolean) => void;
@@ -508,6 +622,7 @@ function ToggleRow({
   const off = themeColors(useColorScheme() === 'dark').separator;
   return (
     <View style={styles.toggleRow}>
+      {icon && <MaterialIcons name={icon} size={22} color={p.textSecondary} />}
       <Text style={[styles.rowText, styles.grow, { color: p.text }]}>
         {name}
       </Text>
@@ -564,11 +679,62 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     gap: spacing.md,
   },
+  group: {
+    borderRadius: radii.lg,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  line: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: spacing.md,
+  },
   sizeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  // Sin caja propia: los dos ± y el número son una sola pieza.
+  stepBtn: {
+    width: 88,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+  },
+  swatches: {
+    flexDirection: 'row',
     gap: spacing.sm,
   },
+  swatchItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radii.lg,
+  },
+  swatchRing: {
+    alignSelf: 'stretch',
+    padding: 2,
+    borderWidth: 2,
+    borderRadius: radii.lg,
+    borderCurve: 'continuous',
+  },
+  swatch: {
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
+    borderCurve: 'continuous',
+  },
+  swatchChord: {
+    ...typography.micro,
+    fontWeight: '700',
+  },
+  swatchText: {
+    ...typography.h3,
+    fontWeight: '700',
+  },
+  swatchName: {
+    ...typography.caption,
+  },
+  swatchNameActive: { fontWeight: '600' },
   // Los ± del tamaño son una «A» pequeña y una grande: dicen qué hacen sin
   // tener que leer nada, como en los lectores de iOS.
   smallA: {
@@ -595,7 +761,7 @@ const styles = StyleSheet.create({
   sizeReset: {
     ...typography.micro,
     position: 'absolute',
-    bottom: 0,
+    bottom: 2,
   },
   field: {
     gap: spacing.sm,
@@ -609,10 +775,14 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1 },
   moreRow: {
+    minHeight: 52,
+    justifyContent: 'center',
+  },
+  moreContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
-    borderRadius: radii.md,
+    gap: 12,
+    paddingHorizontal: spacing.md,
   },
   choices: {
     flexDirection: 'row',
@@ -639,8 +809,9 @@ const styles = StyleSheet.create({
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 48,
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: spacing.md,
   },
   reset: {
     minHeight: 48,

@@ -650,6 +650,8 @@ const SongControls: React.FC<SongControlsProps> = ({
         currentFontFamily={currentFontFamily}
         onSetFontSize={onSetFontSize}
         onSetFontFamily={onSetFontFamily}
+        chordsVisible={chordsVisible}
+        onToggleChords={onToggleChords}
         view={view}
       />
 

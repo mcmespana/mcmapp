@@ -6,8 +6,10 @@
 
 ## 2027-01-01 23:58 — «Letra y vista» y la bienvenida del cantoral, simplificadas
 
-- **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%). Fuente, estribillo, números, aire y mapa
+- **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%) y los acordes. Fuente, estribillo, números, aire y mapa
   siguen estando, plegados en «Más ajustes», con un «Dejarlo como venía» que los devuelve a lo de serie.
+- **Los acordes se quitan y se ponen también aquí**, además de en el menú de la canción.
+- **Otro aspecto**: tamaño y acordes en un solo bloque, como los ajustes de lectura del iPhone.
 - La hoja ocupa bastante menos, así que la canción de detrás se ve cambiar.
 - **Es el mismo fichero en MCM Cantoral y aquí** (`components/SongFontBottomSheet.tsx`, zona espejo): lo que solo tiene una app le llega por props.
 - Al abrirla se cierra el menú de la canción, que tapaba la letra.
