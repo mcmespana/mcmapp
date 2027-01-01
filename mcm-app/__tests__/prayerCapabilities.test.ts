@@ -30,12 +30,25 @@ describe('bellAudioState', () => {
   });
   it('sin audio, o parado por otra app: hay que despertarlo', () => {
     expect(bellAudioState('gong', null)).toBe('wake');
-    expect(bellAudioState('gong', { running: false, lag: 0 })).toBe('wake');
+    expect(bellAudioState('gong', { running: false, lag: 0, volume: 1 })).toBe(
+      'wake',
+    );
   });
   it('si el reloj del audio se quedó atrás, se reprograma', () => {
-    expect(bellAudioState('cuenco', { running: true, lag: 5 })).toBe('rearm');
+    expect(bellAudioState('cuenco', { running: true, lag: 5, volume: 1 })).toBe(
+      'rearm',
+    );
   });
   it('solo con el audio corriendo y al día se fía de la campana', () => {
-    expect(bellAudioState('cuenco', { running: true, lag: 0.2 })).toBe('ok');
+    expect(
+      bellAudioState('cuenco', { running: true, lag: 0.2, volume: 0.6 }),
+    ).toBe('ok');
+  });
+  it('con el volumen multimedia por los suelos no se fía: no se oiría', () => {
+    const con = (volume: number | null) =>
+      bellAudioState('cuenco', { running: true, lag: 0, volume });
+    expect(con(0)).toBe('quiet');
+    expect(con(0.1)).toBe('quiet');
+    expect(con(null)).toBe('ok'); // no se sabe: como siempre
   });
 });

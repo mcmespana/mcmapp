@@ -30,7 +30,6 @@ export async function schedulePrayerEndNotice(
   sound: PrayerBellSound,
 ): Promise<void> {
   try {
-    if (at <= Date.now() + 1000) return;
     if ((await readNoticePermission()) !== 'granted') return;
     await Notifications.scheduleNotificationAsync({
       identifier: PRAYER_END_NOTICE_ID,
@@ -49,11 +48,15 @@ export async function schedulePrayerEndNotice(
           ? { sound: sound === 'vibracion' ? false : `oracion_${sound}.wav` }
           : {}),
       },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: new Date(at),
-        channelId: CONTIGO_REMINDERS_CHANNEL_ID,
-      },
+      // Si la hora ya ha llegado (la campana falló en el último momento), ya.
+      trigger:
+        at <= Date.now() + 1000
+          ? { channelId: CONTIGO_REMINDERS_CHANNEL_ID }
+          : {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: new Date(at),
+              channelId: CONTIGO_REMINDERS_CHANNEL_ID,
+            },
     });
   } catch (e) {
     logger.warn('[oración] no se ha podido programar el aviso de fin', e);

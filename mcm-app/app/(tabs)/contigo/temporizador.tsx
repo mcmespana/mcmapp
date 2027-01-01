@@ -93,6 +93,7 @@ export default function PrayerTimerScreen() {
               view={timer.view}
               config={timer.session.config}
               phrase={phrase}
+              lowVolume={timer.lowVolume}
               topInset={insets.top}
               bottomInset={tabBarPadding}
               onPause={timer.pause}
