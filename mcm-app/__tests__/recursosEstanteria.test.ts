@@ -21,6 +21,7 @@ import {
   unpromoteRecurso,
 } from '@/services/recursosService';
 import { draftFrom, emptyDraft, type RecursoDraft } from '@/utils/recursos';
+import { __setNetworkState } from '../__mocks__/expo-network';
 import { installFakeRtdb } from './helpers/fakeRtdb';
 
 // El mock compartido no trae `serverTimestamp`.
@@ -235,5 +236,26 @@ describe('buscar un libro para rellenar la ficha', () => {
     const search = searchBooks('fe');
     await jest.advanceTimersByTimeAsync(16_001);
     await expect(search).resolves.toEqual([]);
+  });
+});
+
+describe('sin cobertura', () => {
+  afterEach(() => __setNetworkState({ isConnected: true }));
+
+  it('proponer, editar, promocionar y quitar avisan en vez de quedarse esperando', async () => {
+    __setNetworkState({ isConnected: false });
+    const writes = [
+      () => proposeRecurso(draft(), ADE),
+      () => editRecurso('a', draft()),
+      () => promoteRecurso('a', draft()),
+      () => unpromoteRecurso('a'),
+      () => deleteRecurso('a'),
+    ];
+    for (const write of writes) {
+      await expect(write()).rejects.toThrow('sin conexión');
+    }
+    expect(db.set).not.toHaveBeenCalled();
+    expect(db.update).not.toHaveBeenCalled();
+    expect(db.remove).not.toHaveBeenCalled();
   });
 });

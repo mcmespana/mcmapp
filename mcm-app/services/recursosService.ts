@@ -6,6 +6,10 @@
 // Quién puede qué lo deciden las reglas de Firebase (`database.rules.json`,
 // bloque `recursos`); la app solo enseña los botones a quien los puede usar
 // (`canEdit` de `utils/recursos.ts`, la misma lógica).
+//
+// Proponer, editar, promocionar y quitar piden red antes de escribir: sin ella
+// Firebase no falla, se queda esperando. Las reacciones no: se ven al momento y
+// suben solas.
 
 import {
   getDatabase,
@@ -16,6 +20,7 @@ import {
   set,
   update,
 } from 'firebase/database';
+import { assertOnline } from '@/services/firebaseWrites';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { logger } from '@/utils/logger';
 import {
@@ -40,6 +45,7 @@ export async function proposeRecurso(
   draft: RecursoDraft,
   by: { uid: string; nombre: string },
 ): Promise<string> {
+  await assertOnline();
   const itemRef = push(ref(db(), `${RECURSOS_PATH}/items`));
   if (!itemRef.key) throw new Error('push() sin key en recursos/items');
   await set(itemRef, newRecurso(draft, by, Date.now()));
@@ -52,6 +58,7 @@ export async function editRecurso(
   id: string,
   draft: RecursoDraft,
 ): Promise<void> {
+  await assertOnline();
   const base = `${RECURSOS_PATH}/items/${id}`;
   const fields = draftFields(draft);
   const patch: Record<string, unknown> = { [`${base}/updatedAt`]: Date.now() };
@@ -67,6 +74,7 @@ export async function promoteRecurso(
   id: string,
   draft: RecursoDraft,
 ): Promise<void> {
+  await assertOnline();
   const base = `${RECURSOS_PATH}/items/${id}`;
   const fields = draftFields(draft);
   const now = Date.now();
@@ -81,6 +89,7 @@ export async function promoteRecurso(
 
 /** Devuelve una lectura oficial a propuestas (solo admin). */
 export async function unpromoteRecurso(id: string): Promise<void> {
+  await assertOnline();
   const base = `${RECURSOS_PATH}/items/${id}`;
   await update(ref(db()), {
     [`${base}/estado`]: 'propuesta',
@@ -91,6 +100,7 @@ export async function unpromoteRecurso(id: string): Promise<void> {
 
 /** Quita una ficha y sus reacciones. */
 export async function deleteRecurso(id: string): Promise<void> {
+  await assertOnline();
   await remove(ref(db(), `${RECURSOS_PATH}/items/${id}`));
   // Las reacciones son de cada cual: un admin no puede borrar las ajenas con
   // las reglas apagadas, así que se intenta y, si no, se quedan huérfanas
