@@ -14,7 +14,7 @@ import {
   dotsOf,
   eventDays,
   itemLine,
-  LEGEND,
+  legend,
   monthTitle,
   monthWeeks,
   sessionState,
@@ -202,7 +202,7 @@ describe('calendario: el color de una sesión (C4)', () => {
       'upcoming',
     );
   });
-  it('pasada: yes «Asististe», no_unjustified «No asististe», sin marca «Sin registrar»', () => {
+  it('pasada: yes «Asististe», no_unjustified «No asististe», sin marca no se dice nada', () => {
     expect(sessionState(at('2026-10-25T16:30:00Z', 'yes'), NOW)).toBe(
       'attended',
     );
@@ -375,11 +375,10 @@ describe('calendario: bandas, puntitos y día', () => {
     expect(dayLabel('2026-10-14', 0)).toBe('14 de octubre, sin actividades');
   });
   it('la leyenda, sin frase y en su orden', () => {
-    expect(LEGEND.map((l) => l.label)).toEqual([
+    expect(legend().map((l) => l.label)).toEqual([
       'Próxima',
       'Asististe',
       'No asististe',
-      'Sin registrar',
       'Abierto a inscripción',
       'Con plaza',
     ]);
@@ -532,7 +531,7 @@ describe('enlaces del plugin que llegan a Documentos y Calendario', () => {
     });
     expect(JSON.stringify(to(del))).not.toMatch(/delete|borrar|remove/i);
   });
-  it('Calendario: el mes, la sesión, y lo desactivado (crear/editar/borrar → mes; sesiones → agenda; asistencias → mes)', () => {
+  it('Calendario: el mes, la sesión, y lo desactivado (crear/editar/borrar → mes; sesiones → agenda; asistencias → su pantalla)', () => {
     expect(to({ internalpage: 'single_stic_activities_calendar' })).toEqual({
       pathname: '/comunica/calendario',
     });
@@ -555,7 +554,7 @@ describe('enlaces del plugin que llegan a Documentos y Calendario', () => {
       params: { vista: 'agenda' },
     });
     expect(to({ internalpage: 'list_stic_attendances' })).toEqual({
-      pathname: '/comunica/calendario',
+      pathname: '/comunica/asistencia',
     });
   });
 });
