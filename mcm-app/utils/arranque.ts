@@ -8,5 +8,6 @@
  * del arranque.
  */
 import '@/utils/sentry';
+import '@/utils/observe'; // después de Sentry: mira si está encendido
 import '@/services/backgroundOta'; // `defineTask`
 import '@/notifications/NotificationHandler'; // qué hacer con un aviso con la app abierta

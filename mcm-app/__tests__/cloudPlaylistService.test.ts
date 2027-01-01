@@ -4,6 +4,9 @@
  * código de 4 dígitos). Antes sin cobertura, a diferencia de su gemelo
  * estructural `choirSessionService` (mismo patrón, mismo RTDB mockeado).
  *
+ * La web del editor no contesta (`jest.setup.js`), así que esto es el respaldo:
+ * lo que se hace contra Firebase. Lo de la web, en `webChoirs.test.ts`.
+ *
  * Firebase RTDB está mockeado en `__mocks__/firebase.ts` (mapeado en
  * jest.config.js); aquí controlamos las respuestas por llamada con
  * `mockResolvedValueOnce`.
@@ -11,7 +14,6 @@
 import { get, set, remove, update } from 'firebase/database';
 import {
   allocateFreeCode,
-  cloudPlaylistExists,
   fetchCloudPlaylist,
   uploadCloudPlaylist,
   changeCloudPlaylistCode,
@@ -43,7 +45,7 @@ describe('validación de código (getRef indirecto)', () => {
     ['abcd', 'no numérico'],
     ['', 'vacío'],
   ])('rechaza el código "%s" (%s)', async (code) => {
-    await expect(cloudPlaylistExists(code)).rejects.toThrow(/inválido/i);
+    await expect(fetchCloudPlaylist(code)).rejects.toThrow(/inválido/i);
   });
 });
 
@@ -117,7 +119,7 @@ describe('changeCloudPlaylistCode', () => {
   });
 
   it('destino ocupado: lanza y no escribe nada', async () => {
-    // cloudPlaylistExists(newCode) → existe
+    // newCode → existe
     (get as jest.Mock).mockResolvedValueOnce(snapshot({ v: 2 }));
     await expect(changeCloudPlaylistCode(VALID, OTHER)).rejects.toThrow(
       'El nuevo código ya está en uso',

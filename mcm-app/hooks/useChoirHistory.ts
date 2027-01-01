@@ -19,6 +19,9 @@ import {
   type SongHistory,
   type SungEntry,
 } from '@/utils/choirHistory';
+import { peekNode } from '@/hooks/useFirebaseData';
+import type { SongsData } from '@/utils/filterSongsData';
+import { currentRef } from '@/utils/songRef';
 import { logger } from '@/utils/logger';
 
 const ENABLED_KEY = '@choir_history_on';
@@ -77,9 +80,19 @@ async function load(choirId: string): Promise<void> {
   if (dirty) {
     AsyncStorage.setItem(LEGACY_KEY, JSON.stringify(stored)).catch(() => {});
   }
+  const songs = peekNode<SongsData>('songs');
   cache.set(choirId, {
     at: now,
-    history: buildSongHistory(mergeSungEntries(choir.log, legacy), now),
+    history: buildSongHistory(
+      mergeSungEntries(choir.log, legacy).map((e) => ({
+        ...e,
+        // Con el número de hoy: reordenar el cantoral no borra lo cantado.
+        songs: e.songs.map(
+          (filename) => currentRef(songs, { filename }).filename,
+        ),
+      })),
+      now,
+    ),
   });
   emit();
 }

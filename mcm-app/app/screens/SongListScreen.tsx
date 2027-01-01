@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import ListSkeleton from '@/components/ListSkeleton';
+import { FlatRows } from '@/components/ListSkeleton';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
 import { filterSongsData } from '@/utils/filterSongsData';
 import { useLocalSearchParams } from 'expo-router';
@@ -42,6 +42,7 @@ import {
 import { useSongListTags } from '@/hooks/useSongListTags';
 import HiddenSongsNote from '@/components/song-tags/HiddenSongsNote';
 import { h } from '@/utils/haptics';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { shareText } from '@/utils/shareText';
 import { useToast } from '@/contexts/AppToastContext';
 import { extractTrailingEmoji, stripCategoryPrefix } from '@/utils/songUtils';
@@ -84,6 +85,7 @@ export default function SongsListScreen() {
     data: firebaseSongs,
     loading: loadingSongs,
     offline,
+    refresh,
   } = useFirebaseData<Record<string, SongCategory>>(
     'songs',
     'songs',
@@ -108,6 +110,10 @@ export default function SongsListScreen() {
     [scheme, insets.bottom, layout.isWide, layout.readableMaxWidth],
   );
   const isDark = scheme === 'dark';
+  const { refreshControl } = usePullToRefresh(
+    refresh,
+    cantoralHeaderTint(isDark),
+  );
   const { addSong, removeSong, isSongSelected, getSelectedSong } =
     useSelectedSongs();
   const [search, setSearch] = useState('');
@@ -466,6 +472,10 @@ export default function SongsListScreen() {
     [songs, categoryId, isTagMode],
   );
 
+  // El buscador y el rótulo no dependen de las canciones: se pintan ya, y solo
+  // las filas esperan. Antes había un esqueleto aparte sin ninguno de los dos.
+  const waiting = loadingSongs && songs.length === 0;
+
   // ListHeaderComponent: search bar + song count
   // Goes inside the FlatList so it scrolls with content on iOS
   // (avoids getting hidden behind transparent header)
@@ -549,9 +559,11 @@ export default function SongsListScreen() {
         {/* Conteo de canciones — siempre visible, muy sutil */}
         <View style={[styles.countRow, styles.countRowTag]}>
           <Text style={styles.songCount}>
-            {filteredSongs.length}{' '}
-            {filteredSongs.length === 1 ? 'canción' : 'canciones'}
-            {search.length > 0 ? ' encontradas' : ''}
+            {waiting
+              ? 'Cargando…'
+              : `${filteredSongs.length} ${
+                  filteredSongs.length === 1 ? 'canción' : 'canciones'
+                }${search.length > 0 ? ' encontradas' : ''}`}
           </Text>
           <HiddenSongsNote count={hiddenCount} onReveal={revealHidden} />
           {hasAnyMedia && (
@@ -579,6 +591,7 @@ export default function SongsListScreen() {
       isSearchAll,
       nativeSearch,
       filteredSongs.length,
+      waiting,
       hiddenCount,
       revealHidden,
       hasAnyMedia,
@@ -682,18 +695,8 @@ export default function SongsListScreen() {
     ],
   );
 
-  if (loadingSongs && songs.length === 0) {
-    return (
-      <ListSkeleton
-        isDark={isDark}
-        rowHeight={SONG_ROW_HEIGHT}
-        label="Cargando canciones"
-        maxWidth={layout.isWide ? layout.readableMaxWidth : undefined}
-      />
-    );
-  }
-
-  if (error) {
+  // Mientras se espera aún no es un fallo.
+  if (error && !waiting) {
     const kind = firebaseSongs ? error : offline ? 'offline' : 'failed';
     return (
       <View style={[styles.container, styles.centered]}>
@@ -782,6 +785,7 @@ export default function SongsListScreen() {
         windowSize={5}
         renderItem={renderItem}
         ListHeaderComponent={listHeaderComponent}
+        refreshControl={refreshControl}
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: contentPaddingBottom },
@@ -789,7 +793,11 @@ export default function SongsListScreen() {
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          // El mismo molde que Grupos y Contactos: icono, «Sin resultados»
+          waiting ? (
+            <View accessible accessibilityLabel="Cargando canciones">
+              <FlatRows rowHeight={SONG_ROW_HEIGHT} />
+            </View>
+          ) : // El mismo molde que Grupos y Contactos: icono, «Sin resultados»
           // y una pista concreta. Nada de emoji como icono (design.md §8).
           isTagMode && search.length === 0 ? (
             <EmptyState

@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Skeleton } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import BottomSheet, { SheetScrollView } from '@/components/BottomSheet';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';

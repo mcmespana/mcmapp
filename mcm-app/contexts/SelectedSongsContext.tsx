@@ -76,6 +76,11 @@ interface SelectedSongsContextType {
   moveSong: (filename: string, toIndex: number) => void;
   /** Reemplaza completamente la playlist (importar, sincronización coro…). */
   replaceAll: (songs: SelectedSong[]) => void;
+  /**
+   * Pone al día canciones que han cambiado de fichero en el cantoral
+   * (`utils/songRef.ts`). `current` devuelve el mismo objeto si no hay nada.
+   */
+  relocate: (current: (song: SelectedSong) => SelectedSong) => void;
 }
 
 const SelectedSongsContext = createContext<
@@ -285,6 +290,18 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
     setSelectedSongsState(normalizeOrder(songs));
   }, []);
 
+  const relocate = useCallback<SelectedSongsContextType['relocate']>(
+    (current) => {
+      setSelectedSongsState((prev) => {
+        const next = prev.map(current);
+        return next.every((s, i) => s === prev[i])
+          ? prev
+          : normalizeOrder(next);
+      });
+    },
+    [],
+  );
+
   const contextValue = useMemo<SelectedSongsContextType>(
     () => ({
       selectedSongs,
@@ -299,6 +316,7 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
       setCapoOverride,
       moveSong,
       replaceAll,
+      relocate,
     }),
     [
       selectedSongs,
@@ -313,6 +331,7 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
       setCapoOverride,
       moveSong,
       replaceAll,
+      relocate,
     ],
   );
 

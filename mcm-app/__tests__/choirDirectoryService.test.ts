@@ -11,11 +11,9 @@ import {
   choirLatestPlaylist,
   choirPlaylists,
   createChoir,
-  deleteChoir,
   fetchChoir,
   listChoirs,
   removeChoirPlaylist,
-  renameChoir,
   upsertChoirPlaylist,
 } from '@/services/choirDirectoryService';
 
@@ -144,11 +142,6 @@ describe('índice de playlists', () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it('deleteChoir sí borra el nodo entero', async () => {
-    await deleteChoir(CHOIR_ID);
-    expect(remove).toHaveBeenCalledTimes(1);
-  });
-
   it('upsert sin `by` ni dueño no escribe esas claves (RTDB rechaza undefined)', async () => {
     await upsertChoirPlaylist(CHOIR_ID, {
       code: '1234',
@@ -199,19 +192,5 @@ describe('fetchChoir', () => {
     const choir = await fetchChoir(CHOIR_ID);
     expect(choir!.name).toBe(CHOIR_ID);
     expect(choir!.nameKey).toBe(CHOIR_ID);
-  });
-});
-
-describe('renameChoir', () => {
-  it('recalcula el nameKey: si no, el nombre viejo seguiría bloqueando duplicados', async () => {
-    await renameChoir(CHOIR_ID, '  Coro   de Burriana ');
-    const payload = (update as jest.Mock).mock.calls[0][1];
-    expect(payload.name).toBe('Coro de Burriana');
-    expect(payload.nameKey).toBe('coro-de-burriana');
-  });
-
-  it('rechaza un nombre demasiado corto sin escribir', async () => {
-    await expect(renameChoir(CHOIR_ID, ' A ')).rejects.toThrow(/corto/i);
-    expect(update).not.toHaveBeenCalled();
   });
 });

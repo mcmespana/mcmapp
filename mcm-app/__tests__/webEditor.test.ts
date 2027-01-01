@@ -8,7 +8,7 @@ jest.mock('expo-web-browser', () => ({
 }));
 
 const URL_VEN =
-  'https://cantoral-editor.vercel.app/#/abrir/entrada/01.ven_a_celebrar.cho';
+  'https://cantoraladmin.movimientoconsolacion.com/#/abrir/entrada/01.ven_a_celebrar.cho';
 const realOS = Platform.OS;
 const setOS = (os: string) =>
   Object.defineProperty(Platform, 'OS', { value: os, configurable: true });

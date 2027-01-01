@@ -4,11 +4,61 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-02 00:30 — Las pantallas ya no saltan al cargar
+
+Con conexión lenta, lo que llegaba tarde empujaba lo que ya se estaba leyendo o a punto de tocar (hasta 500 px en Profundiza y 330 en
+Acompañamiento). Ahora el sitio se reserva desde el principio.
+
+- **Esqueletos con la forma de lo que llega** en Comunica, Contigo, cantoral, fotos, calendario, avisos y las pantallas de un evento. Los spinners a
+  pantalla completa desaparecen (`ProgressWithMessage` ya no existe).
+- **Las portadas de Comunica esperan a todas sus consultas** antes de pintar los bloques (`hooks/comunica/useFirstAnswers.ts`).
+- **Calendario**: el mes se pinta ya y las semanas miden siempre lo mismo, con o sin eventos.
+- **Contigo**: la frase del día y el aviso de iniciar sesión, si llegan tarde, esperan a la siguiente visita en vez de meterse arriba.
+- **Para medirlo**: `EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY` (solo desarrollo) retrasa los datos de prueba. Solo JS.
+
+## 2027-01-02 00:15 — Proponer o quitar una lectura sin red avisa al momento
+
+En «Lecturas para seguir creciendo», proponer, editar, promocionar o quitar una lectura sin conexión se quedaba esperando sin decir nada. Ahora
+avisa de que no se ha podido y deja volver a probar. Las reacciones siguen como antes: se ven al momento y suben cuando vuelve la red.
+
+## 2027-01-01 23:58 — «Letra y vista» y la bienvenida del cantoral, simplificadas
+
+- **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%) y los acordes. Fuente, estribillo, números, aire y mapa
+  siguen estando, plegados en «Más ajustes», con un «Dejarlo como venía» que los devuelve a lo de serie.
+- **Los acordes se quitan y se ponen también aquí**, además de en el menú de la canción.
+- **Otro aspecto**: tamaño y acordes en un solo bloque, como los ajustes de lectura del iPhone.
+- La hoja ocupa bastante menos, así que la canción de detrás se ve cambiar.
+- **Es el mismo fichero en MCM Cantoral y aquí** (`components/SongFontBottomSheet.tsx`, zona espejo): lo que solo tiene una app le llega por props.
+- Al abrirla se cierra el menú de la canción, que tapaba la letra.
+- **«Personaliza tu cantoral» ya no son cinco pasos seguidos**: se elige si tocas o cantas y «Listo». Lo demás queda en «Más ajustes»,
+  opcional, como en MCM Cantoral. Solo JS.
+
+## 2027-01-01 23:50 — Las canciones de «Cantos para el domingo» se abren con su letra
+
+Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
+entera, como desde cualquier lista, y un test lo vigila.
+
 ## 2027-01-01 23:47 — El tono y la cejilla ya no se quedan cambiando solos
 
 - **Toques rápidos en − / +** (tono, cejilla y tamaño de letra): podía quedarse un temporizador suelto y el valor cambiaba sin parar, hasta
   recorrer los 12 tonos. Ahora cada toque para el anterior (`HoldStepButton`, test `holdStepButton.test.tsx`).
 - **Mantener pulsada la cejilla** avanza traste a traste (antes solo movía uno) y se para en el 11, el mismo tope que el editor.
+
+## 2027-01-01 22:52 — Contigo: lo guardado en el móvil es de cada cuenta
+
+Al entrar otra persona en el mismo móvil veía los hábitos, el examen y los guardados de la anterior, y los hábitos podían subirse a su cuenta.
+
+- **Al entrar otra cuenta, lo de la anterior se aparta** en el móvil y vuelve entero cuando vuelve a entrar (`utils/contigoOwner.ts`), como ya hacían
+  el pañuelo y Carismochito.
+- **Al actualizar no se mueve nada**: lo que ya había pasa a nombre de la cuenta que esté dentro; sin sesión, de la primera que entre.
+- **Cerrar sesión no borra ni esconde nada**, y lo que se marque entonces sigue siendo de la última cuenta.
+- Lo que ya se hubiera mezclado antes no se puede separar. Un test avisa si se añade una clave de Contigo sin decir si es personal. Solo JS.
+
+## 2027-01-01 18:20 — Última puesta al día antes de la build 2.8
+
+- Dependencias con arreglo pequeño dentro de su versión: React Query 5.109, `chordsheetjs` 18.0.1, Radix (solo web) y los avisos de
+  seguridad de `ws` y `js-yaml`. Expo 58.1.5 y todo lo nativo ya estaban en la última que encaja con el SDK 58.
+- Sin subir a propósito: React Native 0.89, Reanimated 4.9, Gesture Handler 3.5, WebView 17, Sentry 8.41… (el SDK 58 fija las suyas).
 
 ## 2027-01-01 16:30 — Asistencia para las familias
 
@@ -18,6 +68,52 @@
   leyenda y de la sesión.
 - **La inscripción ya no enseña el porcentaje del CRM**, que no sale de las sesiones con lista y quedaba muy por debajo; ahora dice «9 de 11 sesiones».
 - En el calendario de un hijo pone «Vino» y «No vino» en vez de «Asististe». Solo JS.
+
+## 2027-01-01 12:33 — Temporizador de oración: el final no puede acabar en silencio
+
+Con el móvil bloqueado el rato podía acabar sin campana y sin aviso sonoro, y al volver ya salía «terminado».
+
+- **La app creía que la campana iba a sonar cuando no.** Si iOS paraba el audio (una llamada, Siri, otra app), `ctx.state` seguía diciendo
+  `running`: no se intentaba recuperar y se quitaba el aviso de fin. Ahora se mira si el reloj del audio avanza (`services/prayerTimer/audio.ts`).
+- **Otra app con sonido ya no nos quita el audio**: se mezclan (`mixWithOthers`). Si tenías música puesta al empezar, sigue sonando.
+- **El aviso de fin ya no se borra justo al salir**, y si la campana falla en los últimos segundos, sale en el momento.
+- **Volumen multimedia casi a cero**: el aviso se queda (va con el volumen del timbre) y en el rato sale «Sube el volumen para oír la campana».
+- Cerrar el temporizador, el metrónomo o el afinador ya no apaga el audio de los otros (`services/audioSession.ts`).
+- Sentry Logs: «[oración] el rato ha acabado sin campana», con el motivo. Solo JS.
+
+## 2026-12-28 22:50 — Repaso antes de la build 2.8
+
+- **Los cambios de canciones guardados sin red salen solos.** La app decía «se enviará solo en cuanto vuelva», pero solo lo intentaba con el
+  editor de canciones abierto. Ahora lo hace al abrir la app, al volver a ella y al recuperar la conexión (`flushOutboxWhenOnline`).
+- **Dependencias al día** para una build que dura meses: Expo 58.1.5 y lo que pide (Router 58.1, Worklets 0.13.3), Firebase 13.5,
+  Audio API 1.0.3 y los avisos de seguridad que se arreglan sin saltos. `expo-doctor`: 20 de 20. Lleva código nativo.
+- **heroui-native 1.1.2** ya trae el arreglo de la web que llevábamos en un parche: el parche se quita.
+- `npm run eas:build*` baja antes las canciones de hoy, para que la app recién instalada no salga con las de hace meses.
+- **Sentry revisado antes de la build**: «Continuar con Apple» se reintenta si el iPhone aún no estaba listo para enseñarlo (MCMAPP-1X), y
+  quitar el temporizador de oración de la pantalla de bloqueo ya no cuenta como fallo (MCMAPP-4E). Audio API 1.0.3 trae el arreglo del cierre
+  de la app al cambiar la salida de audio (MCMAPP-3W).
+
+## 2026-12-28 22:21 — Reglas de Firebase: la vigilancia avisa y no las quita
+
+- Si en la hora siguiente a un despliegue se bloquea algo necesario, GitHub avisa y las reglas se quedan puestas. Volver a las de antes
+  es siempre cosa de una persona, con el botón. Un despliegue que falla al momento sí deja las que había.
+- `comprobar` cuenta lo permitido y lo bloqueado en las últimas 48 horas, y la vigilancia apunta qué zona se bloqueó.
+- La app no cambia.
+
+## 2026-12-27 21:31 — Reglas de Firebase desplegadas
+
+- **Puestas en producción el 27/12/2026 a las 21:29.** Los datos de cada persona (`/users`) solo los lee ella, y nadie puede hacerse
+  administrador. Las dos banderas de `/_config` están encendidas: el panel sigue igual, menos **Usuarios**, que necesita `FIREBASE_DB_SECRET`
+  en Vercel.
+- Desde ahora, lo que cambie en `database.rules.json` se despliega solo al entrar en `main`. No se tocan a mano en la consola.
+- `/notifications` lleva índice por `createdAt`.
+- La app no cambia.
+
+## 2026-12-27 05:10 — Expo Observe en marcha
+
+- `expo-observe` estaba instalado sin usar: ahora mide el arranque, la descarga de las OTA y los crashes nativos, en la pestaña Observe de expo.dev (`utils/observe.ts`, `docs/desarrollo/OBSERVE.md`).
+- No mide pantalla por pantalla: mandaría los params de cada ruta, y en Comunica llevan ids de personas. Los errores de JS siguen yendo solo a Sentry.
+- EAS CLI 28.5 en los workflows (antes 21.0.2): lo pide la subida de símbolos de `eas.json`.
 
 ## 2026-12-27 05:10 — La tarjeta de un monitor enseña lo que su delegación haya abierto
 
@@ -36,6 +132,13 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - Al cambiar la matriz se tiran las fichas guardadas en el móvil (`services/comunica/privacyTag.ts`), y lo abierto solo por hoy no se guarda.
 - Con un servidor sin la matriz, todo sigue como antes. Laboratorio: «Privacidad estricta». Solo JS.
 
+## 2026-12-27 00:50 — 2.8: avisos y sugerencias del cantoral, directos al Buzón del editor
+
+- **Avisar de un fallo y sugerir una canción** entran directamente en el Buzón del editor (`services/songReports.ts`), con copia en Firebase.
+  Si la web no contesta, van a Firebase con la misma clave: aunque llegue por los dos caminos, es un solo aviso.
+- El aviso que da la app sola cuando una canción no se puede leer sale una vez por canción mientras esté abierta, no cada vez que se entra.
+- Solo JS, pero sale con la 2.8.
+
 ## 2026-12-27 00:11 — Comunica: buscador de eventos, acompañamientos, avisos y pagos
 
 - **Lista de un evento** (y los grupos de actividad): el buscador va por palabras sueltas, sin tildes y en cualquier orden. Nombre y segundo
@@ -53,6 +156,15 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - `functions/package.json` y `firebase.json`: Google retiró Node 20 el 30/10/2026 y ya no deja desplegar con él. Sin este cambio no se podía
   publicar el arreglo de `cacheCalendarIcs`. La app no cambia.
 
+## 2026-12-26 23:53 — 2.8: coros y playlists, por la web del editor
+
+- **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
+  al momento, y al revés: quien tenga una versión anterior ve lo mismo y puede seguir cambiándolas. Si la web no contesta en 7 segundos se
+  hace como siempre contra Firebase, y ella lo recoge después.
+- Guardar en el coro es **una sola llamada** (la lista, su sitio en el coro y lo cantado): ya no puede quedarse a medias.
+- Las playlists de un coro ya no caducan a los seis meses. Renombrar o borrar un coro se hace en el editor, sección Coros.
+- El coro en vivo sigue en Firebase, que avisa al instante. Solo JS, pero sale con la 2.8.
+
 ## 2026-12-26 20:24 — Reglas de Firebase: se despliegan con un botón y vuelven atrás solas
 
 - **«Reglas de Firebase»** en GitHub Actions: `comprobar`, `desplegar` o `volver`. Guarda las de antes, enciende las banderas de `/_config`,
@@ -61,6 +173,22 @@ De partida no hay nada abierto. Nada de esto se guarda en el móvil.
 - `npm run test:reglas` ensaya también el despliegue entero en el emulador (`scripts/ensayar-despliegue.mjs`) y cubre lo que hace el editor web.
 - Añadida la escritura de **`songs/version`**, con la que el editor web avisa a MCM App 2.8 y Cantoral 1.2 de que hay cambios.
 - Guía en `docs/desarrollo/FIREBASE_REGLAS.md`. La app no cambia y **las reglas siguen sin desplegar**.
+
+## 2026-12-26 04:55 — 2.8: el cantoral, directo de la web del editor
+
+- **Las canciones y sus etiquetas se leen de la web del editor** (base de datos), no de Firebase. Se baja **solo la categoría que cambia**
+  (`utils/webCatalog.ts`, `hooks/useFirebaseData.ts`). Si la web no contesta, Firebase como hasta ahora. Lo demás de la app no cambia, y las
+  versiones anteriores siguen recibiendo todo por GitHub → Firebase.
+- **Lo publicado llega al momento con la app abierta**: la web apunta la última versión en `songs/version` (Firebase) y la app lo escucha
+  (`components/CatalogBackground.tsx`). Nadie pregunta cada rato. Y **deslizar hacia abajo** actualiza también dentro de cada categoría.
+- **El editor guarda en la web, no en el NAS** (`services/songEditorService.ts`), y lo publicado se ve al momento. Ya no se lee `songs/editor/url`.
+- **Una canción que cambia de número o de categoría ya no desaparece** de «Tu selección», las playlists del coro, su historial ni los enlaces:
+  se busca por su nombre sin el número (`utils/songRef.ts`, `components/playlist/SelectionKeeper.tsx`). Con dos del mismo nombre no se adivina.
+- La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
+- Si el control antirrobots de Vercel corta un guardado, el cambio se queda en la cola del móvil y se envía después; antes se descartaba.
+- **De dónde salen las canciones**, en el Laboratorio Alpha (siete toques en la versión): «Neon · versión N» o «Neon no contesta».
+- Versión y `runtimeVersion` 2.8.0: va en build nativa.
 
 ## 2026-12-26 04:40 — Reglas de Firebase: completas, sin desplegar
 

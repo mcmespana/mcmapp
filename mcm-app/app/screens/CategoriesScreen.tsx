@@ -1,12 +1,5 @@
 import { useAdminStatus } from '@/hooks/useAdminStatus';
-import {
-  FlatList,
-  Text,
-  StyleSheet,
-  View,
-  Platform,
-  RefreshControl,
-} from 'react-native';
+import { FlatList, Text, StyleSheet, View, Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { useIsFocused, useNavigation } from 'expo-router/react-navigation';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -52,6 +45,7 @@ import {
 } from '@/utils/cantoralOnboarding';
 import { tagCategoryId, type ResolvedTag } from '@/utils/songTags';
 import { h } from '@/utils/haptics';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import typography from '@/constants/typography';
 import spacing from '@/constants/spacing';
 
@@ -89,16 +83,10 @@ export default function CategoriesScreen() {
     { categoryTitle: string; songs: any[] }
   > | null>('songs', 'songs', filterSongsData);
 
-  // Pull-to-refresh: la canción que se subió justo antes de misa, sin salir y
-  // volver a entrar. Revalida por `updatedAt`: si nada cambió no se descarga
-  // el cantoral entero.
-  const [refreshing, setRefreshing] = useState(false);
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await refresh();
-    h.tap();
-    setRefreshing(false);
-  }, [refresh]);
+  const { onRefresh, refreshControl } = usePullToRefresh(
+    refresh,
+    cantoralHeaderTint(isDark),
+  );
   const { selectedSongs } = useSelectedSongs();
   // ⚡ Bolt Optimization:
   // Split the useMemo to prevent re-sorting and re-mapping all categories
@@ -733,15 +721,7 @@ export default function CategoriesScreen() {
         columnWrapperStyle={numColumns > 1 ? styles.gridRow : undefined}
         // Cambiar numColumns en runtime requiere remontar la lista.
         key={`cats-${numColumns}`}
-        refreshControl={
-          Platform.OS === 'web' ? undefined : (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={headerIconColor}
-            />
-          )
-        }
+        refreshControl={refreshControl}
       />
 
       <TagCloudSheet

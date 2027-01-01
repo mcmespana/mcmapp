@@ -7,11 +7,9 @@ import ReportBugsModal from '@/components/ReportBugsModal';
 
 const mockSent: { path: string; data: { songTitle: string } }[] = [];
 let mockOffline = false;
-jest.mock('@/services/firebaseWrites', () => ({
-  assertOnline: async () => {
+jest.mock('@/services/songReports', () => ({
+  sendSongReport: async (path: string, data: never) => {
     if (mockOffline) throw new Error('Network request failed (sin conexión)');
-  },
-  pushWithRetry: async (path: string, data: never) => {
     mockSent.push({ path, data });
   },
 }));
@@ -50,7 +48,7 @@ it.each([
   );
   await act(async () => mockPress());
   const last = mockSent.at(-1)!;
-  expect(last.path).toBe(`songs/fallitos/catZotros/${key}`);
+  expect(last.path).toBe(`fallitos/catZotros/${key}`);
   expect(last.data.songTitle).toBe(title);
 });
 

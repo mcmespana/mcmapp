@@ -38,7 +38,7 @@ export default function RollHistoryScreen({ groupId }: { groupId: string }) {
           headerLargeTitle: false,
         }}
       />
-      <ScreenState query={groups}>
+      <ScreenState query={groups} skeleton={{ kind: 'list', lead: [27] }}>
         {(g, offline) => (
           <History
             groupId={groupId}

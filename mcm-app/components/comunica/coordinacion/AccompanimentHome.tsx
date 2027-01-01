@@ -20,6 +20,8 @@ import {
   useCoordination,
 } from '@/hooks/comunica/coordination';
 import { useEvents } from '@/hooks/comunica/events';
+import { useManagedEvents } from '@/hooks/comunica/managedEvents';
+import { useFirstAnswers } from '@/hooks/comunica/useFirstAnswers';
 import {
   accompaniedCount,
   companionProgress,
@@ -87,7 +89,15 @@ export default function AccompanimentHome({
   const eventsCount = events.data
     ? classifyEvents(events.data.events, madridDay(comunicaNow())).count
     : 0;
-  const query = overview.data && !team.data ? team : overview;
+  const base = overview.data && !team.data ? team : overview;
+  const managed = useManagedEvents(!!me.managesEvents);
+  // Lo programado, los momentos y los eventos que gestionas salen ENCIMA de las
+  // filas: se espera a que contesten para no empujarlas.
+  const answered = useFirstAnswers(moments, planned.query, managed, events);
+  const query =
+    base.data && !answered
+      ? { ...base, data: undefined, error: null, isPending: true }
+      : base;
   const open = (ver?: 'todos') =>
     router.push({
       pathname: '/comunica/coordinacion/acompanados',
@@ -126,10 +136,10 @@ export default function AccompanimentHome({
         placement="comunica"
         accentColor={t.accentText}
       />
-      <ManagedHomeEntry />
+      {answered ? <ManagedHomeEntry /> : null}
       <AreaState
-        query={query as typeof overview}
-        skeleton="list"
+        query={query as unknown as typeof overview}
+        skeleton={{ kind: 'sections', lead: [48] }}
         forbidden={FORBIDDEN_ACCOMPANIED}
       >
         {() => {
@@ -209,7 +219,7 @@ export default function AccompanimentHome({
         }}
       </AreaState>
       <HomeCertificateAlert me={me} />
-      <MemberHome embedded />
+      {answered ? <MemberHome embedded /> : null}
       <ManagedHomeEntry placement="bottom" />
       {footer}
     </AreaScreen>

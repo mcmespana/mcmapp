@@ -137,7 +137,12 @@ export default function SessionPlanComposer({ planId }: { planId?: string }) {
           title: planId ? 'Corregir la sesión' : 'Preparar la sesión',
         }}
       />
-      <AreaState query={all} forbidden={FORBIDDEN_COORDINATION}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'form' }}
+        query={all}
+        forbidden={FORBIDDEN_COORDINATION}
+      >
         {(d) => <Composer {...d} />}
       </AreaState>
     </>

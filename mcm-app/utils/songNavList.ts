@@ -20,6 +20,7 @@
  */
 import { extractSongMedia, type SongMedia } from '@/types/songMedia';
 import type { SongEntry, SongsData } from '@/utils/filterSongsData';
+import { resolveSong } from '@/utils/songRef';
 
 export interface SongNavItem {
   title: string;
@@ -185,32 +186,21 @@ export function songNavItemFromEntry(
 
 /**
  * Busca una canción del catálogo por su fichero: primero en su categoría (si
- * se sabe) y si no, en todas. Devuelve también la categoría en la que está.
+ * se sabe) y si no, en todas; también si desde entonces ha cambiado de número
+ * o de categoría (`utils/songRef.ts`). Devuelve la categoría en la que está.
  */
 export function findCatalogSong(
   data: SongsData | null | undefined,
   filename: string,
   category?: string,
 ): { song: SongNavItem; category: string } | null {
-  if (!data || !filename) return null;
-  const inCategory = (key: string) => {
-    const songs = data[key]?.songs;
-    if (!Array.isArray(songs)) return null;
-    const entry = songs.find((s) => s?.filename === filename);
-    return entry
-      ? {
-          song: songNavItemFromEntry(entry as SongEntry & { filename: string }),
-          category: key,
-        }
-      : null;
-  };
-  if (category) {
-    const found = inCategory(category);
-    if (found) return found;
-  }
-  for (const key of Object.keys(data).sort()) {
-    const found = inCategory(key);
-    if (found) return found;
-  }
-  return null;
+  const at = resolveSong(data, filename, category);
+  const entry =
+    at && data?.[at.category]?.songs?.find((s) => s?.filename === at.filename);
+  return entry
+    ? {
+        song: songNavItemFromEntry(entry as SongEntry & { filename: string }),
+        category: at.category,
+      }
+    : null;
 }

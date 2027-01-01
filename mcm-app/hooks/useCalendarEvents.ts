@@ -292,9 +292,14 @@ export default function useCalendarEvents(calendars: CalendarConfig[]) {
         // Import perezoso, como en `useFirebaseData`: sin la variable, los
         // datos de prueba no entran en el paquete de producción.
         // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const fx = (require('@/utils/devFirebaseFixtures').devFixtureFor(
-          'calendarEvents',
-        ) ?? {}) as Record<string, PortableEvent[]>;
+        const fixtures = require('@/utils/devFirebaseFixtures');
+        if (fixtures.devFixtureDelay('calendarEvents')) {
+          await fixtures.devFixtureWait('calendarEvents');
+        }
+        const fx = (fixtures.devFixtureFor('calendarEvents') ?? {}) as Record<
+          string,
+          PortableEvent[]
+        >;
         const map = buildEventsByDate(
           // Por id y, si los calendarios son los reales (sin datos de
           // prueba de `calendars`), por posición.

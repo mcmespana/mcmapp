@@ -124,7 +124,7 @@ export default function ParticipantScreen(props: Props) {
             titleColor={t.text}
           />
         ) : (
-          <AreaState query={q} skeleton="cards">
+          <AreaState skeleton={{ kind: 'form', lead: [72, 108] }} query={q}>
             {(profile) => (
               <Ficha {...props} profile={profile} generatedAt={q.generatedAt} />
             )}

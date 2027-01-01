@@ -26,7 +26,7 @@ export default function ScreenState<T>({
   children,
 }: {
   query: QueryLike<T>;
-  skeleton?: 'cards' | 'list';
+  skeleton?: React.ComponentProps<typeof AreaState>['skeleton'];
   empty?: { title: string; subtitle?: string; isEmpty: (data: T) => boolean };
   children: (data: T, offline: React.ReactNode) => React.ReactNode;
 }) {

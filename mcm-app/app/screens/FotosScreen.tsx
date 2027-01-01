@@ -16,8 +16,7 @@ import Animated from 'react-native-reanimated';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useTabListScroll } from '@/components/tabs/useTabScroll';
 import { Button } from 'heroui-native';
-import AlbumCard from '@/components/AlbumCard';
-import ProgressWithMessage from '@/components/ProgressWithMessage';
+import AlbumCard, { AlbumCardSkeleton } from '@/components/AlbumCard';
 import OfflineBanner from '@/components/OfflineBanner';
 import EmptyState from '@/components/ui/EmptyState';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
@@ -57,6 +56,7 @@ type FotosScreenStyles = {
   container: ViewStyle;
 
   listContentContainer: ViewStyle;
+  skeleton: ViewStyle;
   albumCardContainerOneColumn: ViewStyle;
   albumCardContainerTwoColumns: ViewStyle;
   albumCardContainerThreeColumns: ViewStyle;
@@ -170,7 +170,28 @@ function FotosGallery() {
         : styles.albumCardContainerOneColumn;
 
   if (loading && displayedAlbums.length === 0) {
-    return <ProgressWithMessage message="Cargando álbumes..." />;
+    // Las mismas portadas, en gris y en su sitio.
+    return (
+      <View
+        style={[
+          styles.container,
+          styles.skeleton,
+          {
+            paddingTop: headerHeight + 12,
+            maxWidth: width > 1200 ? 1600 : 1200,
+          },
+        ]}
+        accessible
+        accessibilityLabel="Cargando álbumes"
+        accessibilityState={{ busy: true }}
+      >
+        {Array.from({ length: numColumns * 3 }, (_, i) => (
+          <View key={i} style={columnContainerStyle}>
+            <AlbumCardSkeleton />
+          </View>
+        ))}
+      </View>
+    );
   }
 
   return (
@@ -207,6 +228,8 @@ function FotosGallery() {
           styles.listContentContainer,
           {
             maxWidth: width > 1200 ? 1600 : 1200,
+            // Sin el ancho, la lista medía lo que su título más largo.
+            width: '100%',
             alignSelf: 'center',
           },
           {
@@ -282,6 +305,14 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
 
     listContentContainer: {
       paddingTop: 12,
+    },
+    skeleton: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignContent: 'flex-start',
+      overflow: 'hidden',
+      width: '100%',
+      alignSelf: 'center',
     },
     albumCardContainerOneColumn: {
       width: '100%',

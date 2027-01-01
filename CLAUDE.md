@@ -23,7 +23,8 @@
 ├── portadas-albumes/       ← Portadas de álbumes: las URLs de Firebase apuntan aquí — NO borrar
 ├── medallas-3d/            ← Modelos .glb de las medallas (y thumbs/ para el pañuelo); la app los descarga vía jsDelivr — NO borrar
 ├── piezas-3d/              ← Modelos .glb de chapas, pin y troncho reales (ficha en piezas.json, generador en _fuente/) — NO borrar
-├── .agents/skills/         ← Skills de UI para agentes (lockfile: skills-lock.json)
+├── .claude/skills/         ← Skills de Emil Kowalski, invocables con /nombre (README.md dentro)
+├── .agents/skills/         ← Otras skills de UI para agentes (lockfile: skills-lock.json)
 ├── _para-borrar/           ← Cuarentena de ficheros dudosos; su README dice qué es cada uno
 └── README.md               ← Guía rápida para humanos (setup, builds, releases)
 ```
@@ -53,11 +54,10 @@
     los tokens del código (`mcm-app/constants/*.ts`) mandan sobre ambos. Las
     incoherencias de diseño ya detectadas, con su destino decidido, están en
     `docs/planes/PLAN_DISENO.md` — no las arregles de paso: anótalas ahí.
-    Las skills de diseño de `.agents/skills/` (`impeccable` para criticar y
-    pulir una pantalla, `make-interfaces-feel-better`, `baseline-ui`, las de
-    Emil Kowalski —`break-ui`, `fix-layout-shift`, `review-animations`,
-    `emil-design-eng`, `animate-expo`…—; cómo se usan aquí, en
-    `docs/planes/PLAN_PASADA_EMIL.md` §1-3) son
+    Las skills de diseño (`impeccable` y `make-interfaces-feel-better` en
+    `.agents/skills/`; las de Emil Kowalski —`animate-expo`, `break-ui`,
+    `improve-animations`, `find-me-a-prompt`…— en `.claude/skills/`, con su
+    README; cómo se usan aquí, en `docs/planes/PLAN_PASADA_EMIL.md` §1-3) son
     **asesoras**: si una choca con `design.md` o con los tokens, mandan
     `design.md` y los tokens. Muchas piensan en web (CSS, Tailwind, hover):
     traduce la idea a React Native, no copies el código.
@@ -100,6 +100,7 @@ npm run eas:build:android -- --profile production   # Android para Play Store
 | **OTA: `main` → `preview` → `production`, cuándo no empujar y rollback** | `docs/desarrollo/OTA.md`                                                     |
 | Contrato de notificaciones con el panel                                  | `docs/contratos/NOTIFICACIONES_CONTRATO.md`                                  |
 | **Sentry**: qué llega (solo fallos reales), source maps de OTA, lentitud | `docs/desarrollo/SENTRY.md`                                                  |
+| **Expo Observe**: arranque y crashes nativos en los móviles de la gente   | `docs/desarrollo/OBSERVE.md`                                                 |
 | Eventos (Jubileo, encuentros, retiros…)                                  | `docs/funcionalidades/EVENTOS.md`                                            |
 | **Compartiendo** (muro de reflexiones de un evento, historias)           | `docs/funcionalidades/COMPARTIENDO.md`                                       |
 | Calendarios ICS y su precacheo (Cloud Function)                          | `docs/funcionalidades/CALENDARIOS.md`                                        |

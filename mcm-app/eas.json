@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 16.7.0",
+    "version": ">= 28.1.1",
     "appVersionSource": "remote"
   },
   "build": {
@@ -33,7 +33,8 @@
         "buildType": "app-bundle"
       },
       "ios": {
-        "simulator": false
+        "simulator": false,
+        "uploadDebugSymbols": true
       },
       "channel": "production",
       "env": {
@@ -41,7 +42,8 @@
         "EXPO_PUBLIC_COMUNICA_API": "https://comunica-middleware.vercel.app",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "333436090762-mimunbdpp07nv2hr8mvc2u52ncgrlsr3.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "333436090762-tl5ltg6f1ad7lrqtbs3jq3ae2uu3v0sr.apps.googleusercontent.com"
-      }
+      },
+      "uploadSourceMaps": true
     },
     "production-comunica-falso": {
       "extends": "production",

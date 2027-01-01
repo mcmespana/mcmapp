@@ -8,6 +8,12 @@
 /** Mapa fecha → `DayRecord` con los tres hábitos del día. */
 export const CONTIGO_HABITS_KEY = '@contigo_habits';
 
+/** Examen del día: una clave por fecha (`@contigo_revision_<fecha>`). */
+export const CONTIGO_REVISION_PREFIX = '@contigo_revision_';
+
+/** uid de la cuenta a la que pertenece lo guardado (`utils/contigoOwner.ts`). */
+export const CONTIGO_OWNER_KEY = '@contigo_owner';
+
 /** Configuración de los recordatorios de Contigo (`ReminderConfig`). */
 export const CONTIGO_REMINDERS_KEY = '@contigo_reminders';
 

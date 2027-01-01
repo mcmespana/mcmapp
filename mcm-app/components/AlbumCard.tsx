@@ -3,6 +3,7 @@ import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -117,6 +118,12 @@ const createStyles = (screenWidth: number) =>
       backgroundColor: '#2C2C2E',
       ...shadows.raised,
     },
+    cardGap: {
+      width: '100%',
+      aspectRatio: screenWidth > 600 ? 1.6 : 1.8,
+      borderRadius: radii.xl,
+      marginBottom: spacing.md,
+    },
     cardContent: {
       flex: 1,
       overflow: 'hidden',
@@ -163,5 +170,12 @@ const createStyles = (screenWidth: number) =>
       marginRight: 3,
     },
   });
+
+/** El hueco de una portada mientras llega la lista. */
+export function AlbumCardSkeleton() {
+  const { width } = useWindowDimensions();
+  const s = React.useMemo(() => createStyles(width), [width]);
+  return <Skeleton style={s.cardGap} />;
+}
 
 export default React.memo(AlbumCard);

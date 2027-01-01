@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { claimContigoStorage } from '@/utils/contigoOwner';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   fetchContigoBookmarks,
@@ -40,6 +41,14 @@ export function useReaderBookmarks() {
   useEffect(() => {
     let mounted = true;
     (async () => {
+      // Lo de otra cuenta de este móvil se aparta antes de leer.
+      if (authUser && !(await claimContigoStorage(authUser.uid))) {
+        if (mounted) {
+          setBookmarks([]);
+          setIsLoading(false);
+        }
+        return;
+      }
       const local = await loadLocalBookmarks();
       if (mounted) {
         setBookmarks(local);
@@ -48,7 +57,8 @@ export function useReaderBookmarks() {
       // Hidratar desde RTDB si hay sesión — funde texto completo remoto.
       if (authUser) {
         const remote = await fetchContigoBookmarks(authUser.uid);
-        if (remote.length > 0) {
+        // Con otra cuenta ya dentro, lo de esta no se mezcla con lo suyo.
+        if (mounted && remote.length > 0) {
           const merged = await mergeRemoteBookmarks(remote);
           if (mounted) setBookmarks(merged);
           // Lo subrayado sin red no llegó a subir: se sube ahora. Solo de lo

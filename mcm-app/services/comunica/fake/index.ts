@@ -159,7 +159,7 @@ export interface FakeControls {
 }
 
 export const DEFAULT_CONTROLS: FakeControls = {
-  latencyMs: 300,
+  latencyMs: Number(process.env.EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY) || 300,
   offline: false,
   crmDown: false,
   failRoute: null,

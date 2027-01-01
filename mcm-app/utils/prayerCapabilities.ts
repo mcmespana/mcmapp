@@ -38,6 +38,12 @@ export function offerKeepAwake(
 export const AUDIO_LAG_REARM_S = 1;
 
 /**
+ * Volumen multimedia (0 a 1) por debajo del cual la campana no se oye desde el
+ * otro lado de la habitación. Son tres toques del botón en un iPhone.
+ */
+export const MIN_AUDIBLE_VOLUME = 0.2;
+
+/**
  * En cada tic del rato: ¿va a sonar la campana a su hora?
  *
  * - `'silent'`: el sonido es Vibración, el audio no pinta nada.
@@ -45,17 +51,21 @@ export const AUDIO_LAG_REARM_S = 1;
  *   intentar reanudarlo, y la campana NO está garantizada.
  * - `'rearm'`: el audio corre pero estuvo parado un rato; las campanas
  *   programadas sonarían tarde: hay que volver a programarlas.
+ * - `'quiet'`: suena, pero con el volumen multimedia tan bajo que no se oye.
+ *   El aviso va con el volumen del timbre, que es otro: se deja.
  * - `'ok'`: sonará a su hora. Solo entonces se puede quitar el aviso de fin
  *   (que trae el mismo gong): si no, el aviso es lo único que va a sonar.
  */
-export type BellAudioState = 'silent' | 'wake' | 'rearm' | 'ok';
+export type BellAudioState = 'silent' | 'wake' | 'rearm' | 'quiet' | 'ok';
 
 export function bellAudioState(
   sound: string,
-  audio: { running: boolean; lag: number } | null,
+  audio: { running: boolean; lag: number; volume: number | null } | null,
 ): BellAudioState {
   if (sound === 'vibracion') return 'silent';
   if (!audio || !audio.running) return 'wake';
   if (audio.lag > AUDIO_LAG_REARM_S) return 'rearm';
+  if (audio.volume !== null && audio.volume < MIN_AUDIBLE_VOLUME)
+    return 'quiet';
   return 'ok';
 }

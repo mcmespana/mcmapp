@@ -45,7 +45,9 @@ import useLargeText, {
   CHROME_MAX_FONT_SCALE,
   appScaledTextCap,
 } from '@/hooks/useLargeText';
-import { Skeleton } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
+import SkeletonOf from '@/components/ui/SkeletonOf';
+import { radii } from '@/constants/uiStyles';
 import SettingsBottomSheet from '@/components/SettingsBottomSheet';
 import AppFeedbackModal from '@/components/AppFeedbackModal';
 import NotificationPermissionBanner from '@/components/NotificationPermissionBanner';
@@ -1249,8 +1251,12 @@ export default function Home() {
               ) : eventsLoading && !hasUpcomingEvents ? (
                 /* Loading skeleton — shown only when there is no cached data */
                 <View style={styles.eventsSkeletonWrap}>
-                  <Skeleton style={styles.eventSkeleton} />
-                  <Skeleton style={styles.eventSkeleton} />
+                  <SkeletonOf radius={radii.xs}>
+                    <Text style={styles.weekSeparator}>Esta semana</Text>
+                  </SkeletonOf>
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} style={styles.eventSkeleton} />
+                  ))}
                 </View>
               ) : hasUpcomingEvents ? (
                 upcomingEventGroups.map((group) =>

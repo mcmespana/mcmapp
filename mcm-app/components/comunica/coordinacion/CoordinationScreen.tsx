@@ -77,7 +77,12 @@ export default function CoordinationScreen() {
               : 'Coordinación',
         }}
       />
-      <AreaState query={q} skeleton="list" forbidden={FORBIDDEN_TEAM}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'sections', lead: [17] }}
+        query={q}
+        forbidden={FORBIDDEN_TEAM}
+      >
         {(data) => <Coordination data={data} refetch={() => q.refetch()} />}
       </AreaState>
     </>

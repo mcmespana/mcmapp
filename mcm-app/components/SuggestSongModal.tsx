@@ -14,7 +14,7 @@ import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
 import { Colors, themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { assertOnline, pushWithRetry } from '@/services/firebaseWrites';
+import { sendSongReport } from '@/services/songReports';
 import { useUserProfile } from '@/contexts/UserProfileContext';
 import { useResolvedProfileConfig } from '@/hooks/useResolvedProfileConfig';
 import typography from '@/constants/typography';
@@ -65,8 +65,7 @@ export default function SuggestSongModal({
     try {
       const contenido = `{title: ${titulo}}\n{author: ${artista}}\n\n${letra}`;
 
-      await assertOnline();
-      await pushWithRetry('songs/solicitudes', {
+      await sendSongReport('solicitudes', {
         title: titulo,
         author: artista,
         category: categoria,

@@ -76,7 +76,12 @@ export function startPrayerLive(
 export function updatePrayerLive(s: PrayerSession, now: number): void {
   if (!current || !last) return;
   last = propsFor(s, now, last.phrase);
-  current.update(last).catch((e) => logger.warn('[oración] Live Activity', e));
+  // Si la persona la quitó de la pantalla de bloqueo, iOS ya no la encuentra
+  // («Can't find live activity with id…», Sentry MCMAPP-4E): no es un fallo, y
+  // el rato de oración sigue igual.
+  current
+    .update(last)
+    .catch((e) => logger.info('[oración] la Live Activity ya no está', e));
 }
 
 export function endPrayerLive(minutes: number | null): void {

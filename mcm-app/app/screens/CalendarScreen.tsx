@@ -9,6 +9,7 @@ import {
   Text,
 } from 'react-native';
 import type { CalendarProps } from 'react-native-calendars';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import colors, { themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -22,7 +23,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import useCalendarEvents, { CalendarEvent } from '@/hooks/useCalendarEvents';
 import { useCalendarConfig } from '@/contexts/CalendarConfigContext';
-import ProgressWithMessage from '@/components/ProgressWithMessage';
+import { FlatRows } from '@/components/ListSkeleton';
 import OfflineBanner from '@/components/OfflineBanner';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useNavigation, useHeaderHeight } from 'expo-router/react-navigation';
@@ -366,6 +367,8 @@ export function CalendarScreen({
   }, [filteredByDate, selectedDate, calendarConfigs]);
 
   const eventsForSelected = filteredByDate[selectedDate] || [];
+  // El mes no depende de nada: se pinta ya. Solo los eventos esperan.
+  const waiting = loading && Object.keys(eventsByDate).length === 0;
 
   const renderEventCard = (
     ev: CalendarEvent,
@@ -461,10 +464,6 @@ export function CalendarScreen({
     );
   };
 
-  if (loading && calendarConfigs.length === 0) {
-    return <ProgressWithMessage message="Cargando calendarios..." />;
-  }
-
   return (
     <View
       style={[
@@ -552,12 +551,17 @@ export function CalendarScreen({
                               : formatDate(selectedDate),
                           )}
                         </Text>
-                        {eventsForSelected.length > 0 && (
-                          <Text style={styles.eventSectionCount}>
-                            {eventsForSelected.length} evento
-                            {eventsForSelected.length !== 1 ? 's' : ''}
-                          </Text>
-                        )}
+                        {/* Siempre: la línea que aparecía y desaparecía
+                            movía los eventos al cambiar de día. */}
+                        <Text style={styles.eventSectionCount}>
+                          {waiting
+                            ? 'Cargando…'
+                            : eventsForSelected.length === 0
+                              ? ' '
+                              : `${eventsForSelected.length} evento${
+                                  eventsForSelected.length !== 1 ? 's' : ''
+                                }`}
+                        </Text>
                       </View>
                     </View>
                     {selectedDate !== todayStr && (
@@ -573,6 +577,8 @@ export function CalendarScreen({
                     eventsForSelected.map((ev, i) =>
                       renderEventCard(ev, i, selectedDate < todayStr),
                     )
+                  ) : waiting ? (
+                    <Skeleton style={styles.eventGap} />
                   ) : (
                     <EmptyState icon="event-available" title="Sin eventos" />
                   )}
@@ -695,19 +701,25 @@ export function CalendarScreen({
                   return renderEventCard(item, 0, isPast);
                 }}
                 ListEmptyComponent={
-                  <EmptyState
-                    icon={allCalendarsHidden ? 'visibility-off' : 'event-busy'}
-                    title={
-                      allCalendarsHidden
-                        ? 'Todos los calendarios ocultos'
-                        : 'Sin eventos este mes'
-                    }
-                    subtitle={
-                      allCalendarsHidden
-                        ? 'Activa algún calendario desde los filtros de arriba'
-                        : undefined
-                    }
-                  />
+                  waiting ? (
+                    <FlatRows rowHeight={88} />
+                  ) : (
+                    <EmptyState
+                      icon={
+                        allCalendarsHidden ? 'visibility-off' : 'event-busy'
+                      }
+                      title={
+                        allCalendarsHidden
+                          ? 'Todos los calendarios ocultos'
+                          : 'Sin eventos este mes'
+                      }
+                      subtitle={
+                        allCalendarsHidden
+                          ? 'Activa algún calendario desde los filtros de arriba'
+                          : undefined
+                      }
+                    />
+                  )
                 }
               />
             </GestureDetector>

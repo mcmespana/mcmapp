@@ -133,7 +133,15 @@ export default function ContigoScreen() {
   }, []);
   // Una vez pintada, se queda (un refresco no la vuelve a esconder).
   const [contentShown, setContentShown] = useState(false);
-  if (!contentShown && (dataSettled || waitedEnough)) setContentShown(true);
+  // Lo de ARRIBA (iniciar sesión, la frase) solo sale si ya se sabía al pintar.
+  // Si llega después no se mete encima de lo que se está leyendo: saldrá la
+  // próxima vez que se entre.
+  const [topOpen, setTopOpen] = useState(false);
+  if (!contentShown && (dataSettled || waitedEnough)) {
+    setContentShown(true);
+    setTopOpen(dataSettled);
+  }
+  useFocusEffect(useCallback(() => () => setTopOpen(true), []));
   const phraseCatalog = usePhraseCatalog();
   const phraseCardOn = (phraseCatalog?.frases.length ?? 0) > 0;
   const lecturas = useRecursos();
@@ -359,7 +367,7 @@ export default function ContigoScreen() {
             </Text>
 
             {/* ── Login nudge (solo si hay hábitos y no hay sesión) ── */}
-            {!authUser && Object.keys(records).length > 0 && (
+            {topOpen && !authUser && Object.keys(records).length > 0 && (
               <View style={[styles.section, { alignItems: 'center' }]}>
                 <LoginNudgeBanner />
               </View>
@@ -369,7 +377,7 @@ export default function ContigoScreen() {
             {/* APAGADA hasta que estén cargadas las frases de María Rosa Molas
                 (decisión del usuario, 3/12/2026), y entonces con otro sitio y
                 otro diseño: aquí arriba quedaba fea. Ver FRASE_DEL_DIA.md. */}
-            {phrase && phraseCardOn ? (
+            {topOpen && phrase && phraseCardOn ? (
               <View style={styles.section}>
                 <DailyPhraseCard
                   phrase={phrase}
@@ -429,6 +437,7 @@ export default function ContigoScreen() {
                 titulo={readings?.info?.titulo}
                 cita={readings?.evangelio?.cita}
                 texto={readings?.evangelio?.texto}
+                loading={readingsLoading}
                 readingDone={readingDone}
                 onOpen={() => router.push('/(tabs)/contigo/evangelio')}
                 isDark={isDark}
@@ -596,6 +605,7 @@ export default function ContigoScreen() {
               <LecturasShelf
                 oficiales={lecturas.oficiales}
                 propuestas={lecturas.propuestas}
+                loading={!lecturas.loaded}
                 isDark={isDark}
                 onOpen={(id) =>
                   router.push({

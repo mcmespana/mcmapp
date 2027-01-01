@@ -60,7 +60,7 @@ export default function ProfilesScreen() {
 
   return (
     <AreaScreen onRefresh={() => refresh()}>
-      <AreaState query={query}>
+      <AreaState skeleton={{ kind: 'cards', lead: [52] }} query={query}>
         {(data) => (
           <View style={styles.wrap}>
             <View style={styles.head}>

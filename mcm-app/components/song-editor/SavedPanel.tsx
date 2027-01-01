@@ -46,13 +46,11 @@ export default function SavedPanel({
             ]),
         {
           icon: 'cloud-done',
-          text: result.pushed
-            ? 'El cantoral lo está publicando. En un par de minutos tu app se pone al día sola, sin cerrarla.'
-            : 'El cantoral lo ha guardado, pero aún no ha podido subirlo. Lo reintenta al próximo cambio.',
+          text: 'Ya está publicado en el cantoral.',
         },
         {
           icon: 'groups',
-          text: 'Los demás lo verán la próxima vez que abran la app.',
+          text: 'Los demás lo verán al abrir el cantoral.',
         },
       ]
     : [

@@ -37,6 +37,18 @@ interface SwipeableMonthCalendarProps {
   accentColor?: string;
 }
 
+// Las semanas miden siempre lo mismo. La librería da a cada marca su alto, así
+// que al llegar los eventos la semana crecía 6 px y bajaba todo el mes. Ahora
+// cada día guarda el sitio de una marca; la segunda y la tercera bajan al hueco
+// que ya hay entre semanas.
+const MARK = 6;
+const FIXED_ROWS = {
+  'stylesheet.marking': {
+    periods: { alignSelf: 'stretch', height: MARK },
+    dots: { flexDirection: 'row', height: MARK },
+  },
+} as object;
+
 // Cuánto se desplaza la rejilla al confirmar el cambio de mes (fracción del
 // ancho). Suficiente para leer la dirección sin que el hueco cante.
 const EXIT_RATIO = 0.55;
@@ -195,6 +207,7 @@ export default function SwipeableMonthCalendar({
               textMonthFontWeight: '700',
               textDayHeaderFontWeight: '600',
               textMonthFontSize: 18,
+              ...FIXED_ROWS,
             }}
           />
         </Animated.View>
@@ -211,5 +224,7 @@ const styles = StyleSheet.create({
   },
   calendar: {
     borderRadius: radii.lg,
+    // Para las marcas de la última semana.
+    paddingBottom: MARK,
   },
 });

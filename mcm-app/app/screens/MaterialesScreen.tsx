@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, Text, Platform } from 'react-native';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { PressableFeedback } from 'heroui-native';
 import colors, { Colors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useTabBarPaddingBottom } from '@/hooks/useTabBarClearance';
@@ -13,7 +13,8 @@ import ComingSoon from '@/components/ui/ComingSoon';
 import { useFirebaseData } from '@/hooks/useFirebaseData';
 import { useCurrentEvent, useEventNavigation } from '@/hooks/useCurrentEvent';
 import { getEventCacheKey, getEventFirebasePath } from '@/constants/events';
-import DateSelector from '@/components/DateSelector';
+import DateSelector, { DateSelectorSkeleton } from '@/components/DateSelector';
+import SkeletonOf from '@/components/ui/SkeletonOf';
 import { eventAccentColors } from '@/utils/tintInk';
 import { useLocalSearchParams } from 'expo-router';
 import { useSuppressCarismochito } from '@/hooks/useSuppressCarismochito';
@@ -153,20 +154,21 @@ export default function MaterialesScreen() {
         {empty ? (
           <ComingSoon accentColor={event.tintColor} />
         ) : (
-          <View
-            style={{
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.md,
-              gap: spacing.md,
-            }}
-          >
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton
-                key={i}
-                style={{ height: 100, borderRadius: radii.xl }}
-              />
-            ))}
-          </View>
+          <>
+            <DateSelectorSkeleton />
+            <PageContainer>
+              <View style={styles.list}>
+                {[0, 1, 2, 3].map((i) => (
+                  <SkeletonOf key={i} radius={radii.lg} style={styles.gap}>
+                    <View style={[styles.card, styles.flush]}>
+                      <Text style={styles.emoji}>🎒</Text>
+                      <Text style={styles.cardText}>Actividad</Text>
+                    </View>
+                  </SkeletonOf>
+                ))}
+              </View>
+            </PageContainer>
+          </>
         )}
       </View>
     );
@@ -257,6 +259,8 @@ const createStyles = (scheme: 'light' | 'dark', scale: number) => {
         },
       }),
     },
+    gap: { marginBottom: spacing.md },
+    flush: { marginBottom: 0 },
     emoji: {
       fontSize: 40 * scale,
       marginBottom: spacing.sm,

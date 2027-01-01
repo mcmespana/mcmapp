@@ -157,16 +157,10 @@ hecho al menos una vez.
 sin ella nadie escribe `/calendarEvents` y la app se queda en el fallback ICS
 (funciona, pero sin la mejora).
 
-### Las reglas NO hay que desplegarlas para esto
+### Las reglas
 
-A agosto de 2026 `database.rules.json` **no está desplegado**: las reglas vivas
-en la consola son las antiguas, más abiertas, así que `/calendarEvents` ya es legible sin tocar nada.
-
-Desplegarlas es una decisión aparte: `docs/desarrollo/FIREBASE_REGLAS.md`.
-
-El bloque de `/calendarEvents` en el fichero es para ese día: las reglas deniegan
-por defecto en la raíz, así que sin él el nodo quedaría bloqueado y el calendario
-caería al fallback.
+Las reglas desplegadas dejan leer `/calendarEvents` a cualquiera y no dejan
+escribirlo a ningún cliente: `docs/desarrollo/FIREBASE_REGLAS.md`.
 
 > El parser se copia a `functions/src/generated/icsParser.ts` en el `build`
 > (script `sync:parser`, que lanza el `predeploy` de `firebase.json`). Ese

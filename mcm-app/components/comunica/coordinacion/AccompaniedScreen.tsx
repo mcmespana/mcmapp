@@ -28,6 +28,7 @@ import {
   useCoordination,
 } from '@/hooks/comunica/coordination';
 import { useMe } from '@/hooks/comunica/useMe';
+import { useFirstAnswers } from '@/hooks/comunica/useFirstAnswers';
 import { useFlushOutboxOnMount } from '@/hooks/comunica/useOutbox';
 import {
   accompaniedCount,
@@ -84,14 +85,22 @@ export default function AccompaniedScreen({
   const [tab, setTab] = useState(initialTab);
   useFlushOutboxOnMount();
   // Sin el equipo no hay nombres: se espera a los dos (o al que falle).
-  const query = q.data && !team.data ? team : q;
+  const base = q.data && !team.data ? team : q;
+  // Y a lo programado y los momentos: llegaban después y bajaban la lista
+  // entera 330 px.
+  const answered = useFirstAnswers(moments, planned.query);
+  const query =
+    base.data && !answered
+      ? { ...base, data: undefined, error: null, isPending: true }
+      : base;
 
   return (
     <>
       <Stack.Screen options={{ title: 'Acompañamiento' }} />
       <AreaState
-        query={query as typeof q}
-        skeleton="list"
+        screen
+        skeleton={{ kind: 'sections', lead: [35, 48] }}
+        query={query as unknown as typeof q}
         forbidden={FORBIDDEN_ACCOMPANIED}
       >
         {() => {

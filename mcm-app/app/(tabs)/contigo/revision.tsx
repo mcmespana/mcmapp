@@ -71,8 +71,14 @@ import {
   type RevisionFocus,
   type RevisionMode,
 } from '@/utils/contigoRevision';
+import { CONTIGO_REVISION_PREFIX } from '@/constants/contigoStorage';
+import {
+  claimContigoStorage,
+  readContigoItem,
+  saveContigoItem,
+} from '@/utils/contigoOwner';
 
-const REVISION_STORAGE = '@contigo_revision_';
+const REVISION_STORAGE = CONTIGO_REVISION_PREFIX;
 
 type Mode = RevisionMode;
 
@@ -213,9 +219,13 @@ export default function RevisionScreen() {
     if (!selDate) return;
     let mounted = true;
     (async () => {
-      const raw = await AsyncStorage.getItem(REVISION_STORAGE + selDate).catch(
-        () => null,
-      );
+      // El examen de otra cuenta de este móvil no se enseña.
+      if (authUser) await claimContigoStorage(authUser.uid);
+      const raw = await readContigoItem(
+        authUser?.uid ?? null,
+        REVISION_STORAGE + selDate,
+      ).catch(() => null);
+      if (!mounted) return;
       if (raw) {
         applyRevisionData(raw);
         return;
@@ -237,9 +247,11 @@ export default function RevisionScreen() {
       const remoteRecord = remote[selDate];
       if (!remoteRecord || !mounted) return;
       const remoteRaw = JSON.stringify({ ...remoteRecord, ts: Date.now() });
-      await AsyncStorage.setItem(REVISION_STORAGE + selDate, remoteRaw).catch(
-        () => {},
-      );
+      await saveContigoItem(
+        authUser.uid,
+        REVISION_STORAGE + selDate,
+        remoteRaw,
+      ).catch(() => {});
       if (mounted) applyRevisionData(remoteRaw);
     })();
     return () => {
@@ -303,7 +315,8 @@ export default function RevisionScreen() {
       },
     };
     try {
-      await AsyncStorage.setItem(
+      await saveContigoItem(
+        authUser?.uid ?? null,
         REVISION_STORAGE + selDate,
         JSON.stringify({ ...revisionData, ts: Date.now() }),
       );

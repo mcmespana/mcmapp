@@ -1,11 +1,11 @@
 # Reglas de Firebase
 
-> **Estado (26/12/2026): listas y probadas, sin desplegar.** Cuándo se despliegan
-> lo decide el usuario. El fichero es `mcm-app/database.rules.json`, el proyecto
+> **Estado: desplegadas el 27/12/2026.** Lo que cambie en
+> `mcm-app/database.rules.json` se despliega solo al entrar en `main`. El proyecto
 > es `mcmappconsolacion` y del despliegue se encarga
 > `mcm-app/scripts/reglas-firebase.mjs`.
 
-## Cómo se despliegan
+## El botón: desplegar, comprobar o volver atrás
 
 1. Abre [**Reglas de Firebase**](https://github.com/mcmespana/mcmapp/actions/workflows/deploy-firebase-rules.yml)
    en GitHub.
@@ -15,18 +15,18 @@
    - **En rojo**: no ha cambiado nada, se han vuelto a poner solas las de antes.
 
 «Vigilar una hora» sigue sola después. Si a alguien se le deniega algo que
-necesita, vuelve a poner las de antes y GitHub manda un correo.
+necesita, GitHub manda un correo, pero las reglas se quedan puestas: volver a
+las de antes lo decide una persona con el botón.
 
 **Si aun así algo va raro**: el mismo botón con **volver**. Tarda unos segundos.
 
-**Solo hace falta una vez.** Después, cada cambio de las reglas que entra en
+**Ya no hace falta pulsar «desplegar».** Cada cambio de las reglas que entra en
 `main` se prueba y se despliega solo, y cada noche se comprueba que siguen
-puestas.
+puestas. Solo se usa para volver a ponerlas después de un «volver».
 
 ### Para no perder «Usuarios» en el panel (una vez, opcional)
 
-Todo lo demás del panel funciona igual. Usuarios necesita una clave en Vercel;
-se puede poner antes o después de desplegar:
+Todo lo demás del panel funciona igual. Usuarios necesita una clave en Vercel:
 
 1. [Consola de Firebase → Cuentas de servicio](https://console.firebase.google.com/project/mcmappconsolacion/settings/serviceaccounts/databasesecrets)
    → **Secretos de la base de datos** → **Mostrar** → copiar.
@@ -188,8 +188,8 @@ propósito** en vez de aprobarla en silencio.
 
 `vigilar` escucha una hora lo que se permite y lo que se deniega. Lo que es
 normal que se deniegue está en `NORMALES`, dentro del script; cualquier otra
-cosa hace volver atrás. **Una ruta que deba quedar cerrada y que alguna app
-antigua siga pidiendo se añade ahí**, o el despliegue se deshará solo.
+cosa sale en rojo y avisa, sin tocar las reglas. **Una ruta que deba quedar
+cerrada y que alguna app antigua siga pidiendo se añade ahí**, o avisará siempre.
 
 El workflow (`.github/workflows/deploy-firebase-rules.yml`):
 
@@ -253,7 +253,7 @@ ya existen.
 | Despliegue automático, con vuelta atrás | ✅ hecho |
 | Panel: deja de leer la raíz y avisa si se le deniega algo | ✅ hecho |
 | Panel: Usuarios por servidor | ✅ hecho, falta `FIREBASE_DB_SECRET` en Vercel |
-| **Pulsar «desplegar»** | ⏳ cuando diga el usuario |
+| Desplegadas y comprobadas en producción (27/12/2026) | ✅ hecho |
 | Login de Google en todo el panel, para apagar las banderas | 🔒 decisión D2 |
 
 Riesgos y filosofía de las reglas: `docs/SEGURIDAD.md`. Contexto largo:
@@ -261,21 +261,11 @@ Riesgos y filosofía de las reglas: `docs/SEGURIDAD.md`. Contexto largo:
 
 ---
 
-## 8. Intercambios del pañuelo: el bloque que se puede pegar a mano
+## 8. Intercambios del pañuelo
 
-> **Si se despliega el fichero entero, sáltate esta sección**: el bloque ya va
-> dentro. Esto es para activar solo los intercambios antes de ese día. Con las
-> reglas de hoy funcionan sin pegar nada, pero sin protección.
-
-> Decisión del usuario (2026-11-16): **este bloque lo despliega el usuario a
-> mano desde la consola**, sin esperar al despliegue completo de §5 (no
-> depende de `/_config`).
-
-Los intercambios del pañuelo (`/panueloTrades/<código>`,
-`docs/planes/PLAN_PANUELO_INTERCAMBIOS.md`) necesitan su regla. **Sin ella, la
-app no puede intercambiar**: al pulsar «Intercambiar» sale el aviso «Los
-intercambios todavía no están activados en el servidor…», no un error raro. El
-resto de la app no se entera.
+La regla de `/panueloTrades/<código>`
+(`docs/planes/PLAN_PANUELO_INTERCAMBIOS.md`) va dentro del fichero, con un
+comentario que explica cada rama. No hay que pegar nada en la consola.
 
 ### Qué hace la regla, en cristiano
 
@@ -288,70 +278,5 @@ resto de la app no se entera.
   antes de aceptar. Un tercero no puede tocar nada.
 - Lo borra quien lo abrió, o cualquiera cuando lleva más de un día caducado.
 
-### Paso a paso (unos 5 minutos)
-
-1. Entra en <https://console.firebase.google.com>, proyecto
-   `mcmappconsolacion`.
-2. Menú de la izquierda → **Realtime Database** → pestaña **Reglas**.
-3. **Copia todo lo que hay** y guárdalo en un `.txt` (no hay botón de
-   deshacer).
-4. Busca la línea que dice `"rules": {` (casi arriba del todo). Pon el cursor
-   **justo al final de esa línea**, pulsa Intro y pega el bloque de abajo
-   **tal cual** (con la coma del final).
-5. Si justo debajo de lo que has pegado no hay nada más que `}` (las reglas
-   estaban vacías), **borra la última coma** del bloque.
-6. Pulsa **Publicar**. Si la consola marca algo en rojo, no publica: suele ser
-   una coma que falta o sobra. Revisa el paso 4/5 o vuelve a pegar lo que
-   guardaste en el paso 3.
-
-```json
-"panueloTrades": {
-  ".read": false,
-  ".write": false,
-  "$code": {
-    ".read": "auth != null",
-    ".write": "auth != null && (((!data.exists() || data.child('expiresAt').val() + 86400000 < now) && newData.child('offer/uid').val() === auth.uid && newData.child('status').val() === 'open' && !newData.child('answer').exists() && newData.child('expiresAt').val() <= now + 900000) || (data.exists() && !newData.exists() && (data.child('offer/uid').val() === auth.uid || data.child('expiresAt').val() + 86400000 < now)) || (data.exists() && newData.exists() && newData.child('offer/uid').val() === data.child('offer/uid').val() && newData.child('offer/itemId').val() === data.child('offer/itemId').val() && newData.child('expiresAt').val() === data.child('expiresAt').val() && ((data.child('status').val() === 'open' && newData.child('status').val() === 'proposed' && newData.child('answer/uid').val() === auth.uid && auth.uid !== data.child('offer/uid').val() && now < data.child('expiresAt').val()) || (data.child('status').val() === 'proposed' && newData.child('status').val() === 'accepted' && auth.uid === data.child('offer/uid').val() && newData.child('answer/uid').val() === data.child('answer/uid').val() && newData.child('answer/itemId').val() === data.child('answer/itemId').val()) || (newData.child('status').val() === 'cancelled' && (data.child('status').val() === 'open' || data.child('status').val() === 'proposed') && (auth.uid === data.child('offer/uid').val() || auth.uid === data.child('answer/uid').val())))))",
-    ".validate": "$code.length === 6 && $code.matches(/^[A-HJKMNP-Z2-9]+$/) && newData.child('code').val() === $code && newData.hasChildren(['code', 'status', 'createdAt', 'expiresAt', 'offer']) && newData.child('createdAt').isNumber() && newData.child('expiresAt').isNumber()"
-  }
-},
-```
-
-> El mismo bloque está en `mcm-app/database.rules.json` (con un comentario
-> que explica cada rama). Si alguien lo cambia allí, hay que volver a pegarlo
-> aquí y en la consola: `__tests__/databaseRules.test.ts` vigila que el
-> fichero y su copia de pruebas no se separen.
-
-**Si en tus reglas actuales hay un `".read": true` o `".write": true` justo
-debajo de `"rules": {`** (reglas abiertas, de prueba), el bloque no cierra
-nada: en Firebase un permiso concedido arriba no se puede quitar más abajo.
-Los intercambios funcionarán igual, pero sin la protección de arriba. Se
-arregla el día que se despliegue el fichero entero (§5).
-
-### Cómo comprobar que ha quedado bien (simulador de la consola)
-
-En la misma pestaña **Reglas**, botón **Simulador de reglas** (Rules
-Playground):
-
-1. **Tipo**: `set`. **Ubicación**: `/panueloTrades/K7WQ4M`. Activa
-   **Autenticado** con el proveedor que quieras y UID `ana`. **Datos**:
-
-   ```json
-   {
-     "code": "K7WQ4M",
-     "status": "open",
-     "createdAt": 1800000000000,
-     "expiresAt": 1800000600000,
-     "offer": { "uid": "ana", "itemId": "pulsera-amistad" }
-   }
-   ```
-
-   → **Denegado**, porque `expiresAt` tiene que ser «dentro de 10-15 minutos»
-   y esa fecha es de 2027. Cambia los dos números por la hora de ahora en
-   milisegundos (<https://currentmillis.com>) y ahora + 600000 → **Permitido**.
-2. Lo mismo con UID `luis` (abrir a nombre de Ana) → **Denegado**.
-3. Tipo `read`, la misma ubicación, **sin** autenticar → **Denegado**; Tipo
-   `read` en `/panueloTrades` (la raíz) con UID `ana` → **Denegado**.
-
-La prueba buena es la de dos móviles del plan (§7 de
-`PLAN_PANUELO_INTERCAMBIOS.md`): un tercero intentando reescribir la pieza
-ofrecida tiene que fallar.
+La prueba buena es la de dos móviles del plan (§7): un tercero intentando
+reescribir la pieza ofrecida tiene que fallar.

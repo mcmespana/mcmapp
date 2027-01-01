@@ -187,7 +187,7 @@ embebido), así que no confíes en ellas: revierte rápido.
 
 - Comandos exactos y flags: `eas update:rollback --help`,
   `eas update:republish --help`, `eas update:list --help` (comprobados con la
-  `eas-cli@21.0.2` que fijan los workflows).
+  `eas-cli@28.5.0` que fijan los workflows).
 - Guard de cambios nativos y `[skip-ota]`: comentario de cabecera de
   `ota-production.yml`.
 - Por qué el login, Sentry y Aptabase viajan en cada OTA (variables

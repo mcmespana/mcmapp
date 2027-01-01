@@ -12,6 +12,7 @@
  * La versión web vive en `microphone.web.ts`; el contrato, en `types.ts`.
  */
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
+import { holdAudioSession } from '@/services/audioSession';
 import { logger } from '@/utils/logger';
 import type { MicPermission, MicSession, StartMicOptions } from './types';
 
@@ -78,6 +79,7 @@ export async function startMicrophone({
     throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
   }
 
+  const releaseSession = holdAudioSession();
   let stopped = false;
   return {
     sampleRate,
@@ -88,7 +90,7 @@ export async function startMicrophone({
       recorder.clearOnError();
       void recorder
         .stop()
-        .then(() => AudioManager.setAudioSessionActivity(false))
+        .finally(releaseSession)
         .catch((e) => logger.warn('tuner: stop failed', e));
     },
   };

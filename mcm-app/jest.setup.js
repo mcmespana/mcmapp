@@ -106,6 +106,13 @@ jest.mock('@aptabase/react-native', () => ({
   trackEvent: jest.fn(),
 }));
 
+// Expo Observe: módulo nativo que arranca al cargar (`utils/observe.ts`).
+jest.mock('expo-observe', () => ({
+  Observe: { configure: jest.fn(), markInteractive: jest.fn() },
+  ObserveRoot: { wrap: (c) => c },
+  ObserveInteractiveMarker: () => null,
+}));
+
 jest.mock('@sentry/react-native', () => ({
   init: jest.fn(),
   wrap: (c) => c,
@@ -159,3 +166,7 @@ jest.mock('react-native/src/private/assets/AssetRegistry', () => ({
 jest.mock('react-native-worklets', () =>
   require('react-native-worklets/lib/module/mock'),
 );
+
+// Ningún test sale a internet: el cantoral de la web del editor
+// (`utils/webCatalog.ts`) no contesta salvo que el test ponga su `fetch`.
+global.fetch = () => Promise.reject(new TypeError('sin red en los tests'));
