@@ -4,6 +4,11 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 23:50 — Las canciones de «Cantos para el domingo» se abren con su letra
+
+Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
+entera, como desde cualquier lista, y un test lo vigila.
+
 ## 2027-01-01 23:47 — El tono y la cejilla ya no se quedan cambiando solos
 
 - **Toques rápidos en − / +** (tono, cejilla y tamaño de letra): podía quedarse un temporizador suelto y el valor cambiaba sin parar, hasta

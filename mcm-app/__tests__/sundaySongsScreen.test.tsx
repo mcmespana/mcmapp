@@ -19,6 +19,7 @@ import {
   getSavedPlaylists,
   saveCurrentPlaylist,
 } from '@/services/savedPlaylists';
+import { getSongNavList } from '@/utils/songNavList';
 import type { SongsData } from '@/utils/filterSongsData';
 
 const mockSongs: SongsData = Object.fromEntries(
@@ -34,7 +35,13 @@ const mockSongs: SongsData = Object.fromEntries(
     key,
     {
       categoryTitle: key,
-      songs: [{ title: `Canto ${key}`, filename: `${key}1` }],
+      songs: [
+        {
+          title: `Canto ${key}`,
+          filename: `${key}1`,
+          content: `Letra de ${key}`,
+        },
+      ],
     },
   ]),
 );
@@ -176,4 +183,16 @@ it('la playlist guardada que estaba puesta deja de estarlo (y Deshacer la devuel
   await waitFor(() => expect(getSavedPlaylists().openId).toBeNull());
   mockToastShow.mock.calls[0][0].onActionPress({ hide: jest.fn() });
   await waitFor(() => expect(getSavedPlaylists().openId).toBe(id));
+});
+
+it('abrir una canción la lleva con su letra (sin ella se quedaba en «Cargando…»)', async () => {
+  await render(<Screen />);
+  await fireEvent.press(await screen.findByText('Canto entrada'));
+  const [route, params] = mockOpenCantoral.mock.calls[0];
+  expect(route).toBe('SongDetail');
+  const list = getSongNavList(params.list)!;
+  expect(list[Number(params.currentIndex)]).toMatchObject({
+    filename: 'entrada1',
+    content: 'Letra de entrada',
+  });
 });
