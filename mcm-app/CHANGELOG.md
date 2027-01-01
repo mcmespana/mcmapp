@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 18:20 — Última puesta al día antes de la build 2.8
+
+- Dependencias con arreglo pequeño dentro de su versión: React Query 5.109, `chordsheetjs` 18.0.1, Radix (solo web) y los avisos de
+  seguridad de `ws` y `js-yaml`. Expo 58.1.5 y todo lo nativo ya estaban en la última que encaja con el SDK 58.
+- Sin subir a propósito: React Native 0.89, Reanimated 4.9, Gesture Handler 3.5, WebView 17, Sentry 8.41… (el SDK 58 fija las suyas).
+
 ## 2027-01-01 16:30 — Asistencia para las familias
 
 - **Comunica, viendo a un hijo:** la portada dice a cuántas sesiones ha venido y qué pasó la última vez; al tocar, pantalla nueva «Asistencia» con
