@@ -47,7 +47,12 @@ export default function SessionSchedulesScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Horarios de la tarde' }} />
-      <AreaState query={q} forbidden={FORBIDDEN_COORDINATION}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'form', lead: [68] }}
+        query={q}
+        forbidden={FORBIDDEN_COORDINATION}
+      >
         {(data) => <Editor initial={data.schedules} />}
       </AreaState>
     </>

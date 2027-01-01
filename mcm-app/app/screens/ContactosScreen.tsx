@@ -9,11 +9,13 @@ import {
   StyleSheet,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { PressableFeedback, Skeleton, useToast } from 'heroui-native';
+import { PressableFeedback, useToast } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { MaterialIcons } from '@/components/ui/icons';
 import PageContainer from '@/components/ui/PageContainer';
 import ContextMenuSheet from '@/components/ContextMenuSheet';
 import { useContextMenu } from '@/hooks/useContextMenu';
+import { FlatRows } from '@/components/ListSkeleton';
 import ScreenHero from '@/components/ui/ScreenHero';
 import ComingSoon from '@/components/ui/ComingSoon';
 import EmptyState from '@/components/ui/EmptyState';
@@ -23,7 +25,6 @@ import { useFirebaseData } from '@/hooks/useFirebaseData';
 import { useCurrentEvent } from '@/hooks/useCurrentEvent';
 import { getEventCacheKey, getEventFirebasePath } from '@/constants/events';
 import colors, { Colors, themeColors } from '@/constants/colors';
-import spacing from '@/constants/spacing';
 import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useTabBarPaddingBottom } from '@/hooks/useTabBarClearance';
@@ -270,13 +271,23 @@ export default function ContactosScreen() {
         <View style={styles.container}>
           <ScreenHero title="Contactos" hideOnWeb floatingHeaderInset />
           {showSkeleton ? (
-            <View style={{ padding: 16, gap: spacing.sm }}>
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton
-                  key={i}
-                  style={{ height: 68, borderRadius: radii.lg }}
-                />
-              ))}
+            // El buscador y UNA tarjeta con las filas pegadas, como la lista.
+            <View>
+              <View style={styles.searchContainer}>
+                <Skeleton style={searchStyles.searchBar} />
+              </View>
+              <View style={styles.cardWrapper}>
+                <View
+                  style={[
+                    styles.card,
+                    styles.cardFirst,
+                    styles.cardLast,
+                    styles.rowsGap,
+                  ]}
+                >
+                  <FlatRows rowHeight={68} />
+                </View>
+              </View>
             </View>
           ) : (
             <ComingSoon accentColor={event.tintColor} />
@@ -392,6 +403,7 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       borderBottomRightRadius: 16,
     },
     cardMiddle: {},
+    rowsGap: { paddingHorizontal: 14 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

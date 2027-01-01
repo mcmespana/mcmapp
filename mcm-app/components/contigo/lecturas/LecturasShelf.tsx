@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { MaterialIcons } from '@/components/ui/icons';
 import BookCover, { coverWidth } from '@/components/contigo/lecturas/BookCover';
 import { warm } from '@/components/contigo/theme';
@@ -21,6 +22,7 @@ const SHELF_MAX = 10;
 export default function LecturasShelf({
   oficiales,
   propuestas,
+  loading = false,
   isDark,
   onOpen,
   onOpenAll,
@@ -28,6 +30,8 @@ export default function LecturasShelf({
 }: {
   oficiales: Recurso[];
   propuestas: Recurso[];
+  /** Aún no ha llegado la estantería: ni libros ni «sé el primero». */
+  loading?: boolean;
   isDark: boolean;
   onOpen: (id: string) => void;
   onOpenAll: () => void;
@@ -57,7 +61,16 @@ export default function LecturasShelf({
         </PressableFeedback>
       </View>
 
-      {books.length ? (
+      {loading && !books.length ? (
+        <View style={[styles.shelf, styles.shelfGap]}>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={[styles.book, { width: coverWidth('md') }]}>
+              <Skeleton style={styles.coverGap} />
+              <Skeleton style={styles.titleGap} />
+            </View>
+          ))}
+        </View>
+      ) : books.length ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -158,6 +171,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     paddingRight: spacing.md,
   },
+  shelfGap: { flexDirection: 'row', overflow: 'hidden' },
+  coverGap: { height: 156, borderRadius: radii.xs },
+  titleGap: { height: 32, borderRadius: radii.xs },
   book: { gap: spacing.sm },
   bookTitle: { ...typography.footnote, fontWeight: '600', lineHeight: 16 },
   addSlot: {

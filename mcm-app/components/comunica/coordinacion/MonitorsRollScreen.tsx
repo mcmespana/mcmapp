@@ -153,7 +153,12 @@ export default function MonitorsRollScreen({
               : undefined,
         }}
       />
-      <AreaState query={q} skeleton="list" forbidden={FORBIDDEN_COORDINATION}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'list', lead: [35, 128] }}
+        query={q}
+        forbidden={FORBIDDEN_COORDINATION}
+      >
         {(d) => (
           <Body
             data={d}

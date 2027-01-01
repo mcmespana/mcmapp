@@ -4,7 +4,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ActivityIndicator,
   Linking,
   Platform,
   useWindowDimensions,
@@ -14,6 +13,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import { h } from '@/utils/haptics';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Card } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { LinearGradient } from 'expo-linear-gradient';
 import colors, { Colors } from '@/constants/colors';
 import Animated from 'react-native-reanimated';
@@ -391,37 +391,61 @@ export default function EvangelioScreen() {
               )}
             </View>
 
-            {/* Liturgical day name / celebration */}
-            {readings?.info?.diaLiturgico ? (
-              <Text
-                style={[styles.diaLiturgico, { color: liturgicalAccent }]}
-                numberOfLines={2}
-              >
-                {readings.info.diaLiturgico}
-              </Text>
-            ) : null}
+            {/* El día y su título, con el sitio de dos líneas cada uno: así no
+                crece al llegar las lecturas ni baila al pasar de día. */}
+            <View style={styles.diaBox}>
+              {/* Liturgical day name / celebration */}
+              {readings?.info?.diaLiturgico ? (
+                <Text
+                  style={[styles.diaLiturgico, { color: liturgicalAccent }]}
+                  numberOfLines={2}
+                >
+                  {readings.info.diaLiturgico}
+                </Text>
+              ) : null}
 
-            {/* Motivational title */}
-            {readings?.info?.titulo ? (
-              <Text
-                style={[
-                  styles.tituloLiturgico,
-                  { color: isDark ? warm.warmGray : '#8B7E6E' },
-                ]}
-                numberOfLines={2}
-              >
-                {readings.info.titulo}
-              </Text>
-            ) : null}
+              {/* Motivational title */}
+              {readings?.info?.titulo ? (
+                <Text
+                  style={[
+                    styles.tituloLiturgico,
+                    { color: isDark ? warm.warmGray : '#8B7E6E' },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {readings.info.titulo}
+                </Text>
+              ) : null}
+            </View>
           </DateNavigator>
 
           {/* ── Content ── */}
           {isLoading ? (
-            <View style={styles.stateContainer}>
-              <ActivityIndicator size="large" color={warm.accent} />
-              <Text style={[styles.stateText, { color: warm.warmGray }]}>
-                Preparando la Palabra...
-              </Text>
+            <View
+              style={styles.mainContent}
+              accessible
+              accessibilityLabel="Preparando la Palabra"
+              accessibilityState={{ busy: true }}
+            >
+              <Card
+                style={[
+                  styles.evangelioCard,
+                  { backgroundColor: theme.card, borderColor: 'transparent' },
+                ]}
+              >
+                <Skeleton style={[styles.segmentedContainer, styles.tabsGap]} />
+                <View style={styles.cardContent}>
+                  <Skeleton style={[styles.citaBadge, styles.citaGap]} />
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <View
+                      key={i}
+                      style={[styles.lineGap, { height: 28 * fontScale }]}
+                    >
+                      <Skeleton style={styles.line} />
+                    </View>
+                  ))}
+                </View>
+              </Card>
             </View>
           ) : error || !readings?.evangelio ? (
             <View style={styles.stateContainer}>

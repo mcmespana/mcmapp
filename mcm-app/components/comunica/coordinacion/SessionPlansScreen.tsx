@@ -41,7 +41,12 @@ export default function SessionPlansScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Sesión del sábado' }} />
-      <AreaState query={q} forbidden={FORBIDDEN_COORDINATION}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'cards', lead: [48], label: true }}
+        query={q}
+        forbidden={FORBIDDEN_COORDINATION}
+      >
         {(data) => {
           const today = madridDay(comunicaNow());
           const next = data.plans

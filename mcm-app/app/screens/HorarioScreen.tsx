@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Skeleton } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useIsFocused } from 'expo-router/react-navigation';
 import colors, { Colors } from '@/constants/colors';
@@ -29,7 +29,8 @@ import { chooseHorarioKey, horarioTints } from '@/utils/eventHorarios';
 import { eventAccentColors } from '@/utils/tintInk';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { getClosestDateIndex } from '@/utils/dateUtils';
-import DateSelector from '@/components/DateSelector';
+import DateSelector, { DateSelectorSkeleton } from '@/components/DateSelector';
+import SkeletonOf from '@/components/ui/SkeletonOf';
 import HorarioLiveButton from '@/components/HorarioLiveButton';
 import EventItem, { EventItemData } from '@/components/EventItem';
 import { ThemedText } from '@/components/ThemedText';
@@ -210,12 +211,7 @@ function HorarioSheetView({
   if (!dia) {
     const empty = !loading && (!horarioData || horarioData.length === 0);
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: Colors[scheme ?? 'light'].background,
-        }}
-      >
+      <View style={styles.container}>
         <ScreenHero title="Horario" hideOnWeb floatingHeaderInset />
         {selector ? (
           <View style={[selectorRow, { paddingTop: spacing.md }]}>
@@ -225,21 +221,29 @@ function HorarioSheetView({
         {empty ? (
           <ComingSoon accentColor={tint} />
         ) : (
-          <View
-            style={{
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.lg,
-              gap: spacing.md,
-            }}
-          >
-            <Skeleton style={{ height: 54, borderRadius: radii.xl }} />
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton
-                key={i}
-                style={{ height: 72, borderRadius: radii.lg }}
-              />
-            ))}
-          </View>
+          <>
+            <View style={styles.headerSection}>
+              <DateSelectorSkeleton />
+              <View style={liveRow} />
+            </View>
+            <View
+              style={[styles.eventsContainer, { gap: spacing.md }]}
+              accessible
+              accessibilityLabel="Cargando"
+            >
+              <SkeletonOf radius={radii.lg}>
+                <View style={dynamicStyles.titleWrapper}>
+                  <ThemedText style={styles.titleText}>Día</ThemedText>
+                </View>
+              </SkeletonOf>
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton
+                  key={i}
+                  style={{ height: 120, borderRadius: radii.lg }}
+                />
+              ))}
+            </View>
+          </>
         )}
       </View>
     );

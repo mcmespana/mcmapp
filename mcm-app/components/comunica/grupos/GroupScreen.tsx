@@ -7,7 +7,8 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import typography from '@/constants/typography';
@@ -64,7 +65,10 @@ export default function GroupScreen({ groupId }: { groupId: string }) {
             titleColor={t.text}
           />
         ) : (
-          <AreaState query={q} skeleton="list">
+          <AreaState
+            skeleton={{ kind: 'list', lead: [17, 44, 40], label: true }}
+            query={q}
+          >
             {(d) => (
               <Body
                 data={d}

@@ -35,6 +35,12 @@ export EXPO_PUBLIC_FIREBASE_APP_ID=demo
 
 - Sin estas variables (tienda, web publicada) **nada cambia**: el modo falso es
   solo de desarrollo.
+- **Conexión lenta** (`EXPO_PUBLIC_FIREBASE_FIXTURES_DELAY=1200`, en ms): los
+  datos de prueba y el servidor falso de Comunica tardan en contestar. Sin ella
+  llegan al instante y **ningún salto de pantalla al cargar se ve**.
+- Con estas mismas variables vale también una exportación web
+  (`npx expo export -p web`), servida en local: es lo más rápido para medir
+  saltos con Playwright.
 - **Calendarios de prueba** (con `EXPO_PUBLIC_FIREBASE_FIXTURES=1`): 3 calendarios públicos de festivos de Google (`CALENDARS` en `utils/devFirebaseFixtures.ts`), para ver el header de Calendario y la hoja «Calendarios activos». Sus eventos dependen de la red del simulador.
 - **Notificaciones de prueba** (con `EXPO_PUBLIC_FIREBASE_FIXTURES=1`): 11
   avisos con todos los casos de la bandeja (ver `devNotificationsFixture`).

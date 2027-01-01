@@ -9,7 +9,8 @@ import {
   FlatList,
   ScrollView,
 } from 'react-native';
-import { Button, PressableFeedback, Skeleton } from 'heroui-native';
+import { Button, PressableFeedback } from 'heroui-native';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { MaterialIcons } from '@/components/ui/icons';
 import colors, { themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -524,12 +525,9 @@ export default function GruposScreen() {
             removeClippedSubviews={Platform.OS !== 'web'}
           />
         ) : !data ? (
-          <View style={{ paddingHorizontal: 16, gap: spacing.md }}>
+          <View style={styles.catList}>
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton
-                key={i}
-                style={{ height: 120, borderRadius: radii.lg }}
-              />
+              <Skeleton key={i} style={styles.catCard} />
             ))}
           </View>
         ) : (

@@ -179,7 +179,7 @@ export default function CalendarScreen({
           subtitleColor={t.textSecondary}
         />
       ) : (
-        <AreaState query={q} skeleton="cards">
+        <AreaState skeleton="month" query={q}>
           {() => (
             <View style={styles.body}>
               {view === 'month' ? (

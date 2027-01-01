@@ -13,7 +13,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { PressableFeedback } from 'heroui-native';
+import SkeletonOf from '@/components/ui/SkeletonOf';
 import { MaterialIcons } from '@/components/ui/icons';
 import { Colors, KeyPillColors, themeColors } from '@/constants/colors';
 import { radii } from '@/constants/uiStyles';
@@ -105,16 +106,23 @@ export default function VisitasScreen() {
           <PageContainer>
             <ScrollView
               contentContainerStyle={{
-                padding: 16,
+                ...styles.list,
                 paddingBottom: 100,
-                gap: 14,
               }}
             >
               {[0, 1, 2].map((i) => (
-                <Skeleton
-                  key={i}
-                  style={{ height: 220, borderRadius: radii.xl }}
-                />
+                <SkeletonOf key={i} radius={radii.lg}>
+                  <View style={styles.card}>
+                    <View style={styles.image} />
+                    <View style={styles.cardContent}>
+                      <View>
+                        <Text style={styles.title}>Visita</Text>
+                        <Text style={styles.subtitle}>Lugar</Text>
+                        <Text style={styles.dateText}>Día</Text>
+                      </View>
+                    </View>
+                  </View>
+                </SkeletonOf>
               ))}
             </ScrollView>
           </PageContainer>

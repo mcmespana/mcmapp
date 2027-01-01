@@ -61,7 +61,12 @@ export default function SessionPlanDetailScreen({
   return (
     <>
       <Stack.Screen options={{ title: 'Sesión' }} />
-      <AreaState query={q} forbidden={FORBIDDEN_COORDINATION}>
+      <AreaState
+        screen
+        skeleton={{ kind: 'sections', lead: [64] }}
+        query={q}
+        forbidden={FORBIDDEN_COORDINATION}
+      >
         {(plan) => (
           <Detail plan={plan} notice={notice} refetch={() => q.refetch()} />
         )}

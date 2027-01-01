@@ -56,6 +56,7 @@ export default function GroupsTreeScreen({ section }: { section?: string }) {
       <Stack.Screen options={{ title, headerLargeTitle: false }} />
       <ScreenState
         query={groups}
+        skeleton={{ kind: 'sections', lead: [44] }}
         empty={{
           title: 'No hay grupos de tu delegación en este curso.',
           subtitle: 'Si crees que es un error, avisa a coordinación.',

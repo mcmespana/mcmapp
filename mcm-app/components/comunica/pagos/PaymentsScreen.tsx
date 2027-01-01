@@ -80,7 +80,7 @@ export default function PaymentsScreen({ note }: { note?: string }) {
           subtitleColor={t.textSecondary}
         />
       ) : (
-        <AreaState query={q} skeleton="cards">
+        <AreaState skeleton={{ kind: 'cards', label: true }} query={q}>
           {(data) => {
             const blocks = paymentBlocks(data.payments);
             if (blocks.length === 0)

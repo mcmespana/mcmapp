@@ -56,8 +56,9 @@ export default function CompanionScreen({
         options={{ title: companion?.person.firstName ?? 'Acompañante' }}
       />
       <AreaState
+        screen
+        skeleton={{ kind: 'list', lead: [48] }}
         query={query as typeof q}
-        skeleton="list"
         forbidden={FORBIDDEN_ACCOMPANIED}
       >
         {() => {
