@@ -96,10 +96,10 @@ media palabra.
 | Ajuste         | Dónde                                                                          | Por defecto |
 | -------------- | ------------------------------------------------------------------------------ | ----------- |
 | `compactView`  | Menú de la canción → «Plegar estribillos repetidos» (solo si alguno se repite) | No          |
-| `verseNumbers` | «Letra y vista» → Números                                                      | Sí          |
-| `songMap`      | «Letra y vista» → Mapa (solo si la canción tiene mapa que enseñar)             | No          |
-| `fontFamily`   | «Letra y vista» → Fuente                                                       | Sistema     |
-| `chorusStyle`  | «Letra y vista» → Estribillo                                                   | Negrita     |
+| `verseNumbers` | «Letra y vista» → Más ajustes → Números                                                      | Sí          |
+| `songMap`      | «Letra y vista» → Más ajustes → Mapa (solo si la canción tiene mapa que enseñar)             | No          |
+| `fontFamily`   | «Letra y vista» → Más ajustes → Fuente                                                       | Sistema     |
+| `chorusStyle`  | «Letra y vista» → Más ajustes → Estribillo                                                   | Negrita     |
 | `featuredTags` | Onboarding → «Destacadas» o Etiquetas → Editar → Destacar (atajos arriba del cantoral)                   | Ninguna     |
 
 **Onboarding** (`components/song-onboarding/CantoralOnboarding.tsx`, lógica
