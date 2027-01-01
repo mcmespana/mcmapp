@@ -15,8 +15,12 @@
  * en segundo plano: el sistema duerme el contexto y la campana no suena. Para
  * eso está el aviso local de `services/prayerTimer/notice.ts`. Desde la 2.7 el
  * audio sigue en segundo plano, pero otra app (música, una llamada) puede
- * quitárnoslo: `isRunning`, `lag` y `wake` dejan al hook comprobarlo antes de
- * fiarse de la campana y volver a programarla al recuperarlo.
+ * quitárnoslo: `isRunning`, `lag`, `volume` y `wake` dejan al hook comprobarlo
+ * antes de fiarse de la campana y volver a programarla al recuperarlo.
+ *
+ * OJO con `ctx.state`: cuando iOS nos para el audio (una llamada, Siri, una
+ * alarma) SIGUE diciendo `'running'`; solo cambia con nuestros `resume`,
+ * `suspend` y `close`. Lo único que no miente es que el reloj avance.
  */
 import { Platform } from 'react-native';
 import {
@@ -26,6 +30,7 @@ import {
   type AudioBufferSourceNode,
   type GainNode,
 } from 'react-native-audio-api';
+import { holdAudioSession } from '@/services/audioSession';
 import { logger } from '@/utils/logger';
 import {
   renderAmbient,
@@ -56,6 +61,10 @@ const AMBIENT_FADE_IN_S = 3;
 const AMBIENT_FADE_OUT_S = 6;
 /** Lo que tarda en apagarse del todo el final (tres campanadas largas). */
 const CLOSE_AFTER_MS = 26_000;
+/** Si el reloj del audio lleva este tiempo sin avanzar, está parado. */
+const STALL_MS = 1000;
+/** Entre intentos de recuperar el audio (en una llamada fallan todos). */
+const WAKE_EVERY_MS = 2000;
 
 export interface PrayerAudio {
   /** Una campanada ya, para probar el sonido en el selector. */
@@ -69,8 +78,8 @@ export interface PrayerAudio {
   /** Quita las campanas programadas que aún no han sonado. */
   cancel: () => void;
   /**
-   * ¿El audio está sonando de verdad? Si otra app (música, una llamada, Siri)
-   * se queda con el audio, el contexto se para y esto da `false`.
+   * ¿El audio está sonando de verdad? Mira si su reloj avanza desde la última
+   * vez que se preguntó, así que hay que preguntarlo a menudo (en cada tic).
    */
   isRunning: () => boolean;
   /**
@@ -79,6 +88,8 @@ export interface PrayerAudio {
    * las campanas programadas sonarían tarde: hay que volver a programarlas.
    */
   lag: () => number;
+  /** Volumen multimedia del móvil, de 0 a 1 (`null` si no se sabe). */
+  volume: () => number | null;
   /** Intenta reanudar el audio tras una interrupción (no hace nada si corre). */
   wake: () => void;
   startAmbient: (id: PrayerAmbientId) => void;
@@ -105,16 +116,30 @@ function toBuffer(
   return buffer;
 }
 
+/**
+ * `playback`: el rato suena aunque el móvil esté en silencio, como el
+ * metrónomo. El volumen lo lleva la persona con los botones.
+ *
+ * `mixWithOthers`: sin esto, cualquier app que ponga sonido nos quita el audio,
+ * y con el móvil bloqueado iOS no deja recuperarlo: la campana no sonaba. A
+ * cambio, la música que tuvieras puesta sigue sonando.
+ */
+function setUpSession() {
+  if (Platform.OS !== 'ios') return;
+  AudioManager.setSystemOptions({
+    ios: {
+      category: 'playback',
+      options: ['mixWithOthers'],
+      notifyOthersOnDeactivation: true,
+    },
+  });
+}
+
 export async function createPrayerAudio(): Promise<PrayerAudio> {
-  if (Platform.OS === 'ios') {
-    // `playback`: el rato suena aunque el móvil esté en silencio, como el
-    // metrónomo. El volumen lo lleva la persona con los botones.
-    AudioManager.setSystemOptions({
-      ios: { category: 'playback', notifyOthersOnDeactivation: true },
-    });
-  }
+  setUpSession();
   const ctx = new AudioContext();
   if (ctx.state === 'suspended') await ctx.resume();
+  const releaseSession = holdAudioSession();
 
   let scheduled: AudioBufferSourceNode[] = [];
   let ambient: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
@@ -123,6 +148,38 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
   let armedWall: number | null = null;
   let armedCtx = 0;
   let waking = false;
+  let lastWakeAt = 0;
+  /** El último avance que se ha visto del reloj del audio. */
+  let seenCtx = ctx.currentTime;
+  let seenAt = Date.now();
+
+  const isRunning = () => {
+    if (closed) return false;
+    const t = ctx.currentTime;
+    if (t > seenCtx) {
+      seenCtx = t;
+      seenAt = Date.now();
+    }
+    return ctx.state === 'running' && Date.now() - seenAt < STALL_MS;
+  };
+
+  const wake = () => {
+    if (closed || waking || Date.now() - lastWakeAt < WAKE_EVERY_MS) return;
+    waking = true;
+    lastWakeAt = Date.now();
+    // El afinador o el metrónomo pudieron dejar la sesión a su manera.
+    setUpSession();
+    void ctx
+      .resume()
+      // Sin `warn`: durante una llamada es lo normal, y se reintenta.
+      .catch((e) => logger.info('prayerAudio: resume failed', e))
+      .finally(() => {
+        waking = false;
+      });
+  };
+  // Android avisa así cuando pierde la salida de audio. En el fondo no corren
+  // los temporizadores de JS, pero este aviso sí llega.
+  ctx.onerror = wake;
 
   const strike = (sound: PrayerSoundId, at: number, gain: number) => {
     const buffer = toBuffer(ctx, sound, (sr) => renderBell(sound, sr));
@@ -190,21 +247,19 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
       }
     },
     cancel,
-    isRunning: () => !closed && ctx.state === 'running',
+    isRunning,
     lag() {
       if (armedWall === null) return 0;
       return Date.now() / 1000 - armedWall - (ctx.currentTime - armedCtx);
     },
-    wake() {
-      if (closed || waking || ctx.state === 'running') return;
-      waking = true;
-      void ctx
-        .resume()
-        .catch((e) => logger.warn('prayerAudio: resume failed', e))
-        .finally(() => {
-          waking = false;
-        });
+    volume() {
+      try {
+        return AudioManager.getSystemVolume();
+      } catch {
+        return null;
+      }
     },
+    wake,
     startAmbient(id) {
       if (closed) return;
       stopAmbient();
@@ -236,11 +291,7 @@ export async function createPrayerAudio(): Promise<PrayerAudio> {
       setTimeout(() => {
         void ctx
           .close()
-          .then(() => {
-            if (Platform.OS !== 'web') {
-              return AudioManager.setAudioSessionActivity(false);
-            }
-          })
+          .finally(releaseSession)
           .catch((e) => logger.warn('prayerAudio: close failed', e));
       }, CLOSE_AFTER_MS);
     },

@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-01 18:20 — Última puesta al día antes de la build 2.8
+
+- Dependencias con arreglo pequeño dentro de su versión: React Query 5.109, `chordsheetjs` 18.0.1, Radix (solo web) y los avisos de
+  seguridad de `ws` y `js-yaml`. Expo 58.1.5 y todo lo nativo ya estaban en la última que encaja con el SDK 58.
+- Sin subir a propósito: React Native 0.89, Reanimated 4.9, Gesture Handler 3.5, WebView 17, Sentry 8.41… (el SDK 58 fija las suyas).
+
 ## 2027-01-01 16:30 — Asistencia para las familias
 
 - **Comunica, viendo a un hijo:** la portada dice a cuántas sesiones ha venido y qué pasó la última vez; al tocar, pantalla nueva «Asistencia» con
@@ -12,6 +18,18 @@
   leyenda y de la sesión.
 - **La inscripción ya no enseña el porcentaje del CRM**, que no sale de las sesiones con lista y quedaba muy por debajo; ahora dice «9 de 11 sesiones».
 - En el calendario de un hijo pone «Vino» y «No vino» en vez de «Asististe». Solo JS.
+
+## 2027-01-01 12:33 — Temporizador de oración: el final no puede acabar en silencio
+
+Con el móvil bloqueado el rato podía acabar sin campana y sin aviso sonoro, y al volver ya salía «terminado».
+
+- **La app creía que la campana iba a sonar cuando no.** Si iOS paraba el audio (una llamada, Siri, otra app), `ctx.state` seguía diciendo
+  `running`: no se intentaba recuperar y se quitaba el aviso de fin. Ahora se mira si el reloj del audio avanza (`services/prayerTimer/audio.ts`).
+- **Otra app con sonido ya no nos quita el audio**: se mezclan (`mixWithOthers`). Si tenías música puesta al empezar, sigue sonando.
+- **El aviso de fin ya no se borra justo al salir**, y si la campana falla en los últimos segundos, sale en el momento.
+- **Volumen multimedia casi a cero**: el aviso se queda (va con el volumen del timbre) y en el rato sale «Sube el volumen para oír la campana».
+- Cerrar el temporizador, el metrónomo o el afinador ya no apaga el audio de los otros (`services/audioSession.ts`).
+- Sentry Logs: «[oración] el rato ha acabado sin campana», con el motivo. Solo JS.
 
 ## 2026-12-28 22:50 — Repaso antes de la build 2.8
 
