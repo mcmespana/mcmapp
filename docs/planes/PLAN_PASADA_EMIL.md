@@ -17,15 +17,15 @@ siguiente**:
 2. `fix-layout-shift` — contenido que salta al cargar o tras tocar algo.
 3. `mobile-native` — que la web/PWA se sienta instalada y que el toque nativo
    responda al apoyar el dedo.
-4. `review-animations` — revisión dura del movimiento existente.
+4. `improve-animations review` — revisión dura del movimiento existente.
 5. `emil-design-eng` — pulido final: pulsaciones, orígenes, muelles, detalles.
 
-Las skills están en `.agents/skills/` (instaladas con
-`npx skills@latest add emilkowalski/skills`, todo el repo, 21 skills; versión
-fijada en `skills-lock.json`). **No hay enlace `.claude/skills`** (EAS en Windows
-ya falló por enlaces de skills, ver commit `c3576c5`): para «ejecutar
-`/break-ui`» se **lee** `.agents/skills/break-ui/SKILL.md` (y los ficheros que
-cite: `CATALOG.md`, `STANDARDS.md`, `scripts/`) y se sigue su flujo.
+Las skills están en `.claude/skills/` (copias de verdad, no enlaces: EAS en
+Windows ya falló por enlaces de skills, ver commit `c3576c5`) y se llaman con
+`/break-ui`, `/improve-animations review`… Lista y cómo se actualizan:
+[`.claude/skills/README.md`](../../.claude/skills/README.md); versión fijada en
+`skills-lock.json`. Desde la 2.0 (25/12/2026), `review-animations` es
+`improve-animations review`.
 
 **Lo que NO es:** rediseño, cambio de territorio, colores nuevos, ni
 trocear ficheros grandes (regla 13 del `CLAUDE.md` raíz).
@@ -59,7 +59,7 @@ Cómo se casa con Emil y con `design.md` — **la regla de la frecuencia**:
 
 Consecuencias prácticas:
 
-- `review-animations` tiende a decir «bórrala». **Solo se borra en momentos
+- `improve-animations review` tiende a decir «bórrala». **Solo se borra en momentos
   100+/día o lanzados por teclado.** En el resto se arregla (curva, duración,
   origen, interrumpible) en vez de quitar. Cada borrado se lista en el informe.
 - `emil-design-eng` es la fase donde se **añade** el «uff», y solo en filas
@@ -174,7 +174,7 @@ el informe dice qué se vio y qué se dedujo.
 - Lo que solo se prueba con móvil real se lista como «pendiente de probar en
   dispositivo».
 
-### 5.4 `review-animations`
+### 5.4 `improve-animations review`
 
 - Inventario del movimiento del sector (`withTiming`, `withSpring`,
   `Animated.`, `entering/exiting`, `LayoutAnimation`).

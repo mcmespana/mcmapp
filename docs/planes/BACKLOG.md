@@ -550,7 +550,7 @@ Ade pasó ideas a partir de la app Insight Timer. Lo decidido por el usuario:
 ### O. Pasada de pulido con las skills de Emil Kowalski (usuario, 03/12/2026)
 
 Cinco skills de `emilkowalski/skills` (`break-ui` → `fix-layout-shift` →
-`mobile-native` → `review-animations` → `emil-design-eng`), aplicando los
+`mobile-native` → `improve-animations review` → `emil-design-eng`), aplicando los
 arreglos de cada una antes de la siguiente, **por sectores**: 1) base compartida
 + Inicio + Cancionero, 2) Contigo, 3) Calendario/Fotos/Más/eventos, 4) Comunica,
 5) Laboratorio. Gusto del usuario: «minimalismo a medio gas, cositas un poco
