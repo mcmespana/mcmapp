@@ -8,7 +8,8 @@
 //   · El chip solo dice lo que el bloque no dice: un devuelto («Rechazado», en rojo) o «Comprobando el pago». El color sale de la CLAVE, nunca del texto.
 
 import type { Payment, PaymentDetail } from '@/services/comunica/contract';
-import { fullDay } from './dates';
+import { fullDay, longDay } from './dates';
+import { addDays } from './madrid';
 import { euro } from './paymentLine';
 
 // ── Céntimos y euros ────────────────────────────────────────────────────────
@@ -157,9 +158,10 @@ export function paymentChip(p: Payment): PaymentChip | null {
   return null;
 }
 
-/** Las líneas de debajo del concepto: el medio (no si es tarjeta pendiente) y «Para Lucía». */
+/** Las líneas de debajo del concepto: «Plazo 1 de 3», el medio (no si es tarjeta pendiente) y «Para Lucía». */
 export function paymentLines(p: Payment): string[] {
   const lines: string[] = [];
+  if (p.instalment) lines.push(`Plazo ${p.instalment.n} de ${p.instalment.of}`);
   if (p.forName) lines.push(`Para ${p.forName}`);
   const hideMethod =
     p.method === 'card' && (p.status === 'pending' || p.status === 'failed');
@@ -170,6 +172,43 @@ export function paymentLines(p: Payment): string[] {
 /** ¿Se ofrece «Pagar con tarjeta»? Nunca mientras el banco confirma (no se paga dos veces). */
 export const canPay = (p: Pick<Payment, 'canPayByCard' | 'confirmingSince'>) =>
   p.canPayByCard && !p.confirmingSince;
+
+// ── «Pagos pendientes» en Eventos ───────────────────────────────────────────
+
+/** Desde cuántos días antes de vencer un pago se enseña arriba (en el Camino, del 25 de enero en adelante). */
+const SOON_DAYS = 6;
+
+/**
+ * Lo que queda por pagar, en una línea; null si nada. Lo domiciliado no cuenta (se cobra solo) ni lo que el banco está confirmando. `soon`: algo vence ya
+ * (o venció, o se devolvió), y entonces la línea habla solo de eso.
+ */
+export function pendingSummary(
+  payments: readonly Payment[],
+  today: string,
+): { soon: boolean; text: string } | null {
+  const due = payments.filter(
+    (p) =>
+      (p.status === 'pending' || p.status === 'failed') && !p.confirmingSince,
+  );
+  if (due.length === 0) return null;
+  const limit = addDays(today, SOON_DAYS);
+  const soon = due.filter(
+    (p) => p.status === 'failed' || (!!p.date && p.date <= limit),
+  );
+  const list = soon.length > 0 ? soon : due;
+  const sum = centsToEuro(list.reduce((n, p) => n + p.amountCents, 0));
+  const dates = list.map((p) => p.date).filter((d): d is string => !!d);
+  const last = dates.sort().at(-1);
+  // Con algo ya vencido no se dice fecha: sería decir que aún hay tiempo.
+  const before =
+    soon.length > 0 && last && dates.length === list.length && dates[0] >= today
+      ? `, hasta el ${longDay(last)}`
+      : '';
+  return {
+    soon: soon.length > 0,
+    text: `${sum}${list.length > 1 ? ` en ${list.length} pagos` : ''}${before}`,
+  };
+}
 
 // ── La ficha ────────────────────────────────────────────────────────────────
 

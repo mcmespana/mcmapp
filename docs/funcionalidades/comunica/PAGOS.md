@@ -28,7 +28,7 @@
 
 | Método y ruta | Uso |
 |---|---|
-| `GET /v1/profiles/:pid/payments` | Lista (`status`, `method`, `canPayByCard`, `confirmingSince`) |
+| `GET /v1/profiles/:pid/payments` | Lista (`status`, `method`, `canPayByCard`, `confirmingSince`; `instalment`, «Plazo 1 de 3», si va a plazos) |
 | `GET …/payments/:id` | Ficha; el IBAN solo como `accountMasked` |
 | `GET …/card-checkout?payment= \| ?registration=` | `payable: true` con concepto e importe, o `false` (`not_payable`, `missing_payer_data`, `nothing_to_pay`). Solo lee |
 | `POST …/card-attempts` | Crea el intento (`amountCents ≥ 100`, `channel`) → `launchUrl` de un solo uso (10 min) y `returnUrlPrefix` |

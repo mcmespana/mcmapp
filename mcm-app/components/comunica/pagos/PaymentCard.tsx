@@ -91,7 +91,7 @@ export default function PaymentCard({
               onPay();
             }}
             accessibilityRole="button"
-            accessibilityLabel={`Pagar con tarjeta: ${p.title}`}
+            accessibilityLabel={`Pagar con tarjeta: ${p.title}${p.instalment ? `, plazo ${p.instalment.n}` : ''}`}
             style={[styles.pay, { borderColor: t.accentText }]}
           >
             <Text style={[styles.payLabel, { color: t.accentText }]}>
