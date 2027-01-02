@@ -11,6 +11,11 @@
 - **El cartel toma la forma de la imagen** (`EventCover.tsx`): una cabecera apaisada ya no deja un hueco gris arriba y abajo.
 - Los títulos del texto son más grandes que el texto (los subtítulos eran más pequeños). Solo JS; el servidor no cambia.
 
+## 2027-01-02 18:25 — Las fotos de un evento se pasan deslizando
+
+Al abrir una imagen de un evento a pantalla completa se pasa a las demás deslizando o con flechas, y abajo dice por cuál vas («2 de 7»). Entran el
+cartel, las del texto y la galería, en el orden de la ficha y sin repetir. Antes había que cerrar y abrir una a una. Solo JS.
+
 ## 2027-01-02 14:12 — «Pagos pendientes» en Eventos
 
 Quien se ha apuntado a algo y tiene algo por pagar lo ve en «Eventos», con el importe, y de ahí va a Pagos. Es una fila al final y sube arriba del todo

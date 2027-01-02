@@ -27,7 +27,6 @@ import { groupBody } from '@/utils/comunica/bodySections';
 import { h } from '@/utils/haptics';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import BodySection, { MarkIcon, type ListMark } from './BodySections';
-import ImageViewer from './ImageViewer';
 
 export interface EventBodyProps {
   blocks: readonly BodyBlock[];
@@ -37,6 +36,8 @@ export interface EventBodyProps {
     href: Extract<BodyInline, { t: 'link' }>['href'],
     title?: string,
   ) => void;
+  /** Tocar una imagen: la ficha la abre a pantalla completa junto a las demás del evento. */
+  onView: (image: ImageRef) => void;
 }
 
 type Source = {
@@ -50,11 +51,8 @@ export default function EventBody({
   pid,
   eventId,
   onLink,
+  onView,
 }: EventBodyProps) {
-  const [viewing, setViewing] = useState<{
-    source: Source;
-    label: string;
-  } | null>(null);
   const src = (r: ImageRef) => eventImageSource(pid, eventId, r);
   const groups = useMemo(() => groupBody(blocks), [blocks]);
   const render = (bs: readonly BodyBlock[], mark?: ListMark) => (
@@ -74,7 +72,7 @@ export default function EventBody({
             mark={mark}
             src={src}
             onLink={onLink}
-            onView={(source, label) => setViewing({ source, label })}
+            onView={onView}
           />
         </View>
       ))}
@@ -91,11 +89,6 @@ export default function EventBody({
           )}
         </React.Fragment>
       ))}
-      <ImageViewer
-        source={viewing?.source ?? null}
-        label={viewing?.label ?? ''}
-        onClose={() => setViewing(null)}
-      />
     </View>
   );
 }
@@ -112,7 +105,7 @@ function Block({
   mark?: ListMark;
   src: (r: ImageRef) => Source;
   onLink: EventBodyProps['onLink'];
-  onView: (s: Source, label: string) => void;
+  onView: EventBodyProps['onView'];
 }) {
   const t = useComunicaTheme();
   switch (block.type) {
@@ -203,7 +196,7 @@ function Block({
           <Picture
             source={src(block.src)}
             label={block.alt ?? block.caption ?? 'Imagen de la actividad'}
-            onView={onView}
+            onView={() => onView(block.src)}
           />
           {block.caption ? (
             <Text style={[styles.caption, { color: t.textSecondary }]}>
@@ -298,7 +291,7 @@ function Picture({
 }: {
   source: Source;
   label: string;
-  onView: (s: Source, label: string) => void;
+  onView: () => void;
 }) {
   const t = useComunicaTheme();
   const [ratio, setRatio] = useState(1.5);
@@ -306,7 +299,7 @@ function Picture({
     <PressableFeedback
       onPress={() => {
         h.tap();
-        onView(source, label);
+        onView();
       }}
       accessibilityRole="imagebutton"
       accessibilityLabel={`${label}. Ver a pantalla completa`}
@@ -335,7 +328,7 @@ function Gallery({
 }: {
   images: readonly ImageRef[];
   src: (r: ImageRef) => Source;
-  onView: (s: Source, label: string) => void;
+  onView: EventBodyProps['onView'];
 }) {
   const t = useComunicaTheme();
   return (
@@ -345,7 +338,7 @@ function Gallery({
           key={i}
           onPress={() => {
             h.tap();
-            onView(src(r), `Foto ${i + 1} de ${images.length}`);
+            onView(r);
           }}
           accessibilityRole="imagebutton"
           accessibilityLabel={`Foto ${i + 1} de ${images.length}. Ver a pantalla completa`}
