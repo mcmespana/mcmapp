@@ -24,7 +24,7 @@ Dos apartados distintos del área nativa de Comunica, que no hay que confundir:
 |---|---|---|
 | `eventos/` | Elegir evento: hoy, próximos, ya pasados del curso, buscador con más de 8, y lo que quedó sin subir | `eventos/EventsIndexScreen` (+ `EventCards`) |
 | `eventos/[eventId]` (`view`, `by`, `group`, `session`) | La lista del autobús para marcar; con `view` una pestaña de grupos de actividad (solo lectura); con `by` la lista partida por esos grupos | `eventos/EventScreen`, `EventRollList`, `ActivityTabView` |
-| `actividades/` | «Para apuntarte» y «Te has apuntado» | `actividades/ActivitiesScreen`, `EventCard` |
+| `actividades/` | «Para apuntarte» y «Te has apuntado». Si queda algo por pagar, «Pagos pendientes» (`pendingSummary`): al final, y arriba desde seis días antes de que venza un pago | `actividades/ActivitiesScreen`, `EventCard` |
 | `actividades/[eventId]/` | Ficha: cartel, datos, cuerpo en bloques, mapa, adjuntos y la acción | `actividades/EventDetailScreen`, `EventBody`, `ImageViewer` |
 | `actividades/[eventId]/inscribirme` | Alta corta (ver [INSCRIPCIONES.md](INSCRIPCIONES.md)) | `inscripciones/SignupScreen` |
 | `actividades/publica/[slug]` | Puente del enlace público `/actividades/?e=`: con sesión va a la ficha del perfil que se ve; sin sesión, «Entra para apuntarte» | `actividades/ActivityBridgeScreen` |

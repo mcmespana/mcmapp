@@ -4,6 +4,7 @@
 //   · «Para apuntarte» primero y «Te has apuntado» después; los títulos solo si hay los dos bloques.
 //   · Lo pasado lo quita la app con la fecha de hoy (lo guardado sigue bien al día siguiente sin red).
 //   · Con conexión: familias funcionan con conexión, la caché solo abre rápido. Sin conexión, «Inscribirme» no hace nada y lo dice.
+//   · «Pagos pendientes» (02/01/2027), solo si te has apuntado a algo y queda algo por pagar: una fila al final y, cuando vence un pago, arriba del todo.
 //   · Cambiar de hijo aquí se queda en la misma pantalla con el otro perfil: un evento no es de nadie (FAM-a8).
 
 import React from 'react';
@@ -14,6 +15,8 @@ import { useToast } from '@/contexts/AppToastContext';
 import { comunicaNow } from '@/services/comunica';
 import { useActivities } from '@/hooks/comunica/useActivities';
 import { useActiveProfile } from '@/hooks/comunica/useActiveProfile';
+import { useFirstAnswers } from '@/hooks/comunica/useFirstAnswers';
+import { usePayments } from '@/hooks/comunica/usePayments';
 import { useOpenAdvancedForm } from '@/hooks/comunica/useRegistrations';
 import {
   showSectionTitles,
@@ -21,16 +24,19 @@ import {
   type CardAction,
 } from '@/utils/comunica/activityList';
 import { madridDay } from '@/utils/comunica/madrid';
+import { pendingSummary } from '@/utils/comunica/payments';
 import type { EventCard as EventCardData } from '@/services/comunica/contract';
 import AreaScreen from '../comun/AreaScreen';
 import AreaState, { isNetwork } from '../comun/AreaState';
-import { SectionLabel } from '../comun/Section';
+import NavRow from '../comun/NavRow';
+import Section, { SectionLabel } from '../comun/Section';
 import SyncBadge from '../comun/SyncBadge';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import EventCard from './EventCard';
 
 /** El texto que dice por qué «Inscribirme» no hace nada sin conexión. */
 export const NEEDS_CONNECTION = 'Necesitas conexión para apuntarte';
+const SEE_PAYMENTS = 'Ver mis pagos pendientes';
 
 /**
  * A dónde van «Inscribirme» y «Mi inscripción» (plan 14): el alta corta nativa; con formulario avanzado, ese formulario del CRM ya relleno (si no se puede
@@ -65,6 +71,25 @@ export default function ActivitiesScreen() {
   const q = useActivities(active?.id);
   const links = useRegistrationLinks();
   const today = madridDay(comunicaNow());
+  // Los pagos pueden salir ARRIBA: se espera a que contesten para no empujar las tarjetas. `isPending` y no `isLoading`:
+  // mientras no se sabe a quién se ve, los eventos no se piden y parecería que ya han contestado.
+  const payments = usePayments(q.data?.signedUp.length ? active?.id : null);
+  const answered = useFirstAnswers({ isLoading: q.isPending }, payments);
+  const query =
+    q.data && !answered
+      ? { ...q, data: undefined, error: null, isPending: true }
+      : q;
+  const due = payments.data
+    ? pendingSummary(payments.data.payments, today)
+    : null;
+  const dueRow = due ? (
+    <NavRow
+      icon="creditcard"
+      title={due.soon ? due.text : SEE_PAYMENTS}
+      subtitle={due.soon ? SEE_PAYMENTS : due.text}
+      onPress={() => router.push('/comunica/pagos')}
+    />
+  ) : null;
 
   const open = (e: EventCardData) =>
     router.push({
@@ -83,9 +108,14 @@ export default function ActivitiesScreen() {
   return (
     <AreaScreen
       profileBar={{ scope: 'shared', section: 'events' }}
-      onRefresh={() => q.refetch()}
+      onRefresh={() =>
+        Promise.all([
+          q.refetch(),
+          q.data?.signedUp.length ? payments.refetch() : null,
+        ])
+      }
     >
-      <AreaState query={q} skeleton="cards">
+      <AreaState query={query} skeleton="cards">
         {(data) => {
           const v = visibleActivities(data, today);
           if (v.toSignUp.length + v.signedUp.length === 0)
@@ -104,6 +134,11 @@ export default function ActivitiesScreen() {
           const titles = showSectionTitles(v);
           return (
             <View style={styles.list}>
+              {due?.soon ? (
+                <Section title="Pagos pendientes" warning>
+                  {dueRow}
+                </Section>
+              ) : null}
               {v.toSignUp.length > 0 ? (
                 <Block title={titles ? 'Para apuntarte' : null}>
                   {v.toSignUp.map((e) => (
@@ -130,6 +165,7 @@ export default function ActivitiesScreen() {
                   ))}
                 </Block>
               ) : null}
+              {due && !due.soon ? <Section>{dueRow}</Section> : null}
               <View style={styles.sync}>
                 <SyncBadge generatedAt={q.generatedAt} />
               </View>

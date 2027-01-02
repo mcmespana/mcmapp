@@ -246,6 +246,26 @@ describe('«Eventos»', () => {
     expect(t).toContain('Triduo de hoy');
   });
 
+  it('«Pagos pendientes» con lo que se debe, y lleva a Pagos', async () => {
+    const { tree } = await setup('family', <ActivitiesScreen />, {
+      activeId: LUCIA,
+    });
+    await until(() => texts(tree).includes('Convivencia COM'));
+    const t = texts(tree);
+    // Un pago vence ya (o se devolvió): arriba, antes que las tarjetas.
+    expect(t).toContain('Ver mis pagos pendientes');
+    expect(t.indexOf('Pagos pendientes')).toBeLessThan(
+      t.indexOf('Para apuntarte'),
+    );
+    const row = tree.root.findAll(
+      (n) =>
+        typeof n.props.onPress === 'function' &&
+        String(n.props.accessibilityLabel).includes('Ver mis pagos pendientes'),
+    )[0];
+    await act(async () => row.props.onPress());
+    expect(mockRouter.push).toHaveBeenCalledWith('/comunica/pagos');
+  });
+
   it('el chip y las fechas en palabras; el plazo cerrado no se repite', async () => {
     const { tree } = await setup('family', <ActivitiesScreen />, {
       activeId: LUCIA,

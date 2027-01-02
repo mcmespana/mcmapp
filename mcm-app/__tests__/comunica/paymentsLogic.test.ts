@@ -35,6 +35,7 @@ import {
   paymentBlocks,
   paymentChip,
   paymentLines,
+  pendingSummary,
   rejectionNote,
 } from '@/utils/comunica/payments';
 
@@ -49,6 +50,42 @@ const pay = (over: Partial<Payment> = {}): Payment => ({
   methodLabel: 'Transferencia',
   canPayByCard: true,
   ...over,
+});
+
+describe('«Pagos pendientes» en Eventos', () => {
+  const plazos = [
+    pay({ id: '1', amountCents: 10000, date: '2027-01-31' }),
+    pay({ id: '2', amountCents: 10000, date: '2027-04-30' }),
+    pay({ id: '3', amountCents: 12000, date: '2027-06-30' }),
+  ];
+  it('discreto hasta seis días antes: todo lo que queda', () => {
+    expect(pendingSummary(plazos, '2027-01-24')).toEqual({
+      soon: false,
+      text: '320,00 € en 3 pagos',
+    });
+  });
+  it('desde el 25 de enero, arriba y solo lo que vence', () => {
+    expect(pendingSummary(plazos, '2027-01-25')).toEqual({
+      soon: true,
+      text: '100,00 €, hasta el domingo 31 de enero',
+    });
+    expect(pendingSummary(plazos, '2027-02-03')).toEqual({
+      soon: true,
+      text: '100,00 €',
+    });
+  });
+  it('ni lo pagado, ni lo domiciliado, ni lo que el banco confirma', () => {
+    expect(
+      pendingSummary(
+        [
+          pay({ status: 'paid' }),
+          pay({ status: 'scheduled' }),
+          pay({ confirmingSince: '2027-01-25T10:00:00Z' }),
+        ],
+        '2027-01-25',
+      ),
+    ).toBeNull();
+  });
 });
 
 describe('céntimos y euros', () => {
@@ -185,6 +222,10 @@ describe('el chip y las líneas de la tarjeta', () => {
         pay({ method: 'card', methodLabel: 'Tarjeta', status: 'paid' }),
       ),
     ).toEqual(['Tarjeta']);
+    expect(paymentLines(pay({ instalment: { n: 1, of: 3 } }))).toEqual([
+      'Plazo 1 de 3',
+      'Transferencia',
+    ]);
     expect(paymentLines(pay({ forName: 'Lucía' }))).toEqual([
       'Para Lucía',
       'Transferencia',
