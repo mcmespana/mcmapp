@@ -4,6 +4,12 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-02 14:12 — «Pagos pendientes» en Eventos
+
+Quien se ha apuntado a algo y tiene algo por pagar lo ve en «Eventos», con el importe, y de ahí va a Pagos. Es una fila al final y sube arriba del todo
+desde seis días antes de que venza un pago (en el Camino, el 25 de enero). Lo domiciliado no cuenta. Y en Pagos, lo que va a plazos dice
+«Plazo 1 de 3» en vez de salir tres veces igual. Solo JS.
+
 ## 2027-01-01 16:30 — Asistencia para las familias
 
 - **Comunica, viendo a un hijo:** la portada dice a cuántas sesiones ha venido y qué pasó la última vez; al tocar, pantalla nueva «Asistencia» con

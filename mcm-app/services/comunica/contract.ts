@@ -749,6 +749,10 @@ export const Payment = z.object({
   title: z.string(),
   /** Nombre de pila del destinatario, si no es quien se ve. */
   forName: z.string().optional(),
+  /** Si se paga a plazos, cuál es: el 1.º de 3. */
+  instalment: z
+    .object({ n: z.number().int(), of: z.number().int() })
+    .optional(),
   date: Day.nullable(),
   amountCents: z.number().int(),
   status: PayStatus,
