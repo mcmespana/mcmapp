@@ -374,7 +374,7 @@ describe('la ficha', () => {
     const { tree } = await setup('family', detail('pev-convi'), {
       activeId: LUCIA,
     });
-    await until(() => texts(tree).includes('Toda la información'));
+    await until(() => texts(tree).includes('Qué vamos a hacer'));
     const t = texts(tree);
     expect(t).toContain('Convivencia COM');
     expect(t).toContain('Un fin de semana para convivir');
@@ -403,13 +403,29 @@ describe('la ficha', () => {
     expect(has(tree, 'Ver en el mapa: Casa de colonias El Pinar')).toBe(true);
   });
 
+  it('las preguntas frecuentes salen plegadas y se despliegan al tocarlas', async () => {
+    const { tree } = await setup('family', detail('pev-convi'), {
+      activeId: LUCIA,
+    });
+    await until(() => texts(tree).includes('Preguntas frecuentes'));
+    for (const s of ['Domingo: a casa', 'No incluye', 'Saco de dormir'])
+      expect(texts(tree)).toContain(s);
+    const answer = 'Con tarjeta o domiciliado';
+    expect(texts(tree)).toContain('¿Cómo se paga?');
+    expect(texts(tree)).not.toContain(answer);
+    await press(tree, '¿Cómo se paga?');
+    expect(texts(tree)).toContain(answer);
+    await press(tree, '¿Cómo se paga?');
+    expect(texts(tree)).not.toContain(answer);
+  });
+
   it('el cuerpo: un teléfono llama, un correo escribe, un documento y un adjunto se abren con sesión', async () => {
     const { Linking } = require('react-native');
     const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const { tree } = await setup('family', detail('pev-convi'), {
       activeId: LUCIA,
     });
-    await until(() => texts(tree).includes('Toda la información'));
+    await until(() => texts(tree).includes('Qué vamos a hacer'));
     const links = tree.root.findAll(
       (n) =>
         n.props.accessibilityRole === 'link' &&

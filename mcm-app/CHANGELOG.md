@@ -4,6 +4,13 @@
 > NO documentar: ajustes cosméticos, typos, refactors sin cambio funcional.
 > Entradas anteriores a mayo de 2026: ver `docs/CHANGELOG-ARCHIVO.md` (raíz del monorepo).
 
+## 2027-01-02 18:30 — La ficha de un evento, con el formato de la web
+
+- **Preguntas frecuentes que se despliegan, plan de viaje y de pagos con sus paradas, qué incluye y qué llevar**: la app reconoce los mismos
+  títulos que la web pública (`utils/comunica/bodySections.ts`, `BodySections.tsx`). Se escribe una vez en el CRM y sale en los dos sitios.
+- **El cartel toma la forma de la imagen** (`EventCover.tsx`): una cabecera apaisada ya no deja un hueco gris arriba y abajo.
+- Los títulos del texto son más grandes que el texto (los subtítulos eran más pequeños). Solo JS; el servidor no cambia.
+
 ## 2027-01-02 18:25 — Las fotos de un evento se pasan deslizando
 
 Al abrir una imagen de un evento a pantalla completa se pasa a las demás deslizando o con flechas, y abajo dice por cuál vas («2 de 7»). Entran el

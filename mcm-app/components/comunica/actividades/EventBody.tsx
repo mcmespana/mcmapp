@@ -1,14 +1,15 @@
 // El cuerpo de una actividad (plan 13): los BLOQUES que trocea el servidor, pintados con componentes nativos. La app no interpreta ni una etiqueta
 // HTML (ni `javascript:`, ni `<iframe>`, ni estilos de Word): lo que no es un bloque conocido no se pinta.
 //
-//   · título 1 = `title`; título 2 = `subhead` en negrita; párrafos seleccionables; listas con su marcador y un segundo nivel con sangría.
+//   · preguntas frecuentes, plan de viaje o de pagos, qué incluye y qué llevar: con su forma propia, como en la web (`BodySections.tsx`).
+//   · título 1 = `h2`; título 2 = `title`; párrafos seleccionables; listas con su marcador y un segundo nivel con sangría.
 //   · aviso = bloque con el tono de información y barra lateral (no una tarjeta dentro de otra).
 //   · botón del cuerpo en fantasma (la acción principal es «Inscribirme»); separador hairline.
 //   · imagen y galería con `expo-image` (con la sesión si son documentos nuestros) y, al tocarlas, a pantalla completa.
 //   · vídeo: miniatura de YouTube o tarjeta de Vimeo con «Ver el vídeo»; nunca un WebView dentro del scroll.
 //   · enlaces: `accessibilityRole="link"`, subrayados; solo los que `bodyLinks.ts` sabe abrir (el resto, texto).
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { PressableFeedback } from 'heroui-native';
@@ -22,8 +23,10 @@ import type {
 } from '@/services/comunica/contract';
 import { eventImageSource } from '@/hooks/comunica/useActivities';
 import { classifyBodyHref, youtubeThumb } from '@/utils/comunica/bodyLinks';
+import { groupBody } from '@/utils/comunica/bodySections';
 import { h } from '@/utils/haptics';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
+import BodySection, { MarkIcon, type ListMark } from './BodySections';
 
 export interface EventBodyProps {
   blocks: readonly BodyBlock[];
@@ -51,10 +54,40 @@ export default function EventBody({
   onView,
 }: EventBodyProps) {
   const src = (r: ImageRef) => eventImageSource(pid, eventId, r);
-  return (
+  const groups = useMemo(() => groupBody(blocks), [blocks]);
+  const render = (bs: readonly BodyBlock[], mark?: ListMark) => (
     <View style={styles.body}>
-      {blocks.map((b, i) => (
-        <Block key={i} block={b} src={src} onLink={onLink} onView={onView} />
+      {bs.map((b, i) => (
+        <View
+          key={i}
+          // Un título de sección se separa de lo de antes más que de lo suyo.
+          style={
+            i > 0 && b.type === 'heading' && b.level === 1
+              ? styles.newSection
+              : null
+          }
+        >
+          <Block
+            block={b}
+            mark={mark}
+            src={src}
+            onLink={onLink}
+            onView={onView}
+          />
+        </View>
+      ))}
+    </View>
+  );
+  return (
+    <View style={styles.groups}>
+      {groups.map((g, i) => (
+        <React.Fragment key={i}>
+          {g.kind === 'plain' ? (
+            render(g.blocks)
+          ) : (
+            <BodySection section={g} render={render} />
+          )}
+        </React.Fragment>
       ))}
     </View>
   );
@@ -62,11 +95,14 @@ export default function EventBody({
 
 function Block({
   block,
+  mark = 'dot',
   src,
   onLink,
   onView,
 }: {
   block: BodyBlock;
+  /** La marca de sus listas sin numerar, según la sección. */
+  mark?: ListMark;
   src: (r: ImageRef) => Source;
   onLink: EventBodyProps['onLink'];
   onView: EventBodyProps['onView'];
@@ -111,7 +147,15 @@ function Block({
           {block.items.map((item, i) => (
             <View key={i}>
               <ListRow
-                marker={block.ordered ? `${block.start + i}.` : '•'}
+                marker={
+                  block.ordered ? (
+                    `${block.start + i}.`
+                  ) : mark === 'dot' ? (
+                    '•'
+                  ) : (
+                    <MarkIcon mark={mark} />
+                  )
+                }
                 level={0}
               >
                 <Inlines nodes={item} onLink={onLink} />
@@ -180,14 +224,20 @@ function ListRow({
   level,
   children,
 }: {
-  marker: string;
+  marker: React.ReactNode;
   level: 0 | 1;
   children: React.ReactNode;
 }) {
   const t = useComunicaTheme();
   return (
     <View style={[styles.row, { paddingLeft: level * 20 }]}>
-      <Text style={[styles.marker, { color: t.textSecondary }]}>{marker}</Text>
+      {typeof marker === 'string' ? (
+        <Text style={[styles.marker, { color: t.textSecondary }]}>
+          {marker}
+        </Text>
+      ) : (
+        marker
+      )}
       <Text selectable style={[styles.p, styles.rowText, { color: t.text }]}>
         {children}
       </Text>
@@ -342,8 +392,10 @@ function VideoCard({
 
 const styles = StyleSheet.create({
   body: { gap: 14 },
-  h1: { ...typography.title, fontWeight: '700' },
-  h2: { ...typography.subhead, fontWeight: '700' },
+  groups: { gap: 28 },
+  newSection: { marginTop: 14 },
+  h1: { ...typography.h2 },
+  h2: { ...typography.title },
   p: { ...typography.body, lineHeight: 24 },
   bold: { fontWeight: '700' },
   italic: { fontStyle: 'italic' },
@@ -351,7 +403,7 @@ const styles = StyleSheet.create({
   notice: { borderRadius: radii.md, padding: 14 },
   list: { gap: 6 },
   row: { flexDirection: 'row', gap: 8 },
-  marker: { ...typography.body, width: 22 },
+  marker: { ...typography.body, lineHeight: 24, width: 22 },
   rowText: { flex: 1 },
   button: {
     minHeight: 44,
