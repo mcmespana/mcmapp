@@ -25,7 +25,7 @@ Dos apartados distintos del área nativa de Comunica, que no hay que confundir:
 | `eventos/` | Elegir evento: hoy, próximos, ya pasados del curso, buscador con más de 8, y lo que quedó sin subir | `eventos/EventsIndexScreen` (+ `EventCards`) |
 | `eventos/[eventId]` (`view`, `by`, `group`, `session`) | La lista del autobús para marcar; con `view` una pestaña de grupos de actividad (solo lectura); con `by` la lista partida por esos grupos | `eventos/EventScreen`, `EventRollList`, `ActivityTabView` |
 | `actividades/` | «Para apuntarte» y «Te has apuntado». Si queda algo por pagar, «Pagos pendientes» (`pendingSummary`): al final, y arriba desde seis días antes de que venza un pago | `actividades/ActivitiesScreen`, `EventCard` |
-| `actividades/[eventId]/` | Ficha: cartel, datos, cuerpo en bloques, mapa, adjuntos y la acción | `actividades/EventDetailScreen`, `EventBody`, `ImageViewer` |
+| `actividades/[eventId]/` | Ficha: cartel, datos, cuerpo en bloques, mapa, adjuntos y la acción | `actividades/EventDetailScreen`, `EventCover`, `EventBody`, `BodySections`, `ImageViewer` |
 | `actividades/[eventId]/inscribirme` | Alta corta (ver [INSCRIPCIONES.md](INSCRIPCIONES.md)) | `inscripciones/SignupScreen` |
 | `actividades/publica/[slug]` | Puente del enlace público `/actividades/?e=`: con sesión va a la ficha del perfil que se ve; sin sesión, «Entra para apuntarte» | `actividades/ActivityBridgeScreen` |
 
@@ -53,6 +53,7 @@ Dos apartados distintos del área nativa de Comunica, que no hay que confundir:
 - Una escritura de la lista va siempre por la cola y el borrador se ve al momento; lo no enviado no se toca (una marca no se borra). «Están todos» marca solo lo sin marcar y lo que se ve.
 - Los grupos de actividad son de solo lectura en la app: los crea y reparte Comunica Tools.
 - El cuerpo de la ficha viaja en bloques (`BodyBlock`) y la app **no interpreta HTML**: un bloque de tipo desconocido no se pinta; imágenes solo `https`; vídeo como miniatura, nunca un WebView en el scroll.
+- **Secciones con formato propio** (`utils/comunica/bodySections.ts`): «Preguntas frecuentes», «Qué llevar», «Qué incluye» y «Plan de viaje» o «Plan de pagos» se reconocen por su Título 1, con las mismas reglas que la web (`mcm_cuerpo_seccion()` de `comunicaAreaPrivada:inc/eventos-cuerpo.php`). Si cambian allí, cambian aquí. Cómo se escriben: `comunicaFormularios:inicio/PLANTILLA-EVENTO.md`.
 - La acción de la ficha sigue este orden (`utils/comunica/eventSignup.ts`): pasado → con plaza → no es para ti → fuera de plazo → abierta. «Inscribirme» es la única acción principal. La ficha se sirve aunque no sea para ti, con el motivo en `signup.audience`.
 - `capacity` y `price` a 0 llegan como `null`.
 - Sin conexión, «Inscribirme» no hace nada y lo dice.
@@ -61,9 +62,9 @@ Dos apartados distintos del área nativa de Comunica, que no hay que confundir:
 ## 6. Ficheros clave y tests
 
 - Componentes: `mcm-app/components/comunica/eventos/`, `…/actividades/`.
-- Hooks: `hooks/comunica/events.ts`, `useActivities.ts`. Lógica pura: `utils/comunica/{events,eventRoll,activityGroups,nameKey,activityList,eventSignup,eventWindow,recordDates,bodyLinks,eventMap,eventShare}.ts`.
+- Hooks: `hooks/comunica/events.ts`, `useActivities.ts`. Lógica pura: `utils/comunica/{events,eventRoll,activityGroups,nameKey,activityList,eventSignup,eventWindow,recordDates,bodyLinks,bodySections,eventMap,eventShare}.ts`.
 - Falsos: `services/comunica/fake/events.ts`, `fixturesEvents.ts`, `profileEvents.ts`.
-- Tests (`mcm-app/__tests__/comunica/`): `eventsFake`, `eventUtils`, `eventScreens`, `eventShare`, `activityLogic`, `activitiesScreen`, `adopcionActividades`, `eventAccessService`.
+- Tests (`mcm-app/__tests__/comunica/`): `eventsFake`, `eventUtils`, `eventScreens`, `eventShare`, `activityLogic`, `bodySections`, `activitiesScreen`, `adopcionActividades`, `eventAccessService`.
 
 ## 7. Relacionados
 

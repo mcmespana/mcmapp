@@ -13,7 +13,6 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { PressableFeedback } from 'heroui-native';
@@ -55,6 +54,7 @@ import SyncBadge from '../comun/SyncBadge';
 import { useComunicaTheme } from '../comun/useComunicaTheme';
 import { useRegistrationLinks, NEEDS_CONNECTION } from './ActivitiesScreen';
 import EventBody from './EventBody';
+import EventCover from './EventCover';
 import ImageViewer from './ImageViewer';
 
 type IconName = React.ComponentProps<typeof IconSymbol>['name'];
@@ -155,6 +155,8 @@ function Detail({
   const state = windowState(e.window, today);
   const action = signupAction(e, today, childName);
   const hasWeb = e.body.length > 0;
+  const first = e.body[0];
+  const startsWithTitle = first?.type === 'heading' && first.level === 1;
   const dates = dateRangeText(e.startDate, e.endDate);
   const chip = past
     ? { label: 'Ya celebrado', tone: 'neutral' as const }
@@ -284,21 +286,11 @@ function Detail({
       </View>
 
       {cover ? (
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            setViewing(true);
-          }}
-          accessibilityRole="imagebutton"
-          accessibilityLabel={`Cartel de ${e.name}. Ver a pantalla completa`}
-        >
-          <Image
-            source={cover}
-            contentFit="contain"
-            accessibilityLabel={`Cartel de ${e.name}`}
-            style={[styles.cover, { backgroundColor: t.backgroundSunken }]}
-          />
-        </PressableFeedback>
+        <EventCover
+          source={cover}
+          name={e.name}
+          onPress={() => setViewing(true)}
+        />
       ) : null}
       <ImageViewer
         source={viewing ? cover : null}
@@ -321,7 +313,8 @@ function Detail({
 
       {hasWeb ? (
         <View style={styles.block}>
-          <Heading>Toda la información</Heading>
+          {/* Si el texto ya empieza por su propio título, dos seguidos sobran. */}
+          {startsWithTitle ? null : <Heading>Toda la información</Heading>}
           <EventBody
             blocks={e.body}
             pid={pid}
@@ -507,7 +500,6 @@ const styles = StyleSheet.create({
   name: { ...typography.h1 },
   tagline: { ...typography.title },
   dates: { ...typography.body },
-  cover: { width: '100%', aspectRatio: 3 / 4, borderRadius: radii.lg },
   fact: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -520,7 +512,7 @@ const styles = StyleSheet.create({
   factLabel: { ...typography.caption },
   factValue: { ...typography.body },
   block: { gap: 12 },
-  heading: { ...typography.title },
+  heading: { ...typography.h2 },
   description: { ...typography.body, lineHeight: 24 },
   attachment: {
     flexDirection: 'row',

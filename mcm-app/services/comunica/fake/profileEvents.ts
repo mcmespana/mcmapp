@@ -169,6 +169,50 @@ const FULL_BODY: BodyBlock[] = [
     label: 'Página del albergue',
     href: { url: 'https://example.org/albergue' },
   },
+  // Las secciones con formato propio (`utils/comunica/bodySections.ts`).
+  { type: 'heading', level: 1, text: [t('Plan de viaje')] },
+  { type: 'heading', level: 2, text: [t('Sábado: salimos juntos')] },
+  {
+    type: 'paragraph',
+    text: [t('A las 9:00 en el colegio. El autobús no espera.')],
+  },
+  { type: 'heading', level: 2, text: [t('Domingo: a casa')] },
+  {
+    type: 'paragraph',
+    text: [t('Llegamos sobre las 18:00 al mismo sitio.')],
+  },
+  { type: 'heading', level: 1, text: [t('Qué incluye el precio')] },
+  {
+    type: 'list',
+    ordered: false,
+    start: 1,
+    items: [[t('El autobús')], [t('Todas las comidas')]],
+    children: {},
+  },
+  { type: 'heading', level: 2, text: [t('No incluye')] },
+  {
+    type: 'list',
+    ordered: false,
+    start: 1,
+    items: [[t('El almuerzo del sábado')]],
+    children: {},
+  },
+  { type: 'heading', level: 1, text: [t('Qué hay que llevar')] },
+  {
+    type: 'list',
+    ordered: false,
+    start: 1,
+    items: [[t('Saco de dormir')], [t('Chanclas para la ducha')]],
+    children: {},
+  },
+  { type: 'heading', level: 1, text: [t('Preguntas frecuentes')] },
+  { type: 'heading', level: 2, text: [t('¿Cómo se paga?')] },
+  {
+    type: 'paragraph',
+    text: [t('Con tarjeta o domiciliado, al apuntarte.')],
+  },
+  { type: 'heading', level: 2, text: [t('¿Puedo llegar más tarde?')] },
+  { type: 'paragraph', text: [t('Sí, avisa antes a tu monitor.')] },
 ];
 
 export const EVENTS: FakeEvent[] = [
