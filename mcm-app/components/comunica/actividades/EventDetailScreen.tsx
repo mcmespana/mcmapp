@@ -43,6 +43,7 @@ import { capacityText, mapHref, priceText } from '@/utils/comunica/eventMap';
 import { madridDay } from '@/utils/comunica/madrid';
 import { dateRangeText, durationText } from '@/utils/comunica/recordDates';
 import { firstNameOf } from '@/utils/comunica/profiles';
+import { eventImages, imageKey } from '@/utils/comunica/eventImages';
 import { h } from '@/utils/haptics';
 import ShareEventButton from '../eventos/ShareEventButton';
 import AreaPrimaryButton from '../comun/AreaPrimaryButton';
@@ -149,7 +150,7 @@ function Detail({
   const links = useRegistrationLinks();
   const openBody = useOpenBodyLink(pid, e.id);
   const openFile = useOpenEventFile(pid, e.id);
-  const [viewing, setViewing] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
   const today = madridDay(comunicaNow());
   const past = isPast(e, today);
   const state = windowState(e.window, today);
@@ -206,6 +207,11 @@ function Detail({
   if (price) facts.push({ icon: 'creditcard', label: 'Precio', value: price });
 
   const cover = e.cover ? eventImageSource(pid, e.id, e.cover) : null;
+  const images = eventImages(e).map((i) => ({
+    key: i.key,
+    label: i.label,
+    source: eventImageSource(pid, e.id, i.ref),
+  }));
   const shareable = e.startDate
     ? {
         id: e.id,
@@ -287,7 +293,7 @@ function Detail({
         <PressableFeedback
           onPress={() => {
             h.tap();
-            setViewing(true);
+            setViewing(e.cover && imageKey(e.cover));
           }}
           accessibilityRole="imagebutton"
           accessibilityLabel={`Cartel de ${e.name}. Ver a pantalla completa`}
@@ -301,9 +307,9 @@ function Detail({
         </PressableFeedback>
       ) : null}
       <ImageViewer
-        source={viewing ? cover : null}
-        label={`Cartel de ${e.name}`}
-        onClose={() => setViewing(false)}
+        images={images}
+        openKey={viewing}
+        onClose={() => setViewing(null)}
       />
 
       {facts.length > 0 ? (
@@ -327,6 +333,7 @@ function Detail({
             pid={pid}
             eventId={e.id}
             onLink={(hr, title) => void openBody(hr, title)}
+            onView={(r) => setViewing(imageKey(r))}
           />
           {e.gallery.length > 0 ? (
             <EventBody
@@ -334,6 +341,7 @@ function Detail({
               pid={pid}
               eventId={e.id}
               onLink={(hr, title) => void openBody(hr, title)}
+              onView={(r) => setViewing(imageKey(r))}
             />
           ) : null}
           {e.attachments.map((a) => (
